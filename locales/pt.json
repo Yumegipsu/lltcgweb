@@ -1788,6 +1788,9 @@
     "notOwned": "Não adquirida",
     "other": "Outros",
     "ownedProgress": "{owned}/{total} adquiridas",
+      "matchCount": "{match} correspondências",
+      "noMatches": "Nenhuma carta corresponde a esses filtros.",
+      "empty": "Nenhuma carta carregada.",
     "prCards": "Cartas PR",
     "title": "Lista de Cartas",
     "hubSub": "Navegar por todas as cartas"

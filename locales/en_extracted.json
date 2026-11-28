@@ -2057,6 +2057,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
+      "matchCount": "{match} matches",
+      "noMatches": "No cards match those filters.",
+      "empty": "No cards loaded.",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"

@@ -111,7 +111,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=198">
+<link rel="stylesheet" href="client/css/shell-all.css?v=199">
 <link rel="stylesheet" href="client/css/season-rank.css?v=20">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
@@ -1392,6 +1392,16 @@ try {
         <span class="card-list-progress-label" data-i18n="cardList.collection">Collection</span>
         <span class="card-list-progress-value" id="card-list-owned-value">—/—</span>
         <div class="card-list-progress-bar" aria-hidden="true"><i id="card-list-owned-bar"></i></div>
+      </div>
+      <div class="card-list-tools" id="card-list-tools">
+        <div class="field card-list-search-wrap">
+          <label for="inp-card-list-search" data-i18n="deck.search">Search cards</label>
+          <input type="search" id="inp-card-list-search" placeholder="Name, ID, or rules text…" maxlength="80" autocomplete="off" spellcheck="false" data-i18n-placeholder="deck.searchPlaceholder">
+        </div>
+        <div class="deck-pool-tools card-list-filter-tools">
+          <div class="deck-filter-panel" id="card-list-filter-panel"></div>
+        </div>
+        <p class="card-list-filter-stats" id="card-list-filter-stats" aria-live="polite" hidden></p>
       </div>
       <div class="card-list-body" id="card-list-body"></div>
       <p class="lerr" id="card-list-err"></p>
@@ -3369,7 +3379,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=262"></script>
+<script src="i18n.js?v=263"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=46"></script>
@@ -3651,6 +3661,9 @@ const A = {
   deckPoolSort: null,
   deckPoolSortDir: null,
   deckFilterAdvancedOpen: false,
+  cardListFilters: null,
+  cardListSearch: '',
+  cardListFilterAdvancedOpen: false,
   starterPick: null,
   boxPick: null,
   boosterRatesCache: null,
@@ -8835,11 +8848,14 @@ function cardListPackSortKey(pack) {
   return idx >= 0 ? idx : 1000;
 }
 
-function groupCatalogCardsByPack() {
+function groupCatalogCardsByPack(filters = null, searchQ = '') {
   const groups = new Map();
+  let matchCount = 0;
   forEachUniqueCatalogCard((raw) => {
     const c = enrichCard(raw);
     if (!c || !isCatalogCardType(c)) return;
+    if (filters && !cardMatchesCardListFilters(c, filters, searchQ)) return;
+    matchCount++;
     const pack = c.booster_pack || '';
     if (!groups.has(pack)) groups.set(pack, []);
     groups.get(pack).push(c);
@@ -8847,12 +8863,13 @@ function groupCatalogCardsByPack() {
   groups.forEach(list => {
     list.sort((a, b) => String(a.card_no || '').localeCompare(String(b.card_no || ''), 'en'));
   });
-  return [...groups.entries()].sort((a, b) => {
+  const entries = [...groups.entries()].sort((a, b) => {
     const ka = cardListPackSortKey(a[0]);
     const kb = cardListPackSortKey(b[0]);
     if (ka !== kb) return ka - kb;
     return String(a[0]).localeCompare(String(b[0]), 'ja');
   });
+  return { entries, matchCount };
 }
 
 function appendCardListTile(parent, card) {
@@ -8888,8 +8905,14 @@ function renderCardList() {
   const body = el('card-list-body');
   const valueEl = el('card-list-owned-value');
   const barEl = el('card-list-owned-bar');
+  const statsEl = el('card-list-filter-stats');
   if (!body) return;
   body.replaceChildren();
+  ensureCardListFilterPanel();
+  syncCardFilterUi('cardList');
+  const filters = cardListFilterState();
+  const searchQ = cardListSearchQuery();
+  const filtering = deckPoolFiltersActive(filters, searchQ);
   const total = uniqueCatalogCardCount();
   const owned = uniqueOwnedCatalogCount();
   if (valueEl) {
@@ -8900,7 +8923,26 @@ function renderCardList() {
     const pct = total > 0 ? Math.max(0, Math.min(100, (owned / total) * 100)) : 0;
     barEl.style.width = pct.toFixed(2) + '%';
   }
-  const groups = groupCatalogCardsByPack();
+  const { entries: groups, matchCount } = groupCatalogCardsByPack(filters, searchQ);
+  if (statsEl) {
+    if (filtering) {
+      statsEl.hidden = false;
+      statsEl.textContent = t('cardList.matchCount', { match: matchCount })
+        || ((matchCount === 1 ? '1 match' : (matchCount + ' matches')));
+    } else {
+      statsEl.hidden = true;
+      statsEl.textContent = '';
+    }
+  }
+  if (!groups.length) {
+    const empty = document.createElement('div');
+    empty.className = 'deck-card-empty card-list-empty';
+    empty.textContent = filtering
+      ? (t('cardList.noMatches') || 'No cards match those filters.')
+      : (t('cardList.empty') || 'No cards loaded.');
+    body.appendChild(empty);
+    return;
+  }
   groups.forEach(([pack, cards]) => {
     const section = document.createElement('section');
     section.className = 'card-list-section';
@@ -8943,6 +8985,9 @@ async function openCardListScreen() {
       }
     } catch (e) {}
   }
+  const searchInp = el('inp-card-list-search');
+  if (searchInp && A.cardListSearch != null) searchInp.value = A.cardListSearch;
+  ensureCardListFilterPanel();
   renderCardList();
   showScr('card-list');
   el('screen-card-list')?.scrollTo(0, 0);
@@ -10624,6 +10669,7 @@ function cardMatchesHeartGridFilters(c, filters) {
 function defaultDeckPoolFilters() {
   return {
     pinned: '',
+    owned: '',
     type: '',
     group: '',
     rarity: '',
@@ -10644,17 +10690,85 @@ function defaultDeckPoolFilters() {
   };
 }
 
-function deckPoolFilterState() {
-  if (!A.deckPoolFilters) A.deckPoolFilters = defaultDeckPoolFilters();
-  const f = A.deckPoolFilters;
+function normalizeCardFilterState(f) {
   if (!f.printedHearts) f.printedHearts = emptyHeartFilterGrid();
   if (!f.requiredHearts) f.requiredHearts = emptyHeartFilterGrid();
   if (!f.bladeHearts) f.bladeHearts = emptyBladeHeartFilterGrid();
+  if (f.owned == null) f.owned = '';
   return f;
+}
+
+function deckPoolFilterState() {
+  if (!A.deckPoolFilters) A.deckPoolFilters = defaultDeckPoolFilters();
+  return normalizeCardFilterState(A.deckPoolFilters);
+}
+
+function cardListFilterState() {
+  if (!A.cardListFilters) A.cardListFilters = defaultDeckPoolFilters();
+  return normalizeCardFilterState(A.cardListFilters);
 }
 
 function deckPoolSearchQuery() {
   return (el('inp-deck-card-search')?.value || A.experimentSearch || '').trim();
+}
+
+function cardListSearchQuery() {
+  return (el('inp-card-list-search')?.value || A.cardListSearch || '').trim();
+}
+
+const DECK_FILTER_OWNED = [
+  { id: '', labelKey: 'all' },
+  { id: 'owned', labelKey: 'owned' },
+  { id: 'missing', labelKey: 'missing' },
+];
+
+function cardFilterSurface(name) {
+  if (name === 'cardList') {
+    return {
+      name: 'cardList',
+      panelId: 'card-list-filter-panel',
+      searchId: 'inp-card-list-search',
+      packSelectId: 'card-list-filter-pack',
+      advancedId: 'card-list-filter-advanced',
+      advancedBtnId: 'btn-card-list-filter-advanced',
+      pinnedRowId: null,
+      builtVersion: '1',
+      showPinned: false,
+      showOwned: true,
+      getState: cardListFilterState,
+      getSearchQuery: cardListSearchQuery,
+      getAdvancedOpen: () => !!A.cardListFilterAdvancedOpen,
+      setAdvancedOpen: (v) => { A.cardListFilterAdvancedOpen = !!v; },
+      clear() {
+        A.cardListFilters = defaultDeckPoolFilters();
+        A.cardListSearch = '';
+        A.cardListFilterAdvancedOpen = false;
+        const inp = el('inp-card-list-search');
+        if (inp) inp.value = '';
+        syncCardFilterUi('cardList');
+        renderCardList();
+      },
+      onChange() { renderCardList(); },
+    };
+  }
+  return {
+    name: 'deck',
+    panelId: 'deck-filter-panel',
+    searchId: 'inp-deck-card-search',
+    packSelectId: 'deck-filter-pack',
+    advancedId: 'deck-filter-advanced',
+    advancedBtnId: 'btn-deck-filter-advanced',
+    pinnedRowId: 'deck-filter-pinned-row',
+    builtVersion: '6',
+    showPinned: true,
+    showOwned: false,
+    getState: deckPoolFilterState,
+    getSearchQuery: deckPoolSearchQuery,
+    getAdvancedOpen: () => !!A.deckFilterAdvancedOpen,
+    setAdvancedOpen: (v) => { A.deckFilterAdvancedOpen = !!v; },
+    clear() { clearDeckPoolFilters(); },
+    onChange() { renderDeckBuilder(); },
+  };
 }
 
 function deckFilterPackOptions() {
@@ -10776,6 +10890,7 @@ function deckFilterChipLabel(filterKey, value) {
     if (filterKey === 'searchMode') return t('deck.filters.searchMode.all');
     if (filterKey === 'productKind') return t('deck.filters.allProducts');
     if (filterKey === 'parallel') return t('deck.filters.all');
+    if (filterKey === 'owned') return t('deck.filters.all');
     return t('deck.filters.all');
   }
   const nsKey = filterKey === 'productKind' ? 'productKind' : filterKey;
@@ -10803,46 +10918,6 @@ function syncDeckStarterHint() {
   hint.textContent = starterLabel
     ? t('deck.accountStarterHint', { starter: starterLabel })
     : '';
-}
-
-function syncDeckFilterLabels() {
-  const panel = el('deck-filter-panel');
-  if (!panel?.dataset.built) return;
-  const headLbl = panel.querySelector('.deck-filter-title label');
-  if (headLbl) headLbl.textContent = t('deck.filters.title');
-  const clearBtn = panel.querySelector('.deck-filter-clear');
-  if (clearBtn) clearBtn.textContent = t('deck.clear');
-  syncDeckFilterAdvancedUi();
-  panel.querySelectorAll('.deck-filter-row-label[data-filter-label]').forEach(lbl => {
-    lbl.textContent = t('deck.filters.label.' + lbl.dataset.filterLabel);
-  });
-  panel.querySelectorAll('[data-filter]').forEach(btn => {
-    btn.textContent = deckFilterChipLabel(btn.dataset.filter, btn.dataset.value ?? '');
-  });
-  panel.querySelectorAll('.deck-heart-mode-lbl').forEach(span => {
-    const mode = span.dataset.heartMode;
-    if (!mode) return;
-    const modeDef = DECK_HEART_COUNT_MODES.find(m => m.id === mode);
-    span.textContent = modeDef?.label || mode;
-    if (modeDef?.titleKey) span.title = t('deck.filters.' + modeDef.titleKey);
-  });
-  panel.querySelectorAll('.deck-heart-mode-btn').forEach(btn => {
-    const mode = btn.dataset.heartMode;
-    const modeDef = DECK_HEART_COUNT_MODES.find(m => m.id === mode);
-    btn.textContent = modeDef?.label || mode;
-    if (modeDef?.titleKey) btn.title = t('deck.filters.' + modeDef.titleKey);
-    else if (btn.dataset.heartColor) btn.title = `${btn.dataset.heartColor} × ${modeDef?.label || mode}`;
-  });
-  panel.querySelectorAll('.deck-filter-range-chip-row > span[data-range-label]').forEach(span => {
-    span.textContent = t('deck.filters.' + span.dataset.rangeLabel);
-  });
-  panel.querySelectorAll('.deck-filter-range-chip[data-range-value=""]').forEach(btn => {
-    btn.title = t('deck.filters.any');
-  });
-  refreshDeckFilterPackSelect();
-  rebuildDeckPoolSortSelect();
-  const searchInp = el('inp-deck-card-search');
-  if (searchInp) searchInp.placeholder = deckSearchPlaceholder(deckPoolFilterState().searchMode);
 }
 
 function cardMatchesDeckSearch(c, searchQ, searchMode) {
@@ -10959,12 +11034,20 @@ function cardMatchesDeckPoolFilters(card, filters, searchQ) {
 function deckPoolFiltersActive(filters, searchQ) {
   if ((searchQ || '').trim()) return true;
   const f = filters || {};
-  return !!(f.pinned || f.type || f.group || f.rarity || f.pack || f.productKind || f.subunit || f.parallel
+  return !!(f.pinned || f.owned || f.type || f.group || f.rarity || f.pack || f.productKind || f.subunit || f.parallel
     || (f.searchMode && f.searchMode !== 'all')
     || heartFilterGridActive(f.printedHearts) || heartFilterGridActive(f.requiredHearts)
     || heartFilterGridActive(f.bladeHearts)
     || f.costMin !== '' || f.costMax !== '' || f.bladeMin !== '' || f.bladeMax !== ''
     || f.scoreMin !== '' || f.scoreMax !== '');
+}
+
+function cardMatchesCardListFilters(card, filters, searchQ) {
+  if (!cardMatchesDeckPoolFilters(card, filters, searchQ)) return false;
+  const ownedQty = ownedQtyForCardNo(card?.card_no);
+  if (filters?.owned === 'owned' && ownedQty <= 0) return false;
+  if (filters?.owned === 'missing' && ownedQty > 0) return false;
+  return true;
 }
 
 function clearDeckPoolFilters() {
@@ -10973,7 +11056,7 @@ function clearDeckPoolFilters() {
   A.deckFilterAdvancedOpen = false;
   const inp = el('inp-deck-card-search');
   if (inp) inp.value = '';
-  syncDeckFilterUi();
+  syncCardFilterUi('deck');
   renderDeckBuilder();
 }
 
@@ -10988,10 +11071,52 @@ function deckAdvancedFiltersActive(filters) {
     || f.scoreMin !== '' || f.scoreMax !== '');
 }
 
-function refreshDeckFilterPackSelect() {
-  const packSel = el('deck-filter-pack');
+function syncDeckFilterLabels(surfaceName = 'deck') {
+  const surf = cardFilterSurface(surfaceName);
+  const panel = el(surf.panelId);
+  if (!panel?.dataset.built) return;
+  const headLbl = panel.querySelector('.deck-filter-title label');
+  if (headLbl) headLbl.textContent = t('deck.filters.title');
+  const clearBtn = panel.querySelector('.deck-filter-clear');
+  if (clearBtn) clearBtn.textContent = t('deck.clear');
+  syncDeckFilterAdvancedUi(surfaceName);
+  panel.querySelectorAll('.deck-filter-row-label[data-filter-label]').forEach(lbl => {
+    lbl.textContent = t('deck.filters.label.' + lbl.dataset.filterLabel);
+  });
+  panel.querySelectorAll('[data-filter]').forEach(btn => {
+    btn.textContent = deckFilterChipLabel(btn.dataset.filter, btn.dataset.value ?? '');
+  });
+  panel.querySelectorAll('.deck-heart-mode-lbl').forEach(span => {
+    const mode = span.dataset.heartMode;
+    if (!mode) return;
+    const modeDef = DECK_HEART_COUNT_MODES.find(m => m.id === mode);
+    span.textContent = modeDef?.label || mode;
+    if (modeDef?.titleKey) span.title = t('deck.filters.' + modeDef.titleKey);
+  });
+  panel.querySelectorAll('.deck-heart-mode-btn').forEach(btn => {
+    const mode = btn.dataset.heartMode;
+    const modeDef = DECK_HEART_COUNT_MODES.find(m => m.id === mode);
+    btn.textContent = modeDef?.label || mode;
+    if (modeDef?.titleKey) btn.title = t('deck.filters.' + modeDef.titleKey);
+    else if (btn.dataset.heartColor) btn.title = `${btn.dataset.heartColor} × ${modeDef?.label || mode}`;
+  });
+  panel.querySelectorAll('.deck-filter-range-chip-row > span[data-range-label]').forEach(span => {
+    span.textContent = t('deck.filters.' + span.dataset.rangeLabel);
+  });
+  panel.querySelectorAll('.deck-filter-range-chip[data-range-value=""]').forEach(btn => {
+    btn.title = t('deck.filters.any');
+  });
+  refreshDeckFilterPackSelect(surfaceName);
+  if (surfaceName === 'deck') rebuildDeckPoolSortSelect();
+  const searchInp = el(surf.searchId);
+  if (searchInp) searchInp.placeholder = deckSearchPlaceholder(surf.getState().searchMode);
+}
+
+function refreshDeckFilterPackSelect(surfaceName = 'deck') {
+  const surf = cardFilterSurface(surfaceName);
+  const packSel = el(surf.packSelectId);
   if (!packSel) return;
-  const f = deckPoolFilterState();
+  const f = surf.getState();
   const kind = f.productKind || '';
   const current = f.pack || '';
   packSel.replaceChildren();
@@ -11015,30 +11140,34 @@ function refreshDeckFilterPackSelect() {
   }
 }
 
-function syncDeckFilterAdvancedUi() {
-  const panel = el('deck-filter-panel');
-  const adv = el('deck-filter-advanced');
-  const btn = el('btn-deck-filter-advanced');
+function syncDeckFilterAdvancedUi(surfaceName = 'deck') {
+  const surf = cardFilterSurface(surfaceName);
+  const panel = el(surf.panelId);
+  const adv = el(surf.advancedId);
+  const btn = el(surf.advancedBtnId);
   if (!panel || !adv) return;
-  const open = !!A.deckFilterAdvancedOpen;
+  const open = !!surf.getAdvancedOpen();
   panel.classList.toggle('show-advanced', open);
   adv.hidden = !open;
   if (btn) {
     btn.textContent = open ? t('deck.filters.hideAdvanced') : t('deck.filters.showAdvanced');
-    btn.classList.toggle('has-active', !open && deckAdvancedFiltersActive(deckPoolFilterState()));
+    btn.classList.toggle('has-active', !open && deckAdvancedFiltersActive(surf.getState()));
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 }
 
-function syncDeckFilterUi() {
-  const panel = el('deck-filter-panel');
+function syncCardFilterUi(surfaceName = 'deck') {
+  const surf = cardFilterSurface(surfaceName);
+  const panel = el(surf.panelId);
   if (!panel || !panel.dataset.built) return;
-  const f = deckPoolFilterState();
-  const pinRow = el('deck-filter-pinned-row');
-  if (pinRow) {
-    const havePin = !!getPinnedDeck() && A.deckBuilderMode !== 'experiment';
-    if (!havePin && f.pinned) f.pinned = '';
-    pinRow.hidden = !havePin;
+  const f = surf.getState();
+  if (surf.pinnedRowId) {
+    const pinRow = el(surf.pinnedRowId);
+    if (pinRow) {
+      const havePin = !!getPinnedDeck() && A.deckBuilderMode !== 'experiment';
+      if (!havePin && f.pinned) f.pinned = '';
+      pinRow.hidden = !havePin;
+    }
   }
   panel.querySelectorAll('[data-filter]').forEach(btn => {
     const key = btn.dataset.filter;
@@ -11055,27 +11184,32 @@ function syncDeckFilterUi() {
     const g = f[storageKey] || {};
     btn.classList.toggle('active', (g[color] || '') === mode);
   });
-  const packSel = el('deck-filter-pack');
-  refreshDeckFilterPackSelect();
-  const searchInp = el('inp-deck-card-search');
+  refreshDeckFilterPackSelect(surfaceName);
+  const searchInp = el(surf.searchId);
   if (searchInp) searchInp.placeholder = deckSearchPlaceholder(f.searchMode);
-  ['costMin', 'costMax', 'bladeMin', 'bladeMax', 'scoreMin', 'scoreMax'].forEach(id => {
-    const node = el('deck-filter-' + id);
-    if (node) node.value = f[id] ?? '';
-  });
   panel.querySelectorAll('[data-range-filter]').forEach(btn => {
     const key = btn.dataset.rangeFilter;
     const val = btn.dataset.rangeValue ?? '';
     btn.classList.toggle('active', String(f[key] ?? '') === val);
   });
-  syncDeckFilterLabels();
+  syncDeckFilterLabels(surfaceName);
 }
 
-function ensureDeckFilterPanel() {
-  const panel = el('deck-filter-panel');
-  if (!panel || panel.dataset.built === '6') return;
-  panel.dataset.built = '6';
+function syncDeckFilterUi() {
+  syncCardFilterUi('deck');
+}
+
+function ensureCardFilterPanel(surfaceName = 'deck') {
+  const surf = cardFilterSurface(surfaceName);
+  const panel = el(surf.panelId);
+  if (!panel || panel.dataset.built === surf.builtVersion) return;
+  panel.dataset.built = surf.builtVersion;
   panel.replaceChildren();
+
+  const bump = () => {
+    syncCardFilterUi(surf.name);
+    surf.onChange();
+  };
 
   const head = document.createElement('div');
   head.className = 'deck-filter-head';
@@ -11086,13 +11220,13 @@ function ensureDeckFilterPanel() {
   headTitle.appendChild(headLbl);
   const advToggle = document.createElement('button');
   advToggle.type = 'button';
-  advToggle.id = 'btn-deck-filter-advanced';
+  advToggle.id = surf.advancedBtnId;
   advToggle.className = 'btn-ghost deck-filter-advanced-toggle';
   advToggle.textContent = t('deck.filters.showAdvanced');
   advToggle.setAttribute('aria-expanded', 'false');
   advToggle.onclick = () => {
-    A.deckFilterAdvancedOpen = !A.deckFilterAdvancedOpen;
-    syncDeckFilterAdvancedUi();
+    surf.setAdvancedOpen(!surf.getAdvancedOpen());
+    syncDeckFilterAdvancedUi(surf.name);
   };
   headTitle.appendChild(advToggle);
   head.appendChild(headTitle);
@@ -11102,7 +11236,7 @@ function ensureDeckFilterPanel() {
   clearBtn.type = 'button';
   clearBtn.className = 'btn-ghost deck-filter-clear';
   clearBtn.textContent = t('deck.clear');
-  clearBtn.onclick = () => clearDeckPoolFilters();
+  clearBtn.onclick = () => surf.clear();
   headActions.appendChild(clearBtn);
   head.appendChild(headActions);
   panel.appendChild(head);
@@ -11110,7 +11244,7 @@ function ensureDeckFilterPanel() {
   const rows = document.createElement('div');
   rows.className = 'deck-filter-rows';
   const advanced = document.createElement('div');
-  advanced.id = 'deck-filter-advanced';
+  advanced.id = surf.advancedId;
   advanced.className = 'deck-filter-advanced';
   advanced.hidden = true;
 
@@ -11132,7 +11266,7 @@ function ensureDeckFilterPanel() {
       btn.textContent = deckFilterChipLabel(key, val);
       if (titleFn) btn.title = titleFn(item);
       btn.onclick = () => {
-        const f = deckPoolFilterState();
+        const f = surf.getState();
         if (f[key] === val) {
           if (key === 'searchMode') f.searchMode = 'all';
           else f[key] = '';
@@ -11142,8 +11276,7 @@ function ensureDeckFilterPanel() {
         if (key === 'productKind' && f.pack && cardProductKind(f.pack) !== f.productKind) {
           f.pack = '';
         }
-        syncDeckFilterUi();
-        renderDeckBuilder();
+        bump();
       };
       row.appendChild(btn);
     });
@@ -11194,7 +11327,7 @@ function ensureDeckFilterPanel() {
         if (m.titleKey) btn.title = t('deck.filters.' + m.titleKey);
         else btn.title = `${colorKey} × ${m.label}`;
         btn.onclick = () => {
-          const f = deckPoolFilterState();
+          const f = surf.getState();
           const storageKey = gridKey === 'printed' ? 'printedHearts'
             : gridKey === 'required' ? 'requiredHearts' : 'bladeHearts';
           if (!f[storageKey]) {
@@ -11202,8 +11335,7 @@ function ensureDeckFilterPanel() {
           }
           const g = f[storageKey];
           g[colorKey] = g[colorKey] === m.id ? '' : m.id;
-          syncDeckFilterUi();
-          renderDeckBuilder();
+          bump();
         };
         r.appendChild(btn);
       });
@@ -11240,9 +11372,8 @@ function ensureDeckFilterPanel() {
     anyBtn.textContent = '—';
     anyBtn.title = t('deck.filters.any');
     anyBtn.onclick = () => {
-      deckPoolFilterState()[key] = '';
-      syncDeckFilterUi();
-      renderDeckBuilder();
+      surf.getState()[key] = '';
+      bump();
     };
     parent.appendChild(anyBtn);
     values.forEach(v => {
@@ -11253,10 +11384,9 @@ function ensureDeckFilterPanel() {
       btn.dataset.rangeValue = v;
       btn.textContent = v;
       btn.onclick = () => {
-        const f = deckPoolFilterState();
+        const f = surf.getState();
         f[key] = f[key] === v ? '' : v;
-        syncDeckFilterUi();
-        renderDeckBuilder();
+        bump();
       };
       parent.appendChild(btn);
     });
@@ -11305,11 +11435,15 @@ function ensureDeckFilterPanel() {
   const typeGroupPair = document.createElement('div');
   typeGroupPair.className = 'deck-filter-pair';
   addChipRow('type', 'type', DECK_FILTER_TYPES, { target: typeGroupPair });
-  // Pinned deck: its own visible row (shown only while a deck is pinned).
-  // No separate "off" chip: All = every card of the pinned deck; clicking the active chip turns the filter off.
-  addChipRow('pinned', 'pinned', [{ id: 'all' }, { id: 'missing' }, { id: 'complete' }], { target: typeGroupPair });
-  typeGroupPair.lastElementChild.id = 'deck-filter-pinned-row';
-  typeGroupPair.lastElementChild.hidden = true;
+  if (surf.showPinned) {
+    // Pinned deck: its own visible row (shown only while a deck is pinned).
+    addChipRow('pinned', 'pinned', [{ id: 'all' }, { id: 'missing' }, { id: 'complete' }], { target: typeGroupPair });
+    typeGroupPair.lastElementChild.id = surf.pinnedRowId;
+    typeGroupPair.lastElementChild.hidden = true;
+  }
+  if (surf.showOwned) {
+    addChipRow('owned', 'owned', DECK_FILTER_OWNED, { target: typeGroupPair });
+  }
   addChipRow('group', 'group', [{ id: '' }].concat(
     DECK_FILTER_GROUPS.map(g => ({ id: g }))
   ), { target: typeGroupPair });
@@ -11329,7 +11463,7 @@ function ensureDeckFilterPanel() {
   packLbl.textContent = t('deck.filters.label.productSet');
   packRow.appendChild(packLbl);
   const packSel = document.createElement('select');
-  packSel.id = 'deck-filter-pack';
+  packSel.id = surf.packSelectId;
   packSel.className = 'deck-filter-pack';
   packRow.appendChild(packSel);
   advanced.appendChild(packRow);
@@ -11359,17 +11493,24 @@ function ensureDeckFilterPanel() {
   advanced.appendChild(addRangeChipBlock('score', 'scoreMin', 'scoreMax', DECK_SCORE_VALUES, { layout: 'tilde' }));
 
   packSel.addEventListener('change', () => {
-    const f = deckPoolFilterState();
+    const f = surf.getState();
     f.pack = packSel.value || '';
     if (f.pack) f.productKind = cardProductKind(f.pack);
-    syncDeckFilterUi();
-    renderDeckBuilder();
+    bump();
   });
 
   rows.appendChild(advanced);
   panel.appendChild(rows);
-  refreshDeckFilterPackSelect();
-  syncDeckFilterUi();
+  refreshDeckFilterPackSelect(surf.name);
+  syncCardFilterUi(surf.name);
+}
+
+function ensureDeckFilterPanel() {
+  ensureCardFilterPanel('deck');
+}
+
+function ensureCardListFilterPanel() {
+  ensureCardFilterPanel('cardList');
 }
 
 function experimentPoolEntries(searchQ) {
@@ -19391,6 +19532,10 @@ async function bootApp() {
   on('inp-deck-card-search', 'input', () => {
     A.experimentSearch = el('inp-deck-card-search')?.value || '';
     renderDeckBuilder();
+  });
+  on('inp-card-list-search', 'input', () => {
+    A.cardListSearch = el('inp-card-list-search')?.value || '';
+    renderCardList();
   });
   on('sel-deck-pool-sort', 'change', () => {
     handleDeckPoolSortPick(el('sel-deck-pool-sort')?.value);

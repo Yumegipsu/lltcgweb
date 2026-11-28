@@ -5991,6 +5991,26 @@ body.tcg-debug-on .llc-menu-item.tcg-debug-only{display:flex}
   box-shadow:0 0 10px rgba(255,107,168,.45);
   transition:width .35s ease
 }
+#screen-card-list .card-list-tools{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin:10px 0 4px;
+}
+#screen-card-list .card-list-search-wrap{margin:0}
+#screen-card-list .card-list-filter-tools{
+  width:100%;
+}
+#screen-card-list .card-list-filter-panel,
+#screen-card-list #card-list-filter-panel{
+  width:100%;
+}
+#screen-card-list .card-list-filter-stats{
+  margin:0;
+  font-size:13px;
+  opacity:.85;
+}
+#screen-card-list .card-list-empty{padding:18px 4px}
 #screen-card-list .card-list-body{padding:2px 0 8px}
 #screen-card-list .card-list-section{margin-top:18px}
 #screen-card-list .card-list-section:first-child{margin-top:4px}

@@ -1771,6 +1771,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
+      "matchCount": "ตรงกัน {match} ใบ",
+      "noMatches": "ไม่มีการ์ดที่ตรงกับตัวกรองเหล่านี้",
+      "empty": "ยังไม่มีการ์ดที่โหลด",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"

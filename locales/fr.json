@@ -1788,6 +1788,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
+      "matchCount": "{match} résultats",
+      "noMatches": "Aucune carte ne correspond à ces filtres.",
+      "empty": "Aucune carte chargée.",
     "prCards": "PR cards",
     "title": "Liste des cartes",
     "hubSub": "Parcourir toutes les cartes"
