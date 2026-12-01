@@ -1301,11 +1301,13 @@ function tcgMissionOnGameFinished(array $state): array {
             $seats[$pid] = $discordId;
         }
     }
+    // Long ranked-queue CPU: credit the daily ranked mission only (no Elo / season / weekly).
+    $missionQueueCpu = !empty($state['mission_queue_cpu']) && !empty($state['cpu_solo']);
     // Pass 1 — the credit every finished match owes each human seat.
     foreach ($seats as $pid => $discordId) {
-        $safe("core $pid", static function () use ($isRanked, $discordId) {
-            return tcgDbRetry(static function () use ($isRanked, $discordId) {
-                if ($isRanked) {
+        $safe("core $pid", static function () use ($isRanked, $missionQueueCpu, $discordId) {
+            return tcgDbRetry(static function () use ($isRanked, $missionQueueCpu, $discordId) {
+                if ($isRanked || $missionQueueCpu) {
                     return tcgMissionMergeCompletions(
                         tcgMissionMarkCompleted($discordId, 'daily_ranked_match'),
                         tcgMissionTryCompleteAllDaily($discordId)

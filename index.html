@@ -1833,6 +1833,8 @@ try {
       <button class="btn-out" id="btn-ranked-spectate" type="button" data-i18n="ranked.spectate">Spectate Match</button>
       <button class="btn-out" id="btn-ranked-leaderboard" type="button" data-i18n="ranked.leaderboard">Leaderboard</button>
       <button class="btn-ghost" id="btn-ranked-cancel" type="button" hidden data-i18n="ranked.cancelSearch">Cancel search</button>
+      <button class="btn-out" id="btn-ranked-mission-cpu" type="button" hidden data-i18n="ranked.missionCpu">Play CPU for missions (no Elo)</button>
+      <p class="hub-stat" id="ranked-mission-cpu-hint" hidden data-i18n="ranked.missionCpuHint">Queue has been long — clear daily missions vs CPU with no Elo or season points.</p>
       <p class="lerr" id="ranked-err"></p>
     </div>
   </div>
@@ -3380,7 +3382,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=265"></script>
+<script src="i18n.js?v=266"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=46"></script>
@@ -16435,6 +16437,17 @@ function rankedSearchDisplaySeconds(sec) {
   return Math.floor(Math.max(0, sec || 0) / 5) * 5;
 }
 
+/** After this many seconds in ranked queue, offer mission-only CPU (no Elo). */
+const RANKED_MISSION_CPU_WAIT_SEC = 600;
+
+function syncRankedMissionCpuOffer() {
+  const offer = !!(A.rankedSearching && (A.rankedWaitSeconds || 0) >= RANKED_MISSION_CPU_WAIT_SEC);
+  const btn = el('btn-ranked-mission-cpu');
+  const hint = el('ranked-mission-cpu-hint');
+  if (btn) btn.hidden = !offer;
+  if (hint) hint.hidden = !offer;
+}
+
 function updateRankedSearchTimerUI(force = false) {
   if (!A.rankedSearching) return;
   const shown = rankedSearchDisplaySeconds(A.rankedWaitSeconds);
@@ -16444,6 +16457,7 @@ function updateRankedSearchTimerUI(force = false) {
   const floatSec = el('ranked-search-float-seconds');
   if (floatSec) floatSec.textContent = label;
   if (el('screen-ranked')?.classList.contains('active')) syncRankedScreenSearchControls(true);
+  syncRankedMissionCpuOffer();
 }
 
 function scheduleRankedTimerTick() {
@@ -16692,6 +16706,7 @@ function setRankedSearchingUI(active, waitSeconds) {
     A.rankedWaitSecondsShown = null;
   }
   syncRankedScreenSearchControls(active);
+  syncRankedMissionCpuOffer();
   if (wasSearching && !active) {
     // Search over: the menu follows the currently selected mode again.
     syncGameModeSelects();
@@ -17684,6 +17699,68 @@ async function cancelRankedSearch(opts = {}) {
   stopRankedPoll();
   setRankedSearchingUI(false);
   await pollRankedStatus();
+}
+
+/** Leave a long ranked queue and start CPU — daily missions only, no Elo / season points. */
+async function startRankedMissionCpu() {
+  const errEl = el('ranked-err');
+  if (errEl) errEl.textContent = '';
+  const btn = el('btn-ranked-mission-cpu');
+  if (btn?.dataset.busy === '1') return;
+  if (btn) {
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+  }
+  try {
+    if (A.rankedSearching || isRankedSearchActiveLocally()) {
+      await cancelRankedSearch();
+    }
+    if (tcgIsSmallPhone()) tcgRequestFullscreen();
+    const name = el('inp-name')?.value?.trim() || defaultPlayerName(1);
+    const mode = rankedGameMode();
+    persistGameMode(mode);
+    const deckKey = el('sel-ranked-deck')?.value || rankedDeckSelectValue() || 'starter';
+    if (!isRandomizedGameMode(mode) && deckKey && deckKey !== rankedDeckSelectValue()) {
+      try { await applyRankedDeckChoice(deckKey, { silent: true }); } catch (e) { /* use current */ }
+    }
+    const deckPayload = typeof deckPayloadFromChoice === 'function'
+      ? deckPayloadFromChoice(deckKey)
+      : lobbyDeckPayload();
+    const diff = setCpuDifficulty(G.cpuDifficulty || el('sel-cpu-diff')?.value || 'normal');
+    if (typeof stopPoll === 'function') stopPoll();
+    if (typeof tcgClearApiOriginLock === 'function') tcgClearApiOriginLock();
+    const r1 = await apiPost('create_room', {
+      name,
+      game_mode: mode,
+      ...deckPayload,
+    });
+    noteMatchStartDeckChoice(deckKey);
+    G.roomId = r1.room_id;
+    G.token = r1.player_token;
+    G.playerId = 'p1';
+    G.isCPU = true;
+    G.missionQueueCpu = true;
+    captureSyncMeta(r1);
+    const r2 = await apiPost('join_room', {
+      room_id: G.roomId,
+      name: cpuOpponentName(),
+      ...cpuJoinPayload(deckKey),
+      mission_queue_cpu: 1,
+    });
+    G.cpuToken = r2.player_token;
+    captureSyncMeta(r2);
+    if (r2.cpu_difficulty) setCpuDifficulty(r2.cpu_difficulty, { persist: true });
+    toast(t('ranked.missionCpuStarting') || 'Starting mission CPU (no Elo)…', 2200);
+    showScr('game');
+    startPoll();
+  } catch (e) {
+    if (errEl) errEl.textContent = e.message || String(e);
+  } finally {
+    if (btn) {
+      btn.dataset.busy = '';
+      btn.disabled = false;
+    }
+  }
 }
 
 let _casualQueueIdMem = null;
@@ -19875,6 +19952,7 @@ async function bootApp() {
   on('btn-ranked-search', 'click', startRankedSearch);
   on('btn-ranked-spectate', 'click', () => { void openSpectateList('ranked'); });
   on('btn-ranked-cancel', 'click', cancelRankedSearch);
+  on('btn-ranked-mission-cpu', 'click', () => { void startRankedMissionCpu(); });
   on('btn-ranked-float-cancel', 'click', cancelRankedSearch);
   on('btn-lobby-spectate', 'click', () => { void openSpectateList('casual'); });
   on('btn-casual-search', 'click', startCasualSearch);
