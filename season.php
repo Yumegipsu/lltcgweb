@@ -241,6 +241,10 @@ function tcgSeasonClockInfo(): array {
 function tcgSeasonClampDelta(int $delta, ?int $rulesVersion = null): int {
     $rules = tcgSeasonRules($rulesVersion);
     $n = abs($delta);
+    // 0 stays 0 (rematch dampening / no-op). The win floor only applies to real gains.
+    if ($n === 0) {
+        return 0;
+    }
     if ($n < $rules['win_min']) {
         $n = $rules['win_min'];
     }
@@ -1166,6 +1170,57 @@ function tcgSeasonBump(string $discordId, string $gameMode, int $delta, bool $wi
     ];
 }
 
+/** Rolling window for same-opponent season-point dampening (rematch / smurf farming). */
+const TCG_SEASON_REMATCH_WINDOW_SEC = 43200; // 12 hours
+
+/**
+ * How many finished ranked matches these two players already have in the rematch window.
+ * Call before the current match is marked done so it is not counted.
+ */
+function tcgSeasonPriorPairMatchCount(string $aId, string $bId, string $gameMode, ?int $now = null): int {
+    if ($aId === '' || $bId === '' || $aId === $bId) {
+        return 0;
+    }
+    $now = $now ?? tcgSeasonNow();
+    $since = $now - TCG_SEASON_REMATCH_WINDOW_SEC;
+    $mode = tcgNormalizeGameMode($gameMode);
+    try {
+        $stmt = tcgDb()->prepare(
+            'SELECT COUNT(*) FROM tcg_ranked_matches
+             WHERE status = \'done\' AND game_mode = ? AND created_at >= ?
+               AND ((p1_id = ? AND p2_id = ?) OR (p1_id = ? AND p2_id = ?))'
+        );
+        $stmt->execute([$mode, $since, $aId, $bId, $bId, $aId]);
+        return max(0, (int)$stmt->fetchColumn());
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+/**
+ * Season point multiplier vs a repeat opponent in the rematch window.
+ * 1st match = full, 2nd = half, 3rd+ = none (Elo is unchanged).
+ */
+function tcgSeasonRematchPointScale(int $priorMatchCount): float {
+    if ($priorMatchCount <= 0) {
+        return 1.0;
+    }
+    if ($priorMatchCount === 1) {
+        return 0.5;
+    }
+    return 0.0;
+}
+
+function tcgSeasonScaleDelta(int $delta, float $scale): int {
+    if ($delta <= 0 || $scale >= 1.0) {
+        return max(0, $delta);
+    }
+    if ($scale <= 0.0) {
+        return 0;
+    }
+    return max(0, (int)round($delta * $scale));
+}
+
 /**
  * @return array<string,array<string,mixed>>|null discord_id => change
  */
@@ -1188,13 +1243,22 @@ function tcgSeasonApplyResult(string $winnerId, string $loserId, bool $isDraw, s
         $loserStep,
         $rulesVersion
     );
+    // Same-opponent rematch / smurf farming: dampen season points (not Elo).
+    $prior = tcgSeasonPriorPairMatchCount($winnerId, $loserId, $mode);
+    $scale = tcgSeasonRematchPointScale($prior);
+    $winDelta = tcgSeasonScaleDelta($winDelta, $scale);
+    $lossDelta = tcgSeasonScaleDelta($lossDelta, $scale);
     $out = [];
     $wChange = tcgSeasonBump($winnerId, $mode, $winDelta, true);
     $lChange = tcgSeasonBump($loserId, $mode, $lossDelta, false);
     if (is_array($wChange)) {
+        $wChange['rematch_prior'] = $prior;
+        $wChange['rematch_scale'] = $scale;
         $out[$winnerId] = $wChange;
     }
     if (is_array($lChange)) {
+        $lChange['rematch_prior'] = $prior;
+        $lChange['rematch_scale'] = $scale;
         $out[$loserId] = $lChange;
     }
     return $out === [] ? null : $out;
