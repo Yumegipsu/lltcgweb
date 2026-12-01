@@ -111,13 +111,13 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=199">
+<link rel="stylesheet" href="client/css/shell-all.css?v=200">
 <link rel="stylesheet" href="client/css/season-rank.css?v=20">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=105">
+<link rel="stylesheet" href="client/css/portrait.css?v=106">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -3379,7 +3379,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=263"></script>
+<script src="i18n.js?v=264"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=46"></script>
@@ -3421,7 +3421,7 @@ try {
 <script src="client/js/stamps.js?v=22"></script>
 <script src="client/js/replay-debug.js?v=15"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
-<script src="client/js/prompt-renderer.js?v=125"></script>
+<script src="client/js/prompt-renderer.js?v=126"></script>
 <script src="client/js/tutorial-interactive.js?v=26"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
@@ -30442,7 +30442,6 @@ function bindHandCardEvents(d, card, s, myId) {
     if (typeof tutBlocks === 'function' && tutBlocks('hand')) return;
     const portrait = typeof tcgPortraitPlayActive === 'function' && tcgPortraitPlayActive();
     const mobileVp = typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive();
-    const android = typeof tcgIsAndroidClient === 'function' && tcgIsAndroidClient();
     // Phone: allow horizontal hand pan — do not preventDefault / capture until we know intent.
     // Tap completion is handled in onDocPointerUp via finishPortraitHandTap.
     if (!portrait && !mobileVp) {
@@ -30452,14 +30451,9 @@ function bindHandCardEvents(d, card, s, myId) {
     const state = liveGameState(s);
     const iid = d.dataset.iid || card.instance_id;
     const liveCard = findHand(iid, state, myId) || card;
-    // iOS / non-Android portrait: hold is for scroll. Android (+ landscape): hold opens inspect.
-    // Skip inspect on playable / live-selectable cards so a firm tap still selects for play.
-    const tapSelects = (!!liveCard && (
-      (typeof canSelectMemberForPlay === 'function' && canSelectMemberForPlay(liveCard, state, myId))
-      || (typeof isLiveHandSelectable === 'function' && typeof isLiveSetSelecting === 'function'
-        && isLiveSetSelecting(state, myId) && isLiveHandSelectable(liveCard, state, myId))
-    ));
-    const enableLongPressInspect = (android || !portrait) && !tapSelects;
+    // Long-press opens card text/skills (Season 2 feedback: phones could not read hand
+    // skills). Move cancels the timer so hand-pan still works. Tap still selects when
+    // the card is playable / live-selectable (finishPortraitHandTap / pointerup).
     G.handPointer = {
       iid,
       card: liveCard, el: d, s: state, myId,
@@ -30468,15 +30462,14 @@ function bindHandCardEvents(d, card, s, myId) {
       moved: false,
       portraitPan: false,
       longFired: false,
-      longPressTimer: enableLongPressInspect ? setTimeout(() => {
+      longPressTimer: setTimeout(() => {
         const hp = G.handPointer;
         if (!hp || hp.iid !== iid || hp.moved || G.drag || hp.portraitPan) return;
-        if (G.selCard === iid) return;
         hp.longFired = true;
         G.selCard = null;
         clearHoverCardPreview();
         showCard(liveCard, iid, liveGameState(hp.s), myId);
-      }, LONG_PRESS_MS) : null,
+      }, LONG_PRESS_MS),
     };
   });
   d.addEventListener('pointerup', e => {
@@ -38257,7 +38250,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=24"></script>
+<script src="client/js/portrait-board.js?v=25"></script>
 <script>void bootApp();</script>
 </body>
 </html>

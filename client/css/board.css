@@ -2954,6 +2954,16 @@ body:has(.overlay.skill-hand-preserve.open) #screen-game .playmat-column.live-se
 #modal-card{z-index:940}
 body.mulligan-card-preview #modal-card,
 body.deck-card-preview #modal-card{z-index:970}
+/* Inspect must sit above skill / pick overlays (Season 2: could not read skills mid-prompt). */
+body:has(#overlay-prompt.open) #modal-card,
+body:has(#overlay-pick.open) #modal-card,
+body:has(#overlay-hand-pick.open) #modal-card,
+body:has(#overlay-heart.open) #modal-card,
+body:has(#overlay-surveil.open) #modal-card,
+body:has(.overlay.skill-hand-preserve.open) #modal-card,
+body:has(.overlay.hand-pick-overlay.open) #modal-card{
+  z-index:97000;
+}
 .mbox{background:var(--ui-panel-bg);backdrop-filter:blur(14px);
   border:1px solid var(--ui-panel-border-strong);border-radius:16px;padding:22px;
   max-height:92vh;overflow-y:auto;position:relative;box-shadow:var(--ui-panel-glow)}

@@ -376,6 +376,16 @@
     // can read what they hold (season feedback: hands felt buried / unreadable).
     let mineFrac = 0.72;
     let oppFrac = 0.50;
+    const handCount = (() => {
+      try {
+        const s = global.G?.gameState;
+        const pid = global.G?.playerId;
+        const n = s?.players?.[pid]?.hand?.length;
+        return Number.isFinite(n) ? n : 0;
+      } catch (_) {
+        return 0;
+      }
+    })();
     if (size === 'square') {
       cardMul = 1.28;
       mineFrac = 0.50;
@@ -389,8 +399,13 @@
       cardMul = 1.48 * uiScale;
       mineFrac = 0.72 * (0.92 + 0.08 * uiScale);
       oppFrac = 0.48 * (0.9 + 0.1 * uiScale);
+      // Season 2: 7+ cards felt unreadable — show more of each face, slightly denser fan.
+      if (handCount >= 7) {
+        mineFrac = Math.min(0.82, mineFrac + 0.08);
+        cardMul = Math.max(1.22, cardMul * 0.92);
+      }
     }
-    const cardSlots = 5;
+    const cardSlots = handCount >= 7 ? 6 : 5;
     const cardW = Math.max(40, (layoutW / cardSlots) * cardMul);
     const cardH = cardW * (88 / 63);
     root.style.setProperty('--p-card-w', cardW.toFixed(2) + 'px');

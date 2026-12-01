@@ -3012,6 +3012,17 @@ html.tcg-portrait-play #portrait-log-sheet .portrait-log-host{
 
 html.tcg-portrait-play #portrait-inspect-sheet{display:none!important}
 
+/* Card inspect above portrait skill prompts (Season 2 mobile feedback). */
+html.tcg-portrait-play body:has(#overlay-prompt.open) #modal-card,
+html.tcg-portrait-play body:has(#overlay-pick.open) #modal-card,
+html.tcg-portrait-play body:has(#overlay-hand-pick.open) #modal-card,
+html.tcg-portrait-play body:has(#overlay-heart.open) #modal-card,
+html.tcg-portrait-play body:has(#overlay-surveil.open) #modal-card,
+html.tcg-portrait-play body:has(.overlay.skill-hand-preserve.open) #modal-card,
+html.tcg-portrait-play body:has(.overlay.hand-pick-overlay.open) #modal-card{
+  z-index:97000;
+}
+
 /* ═══════════════════════════════════════════
    PROMPTS / OVERLAYS — vertically centered, buttons centered
    (skill menus, coin flip, mulligan, picks, etc.)

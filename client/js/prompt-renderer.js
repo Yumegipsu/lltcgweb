@@ -4592,6 +4592,22 @@ global.renderPrompt = function renderPrompt(s, myId){
     return true;
   }
 
+  function isMobileSkillBoardPeek() {
+    const root = document.documentElement;
+    if (root.classList.contains('tcg-portrait-play')) return true;
+    if (root.classList.contains('tcg-mobile-viewport')) return true;
+    return !isPcSkillBoardPeek();
+  }
+
+  function boardPeekLabel() {
+    try {
+      if (typeof global.t === 'function') {
+        return global.t('prompt.holdPeekBoard') || global.t('prompt.boardPeek') || 'Hold · Board';
+      }
+    } catch (_) { /* ignore */ }
+    return 'Hold · Board';
+  }
+
   function ensureBoardPeekRail() {
     let rail = document.getElementById('prompt-board-peek-rail');
     if (rail) return rail;
@@ -4607,19 +4623,36 @@ global.renderPrompt = function renderPrompt(s, myId){
     return rail;
   }
 
+  function ensureBoardPeekFab() {
+    let fab = document.getElementById('prompt-board-peek-fab');
+    if (fab) return fab;
+    fab = document.createElement('button');
+    fab.type = 'button';
+    fab.id = 'prompt-board-peek-fab';
+    fab.className = 'prompt-board-peek-fab';
+    fab.setAttribute('aria-hidden', 'true');
+    fab.textContent = boardPeekLabel();
+    document.body.appendChild(fab);
+    return fab;
+  }
+
   /**
    * PC: hover the far-left rail during a skill prompt to hide the prompt + dim
    * and see the playmat. Mouse away restores the prompt.
+   * Mobile / portrait: hold the floating Board button (Season 2 feedback).
    */
   global.initPromptBoardPeek = function initPromptBoardPeek() {
     if (global._promptBoardPeekBound) return;
     global._promptBoardPeekBound = true;
 
     const rail = ensureBoardPeekRail();
+    const fab = ensureBoardPeekFab();
     let peekActive = false;
+    let fabPointerId = null;
 
     function endPeek() {
       peekActive = false;
+      fabPointerId = null;
       document.body.classList.remove('prompt-board-peek', 'prompt-board-peek-holding');
     }
 
@@ -4628,11 +4661,17 @@ global.renderPrompt = function renderPrompt(s, myId){
       document.body.classList.add('prompt-board-peek', 'prompt-board-peek-holding');
     }
 
-    function syncRail() {
-      const show = !!(openBoardPeekPromptOverlay() && isPcSkillBoardPeek() && !peekBlockedByOtherUi());
-      document.body.classList.toggle('prompt-board-peek-rail-on', show);
-      rail.setAttribute('aria-hidden', show ? 'false' : 'true');
-      if (!show && peekActive) endPeek();
+    function syncPeekControls() {
+      const promptOpen = !!openBoardPeekPromptOverlay();
+      const blocked = peekBlockedByOtherUi();
+      const showRail = !!(promptOpen && isPcSkillBoardPeek() && !blocked);
+      const showFab = !!(promptOpen && isMobileSkillBoardPeek() && !blocked);
+      document.body.classList.toggle('prompt-board-peek-rail-on', showRail);
+      document.body.classList.toggle('prompt-board-peek-fab-on', showFab);
+      rail.setAttribute('aria-hidden', showRail ? 'false' : 'true');
+      fab.setAttribute('aria-hidden', showFab ? 'false' : 'true');
+      fab.textContent = boardPeekLabel();
+      if (!showRail && !showFab && peekActive) endPeek();
     }
 
     rail.addEventListener('pointerenter', () => {
@@ -4650,25 +4689,50 @@ global.renderPrompt = function renderPrompt(s, myId){
       endPeek();
     });
 
+    const endFabPeek = (e) => {
+      if (fabPointerId != null && e && e.pointerId != null && e.pointerId !== fabPointerId) return;
+      endPeek();
+    };
+    fab.addEventListener('pointerdown', (e) => {
+      if (!document.body.classList.contains('prompt-board-peek-fab-on')) return;
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fabPointerId = e.pointerId;
+      try { fab.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      startPeek();
+    });
+    fab.addEventListener('pointerup', endFabPeek);
+    fab.addEventListener('pointercancel', endFabPeek);
+    fab.addEventListener('lostpointercapture', () => {
+      if (peekActive) endPeek();
+    });
+    // Avoid accidental click-toggle after hold.
+    fab.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
     window.addEventListener('blur', () => {
       endPeek();
-      syncRail();
+      syncPeekControls();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') endPeek();
     });
     try {
-      window.matchMedia('(hover: hover) and (pointer: fine)').addEventListener('change', syncRail);
+      window.matchMedia('(hover: hover) and (pointer: fine)').addEventListener('change', syncPeekControls);
     } catch (_) { /* ignore */ }
 
-    const mo = new MutationObserver(syncRail);
+    const mo = new MutationObserver(syncPeekControls);
     BOARD_PEEK_PROMPT_IDS.forEach((id) => {
       const ov = document.getElementById(id);
       if (ov) mo.observe(ov, { attributes: true, attributeFilter: ['class'] });
     });
     const modal = document.getElementById('modal-card');
     if (modal) mo.observe(modal, { attributes: true, attributeFilter: ['class'] });
-    syncRail();
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    syncPeekControls();
   };
 
 })(window);

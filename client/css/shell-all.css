@@ -3715,8 +3715,23 @@ body.prompt-board-peek .prompt-board-peek-rail{
   letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.82);
   pointer-events:none;text-shadow:0 1px 4px #000;
 }
+/* Mobile / portrait: floating hold-to-peek control (PC keeps the left rail). */
+.prompt-board-peek-fab{
+  display:none;position:fixed;z-index:98000;right:max(10px,env(safe-area-inset-right,0px));
+  bottom:max(72px,calc(env(safe-area-inset-bottom,0px) + 64px));
+  min-width:88px;min-height:44px;padding:10px 14px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.28);background:rgba(8,12,24,.88);
+  color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:auto;touch-action:none;
+  -webkit-user-select:none;user-select:none;
+}
+body.prompt-board-peek-fab-on .prompt-board-peek-fab{display:inline-flex;align-items:center;justify-content:center}
+body.prompt-board-peek .prompt-board-peek-fab{
+  border-color:#FBBF24;background:rgba(255,107,168,.35);box-shadow:0 0 0 2px rgba(251,191,36,.55);
+}
 html.tcg-portrait-play .prompt-board-peek-rail,
 html.tcg-mobile-viewport .prompt-board-peek-rail{display:none!important}
+html:not(.tcg-portrait-play):not(.tcg-mobile-viewport) .prompt-board-peek-fab{display:none!important}
 body:has(.overlay.skill-hand-preserve.open) #screen-game .my-hand-strip{
   position:relative;z-index:915;
 }
@@ -3728,6 +3743,16 @@ body:has(.overlay.skill-hand-preserve.open) #screen-game .playmat-column.live-se
 #modal-card{z-index:940}
 body.mulligan-card-preview #modal-card,
 body.deck-card-preview #modal-card{z-index:970}
+/* Inspect must sit above skill / pick overlays (Season 2: could not read skills mid-prompt). */
+body:has(#overlay-prompt.open) #modal-card,
+body:has(#overlay-pick.open) #modal-card,
+body:has(#overlay-hand-pick.open) #modal-card,
+body:has(#overlay-heart.open) #modal-card,
+body:has(#overlay-surveil.open) #modal-card,
+body:has(.overlay.skill-hand-preserve.open) #modal-card,
+body:has(.overlay.hand-pick-overlay.open) #modal-card{
+  z-index:97000;
+}
 .mbox{background:var(--ui-panel-bg);backdrop-filter:blur(14px);
   border:1px solid var(--ui-panel-border-strong);border-radius:16px;padding:22px;
   max-height:92vh;overflow-y:auto;position:relative;box-shadow:var(--ui-panel-glow)}
