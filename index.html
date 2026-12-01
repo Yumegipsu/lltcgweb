@@ -1994,6 +1994,13 @@ try {
                   </select>
                 </div>
               </div>
+              <div class="field field-cpu-deck" id="cpu-deck-field">
+                <label for="sel-cpu-deck" data-i18n="lobby.cpuDeckLabel">CPU deck</label>
+                <div class="llc-select-wrap">
+                  <select id="sel-cpu-deck" data-i18n-aria-label="lobby.cpuDeckLabel"></select>
+                </div>
+                <p class="cpu-diff-hint" data-i18n="lobby.cpuDeckHint">Auto generates a deck for the difficulty. Pick one of your presets to practice against your own builds.</p>
+              </div>
               <div class="field field-cpu-cosmetics" id="cpu-cosmetics-field">
                 <div class="cpu-cosmetics-pickers">
                   <button class="cpu-cosmetic-current cpu-cosmetic-current--sleeve" id="btn-cpu-sleeve-picker" type="button" aria-haspopup="dialog" aria-controls="overlay-cpu-sleeve-picker" data-i18n-aria-label="lobby.cpuSleeve">
@@ -22032,6 +22039,7 @@ function renderLobbyDeckOptions(opts = {}) {
   updateDeckPrev();
   const expBtn = el('btn-lobby-deck-experiment');
   if (expBtn) expBtn.hidden = !freeMode;
+  try { renderCpuDeckOptions(); } catch (e) { /* ignore */ }
 }
 
 /** Inline account presets so VPS match-primary can validate without Hostinger SQLite. */
@@ -22473,6 +22481,56 @@ async function startUnrankedRematch(rematch) {
   showScr('waiting'); startPoll();
 }
 
+function cpuDeckSelectValue() {
+  return el('sel-cpu-deck')?.value || 'auto';
+}
+
+function renderCpuDeckOptions() {
+  const sel = el('sel-cpu-deck');
+  if (!sel) return;
+  const prev = sel.value || 'auto';
+  sel.replaceChildren();
+  const optAuto = document.createElement('option');
+  optAuto.value = 'auto';
+  optAuto.textContent = t('lobby.cpuDeckAuto') || 'Auto (generated)';
+  sel.appendChild(optAuto);
+  const decks = (Array.isArray(A.decks) ? A.decks : []).filter(d =>
+    typeof savedDeckIsPlayable === 'function' ? savedDeckIsPlayable(d) : true
+  );
+  decks.forEach(d => {
+    const slot = Number(d.slot || d.id || 0);
+    if (!(slot >= 1 && slot <= 10)) return;
+    const main = d.main_deck || [];
+    const energy = d.energy_deck || [];
+    if (!Array.isArray(main) || !Array.isArray(energy) || main.length < 60) return;
+    const opt = document.createElement('option');
+    opt.value = 'preset:' + slot;
+    const name = String(d.name || ('Deck ' + slot)).trim() || ('Deck ' + slot);
+    opt.textContent = name + (d.equipped ? ' ★' : '');
+    opt.dataset.slot = String(slot);
+    sel.appendChild(opt);
+  });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else sel.value = 'auto';
+}
+
+function cpuCustomDeckPayloadFromSelect() {
+  const val = cpuDeckSelectValue();
+  const m = /^preset:(\d+)$/.exec(val || '');
+  if (!m) return null;
+  const slot = Number(m[1]);
+  const deck = (A.decks || []).find(d => Number(d.slot || d.id || 0) === slot);
+  if (!deck) return null;
+  const main = deck.main_deck || deck.main || deck.cards?.main;
+  const energy = deck.energy_deck || deck.energy || deck.cards?.energy;
+  if (!Array.isArray(main) || !Array.isArray(energy) || !main.length) return null;
+  return {
+    cpu_main_deck: main.map(String),
+    cpu_energy_deck: energy.map(String),
+    cpu_deck_label: String(deck.name || deck.deck_name || ('Deck ' + slot)).trim() || ('Deck ' + slot),
+  };
+}
+
 function cpuJoinPayload(deckChoice) {
   const diff = normalizeCpuDifficultyClient(G.cpuDifficulty || 'easy');
   const dc = deckChoice ?? el('sel-deck')?.value ?? 'nijigasaki';
@@ -22481,10 +22539,11 @@ function cpuJoinPayload(deckChoice) {
     hint = dc;
   }
   const cosmetics = resolveCpuCosmeticPayload();
+  const custom = cpuCustomDeckPayloadFromSelect();
   return {
     deck: 'cpu',
     cpu_difficulty: diff,
-    ...(hint ? { cpu_group_hint: hint } : {}),
+    ...(custom || (hint ? { cpu_group_hint: hint } : {})),
     ...cosmetics,
   };
 }

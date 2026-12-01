@@ -499,6 +499,9 @@ function resolveRoomDeckLists(array $body, array $cards): array {
     }
     $deckChoice = (string)($body['deck'] ?? 'nijigasaki');
     if ($deckChoice === 'cpu') {
+        if (!empty($body['cpu_main_deck']) && !empty($body['cpu_energy_deck'])) {
+            return resolveCpuFixedDeckLists($body, $cards);
+        }
         $diff = (string)($body['cpu_difficulty'] ?? 'easy');
         $hint = trim((string)($body['cpu_group_hint'] ?? '')) ?: null;
         return resolveCpuDeckLists($cards, $diff, $hint);

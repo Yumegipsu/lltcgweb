@@ -1820,6 +1820,42 @@ function resolveCpuDeckLists(array $cardsData, string $difficulty, ?string $grou
     ];
 }
 
+/**
+ * Practice CPU using a fixed legal list (e.g. one of the player's presets) instead of a generated starter.
+ *
+ * @param array<string,mixed> $body
+ * @param array<string,mixed> $cardsData
+ * @return array{deck_choice:string,deck_label:string,main_nos:list<string>,energy_nos:list<string>}
+ */
+function resolveCpuFixedDeckLists(array $body, array $cardsData): array {
+    require_once __DIR__ . '/deck_validate.php';
+    require_once __DIR__ . '/booster.php';
+    $difficulty = (string)($body['cpu_difficulty'] ?? 'easy');
+    if (!in_array($difficulty, ['easy', 'normal', 'hard', 'expert'], true)) {
+        $difficulty = 'easy';
+    }
+    $main = array_values(array_map('strval', is_array($body['cpu_main_deck'] ?? null) ? $body['cpu_main_deck'] : []));
+    $energy = array_values(array_map('strval', is_array($body['cpu_energy_deck'] ?? null) ? $body['cpu_energy_deck'] : []));
+    if ($main === [] || $energy === []) {
+        throw new Exception('CPU custom deck lists are required');
+    }
+    $cardMap = tcgBuildCardMap($cardsData['cards'] ?? $cardsData);
+    $validation = tcgValidateDeckLists($main, $energy, $cardMap, null);
+    if (!$validation['valid']) {
+        throw new Exception('CPU custom deck is invalid: ' . implode('; ', $validation['errors']));
+    }
+    $label = trim((string)($body['cpu_deck_label'] ?? ''));
+    if ($label === '') {
+        $label = 'Custom CPU';
+    }
+    return [
+        'deck_choice' => 'cpu:' . $difficulty,
+        'deck_label'  => $label,
+        'main_nos'    => $main,
+        'energy_nos'  => $energy,
+    ];
+}
+
 function resolvePlayerDeckLists(array $cardsData, string $deckChoice, ?string $deckGroup = null): array {
     $decks = $cardsData['starter_decks'] ?? [];
     if ($deckChoice === 'random') {
