@@ -757,6 +757,34 @@ html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-panel.show-adva
 html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-advanced[hidden]{
   display:none!important;
 }
+html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-select-wrap{
+  width:100%;
+}
+html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-pack,
+html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-idol{
+  min-height:40px;
+  font-size:13px;
+  padding:8px 32px 8px 12px;
+}
+html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-range-chip-row{
+  flex-wrap:wrap;
+  overflow-x:visible;
+}
+html.tcg-portrait-play #screen-deck .deck-comp-wrap{
+  margin:4px 0 6px;
+}
+html.tcg-portrait-play #screen-deck .deck-comp-wrap.social-log-wrap{
+  flex-direction:column;
+  gap:6px;
+}
+html.tcg-portrait-play #screen-deck .deck-comp-wrap .social-log-chart{
+  flex:1 1 auto;
+  width:100%;
+}
+html.tcg-portrait-play #screen-deck .deck-comp-wrap .social-log-cols{
+  min-height:72px;
+}
+html.tcg-portrait-play #screen-deck .deck-comp-wrap .social-log-track{height:40px}
 html.tcg-portrait-play .overlay.portrait-deck-sheet #deck-builder-actions,
 html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-builder-actions{
   display:flex!important;

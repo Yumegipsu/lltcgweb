@@ -111,13 +111,13 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=202">
+<link rel="stylesheet" href="client/css/shell-all.css?v=203">
 <link rel="stylesheet" href="client/css/season-rank.css?v=20">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=106">
+<link rel="stylesheet" href="client/css/portrait.css?v=107">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -1597,8 +1597,8 @@ try {
           <div class="deck-section-head deck-section-head--deck">
             <h4 data-i18n="deck.currentDeck">Current deck</h4>
             <p class="deck-section-stats" id="deck-current-stats">Total 0/72 · Members 0/48 · Lives 0/12 · Energy 0/12</p>
-            <div class="deck-comp-wrap social-log-wrap" id="deck-current-comp" hidden></div>
           </div>
+          <div class="deck-comp-wrap social-log-wrap" id="deck-current-comp" hidden></div>
           <div class="deck-card-grid deck-card-grid--deck" id="deck-current-list"></div>
         </div>
       </div>
@@ -1833,8 +1833,10 @@ try {
       <button class="btn-out" id="btn-ranked-spectate" type="button" data-i18n="ranked.spectate">Spectate Match</button>
       <button class="btn-out" id="btn-ranked-leaderboard" type="button" data-i18n="ranked.leaderboard">Leaderboard</button>
       <button class="btn-ghost" id="btn-ranked-cancel" type="button" hidden data-i18n="ranked.cancelSearch">Cancel search</button>
-      <button class="btn-out" id="btn-ranked-mission-cpu" type="button" hidden data-i18n="ranked.missionCpu">Play CPU for missions (no Elo)</button>
-      <p class="hub-stat" id="ranked-mission-cpu-hint" hidden data-i18n="ranked.missionCpuHint">Queue has been long — clear daily missions vs CPU with no Elo or season points.</p>
+      <div class="ranked-mission-cpu-offer" id="ranked-mission-cpu-offer" hidden>
+        <p class="hub-stat ranked-mission-cpu-hint" id="ranked-mission-cpu-hint" data-i18n="ranked.missionCpuHint">Queue has been long — clear daily missions vs CPU with no Elo or season points.</p>
+        <button class="btn-out" id="btn-ranked-mission-cpu" type="button" data-i18n="ranked.missionCpu">Play CPU for missions (no Elo)</button>
+      </div>
       <p class="lerr" id="ranked-err"></p>
     </div>
   </div>
@@ -11591,17 +11593,20 @@ function ensureCardFilterPanel(surfaceName = 'deck') {
   rows.appendChild(typeGroupPair);
 
   const idolRow = document.createElement('div');
-  idolRow.className = 'deck-filter-row';
+  idolRow.className = 'deck-filter-row deck-filter-row--select';
   const idolLbl = document.createElement('p');
   idolLbl.className = 'deck-filter-row-label';
   idolLbl.dataset.filterLabel = 'idol';
   idolLbl.textContent = t('deck.filters.label.idol');
   idolRow.appendChild(idolLbl);
+  const idolWrap = document.createElement('span');
+  idolWrap.className = 'llc-select-wrap deck-filter-select-wrap';
   const idolSel = document.createElement('select');
   idolSel.id = surf.idolSelectId;
   idolSel.className = 'deck-filter-idol';
   idolSel.setAttribute('aria-label', t('deck.filters.label.idol'));
-  idolRow.appendChild(idolSel);
+  idolWrap.appendChild(idolSel);
+  idolRow.appendChild(idolWrap);
   rows.appendChild(idolRow);
 
   addChipRow('rarity', 'rarity', [{ id: '' }].concat(
@@ -11616,16 +11621,19 @@ function ensureCardFilterPanel(surfaceName = 'deck') {
   addChipRow('product', 'productKind', DECK_FILTER_PRODUCT_KINDS, { target: advanced });
 
   const packRow = document.createElement('div');
-  packRow.className = 'deck-filter-row';
+  packRow.className = 'deck-filter-row deck-filter-row--select';
   const packLbl = document.createElement('p');
   packLbl.className = 'deck-filter-row-label';
   packLbl.dataset.filterLabel = 'productSet';
   packLbl.textContent = t('deck.filters.label.productSet');
   packRow.appendChild(packLbl);
+  const packWrap = document.createElement('span');
+  packWrap.className = 'llc-select-wrap deck-filter-select-wrap';
   const packSel = document.createElement('select');
   packSel.id = surf.packSelectId;
   packSel.className = 'deck-filter-pack';
-  packRow.appendChild(packSel);
+  packWrap.appendChild(packSel);
+  packRow.appendChild(packWrap);
   advanced.appendChild(packRow);
 
   addChipRow('subunit', 'subunit', [{ id: '' }].concat(
@@ -11873,7 +11881,7 @@ function renderDeckBuilderCompositionCharts() {
   function chartHtml(title, cols) {
     const max = maxOf(cols.map(c => c.n));
     const colsHtml = cols.map(col => {
-      const h = Math.round((Number(col.n) / max) * 72);
+      const h = Math.round((Number(col.n) / max) * 52);
       return `<div class="social-log-col">`
         + `<span class="social-log-cap">${col.n}</span>`
         + `<div class="social-log-track"><div class="social-log-bar" style="height:${h}px"></div></div>`
@@ -16449,10 +16457,8 @@ const RANKED_MISSION_CPU_WAIT_SEC = 600;
 
 function syncRankedMissionCpuOffer() {
   const offer = !!(A.rankedSearching && (A.rankedWaitSeconds || 0) >= RANKED_MISSION_CPU_WAIT_SEC);
-  const btn = el('btn-ranked-mission-cpu');
-  const hint = el('ranked-mission-cpu-hint');
-  if (btn) btn.hidden = !offer;
-  if (hint) hint.hidden = !offer;
+  const wrap = el('ranked-mission-cpu-offer');
+  if (wrap) wrap.hidden = !offer;
 }
 
 function updateRankedSearchTimerUI(force = false) {

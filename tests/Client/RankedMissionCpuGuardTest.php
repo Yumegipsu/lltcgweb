@@ -13,6 +13,7 @@ final class RankedMissionCpuGuardTest extends TestCase
     {
         $h = (string) file_get_contents(dirname(__DIR__, 2) . '/index.html');
         $this->assertStringContainsString('RANKED_MISSION_CPU_WAIT_SEC = 600', $h);
+        $this->assertStringContainsString('id="ranked-mission-cpu-offer"', $h);
         $this->assertStringContainsString('id="btn-ranked-mission-cpu"', $h);
         $this->assertStringContainsString('function startRankedMissionCpu', $h);
         $this->assertStringContainsString('mission_queue_cpu: 1', $h);
