@@ -11592,6 +11592,11 @@ function ensureCardFilterPanel(surfaceName = 'deck') {
   ), { target: typeGroupPair });
   rows.appendChild(typeGroupPair);
 
+  // Cost / Score chips are primary (Season 2 feedback: sort existed; filter felt missing).
+  // Keep them above idol/rarity so they stay visible in the capped side-tools panel.
+  rows.appendChild(addRangeChipBlock('cost', 'costMin', 'costMax', DECK_COST_VALUES, { layout: 'tilde' }));
+  rows.appendChild(addRangeChipBlock('score', 'scoreMin', 'scoreMax', DECK_SCORE_VALUES, { layout: 'tilde' }));
+
   const idolRow = document.createElement('div');
   idolRow.className = 'deck-filter-row deck-filter-row--select';
   const idolLbl = document.createElement('p');
@@ -11612,10 +11617,6 @@ function ensureCardFilterPanel(surfaceName = 'deck') {
   addChipRow('rarity', 'rarity', [{ id: '' }].concat(
     DECK_FILTER_RARITIES.map(r => ({ id: r }))
   ));
-
-  // Cost / Score chips are primary (Season 2 feedback: sort existed; filter felt missing).
-  rows.appendChild(addRangeChipBlock('cost', 'costMin', 'costMax', DECK_COST_VALUES, { layout: 'tilde' }));
-  rows.appendChild(addRangeChipBlock('score', 'scoreMin', 'scoreMax', DECK_SCORE_VALUES, { layout: 'tilde' }));
 
   addChipRow('keywordIn', 'searchMode', DECK_FILTER_SEARCH_MODES, { target: advanced });
   addChipRow('product', 'productKind', DECK_FILTER_PRODUCT_KINDS, { target: advanced });
