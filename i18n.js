@@ -488,6 +488,12 @@
       "deckIllegalSize": "Deck must be legal: 60 main (48 Members, 12 Lives) and 12 Energy.",
       "lovecaExplain": "Some strong cards cost points. Your main deck point total must stay at 9 or below (each copy counts).",
       "deckEmpty": "Tap cards from your collection to build a deck.",
+      "deckFilteredEmpty": "No cards in this deck match the current filters.",
+      "composition": {
+        "cost": "Cost",
+        "bladeHearts": "Blade hearts",
+        "hearts": "Hearts"
+      },
       "deckEmptyExperiment": "Tap cards from the pool to build a legal 60+12 deck.",
       "experimentStarterTitle": "Choose starter deck",
       "experimentStarterLead": "Load an official starter list as your base — edit freely from the full card pool.",
@@ -506,6 +512,7 @@
         "hideAdvanced": "Hide Advanced Filters",
         "all": "All",
         "allTypes": "All types",
+        "allIdols": "All idols",
         "pinned": { "all": "All", "missing": "Missing", "complete": "Complete" },
         "owned": { "owned": "Owned", "missing": "Not owned" },
         "allFields": "All fields",
@@ -521,6 +528,7 @@
         "label": {
           "type": "Type",
           "group": "Group",
+          "idol": "Idol",
           "rarity": "Rarity",
           "keywordIn": "Keyword in",
           "pinned": "Pinned",
@@ -2981,6 +2989,12 @@
       "deckIllegalSize": "合法デッキ：メイン60（メンバー48・ライブ12）＋エネルギー12。",
       "lovecaExplain": "強力なカードにはポイントが設定されています。メインデッキのポイント合計は9以下（枚数分カウント）にしてください。",
       "deckEmpty": "コレクションからカードをタップしてデッキを構築。",
+      "deckFilteredEmpty": "現在のフィルターに一致するカードがデッキにありません。",
+      "composition": {
+        "cost": "コスト",
+        "bladeHearts": "ブレードハート",
+        "hearts": "ハート"
+      },
       "deckEmptyExperiment": "プールからカードをタップして合法60+12デッキを構築。",
       "experimentStarterTitle": "スターターデッキを選ぶ",
       "experimentStarterLead": "公式スターターリストを基盤に読み込み——全カードプールから自由に編集。",
@@ -2999,6 +3013,7 @@
         "hideAdvanced": "詳細フィルターを隠す",
         "all": "すべて",
         "allTypes": "すべてのタイプ",
+        "allIdols": "すべてのアイドル",
         "pinned": { "all": "すべて", "missing": "不足", "complete": "完成" },
         "owned": { "owned": "所持", "missing": "未所持" },
         "allFields": "すべての項目",
@@ -3014,6 +3029,7 @@
         "label": {
           "type": "タイプ",
           "group": "グループ",
+          "idol": "アイドル",
           "rarity": "レアリティ",
           "keywordIn": "キーワード検索",
           "pinned": "ピン留め",
@@ -5054,6 +5070,12 @@
       "deckIllegalSize": "El mazo debe ser legal: 60 principal (48 Miembros, 12 Lives) y 12 Energía.",
       "lovecaExplain": "Algunas cartas fuertes cuestan puntos. El total de puntos de tu mazo principal debe mantenerse en 9 o menos (cada copia cuenta).",
       "deckEmpty": "Toca cartas de tu colección para construir un mazo.",
+      "deckFilteredEmpty": "Ninguna carta de este mazo coincide con los filtros actuales.",
+      "composition": {
+        "cost": "Costo",
+        "bladeHearts": "Corazones de Blade",
+        "hearts": "Corazones"
+      },
       "deckEmptyExperiment": "Toca cartas del conjunto para construir un mazo legal de 60+12.",
       "experimentStarterTitle": "Elegir mazo inicial",
       "experimentStarterLead": "Carga una lista inicial oficial como base; edítala libremente desde el conjunto completo de cartas.",
@@ -5072,6 +5094,7 @@
         "hideAdvanced": "Ocultar filtros avanzados",
         "all": "Todo",
         "allTypes": "Todos los tipos",
+        "allIdols": "Todas las idols",
         "pinned": { "all": "Todas", "missing": "Faltantes", "complete": "Completas" },
         "owned": { "owned": "Poseídas", "missing": "No poseídas" },
         "allFields": "Todos los campos",
@@ -5087,6 +5110,7 @@
         "label": {
           "type": "Tipo",
           "group": "Grupo",
+          "idol": "Idol",
           "rarity": "Rareza",
           "keywordIn": "Palabra clave en",
           "pinned": "Fijado",
@@ -7301,6 +7325,12 @@
       "deckIllegalSize": "덱은 정식 규격이어야 합니다: 메인 60장(멤버 48장, 라이브 12장), 에너지 12장.",
       "lovecaExplain": "일부 강력한 카드는 포인트를 소모합니다. 메인 덱의 포인트 합계는 9 이하로 유지해야 합니다 (매 장마다 계산됩니다).",
       "deckEmpty": "컬렉션의 카드를 탭하여 덱을 구성하세요.",
+      "deckFilteredEmpty": "현재 필터에 맞는 카드가 이 덱에 없습니다.",
+      "composition": {
+        "cost": "코스트",
+        "bladeHearts": "Blade 하트",
+        "hearts": "하트"
+      },
       "deckEmptyExperiment": "카드 풀에서 카드를 탭하여 60+12 정식 덱을 구성하세요.",
       "experimentStarterTitle": "스타터 덱 선택",
       "experimentStarterLead": "공식 스타터 리스트를 기본으로 불러온 뒤, 전체 카드 풀에서 자유롭게 편집하세요.",
@@ -7319,6 +7349,7 @@
         "hideAdvanced": "고급 필터 숨기기",
         "all": "전체",
         "allTypes": "모든 타입",
+        "allIdols": "모든 아이돌",
         "pinned": { "all": "전체", "missing": "부족", "complete": "완료" },
         "owned": { "owned": "보유", "missing": "미보유" },
         "allFields": "모든 항목",
@@ -7334,6 +7365,7 @@
         "label": {
           "type": "타입",
           "group": "그룹",
+          "idol": "아이돌",
           "rarity": "레어도",
           "keywordIn": "키워드 위치",
           "pinned": "고정",
@@ -9572,6 +9604,12 @@
       "deckIllegalSize": "牌组必须合法：主牌组 60 张（成员 48、Live 12）与能量 12 张。",
       "lovecaExplain": "部分强力卡消耗点数。主牌组点数合计须保持在 9 或以下（每张副本都计入）。",
       "deckEmpty": "从收藏中点击卡牌来构筑牌组。",
+      "deckFilteredEmpty": "当前牌组中没有符合筛选条件的卡牌。",
+      "composition": {
+        "cost": "费用",
+        "bladeHearts": "刀锋心形",
+        "hearts": "心形"
+      },
       "deckEmptyExperiment": "从卡池中点击卡牌，构筑合法的 60+12 牌组。",
       "experimentStarterTitle": "选择入门牌组",
       "experimentStarterLead": "加载官方入门列表作为基础 — 可从完整卡池自由编辑。",
@@ -9590,6 +9628,7 @@
         "hideAdvanced": "隐藏高级筛选",
         "all": "全部",
         "allTypes": "全部类型",
+        "allIdols": "全部成员",
         "pinned": { "all": "全部", "missing": "缺少", "complete": "已齐" },
         "owned": { "owned": "已拥有", "missing": "未拥有" },
         "allFields": "全部字段",
@@ -9605,6 +9644,7 @@
         "label": {
           "type": "类型",
           "group": "团体",
+          "idol": "成员",
           "rarity": "稀有度",
           "keywordIn": "关键字",
           "pinned": "固定",
@@ -11851,6 +11891,12 @@
       "deckIllegalSize": "เด็คต้องถูกกฎ: เมน 60 (สมาชิก 48, Live 12) และพลังงาน 12",
       "lovecaExplain": "การ์ดแรงบางใบมีต้นทุนคะแนน คะแนนรวมเด็คหลักต้องไม่เกิน 9 (นับทุกใบ)",
       "deckEmpty": "แตะการ์ดจากคอลเลกชันเพื่อสร้างเด็ค",
+      "deckFilteredEmpty": "ไม่มีการ์ดในเด็คนี้ที่ตรงกับตัวกรองปัจจุบัน",
+      "composition": {
+        "cost": "ต้นทุน",
+        "bladeHearts": "หัวใจเบลด",
+        "hearts": "หัวใจ"
+      },
       "deckEmptyExperiment": "แตะการ์ดจากพูลเพื่อสร้างเด็ค 60+12 ที่ถูกกฎ",
       "experimentStarterTitle": "เลือกเด็คเริ่มต้น",
       "experimentStarterLead": "โหลดรายการสตาร์ทเตอร์ทางการเป็นฐาน — แก้ไขได้อิสระจากพูลการ์ดเต็ม",
@@ -11869,6 +11915,7 @@
         "hideAdvanced": "ซ่อนตัวกรองขั้นสูง",
         "all": "ทั้งหมด",
         "allTypes": "ทุกประเภท",
+        "allIdols": "ไอดอลทั้งหมด",
         "pinned": { "all": "ทั้งหมด", "missing": "ขาด", "complete": "ครบ" },
         "owned": { "owned": "ที่มีอยู่", "missing": "ที่ยังไม่มี" },
         "allFields": "ทุกช่อง",
@@ -11884,6 +11931,7 @@
         "label": {
           "type": "ประเภท",
           "group": "กรุ๊ป",
+          "idol": "ไอดอล",
           "rarity": "ความหายาก",
           "keywordIn": "คีย์เวิร์ดใน",
           "pinned": "ปักหมุด",
@@ -14202,6 +14250,12 @@
       "deckIllegalSize": "O deck deve ser válido: 60 no Principal (48 Membros, 12 Lives) e 12 de Energia.",
       "lovecaExplain": "Algumas cartas fortes custam pontos. O total de pontos do seu deck principal deve permanecer em 9 ou menos (cada cópia conta).",
       "deckEmpty": "Toque nas cartas da sua coleção para montar um deck.",
+      "deckFilteredEmpty": "Nenhuma carta deste deck corresponde aos filtros atuais.",
+      "composition": {
+        "cost": "Custo",
+        "bladeHearts": "Corações de Blade",
+        "hearts": "Corações"
+      },
       "deckEmptyExperiment": "Toque nas cartas do banco para montar um deck válido de 60+12.",
       "experimentStarterTitle": "Escolha o deck inicial",
       "experimentStarterLead": "Carregue uma lista inicial oficial como base — edite livremente a partir do banco completo de cartas.",
@@ -14220,6 +14274,7 @@
         "hideAdvanced": "Ocultar Filtros Avançados",
         "all": "Todos",
         "allTypes": "Todos os tipos",
+        "allIdols": "Todas as idols",
         "pinned": { "all": "Todas", "missing": "Faltando", "complete": "Completas" },
         "owned": { "owned": "Possuídas", "missing": "Não possuídas" },
         "allFields": "Todos os campos",
@@ -14235,6 +14290,7 @@
         "label": {
           "type": "Tipo",
           "group": "Grupo",
+          "idol": "Idol",
           "rarity": "Raridade",
           "keywordIn": "Palavra-chave em",
           "pinned": "Fixado",
@@ -16525,6 +16581,12 @@
       "deckIllegalSize": "Le deck doit être légal : 60 en principal (48 Membres, 12 Lives) et 12 d'Énergie.",
       "lovecaExplain": "Certaines cartes puissantes coûtent des points. Le total de points de votre deck principal doit rester à 9 ou moins (chaque copie compte).",
       "deckEmpty": "Touchez des cartes de votre collection pour construire un deck.",
+      "deckFilteredEmpty": "Aucune carte de ce deck ne correspond aux filtres actuels.",
+      "composition": {
+        "cost": "Coût",
+        "bladeHearts": "Cœurs Blade",
+        "hearts": "Cœurs"
+      },
       "deckEmptyExperiment": "Touchez des cartes du pool pour construire un deck légal 60+12.",
       "experimentStarterTitle": "Choisir le deck initial",
       "experimentStarterLead": "Chargez une liste initiale officielle comme base — éditez librement depuis le pool complet.",
@@ -16543,6 +16605,7 @@
         "hideAdvanced": "Masquer les filtres avancés",
         "all": "Tous",
         "allTypes": "Tous les types",
+        "allIdols": "Toutes les idoles",
         "pinned": { "all": "Toutes", "missing": "Manquantes", "complete": "Complètes" },
         "owned": { "owned": "Possédées", "missing": "Non possédées" },
         "allFields": "Tous les champs",
@@ -16558,6 +16621,7 @@
         "label": {
           "type": "Type",
           "group": "Groupe",
+          "idol": "Idole",
           "rarity": "Rareté",
           "keywordIn": "Mot-clé dans",
           "pinned": "Épinglé",
