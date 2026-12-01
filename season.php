@@ -241,10 +241,6 @@ function tcgSeasonClockInfo(): array {
 function tcgSeasonClampDelta(int $delta, ?int $rulesVersion = null): int {
     $rules = tcgSeasonRules($rulesVersion);
     $n = abs($delta);
-    // 0 stays 0 (rematch dampening / no-op). The win floor only applies to real gains.
-    if ($n === 0) {
-        return 0;
-    }
     if ($n < $rules['win_min']) {
         $n = $rules['win_min'];
     }
@@ -381,6 +377,10 @@ function tcgSeasonMovePoints(int $step, int $points, int $delta, bool $win, ?int
         if ($points < 0) {
             $points = 0;
         }
+        return ['step' => $step, 'points' => $points];
+    }
+    // Explicit 0 (rematch dampening) must not be re-floored to win_min.
+    if ($delta <= 0) {
         return ['step' => $step, 'points' => $points];
     }
     $delta = tcgSeasonClampDelta($delta, $rulesVersion);
@@ -1154,8 +1154,9 @@ function tcgSeasonBump(string $discordId, string $gameMode, int $delta, bool $wi
     $afterStep = $afterRow ? (int)$afterRow['step'] : $moved['step'];
     $afterPoints = $afterRow ? (int)$afterRow['points'] : $moved['points'];
     $after = tcgSeasonChangeSide($afterStep, $afterPoints);
+    // Rematch dampening may pass delta=0 — report 0, do not re-floor to win_min.
     $reportedDelta = $win
-        ? tcgSeasonClampDelta($delta, $rulesVersion)
+        ? ($delta <= 0 ? 0 : tcgSeasonClampDelta($delta, $rulesVersion))
         : tcgSeasonClampLossDelta($delta);
     return [
         'before' => $before,
