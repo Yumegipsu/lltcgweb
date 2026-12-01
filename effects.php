@@ -4187,6 +4187,15 @@ function collectContinuousPerformanceHeartGrants(array $state, string $pid): arr
         foreach (hsPb1ApplyContinuousPurpleHeart($member, $state, $pid) as $color) {
             $memberHearts[] = normalizeHeartColor((string)$color);
         }
+        // PL!N-bp8-026 Solitude Rain: Always hearts on this Member also become the recolor (#365).
+        if (!empty($member['bp8_heart_recolor']) && is_array($member['bp8_heart_recolor'])) {
+            foreach ($memberHearts as $hi => $c) {
+                $c = normalizeHeartColor((string)$c);
+                if (isset($member['bp8_heart_recolor'][$c])) {
+                    $memberHearts[$hi] = normalizeHeartColor((string)$member['bp8_heart_recolor'][$c]);
+                }
+            }
+        }
         if (empty($memberHearts)) {
             continue;
         }

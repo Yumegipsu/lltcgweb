@@ -111,7 +111,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=200">
+<link rel="stylesheet" href="client/css/shell-all.css?v=201">
 <link rel="stylesheet" href="client/css/season-rank.css?v=20">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
@@ -3421,7 +3421,7 @@ try {
 <script src="client/js/stamps.js?v=22"></script>
 <script src="client/js/replay-debug.js?v=15"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
-<script src="client/js/prompt-renderer.js?v=126"></script>
+<script src="client/js/prompt-renderer.js?v=127"></script>
 <script src="client/js/tutorial-interactive.js?v=26"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
@@ -9782,10 +9782,33 @@ function bindDeckCardPress(node, card, onTap) {
   });
   node.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    e.preventDefault();
-    try { node.setPointerCapture(e.pointerId); } catch (_) {}
+    // Do not preventDefault / capture on touch: that blocks scrolling the current-deck
+    // list and then fires remove-on-tap when the finger lifts (#369 mobile deck builder).
+    const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (!isTouch) {
+      e.preventDefault();
+      try { node.setPointerCapture(e.pointerId); } catch (_) {}
+    }
     node.classList.add('deck-hold-pending');
+    const scrollParents = [];
+    let walk = node.parentElement;
+    while (walk) {
+      const st = getComputedStyle(walk);
+      if (/(auto|scroll|overlay)/.test(st.overflowY) || /(auto|scroll|overlay)/.test(st.overflow)) {
+        scrollParents.push({ el: walk, top: walk.scrollTop, left: walk.scrollLeft });
+      }
+      if (walk.id === 'screen-deck') break;
+      walk = walk.parentElement;
+    }
     const ptr = { sx: e.clientX, sy: e.clientY, moved: false, longFired: false, longPressTimer: null };
+    const markMoved = () => {
+      ptr.moved = true;
+      if (ptr.longPressTimer) {
+        clearTimeout(ptr.longPressTimer);
+        ptr.longPressTimer = null;
+      }
+      node.classList.remove('deck-hold-pending');
+    };
     ptr.longPressTimer = setTimeout(() => {
       if (ptr.moved) return;
       ptr.longFired = true;
@@ -9794,15 +9817,23 @@ function bindDeckCardPress(node, card, onTap) {
     }, DECK_LONG_PRESS_MS);
     const clearHold = () => node.classList.remove('deck-hold-pending');
     const onMove = ev => {
-      if (Math.hypot(ev.clientX - ptr.sx, ev.clientY - ptr.sy) > DECK_DRAG_THRESHOLD) ptr.moved = true;
+      if (Math.hypot(ev.clientX - ptr.sx, ev.clientY - ptr.sy) > DECK_DRAG_THRESHOLD) markMoved();
+      if (scrollParents.some(s => s.el.scrollTop !== s.top || s.el.scrollLeft !== s.left)) markMoved();
     };
+    const onScroll = () => markMoved();
     const onUp = ev => {
       if (ptr.longPressTimer) clearTimeout(ptr.longPressTimer);
       clearHold();
       node.removeEventListener('pointermove', onMove);
       node.removeEventListener('pointerup', onUp);
       node.removeEventListener('pointercancel', onUp);
-      try { node.releasePointerCapture(ev.pointerId); } catch (_) {}
+      scrollParents.forEach(s => s.el.removeEventListener('scroll', onScroll));
+      if (!isTouch) {
+        try { node.releasePointerCapture(ev.pointerId); } catch (_) {}
+      }
+      if (scrollParents.some(s => s.el.scrollTop !== s.top || s.el.scrollLeft !== s.left)) {
+        ptr.moved = true;
+      }
       if (!ptr.moved && !ptr.longFired) {
         if (onTap) onTap();
         if (decklogImportPickerOpen()) {
@@ -9815,6 +9846,7 @@ function bindDeckCardPress(node, card, onTap) {
     node.addEventListener('pointermove', onMove);
     node.addEventListener('pointerup', onUp);
     node.addEventListener('pointercancel', onUp);
+    scrollParents.forEach(s => s.el.addEventListener('scroll', onScroll, { passive: true }));
   });
   node.addEventListener('contextmenu', e => {
     e.preventDefault();

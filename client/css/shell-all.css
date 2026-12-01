@@ -8484,16 +8484,34 @@ html.tcg-mobile-viewport #screen-deck.active .deck-builder-dock{
 }
 html.tcg-compact-desktop #screen-deck.active .account-panel,
 html.tcg-mobile-viewport #screen-deck.active .account-panel{
-  padding-bottom:calc(156px + env(safe-area-inset-bottom,0px));
+  padding-bottom:calc(220px + env(safe-area-inset-bottom,0px));
 }
 html.tcg-compact-desktop #screen-deck.active .deck-builder-actions,
 html.tcg-mobile-viewport #screen-deck.active .deck-builder-actions{
   overflow:visible;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  align-items:stretch;
+}
+html.tcg-compact-desktop #screen-deck.active .deck-builder-actions .btn-grad,
+html.tcg-compact-desktop #screen-deck.active .deck-builder-actions .btn-out,
+html.tcg-compact-desktop #screen-deck.active .deck-builder-actions .btn-ghost,
+html.tcg-mobile-viewport #screen-deck.active .deck-builder-actions .btn-grad,
+html.tcg-mobile-viewport #screen-deck.active .deck-builder-actions .btn-out,
+html.tcg-mobile-viewport #screen-deck.active .deck-builder-actions .btn-ghost{
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  margin:0;
+  padding:12px 10px;
+  font-size:12px;
 }
 html.tcg-compact-desktop #screen-deck.active .deck-builder-actions #btn-deck-save,
 html.tcg-mobile-viewport #screen-deck.active .deck-builder-actions #btn-deck-save{
-  flex:1 1 100%;
-  min-height:44px;
+  grid-column:1 / -1;
+  flex:none;
+  min-height:48px;
 }
 @media(max-width:900px){
   #screen-deck.active .deck-builder-dock{
@@ -8512,14 +8530,25 @@ html.tcg-mobile-viewport #screen-deck.active .deck-builder-actions #btn-deck-sav
     -webkit-backdrop-filter:blur(12px);
   }
   #screen-deck.active .account-panel{
-    padding-bottom:calc(156px + env(safe-area-inset-bottom,0px));
+    padding-bottom:calc(220px + env(safe-area-inset-bottom,0px));
   }
   #screen-deck.active .deck-builder-actions{
     overflow:visible;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  #screen-deck.active .deck-builder-actions .btn-grad,
+  #screen-deck.active .deck-builder-actions .btn-out,
+  #screen-deck.active .deck-builder-actions .btn-ghost{
+    width:100%;
+    min-width:0;
+    min-height:46px;
   }
   #screen-deck.active .deck-builder-actions #btn-deck-save{
-    flex:1 1 100%;
-    min-height:44px;
+    grid-column:1 / -1;
+    flex:none;
+    min-height:48px;
   }
 }
 @media(max-height:820px){

@@ -277,7 +277,11 @@ function prVol9ResolveAutoOnEitherStageWaitBlade(
     return $state;
 }
 
-/** Continuous: combined Success Live score (both players) ≥ N → hearts. */
+/**
+ * Continuous: Success Live score threshold → hearts.
+ * - min_score: own Success Live only (PL!-pb2-020 Eli — official "自分の成功ライブ")
+ * - min_success_score_sum: both players combined (PR Eli / Shioriko)
+ */
 function prVol9ApplyContinuousHearts(
     array $state,
     string $pid,
@@ -288,13 +292,21 @@ function prVol9ApplyContinuousHearts(
     if (($ab['type'] ?? '') !== 'hearts_if_combined_success_score_min') {
         return $hearts;
     }
-    $opp = ($pid === 'p1') ? 'p2' : 'p1';
     $p = $state['players'][$pid] ?? [];
-    $oppP = $state['players'][$opp] ?? [];
-    $sum = sumSuccessLiveScores($p, $state, $pid)
-        + sumSuccessLiveScores($oppP, $state, $opp);
-    if ($sum < intval($ab['min_success_score_sum'] ?? 10)) {
-        return $hearts;
+    if (array_key_exists('min_score', $ab)) {
+        // #366: pb2 Eli must not use the combined/default-10 path.
+        $sum = sumSuccessLiveScores($p, $state, $pid);
+        if ($sum < intval($ab['min_score'])) {
+            return $hearts;
+        }
+    } else {
+        $opp = ($pid === 'p1') ? 'p2' : 'p1';
+        $oppP = $state['players'][$opp] ?? [];
+        $sum = sumSuccessLiveScores($p, $state, $pid)
+            + sumSuccessLiveScores($oppP, $state, $opp);
+        if ($sum < intval($ab['min_success_score_sum'] ?? 10)) {
+            return $hearts;
+        }
     }
     foreach ($ab['hearts'] ?? [] as $h) {
         for ($i = 0; $i < intval($h['count'] ?? 1); $i++) {

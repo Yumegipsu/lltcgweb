@@ -951,6 +951,12 @@ function getStatePolling(): void {
         }
 
         touchPresence($roomId, $playerToken);
+        // Page refresh / force reconnect (#363): if an optional skill is waiting on this
+        // seat and the phase clock already ran out during lag, give one fresh timer window
+        // instead of auto-skipping the "may" before the player can answer again.
+        if ($forceFull && grantReconnectOptionalPromptGrace($state, $playerToken)) {
+            saveGame($roomId, $state);
+        }
         // Refresh reconnect: usually read-only — but live_show stalls must still heal.
         // Spectacle parks on resume=1 during "Checking hearts…"; skipping timeouts there
         // left PvP rooms stuck when one player never acked (and thrashing workers OOMed).
@@ -3410,6 +3416,14 @@ function syncPlayerYellPools(array $state, string $pid, array $yellCards): array
     }
     $state['yell_reveal'][$pid] = $yellCards;
     $state['_last_yell_cards'] = $yellCards;
+    // PL!-bp8-023: stamp orange on Yell reveal as soon as cards are shown (#368),
+    // not only inside the later heart-check (HUD was showing them as plain gray).
+    if (function_exists('bp8MarkYellRevealOrange')) {
+        bp8MarkYellRevealOrange($state, $pid);
+        $yellCards = $state['yell_reveal'][$pid] ?? $yellCards;
+        $state['players'][$pid]['yell_cards'] = $yellCards;
+        $state['_last_yell_cards'] = $yellCards;
+    }
     $state = recordYellRevealSnapshot($state, $pid, $yellCards, false);
     $state['_last_yell_live_count'] = countYellLiveCards($yellCards);
     $state['_last_yell_live_count_' . $pid] = countYellLiveCards($yellCards);
@@ -5497,6 +5511,57 @@ function setPhaseDeadline(array &$state, string $pid): void {
     $state['phase_timer']['paused_remaining'][$pid] = null;
 }
 
+/**
+ * #363: after a page refresh (force=1), do not immediately auto-skip an optional skill
+ * whose timer expired while the client was lagging / reloading. One grace per prompt.
+ */
+function grantReconnectOptionalPromptGrace(array &$state, string $token): bool {
+    if ($token === '' || !phaseTimerEnabled($state)) {
+        return false;
+    }
+    $pid = null;
+    foreach (['p1', 'p2'] as $id) {
+        if (($state['players'][$id]['token'] ?? '') === $token) {
+            $pid = $id;
+            break;
+        }
+    }
+    if ($pid === null || !playerUsesPhaseTimer($state, $pid)) {
+        return false;
+    }
+    $prompt = $state['pending_prompt'] ?? null;
+    if (!$prompt || ($prompt['responder'] ?? '') !== $pid) {
+        return false;
+    }
+    $choices = is_array($prompt['choices'] ?? null) ? $prompt['choices'] : [];
+    $skippable = !empty($prompt['optional'])
+        || !empty($prompt['allow_skip'])
+        || in_array('skip', $choices, true)
+        || in_array('no', $choices, true)
+        || (function_exists('isMandatorySkillPrompt') && !isMandatorySkillPrompt($prompt));
+    if (!$skippable) {
+        return false;
+    }
+    initPhaseTimer($state);
+    $key = function_exists('promptTimerKey') ? promptTimerKey($prompt) : (
+        ($prompt['type'] ?? '') . '|' . ($prompt['step'] ?? '') . '|' . ($prompt['source_id'] ?? '')
+    );
+    if (($state['phase_timer']['reconnect_grace_key'] ?? '') === $key) {
+        return false;
+    }
+    $dl = $state['phase_timer']['deadlines'][$pid] ?? null;
+    // Still >15s left — no need to extend.
+    if ($dl !== null && intval($dl) > time() + 15) {
+        return false;
+    }
+    $state['phase_timer']['reconnect_grace_key'] = $key;
+    setPhaseDeadline($state, $pid);
+    $name = $state['players'][$pid]['name'] ?? $pid;
+    $state = addLog($state, "$name — reconnect grace: optional skill timer refreshed.", 'info');
+    $state['seq'] = intval($state['seq'] ?? 0) + 1;
+    return true;
+}
+
 function clearPhaseDeadline(array &$state, string $pid, bool $clearPaused = true): void {
     if (!isset($state['phase_timer']['deadlines'])) {
         return;
@@ -6476,6 +6541,11 @@ function filterStateForPlayer(array $state, string $token): array {
             ? $state['_stage_hearts_snapshot'][$oppId]
             : null;
         $showYellHearts = isInPerformancePhase($state);
+        if ($showYellHearts && function_exists('bp8MarkYellRevealOrange')) {
+            // Keep HUD / yell_reveal cards stamped even if an older path skipped sync (#368).
+            bp8MarkYellRevealOrange($state, $myId);
+            bp8MarkYellRevealOrange($state, $oppId);
+        }
         $mineYellHearts = $showYellHearts
             ? aggregateYellHeartsByColor($state['yell_reveal'][$myId] ?? [])
             : [];

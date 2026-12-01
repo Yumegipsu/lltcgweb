@@ -770,6 +770,10 @@ function filterStateForSpectator(array $state, string $roomId, string $spectator
         ? $state['_stage_hearts_snapshot'][$oppId]
         : null;
     $showYellHearts = isInPerformancePhase($state);
+    if ($showYellHearts && function_exists('bp8MarkYellRevealOrange')) {
+        bp8MarkYellRevealOrange($state, $viewPid);
+        bp8MarkYellRevealOrange($state, $oppId);
+    }
     $mineYellHearts = $showYellHearts
         ? aggregateYellHeartsByColor($state['yell_reveal'][$viewPid] ?? [])
         : [];

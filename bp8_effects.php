@@ -2206,6 +2206,21 @@ function bp8RecolorMemberHearts(array $state, string $pid, array $source, array 
     foreach (memberPerformanceHeartsFlat($m) as $c) {
         if (in_array(normalizeHeartColor((string)$c), $from, true)) $n++;
     }
+    // Include [Always] hearts (Setsuna stacked/zone energy reds) before the map is set (#365).
+    $iid = (string)($m['instance_id'] ?? '');
+    foreach (collectContinuousPerformanceHeartGrants($state, $pid) as $grant) {
+        if ($iid !== '' && (string)($grant['instance_id'] ?? '') !== $iid) {
+            continue;
+        }
+        if ($iid === '' && (string)($grant['slot'] ?? '') !== (string)$slot) {
+            continue;
+        }
+        foreach ($grant['hearts'] ?? [] as $c) {
+            if (in_array(normalizeHeartColor((string)$c), $from, true)) {
+                $n++;
+            }
+        }
+    }
     $map = is_array($m['bp8_heart_recolor'] ?? null) ? $m['bp8_heart_recolor'] : [];
     foreach ($from as $c) {
         $map[$c] = $to;

@@ -3194,6 +3194,25 @@ global.renderPrompt = function renderPrompt(s, myId){
     });
     return;
   }
+  // Natsumi SP-sd2-020 (#367): Live Start self Blade + pick another Liella! Member.
+  // Without this branch Respond shows text only → softlock in live_start_effects.
+  if(pr?.type==='on_enter_blade_self_and_pick_group'&&pr.responder===myId){
+    ovl.classList.remove('open');
+    G._promptSubmitKey = null;
+    G._resolvePromptSentKey = null;
+    G._lastResolvedPromptKey = null;
+    const members = (pr.candidates || []).filter(c => c && c.slot);
+    if(!members.length){
+      sendAct('resolve_prompt',{choice:'skip'});
+      return;
+    }
+    openStageSlotPick({
+      ...pr,
+      candidates: members,
+      prompt: promptDisplayText(pr, pr.prompt || 'Choose 1 other Liella! Member to gain Blade until this Live ends.'),
+    });
+    return;
+  }
   if(pr?.type==='pick_wr_members_deck_top'&&pr.responder===myId){
     ovl.classList.remove('open');
     openWrMembersDeckTopPick(pr);
