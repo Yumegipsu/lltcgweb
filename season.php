@@ -628,6 +628,37 @@ function tcgSeasonSoftResetStep(int $finalStep): int {
     return max(0, tcgSeasonClampStep($finalStep) - 3);
 }
 
+/**
+ * Soft-reset (and any mid-ladder start) drops the player onto a step without climbing
+ * through lower tiers. Offer the one-time rank-up gifts for every tier through $throughStep
+ * (Green S max; Pink S is still paid only when a top-10 slot is held). Idempotent via
+ * INSERT OR IGNORE inside tcgSeasonGrantRankUp.
+ *
+ * @return list<array<string,mixed>> newly offered rewards (empty when already granted / not v2)
+ */
+function tcgSeasonGrantEntryRankUpsThrough(
+    string $discordId,
+    string $gameMode,
+    string $seasonId,
+    int $throughStep
+): array {
+    if ($discordId === '' || tcgSeasonRulesVersion($seasonId) < 2) {
+        return [];
+    }
+    $max = min(tcgSeasonClampStep($throughStep), TCG_SEASON_GREEN_S_STEP);
+    if ($max < 1) {
+        return [];
+    }
+    $offered = [];
+    for ($s = 1; $s <= $max; $s++) {
+        $reward = tcgSeasonGrantRankUp($discordId, $gameMode, $seasonId, $s, true);
+        if ($reward !== null) {
+            $offered[] = $reward;
+        }
+    }
+    return $offered;
+}
+
 /** @return array{coins:int,gems:int,packs:int} */
 function tcgSeasonRewardForStep(int $step, ?string $seasonId = null): array {
     $step = tcgSeasonClampStep($step);
@@ -856,6 +887,13 @@ function tcgSeasonSettle(string $discordId, string $gameMode): ?array {
     if ($row && (string)$row['season_id'] !== (string)$clock['id']) {
         $granted = tcgSeasonCloseRow($discordId, $mode, $row, $clock);
     }
+    // Soft-reset entry lands on a mid ladder step with peak already set — grant the
+    // skipped lower rank-up gifts (and backfill anyone who soft-reset before this fix).
+    $current = tcgSeasonLoadRow($discordId, $mode);
+    if ($current && (string)$current['season_id'] === (string)$clock['id']) {
+        $through = max((int)$current['step'], (int)$current['peak_step']);
+        tcgSeasonGrantEntryRankUpsThrough($discordId, $mode, (string)$clock['id'], $through);
+    }
     tcgSeasonFinishPendingPacks($discordId, $mode);
     return $granted;
 }
@@ -887,6 +925,8 @@ function tcgSeasonCloseRow(string $discordId, string $gameMode, array $row, arra
                 WHERE discord_id = ? AND game_mode = ? AND season_id = ?')
                 ->execute([$clock['id'], $resetStep, $resetStep, $now, $discordId, $gameMode, $oldId]);
             $db->commit();
+            // History already closed — still ensure soft-reset entry gifts for the new season.
+            tcgSeasonGrantEntryRankUpsThrough($discordId, $gameMode, (string)$clock['id'], $resetStep);
             return null;
         }
         // packs_granted=1: PR packs (if any) ship inside the gift claim, not via FinishPendingPacks.
@@ -925,6 +965,7 @@ function tcgSeasonCloseRow(string $discordId, string $gameMode, array $row, arra
                 SET season_id = ?, step = ?, points = 0, peak_step = ?, wins = 0, losses = 0, updated_at = ?
                 WHERE discord_id = ? AND game_mode = ? AND season_id = ?')
                 ->execute([$clock['id'], $resetStep, $resetStep, $now, $discordId, $gameMode, $oldId]);
+            tcgSeasonGrantEntryRankUpsThrough($discordId, $gameMode, (string)$clock['id'], $resetStep);
             return null;
         }
         throw $e;
@@ -946,6 +987,8 @@ function tcgSeasonCloseRow(string $discordId, string $gameMode, array $row, arra
         '',
         tcgSeasonIconUrl($peak)
     );
+    // Soft-reset into the new season at $resetStep — grant rank-up gifts for the skipped tiers.
+    tcgSeasonGrantEntryRankUpsThrough($discordId, $gameMode, (string)$clock['id'], $resetStep);
     return [
         'game_mode' => $gameMode,
         'season_id' => $oldId,
@@ -960,6 +1003,7 @@ function tcgSeasonCloseRow(string $discordId, string $gameMode, array $row, arra
         'title_id' => $titleId,
         'via_gift' => true,
         'gift_id' => $giftId,
+        'soft_reset_step' => $resetStep,
     ];
 }
 

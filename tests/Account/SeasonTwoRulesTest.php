@@ -326,4 +326,61 @@ final class SeasonTwoRulesTest extends TestCase
         $this->assertSame([], $changes[$winner]['rankup_rewards']);
         $this->assertSame($coins0, tcgGetCoins($winner));
     }
+
+    public function testSoftResetEntryGrantsSkippedLowerRankUpGifts(): void
+    {
+        // End Season 2 (Nov) at Pink S (step 7) → soft-reset into Dec at A Green (step 4).
+        // Rank-up gifts for C Pink through A Green (steps 1–4) must be offered for the new season.
+        $id = $this->user('softreset');
+        $this->row($id, 7, 40, 7, '2026-11');
+        $this->at('2026-12-05 12:00:00');
+        $granted = tcgSeasonSettle($id, TCG_GAME_MODE_STANDARD);
+        $this->assertNotNull($granted);
+        $this->assertSame(4, $granted['soft_reset_step']);
+        $row = tcgSeasonLoadRow($id, TCG_GAME_MODE_STANDARD);
+        $this->assertSame('2026-12', (string)$row['season_id']);
+        $this->assertSame(4, (int)$row['step']);
+        $this->assertSame(4, (int)$row['peak_step']);
+
+        require_once dirname(__DIR__, 2) . '/gifts.php';
+        $gifts = tcgGiftsForUser($id);
+        $rankupIds = [];
+        foreach ($gifts as $g) {
+            $gid = (string)($g['id'] ?? '');
+            if (str_contains($gid, 'season-rankup-2026-12-') && str_contains($gid, $id)) {
+                $rankupIds[] = $gid;
+            }
+        }
+        sort($rankupIds);
+        $this->assertCount(4, $rankupIds, 'steps 1–4 rank-up gifts for the new season');
+        foreach ([1, 2, 3, 4] as $step) {
+            $this->assertTrue(
+                (bool) preg_grep('/-s' . $step . '$/', $rankupIds),
+                "missing soft-reset entry gift for step $step"
+            );
+        }
+        // Idempotent: settling again does not duplicate.
+        $this->assertNull(tcgSeasonSettle($id, TCG_GAME_MODE_STANDARD));
+        $again = 0;
+        foreach (tcgGiftsForUser($id) as $g) {
+            $gid = (string)($g['id'] ?? '');
+            if (str_contains($gid, 'season-rankup-2026-12-') && str_contains($gid, $id)) {
+                $again++;
+            }
+        }
+        $this->assertSame(4, $again);
+
+        // Backfill: player who soft-reset before the fix (peak set, no gifts) still gets them on settle.
+        $legacy = $this->user('legacyreset');
+        $this->row($legacy, 4, 0, 4, '2026-12');
+        tcgSeasonSettle($legacy, TCG_GAME_MODE_STANDARD);
+        $legacyGifts = 0;
+        foreach (tcgGiftsForUser($legacy) as $g) {
+            $gid = (string)($g['id'] ?? '');
+            if (str_contains($gid, 'season-rankup-2026-12-') && str_contains($gid, $legacy)) {
+                $legacyGifts++;
+            }
+        }
+        $this->assertSame(4, $legacyGifts, 'settle backfills skipped soft-reset entry gifts');
+    }
 }
