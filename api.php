@@ -957,6 +957,39 @@ function getStatePolling(): void {
         if ($forceFull && grantReconnectOptionalPromptGrace($state, $playerToken)) {
             saveGame($roomId, $state);
         }
+        // #369 Live-end hang: a force refresh must heal stalled Performance even when the
+        // client used to park on resume=1 ("Checking hearts…") and never saw timeouts.
+        if ($forceFull) {
+            try {
+                $healedLive = withLock($roomId, static function () use ($roomId) {
+                    $s = loadGame($roomId);
+                    if (!$s) {
+                        return null;
+                    }
+                    $before = liveShowProgressSignature($s);
+                    if (applyPhaseTimeouts($s)) {
+                        saveGame($roomId, $s);
+                        return $s;
+                    }
+                    if (!empty($s['live_show'])
+                        && ($s['live_show']['stage'] ?? '') !== 'done'
+                        && empty($s['pending_prompt'])) {
+                        $s2 = healStalledLiveShowPerformance($s);
+                        if (liveShowProgressSignature($s2) !== $before) {
+                            $s2['seq'] = intval($s2['seq'] ?? 0) + 1;
+                            saveGame($roomId, $s2);
+                            return $s2;
+                        }
+                    }
+                    return null;
+                }, 8.0);
+                if (is_array($healedLive)) {
+                    $state = $healedLive;
+                }
+            } catch (Throwable $e) {
+                // Keep the snapshot if the lock is busy.
+            }
+        }
         // Refresh reconnect: usually read-only — but live_show stalls must still heal.
         // Spectacle parks on resume=1 during "Checking hearts…"; skipping timeouts there
         // left PvP rooms stuck when one player never acked (and thrashing workers OOMed).

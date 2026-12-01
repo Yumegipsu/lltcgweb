@@ -207,6 +207,27 @@
         renderGame(G.gameState, { skipLog: true });
       }
     }
+    // #369 Live-end hang: server already on Main/finished but client chrome still
+    // owns animating/spectacle/director — soft-abort so polls and taps work again
+    // (reload alone used to re-enter the same freeze).
+    flags.livePollHold = !!G._livePollHold;
+    const postLiveBusy = !!(G.animating || G._perfSpectacleActive || G._liveSpectacleGateRunning
+      || G._liveRoundPlaybackActive || G._liveShowRunnerActive || directorActive
+      || G._perfHeartCheckHold || G._livePollHold);
+    if (postLiveBusy && !serverLiveShowInFlight
+        && guards?.isPostLiveSettledBoard?.(G.gameState)) {
+      if (!G._postLivePresentStuckSince) G._postLivePresentStuckSince = Date.now();
+    } else {
+      G._postLivePresentStuckSince = 0;
+    }
+    const postLiveStuckMs = G._postLivePresentStuckSince
+      ? (Date.now() - G._postLivePresentStuckSince) : 0;
+    if (guards?.mayForceAbortStuckPostLivePresentation?.(G.gameState, flags, postLiveStuckMs)) {
+      if (typeof global.forceAbortStuckPostLivePresentation === 'function') {
+        global.forceAbortStuckPostLivePresentation('poll: post-Live settled');
+      }
+      G._postLivePresentStuckSince = 0;
+    }
     if (guards && guards.shouldResumeLiveShowRunner(G.gameState, flags)
         && typeof presentServerLiveShowStage === 'function') {
       const now = Date.now();
@@ -592,6 +613,20 @@
       stopSyncStream();
       return;
     }
+    // After a hard refresh mid Live-end freeze (#369), drop leftover presentation
+    // latches if the restored board is already on Main / finished.
+    try {
+      const guards = global.LLTCG_PRESENTATION_GUARDS;
+      const board = G.gameState;
+      const busy = !!(G.animating || G._perfSpectacleActive || G._liveSpectacleGateRunning
+        || G._liveRoundPlaybackActive || G._liveShowRunnerActive || G._livePollHold
+        || G._perfHeartCheckHold
+        || (typeof LiveRoundDirector !== 'undefined' && LiveRoundDirector.active));
+      if (busy && guards?.isPostLiveSettledBoard?.(board)
+          && typeof global.forceAbortStuckPostLivePresentation === 'function') {
+        global.forceAbortStuckPostLivePresentation('beginGameSync: restored settled board');
+      }
+    } catch (e) { /* ignore */ }
     // Hostinger-only drain rooms (legacy ranked files): short poll. VPS Redis rooms use SSE.
     if (G.apiOrigin === 'hostinger') {
       G.syncEnabled = false;

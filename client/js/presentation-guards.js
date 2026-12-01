@@ -337,8 +337,47 @@
   const FINISH_STALL_MS = 30000;
   /** Presentation chrome busy with no state / cursor / spectacle-phase progress at all. */
   const PRESENTATION_STALL_MS = 100000;
+  /**
+   * Season 2 feedback (aruuto7729): after Live ends the board freezes and refresh does not help.
+   * When the server is already on settled Main / live_set / finished but client chrome is still
+   * busy, soft-abort much sooner than a full page reload.
+   */
+  const POST_LIVE_PRESENTATION_STALL_MS = 12000;
   /** At most one automatic recovery reload per window. */
   const STALL_RELOAD_COOLDOWN_MS = 300000;
+
+  /** Server already left the Live Win/Loss pipeline (or match ended). */
+  function isPostLiveSettledBoard(state) {
+    if (!state) return false;
+    if (state.status === 'finished') return true;
+    if (liveShowInFlight(state)) return false;
+    if (isLiveWinLossPipelinePhase(state.phase) && state.phase !== 'live_judge') return false;
+    // Promptless post-cursor live_judge is match-end chrome — treat as settled for abort.
+    if (state.phase === 'live_judge') return isPromptlessPostCursorLiveJudge(state);
+    return isSettledPlayPhase(state.phase);
+  }
+
+  /**
+   * Hard-clear leftover Live presentation when the server board has already moved on.
+   * Unlike mayClearStuckPerfSpectacle, this allows animating / director / gate flags —
+   * those are exactly what keep the board frozen after Live (#369).
+   */
+  function mayForceAbortStuckPostLivePresentation(state, flags, stuckMs) {
+    flags = flags || {};
+    if (!isPostLiveSettledBoard(state)) return false;
+    if (state?.pending_prompt || state?.pending_prompt_meta) {
+      // A real skill pick still needs answering — do not nuke chrome over it.
+      if (!(state.status === 'finished')) return false;
+    }
+    const busy = !!(flags.animating || flags.perfSpectacle || flags.spectacleGate
+      || flags.liveRoundPlayback || flags.liveShowRunner || flags.directorActive
+      || flags.heartCheckHold || flags.livePollHold);
+    if (!busy) return false;
+    const need = Number.isFinite(flags.postLiveStallMs)
+      ? flags.postLiveStallMs
+      : POST_LIVE_PRESENTATION_STALL_MS;
+    return (Number(stuckMs) || 0) >= need;
+  }
 
   /** 'force_win' once a finished match has waited FINISH_STALL_MS without the win overlay. */
   function finishedStallAction(ctx) {
@@ -349,13 +388,28 @@
   }
 
   /**
-   * 'reload' when presentation flags have been busy with no progress for PRESENTATION_STALL_MS.
-   * Never while the tab is hidden, a skill prompt is open (it has its own timer), or the match is
-   * already over / not a live player session.
+   * 'soft_abort' when the server already settled after Live but client chrome is wedged
+   * (preferred — no reload). 'reload' only when still mid-pipeline with zero progress for
+   * PRESENTATION_STALL_MS. Never while the tab is hidden, a skill prompt is open, or the
+   * session is not a live player seat.
    */
   function presentationStallAction(ctx) {
     ctx = ctx || {};
-    if (!ctx.busy || ctx.hidden || ctx.hasPrompt || ctx.finished || ctx.notPlayerSession) return null;
+    if (!ctx.busy || ctx.hidden || ctx.notPlayerSession) return null;
+    // Finished matches use finishedStallAction / force_win — not reload.
+    if (ctx.finished) {
+      if (ctx.serverSettled && !ctx.hasPrompt
+          && ctx.busySince
+          && (ctx.now - ctx.busySince) >= (ctx.postLiveStallMs || POST_LIVE_PRESENTATION_STALL_MS)) {
+        return 'soft_abort';
+      }
+      return null;
+    }
+    if (ctx.hasPrompt) return null;
+    if (ctx.serverSettled && ctx.busySince
+        && (ctx.now - ctx.busySince) >= (ctx.postLiveStallMs || POST_LIVE_PRESENTATION_STALL_MS)) {
+      return 'soft_abort';
+    }
     if (!ctx.busySince || (ctx.now - ctx.busySince) < (ctx.stallMs || PRESENTATION_STALL_MS)) return null;
     if (ctx.lastReloadAt && (ctx.now - ctx.lastReloadAt) < STALL_RELOAD_COOLDOWN_MS) return null;
     return 'reload';
@@ -364,8 +418,11 @@
   return {
     FINISH_STALL_MS,
     PRESENTATION_STALL_MS,
+    POST_LIVE_PRESENTATION_STALL_MS,
     finishedStallAction,
     presentationStallAction,
+    isPostLiveSettledBoard,
+    mayForceAbortStuckPostLivePresentation,
     MAIN_UNSTICK_HYSTERESIS_MS,
     MAIN_HIDE_IID_UNSTICK_MS,
     liveShowInFlight,

@@ -1670,6 +1670,62 @@
     }
   }
 
+  /** #369: clear wedged Live chrome when the server board already moved on (no reload). */
+  global.forceAbortStuckPostLivePresentation = function forceAbortStuckPostLivePresentation(reason) {
+    const G_ = global.G;
+    TCG_DEBUG.warn('state', 'force abort stuck post-Live presentation', { reason: reason || '', phase: G_?.gameState?.phase });
+    try {
+      if (typeof global.abortStuckLiveRoundPlayback === 'function') {
+        global.abortStuckLiveRoundPlayback(reason || 'post-Live soft abort');
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof global.abortGameplayPresentation === 'function') {
+        global.abortGameplayPresentation({ skipAbortFlag: true });
+      }
+    } catch (e) { /* ignore */ }
+    if (!G_) return;
+    G_.animating = false;
+    G_._perfSpectacleActive = false;
+    G_._liveSpectacleGateRunning = false;
+    G_._liveRoundPlaybackActive = false;
+    G_._liveShowRunnerActive = false;
+    G_._livePollHold = false;
+    G_._perfHeartCheckHold = false;
+    G_._livePostRevealBoard = null;
+    G_._liveStorageOutcomePending = false;
+    G_._presentationAborted = false;
+    try {
+      if (typeof global.LiveRoundDirector !== 'undefined' && global.LiveRoundDirector.active) {
+        global.LiveRoundDirector.end(reason || 'post-Live soft abort');
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof global.perfCloseSpectacle === 'function') global.perfCloseSpectacle();
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof global.perfClearHeartCheckHold === 'function') global.perfClearHeartCheckHold();
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof global.releaseLivePolls === 'function') {
+        global.releaseLivePolls({ forceResume: true });
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (G_.gameState && typeof global.renderGame === 'function') {
+        global.renderGame(G_.gameState, { skipLog: true });
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (G_.gameState?.status === 'finished' && typeof global.showWin === 'function') {
+        const winOpen = !!document.getElementById('overlay-win')?.classList.contains('open');
+        if (!winOpen) {
+          global.showWin(G_.gameState, { expectRoomId: G_.roomId, expectEpoch: G_._gameSessionEpoch });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  };
+
   function matchWatchdogTick() {
     const G_ = global.G;
     const guards = global.LLTCG_PRESENTATION_GUARDS;
@@ -1713,11 +1769,31 @@
     mwLastSig = sig;
     let lastReloadAt = 0;
     try { lastReloadAt = Number(sessionStorage.getItem('tcg_stall_reload_at') || 0); } catch (e) { /* ignore */ }
+    const serverSettled = !!(guards.isPostLiveSettledBoard?.(board)
+      || (fin && (board?.status === 'finished' || !!fin)));
     const act2 = guards.presentationStallAction({
       busy, busySince: mwBusySince, now, hidden: document.hidden, hasPrompt: !!board?.pending_prompt,
-      finished: board?.status === 'finished' || !!fin, notPlayerSession: !onGame, lastReloadAt, stallMs: ov.stall,
+      finished: board?.status === 'finished' || !!fin, notPlayerSession: !onGame, lastReloadAt,
+      stallMs: ov.stall, postLiveStallMs: ov.postLive, serverSettled,
     });
+    if (act2 === 'soft_abort') {
+      TCG_DEBUG.warn('state', 'match watchdog — soft-abort stuck post-Live presentation', {
+        seq: board?.seq, phase: board?.phase, stage: board?.live_show?.stage || null,
+      });
+      mwBusySince = now;
+      global.forceAbortStuckPostLivePresentation('watchdog: post-Live soft abort');
+      return;
+    }
     if (act2 === 'reload') {
+      // Prefer soft abort once more before a reload that historically re-froze (#369).
+      if (serverSettled) {
+        TCG_DEBUG.warn('state', 'match watchdog — soft-abort before reload', {
+          seq: board?.seq, phase: board?.phase,
+        });
+        mwBusySince = now;
+        global.forceAbortStuckPostLivePresentation('watchdog: pre-reload soft abort');
+        return;
+      }
       TCG_DEBUG.warn('state', 'match watchdog — presentation stalled, reloading to resume', {
         seq: board?.seq, phase: board?.phase, stage: board?.live_show?.stage || null,
         flags: { anim: !!G_.animating, spec: !!G_._perfSpectacleActive, hold: !!G_._livePollHold, runner: !!G_._liveShowRunnerActive },
