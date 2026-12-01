@@ -350,6 +350,92 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         return $nijiPrompt;
     }
 
+    if ($promptType === 'optional_wr_members_deck_bottom_hearts_blade') {
+        $step = $prompt['step'] ?? 'confirm';
+        $exact = max(1, intval($prompt['exact_pick'] ?? $ability['exact_pick'] ?? 2));
+        $minHearts = intval($prompt['min_hearts'] ?? $ability['min_hearts'] ?? 12);
+        $bladeAmt = intval($prompt['blade'] ?? $ability['blade'] ?? 3);
+        $srcName = $prompt['source_name'] ?? 'Member';
+        $prefix = $state['players'][$owner]['name'] . ' — [' . $srcName . '] ';
+
+        if ($step === 'confirm') {
+            if ($choice === 'no') {
+                unset($state['pending_prompt']);
+                $state['seq']++;
+                return finishPromptEffects($state);
+            }
+            if ($choice !== 'yes') {
+                throw new Exception('Invalid choice');
+            }
+            $members = array_values(array_filter(
+                $ownerP['waiting_room'] ?? [],
+                static fn($c) => is_array($c) && (($c['card_type'] ?? '') === 'メンバー')
+            ));
+            if (count($members) < $exact) {
+                throw new Exception("Need $exact Member(s) in Waiting Room");
+            }
+            $state['pending_prompt'] = [
+                'type'        => 'optional_wr_members_deck_bottom_hearts_blade',
+                'step'        => 'pick_members',
+                'owner'       => $owner,
+                'responder'   => $owner,
+                'source_id'   => $prompt['source_id'] ?? '',
+                'source_name' => $srcName,
+                'candidates'  => array_map('cardPromptSummary', $members),
+                'exact_pick'  => $exact,
+                'min_hearts'  => $minHearts,
+                'blade'       => $bladeAmt,
+                'ability'     => $ability,
+                'prompt'      => "Choose exactly $exact Member(s) from Waiting Room for deck bottom (order: first selected sits higher).",
+            ];
+            $state['seq']++;
+            return $state;
+        }
+
+        if ($step === 'pick_members') {
+            $ids = $data['card_ids'] ?? [];
+            if (count($ids) !== $exact) {
+                throw new Exception("Choose exactly $exact Member(s)");
+            }
+            $moved = [];
+            $heartsTotal = 0;
+            foreach ($ids as $id) {
+                $found = false;
+                foreach ($ownerP['waiting_room'] as $i => $c) {
+                    if (($c['instance_id'] ?? '') !== $id) {
+                        continue;
+                    }
+                    if (($c['card_type'] ?? '') !== 'メンバー') {
+                        throw new Exception('Selected cards must be Members');
+                    }
+                    $moved[] = $c;
+                    $heartsTotal += memberHeartCount($c);
+                    array_splice($ownerP['waiting_room'], $i, 1);
+                    $found = true;
+                    break;
+                }
+                if (!$found) {
+                    throw new Exception('Invalid Member selection');
+                }
+            }
+            $ownerP['main_deck'] = array_merge($ownerP['main_deck'], $moved);
+            $state = addLog($state, $prefix .
+                'put ' . count($moved) . " Member(s) on deck bottom (Hearts total $heartsTotal).");
+            if ($heartsTotal >= $minHearts) {
+                $src = $state['_mod_source'] ?? ['instance_id' => $prompt['source_id'] ?? ''];
+                $state = applyModifierEffect($state, $owner, [
+                    'type'   => 'blade_bonus',
+                    'amount' => $bladeAmt,
+                ], is_array($src) ? $src : []);
+                $state = addLog($state, $prefix .
+                    "gained +$bladeAmt Blade until Live ends (Hearts ≥$minHearts).");
+            }
+            unset($state['pending_prompt']);
+            $state['seq']++;
+            return finishPromptEffects($state);
+        }
+    }
+
     if (in_array($promptType, [
         'reveal_hand_named_stack_under',
         'play_stacked_member_from_under',
@@ -2512,8 +2598,39 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         if ($memberId === '') {
             throw new Exception('Choose a Member');
         }
+        $hearts = $prompt['hearts'] ?? [];
+        $bonusCfg = $ability['bonus_hearts_if_min_cost'] ?? $prompt['ability']['bonus_hearts_if_min_cost'] ?? null;
+        if (is_array($bonusCfg)) {
+            $picked = null;
+            foreach ($ownerP['stage'] as $mbr) {
+                if ($mbr && ($mbr['instance_id'] ?? '') === $memberId) {
+                    $picked = $mbr;
+                    break;
+                }
+            }
+            if ($picked && intval($picked['cost'] ?? 0) >= intval($bonusCfg['min_cost'] ?? 0)) {
+                $extra = $bonusCfg['hearts'] ?? [];
+                if (is_array($extra) && $extra !== []) {
+                    $merged = [];
+                    foreach (array_merge($hearts, $extra) as $h) {
+                        if (!is_array($h)) {
+                            continue;
+                        }
+                        $col = (string)($h['color'] ?? '');
+                        if ($col === '') {
+                            continue;
+                        }
+                        $merged[$col] = ($merged[$col] ?? 0) + intval($h['count'] ?? 1);
+                    }
+                    $hearts = [];
+                    foreach ($merged as $col => $cnt) {
+                        $hearts[] = ['color' => $col, 'count' => $cnt];
+                    }
+                }
+            }
+        }
         $effect = [
-            'hearts' => $prompt['hearts'] ?? [],
+            'hearts' => $hearts,
             'blade'  => intval($prompt['blade'] ?? 0),
         ];
         if (applyNamedMemberHeartsBlade($state, $owner, $memberId, $effect)) {

@@ -110941,6 +110941,720 @@
       "text": "",
       "text_jp": "",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PYHN-PR-001-PR.png"
+    },
+    {
+      "card_no": "PL!-bp3-001-PR",
+      "name": "高坂穂乃果",
+      "name_en": "Honoka Kosaka",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "μ's",
+      "booster_pack": "PRカード",
+      "cost": 13,
+      "hearts": [
+        {
+          "color": "pink",
+          "count": 2
+        },
+        {
+          "color": "yellow",
+          "count": 2
+        },
+        {
+          "color": "purple",
+          "count": 2
+        }
+      ],
+      "blade_hearts": [
+        "yellow"
+      ],
+      "rarity": "PR",
+      "text": "[Activated] [Once per turn] Put this Member into Wait: draw 1 card and put 1 card from your hand into the Waiting Room.\n[Live Start] Activate up to 1 Member on your Stage.",
+      "text_jp": "[起動] [ターン1回] このメンバーをウェイトにする：カードを1枚引き、手札を1枚控え室に置く。（ウェイト状態のメンバーが持つブレードは、エールで公開する枚数を増やさない。）\r\n[ライブ開始時] 自分のステージにいるメンバーを1人までアクティブにする。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!-bp3-001-PR.png",
+      "subunit": "Printemps",
+      "blade": 3,
+      "text_es": "[Activada] [Una vez por turno] Coloca este Miembro en Wait: roba 1 carta y coloca 1 carta de tu mano en la Sala de espera.\n[Inicio de Live] Activa hasta 1 Miembro en tu Escenario.",
+      "text_ko": "[기동] [턴당 1회] 이 멤버를 Wait에 놓는다: 카드 1장을 드로우하고 자신의 패에서 카드 1장을 대기실에 놓는다.\n[라이브 개시] 자신의 스테이지에 있는 멤버를 최대 1명 액티브로 한다.",
+      "text_zh": "[起动] [每回合1次] 将该成员置于等待：抽1张卡并将1张手牌放入等候室。\n[现场开始] 将你舞台上最多1名成员转为活跃。",
+      "text_th": "[เปิดใช้] [เทิร์นละ 1 ครั้ง] วางสมาชิกคนนี้ไว้รอ: จั่วการ์ด 1 ใบและนำการ์ด 1 ใบจากมือไปห้องรอ\n[เริ่ม Live] เปิดใช้งานสมาชิกได้สูงสุด 1 คนบนเวทีของคุณ",
+      "text_fr": "[Activé] [Une fois par tour] Placez ce Membre en Wait: piochez 1 carte et placez 1 carte de votre main dans la Salle d'attente.\n[Début de Live] Activez jusqu'à 1 Membre sur votre Scène.",
+      "text_pt": "[Ativada] [Uma vez por turno] Coloque este Membro em Wait: compre 1 carta e coloque 1 carta da sua mão na Sala de espera.\n[Início de Live] Ative até 1 Membro no seu Palco.",
+      "abilities": [
+        {
+          "trigger": "activated",
+          "type": "wait_self_draw_discard",
+          "draw": 1,
+          "discard": 1,
+          "once_per_turn": true
+        },
+        {
+          "trigger": "live_start",
+          "type": "activate_members",
+          "max": 1,
+          "up_to": true
+        }
+      ]
+    },
+    {
+      "card_no": "PL!-PR-027-PR",
+      "name": "星空 凛",
+      "name_en": "Rin Hoshizora",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "μ's",
+      "booster_pack": "PRカード",
+      "cost": 13,
+      "hearts": [
+        {
+          "color": "pink",
+          "count": 2
+        },
+        {
+          "color": "yellow",
+          "count": 2
+        }
+      ],
+      "blade_hearts": [
+        "yellow"
+      ],
+      "rarity": "PR",
+      "text": "[On Enter] If the total score of cards in your Success Live storage is 11 or more, add 1 card from your Waiting Room to your hand.",
+      "text_jp": "[登場時] 自分の成功ライブカード置き場にあるカードのスコアの合計が１１以上の場合、自分の控え室からカードを1枚手札に加える。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!-PR-027-PR.png",
+      "subunit": "lily white",
+      "blade": 5,
+      "text_es": "[Al entrar] Si la puntuación total de las cartas en tu almacén de Live exitoso es 11 o más, añade 1 carta de tu Sala de espera a tu mano.",
+      "text_ko": "[등장 시] 자신의 성공 라이브 카드 보관 장소의 카드 스코어 합계가 11 이상인 경우, 자신의 대기실에서 카드 1장을 패에 추가한다.",
+      "text_zh": "[入场时] 若你成功现场存放区卡牌的分数合计为11以上，从你的等候室将1张卡加入手牌。",
+      "text_th": "[เมื่อเข้าสนาม] หากคะแนนรวมของการ์ดในที่เก็บ Live สำเร็จของคุณเป็น 11 ขึ้นไป เพิ่มการ์ด 1 ใบจากห้องรอเข้ามือ",
+      "text_fr": "[À l'entrée] Si le score total des cartes dans votre zone Live réussi est de 11 ou plus, ajoutez 1 carte de votre Salle d'attente à votre main.",
+      "text_pt": "[Ao entrar] Se a pontuação total das cartas no seu armazenamento de Live bem-sucedido for 11 ou mais, adicione 1 carta da sua Sala de espera à sua mão.",
+      "abilities": [
+        {
+          "trigger": "on_enter",
+          "type": "add_from_wr_if_success_score",
+          "min_success_score_sum": 11,
+          "filter": "",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "card_no": "PL!-PR-028-PR",
+      "name": "南 ことり",
+      "name_en": "Kotori Minami",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "μ's",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!-PR-028-PR.png",
+      "subunit": "Printemps"
+    },
+    {
+      "card_no": "PL!-PR-028-PR＋",
+      "name": "南 ことり",
+      "name_en": "Kotori Minami",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "μ's",
+      "booster_pack": "PRカード",
+      "rarity": "PR＋",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!-PR-028-PR2.png",
+      "subunit": "Printemps"
+    },
+    {
+      "card_no": "PL!S-PR-050-PR",
+      "name": "津島善子",
+      "name_en": "Yoshiko Tsushima",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Sunshine",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!S-PR-050-PR.png",
+      "subunit": "Guilty Kiss"
+    },
+    {
+      "card_no": "PL!S-PR-050-PR＋",
+      "name": "津島善子",
+      "name_en": "Yoshiko Tsushima",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Sunshine",
+      "booster_pack": "PRカード",
+      "rarity": "PR＋",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!S-PR-050-PR2.png",
+      "subunit": "Guilty Kiss"
+    },
+    {
+      "card_no": "PL!N-PR-036-PR",
+      "name": "桜坂しずく",
+      "name_en": "Shizuku Osaka",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "cost": 2,
+      "hearts": [
+        {
+          "color": "blue",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Live Start] Until this Live ends, 1 other Nijigasaki Member on your Stage gains 1<yellowH>. If that Member's cost is 15 or more, it gains another 1<yellowH>.",
+      "text_jp": "[ライブ開始時] ライブ終了時まで、自分のステージにいるほかの『虹ヶ咲』のメンバー1人は黄ハートを得る。そのメンバーのコストが15以上の場合、さらに黄ハートを得る。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-036-PR.png",
+      "subunit": "A・ZU・NA",
+      "blade": 1,
+      "text_es": "[Inicio de Live] Hasta que termine este Live, 1 otro Miembro Nijigasaki en tu Escenario obtiene 1<yellowH>. Si el costo de ese Miembro es 15 o más, obtiene otro 1<yellowH>.",
+      "text_ko": "[라이브 개시] 이 라이브가 끝날 때까지, 자신의 스테이지에 있는 다른 『니지가사키』 멤버 1명은 1<yellowH>를 얻는다. 그 멤버의 코스트가 15 이상인 경우, 추가로 1<yellowH>를 얻는다.",
+      "text_zh": "[现场开始] 直到本次现场结束，你舞台上的另1名虹咲学园成员获得1<yellowH>。若该成员费用为15以上，再获得1<yellowH>。",
+      "text_th": "[เริ่ม Live] จนจบ Live นี้ สมาชิก Nijigasaki อีก 1 คนบนเวทีของคุณได้รับ 1<yellowH> หากคอสต์ของสมาชิกนั้นเป็น 15 ขึ้นไป จะได้รับ 1<yellowH> เพิ่มอีก",
+      "text_fr": "[Début de Live] Jusqu'à la fin de ce Live, 1 autre Membre Nijigasaki sur votre Scène gagne 1<yellowH>. Si le coût de ce Membre est 15 ou plus, il gagne encore 1<yellowH>.",
+      "text_pt": "[Início de Live] Até o fim deste Live, 1 outro Membro Nijigasaki no seu Palco ganha 1<yellowH>. Se o custo desse Membro for 15 ou mais, ele ganha mais 1<yellowH>.",
+      "abilities": [
+        {
+          "trigger": "live_start",
+          "type": "pick_group_member_grant_hearts",
+          "group": "Nijigasaki",
+          "exclude_self": true,
+          "hearts": [
+            {
+              "color": "yellow",
+              "count": 1
+            }
+          ],
+          "bonus_hearts_if_min_cost": {
+            "min_cost": 15,
+            "hearts": [
+              {
+                "color": "yellow",
+                "count": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "card_no": "PL!N-PR-037-PR",
+      "name": "近江彼方",
+      "name_en": "Kanata Konoe",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "cost": 7,
+      "hearts": [
+        {
+          "color": "yellow",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Live Start] You may put 2 Member cards from your Waiting Room on the bottom of your deck in any order: if the Members put on the bottom this way have 12 or more Hearts in total, until this Live ends, this Member gains +3 Blade.",
+      "text_jp": "[ライブ開始時] 控え室にあるメンバーカード2枚を好きな順番でデッキの下に置いてもよい：これによりデッキの下に置いたメンバーカードが持つハートの総数が12以上の場合、ライブ終了時まで、＋3ブレードを得る。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-037-PR.png",
+      "subunit": "QU4RTZ",
+      "blade": 2,
+      "text_es": "[Inicio de Live] Puedes colocar 2 cartas de Miembro de tu Sala de espera en la parte inferior de tu mazo en cualquier orden: si esos Miembros tienen 12 o más Corazones en total, hasta que termine este Live, este Miembro obtiene +3 Blade.",
+      "text_ko": "[라이브 개시] 대기실에 있는 멤버 카드 2장을 원하는 순서로 덱 아래에 놓아도 된다: 이로써 덱 아래에 놓은 멤버 카드가 가진 하트 총수가 12 이상인 경우, 이 라이브가 끝날 때까지 이 멤버는 +3 블레이드를 얻는다.",
+      "text_zh": "[现场开始] 你可以将等候室中的2张成员卡按任意顺序置于牌组底：若以此置于牌组底的成员卡持有的心合计为12以上，直到本次现场结束，该成员获得+3刀锋。",
+      "text_th": "[เริ่ม Live] คุณสามารถนำการ์ดสมาชิก 2 ใบจากห้องรอไปไว้ใต้เด็คตามลำดับใดก็ได้: หากสมาชิกที่วางใต้เด็คด้วยวิธีนี้มีหัวใจรวม 12 ขึ้นไป จนจบ Live นี้ สมาชิกคนนี้ได้รับ +3 เบลด",
+      "text_fr": "[Début de Live] Vous pouvez mettre 2 cartes de Membre de votre Salle d'attente sous votre deck dans n'importe quel ordre: si ces Membres ont 12 Cœurs ou plus au total, jusqu'à la fin de ce Live, ce Membre gagne +3 Blade.",
+      "text_pt": "[Início de Live] Você pode colocar 2 cartas de Membro da sua Sala de espera no fundo do seu deck em qualquer ordem: se esses Membros tiverem 12 ou mais Corações no total, até o fim deste Live, este Membro ganha +3 Blade.",
+      "abilities": [
+        {
+          "trigger": "live_start",
+          "type": "optional_wr_members_deck_bottom_hearts_blade",
+          "exact_pick": 2,
+          "min_hearts": 12,
+          "blade": 3
+        }
+      ]
+    },
+    {
+      "card_no": "PL!N-PR-038-PR",
+      "name": "天王寺璃奈",
+      "name_en": "Rina Tennoji",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "cost": 9,
+      "hearts": [
+        {
+          "color": "yellow",
+          "count": 1
+        },
+        {
+          "color": "blue",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Automatic] When this Member is put from the Stage into the Waiting Room, if this Member Baton Touched with a Member with cost 11 or less, until this Live ends, the Member that entered via that Baton Touch gains +2 Blade.",
+      "text_jp": "[自動] このメンバーがステージから控え室に置かれたとき、このメンバーがコスト11以下のメンバーとバトンタッチしていた場合、ライブ終了時まで、そのバトンタッチで登場したメンバーは＋2ブレードを得る。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-038-PR.png",
+      "subunit": "QU4RTZ",
+      "blade": 4,
+      "text_es": "[Automático] Cuando este Miembro es colocado del Escenario en la Sala de espera, si este Miembro hizo Baton Touch con un Miembro de costo 11 o menos, hasta que termine este Live, el Miembro que entró por ese Baton Touch obtiene +2 Blade.",
+      "text_ko": "[자동] 이 멤버가 스테이지에서 대기실에 놓였을 때, 이 멤버가 코스트 11 이하의 멤버와 바톤 터치했다면, 이 라이브가 끝날 때까지 그 바톤 터치로 등장한 멤버는 +2 블레이드를 얻는다.",
+      "text_zh": "[自动] 当该成员从舞台被置入等候室时，若该成员与费用11以下的成员进行了交接，直到本次现场结束，因该交接登场的成员获得+2刀锋。",
+      "text_th": "[อัตโนมัติ] เมื่อสมาชิกคนนี้ถูกวางจากเวทีไปห้องรอ หากสมาชิกคนนี้บาตองทัชกับสมาชิกที่คอสต์ 11 หรือน้อยกว่า จนจบ Live นี้ สมาชิกที่เข้ามาด้วยบาตองทัชนั้นได้รับ +2 เบลด",
+      "text_fr": "[Automatique] Lorsque ce Membre est placé de la Scène dans la Salle d'attente, s'il a fait un Baton Touch avec un Membre de coût 11 ou moins, jusqu'à la fin de ce Live, le Membre entré via ce Baton Touch gagne +2 Blade.",
+      "text_pt": "[Automático] Quando este Membro é colocado do Palco na Sala de espera, se este Membro fez Baton Touch com um Membro de custo 11 ou menos, até o fim deste Live, o Membro que entrou via esse Baton Touch ganha +2 Blade.",
+      "abilities": [
+        {
+          "trigger": "on_leave_stage",
+          "type": "on_leave_baton_incoming_blade",
+          "max_cost": 11,
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "card_no": "PL!N-PR-039-PR",
+      "name": "ミア・テイラー",
+      "name_en": "Mia Taylor",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "cost": 11,
+      "hearts": [
+        {
+          "color": "yellow",
+          "count": 2
+        },
+        {
+          "color": "blue",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [
+        "yellow"
+      ],
+      "rarity": "PR",
+      "text": "[Live Success] If 12 or more of your opponent's cards were revealed by Yell, your Live total score is increased by 1.",
+      "text_jp": "[ライブ成功時] エールにより公開された相手のカードの枚数が12枚以上ある場合、ライブの合計スコアを＋１する。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-039-PR.png",
+      "subunit": "R3BIRTH",
+      "blade": 4,
+      "text_es": "[Live exitoso] Si se revelaron 12 o más cartas del oponente por Yell, la puntuación total de tu Live aumenta en 1.",
+      "text_ko": "[라이브 성공 시] 상대가 엘로 공개한 카드가 12장 이상인 경우, 자신의 라이브 합계 스코어를 +1 한다.",
+      "text_zh": "[现场成功时] 若对手因加油揭示的卡为12张以上，你的现场合计分数+1。",
+      "text_th": "[Live สำเร็จ] หากการ์ดของฝ่ายตรงข้ามที่เปิดด้วย Yell มี 12 ใบขึ้นไป คะแนนรวม Live ของคุณเพิ่มขึ้น 1",
+      "text_fr": "[Live réussi] Si 12 cartes ou plus de votre adversaire ont été révélées par Yell, le score total de votre Live augmente de 1.",
+      "text_pt": "[Live bem-sucedido] Se 12 ou mais cartas do oponente foram reveladas por Yell, a pontuação total do seu Live aumenta em 1.",
+      "abilities": [
+        {
+          "trigger": "live_success",
+          "type": "live_score_if_opp_yell_count",
+          "min_count": 12,
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "card_no": "PL!N-PR-040-PR",
+      "name": "虹ヶ咲学園スクールアイドル同好会",
+      "name_en": "Nijigasaki School Idol Club",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-040-PR.png"
+    },
+    {
+      "card_no": "PL!N-PR-041-PR",
+      "name": "優木せつ菜",
+      "name_en": "Setsuna Yuki",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-041-PR.png",
+      "subunit": "A・ZU・NA"
+    },
+    {
+      "card_no": "PL!N-PR-041-PR＋",
+      "name": "優木せつ菜",
+      "name_en": "Setsuna Yuki",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Nijigasaki",
+      "booster_pack": "PRカード",
+      "rarity": "PR＋",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!N-PR-041-PR2.png",
+      "subunit": "A・ZU・NA"
+    },
+    {
+      "card_no": "PL!SP-PR-033-PR",
+      "name": "嵐 千砂都",
+      "name_en": "Chisato Arashi",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Superstar",
+      "booster_pack": "PRカード",
+      "cost": 9,
+      "hearts": [
+        {
+          "color": "red",
+          "count": 1
+        },
+        {
+          "color": "yellow",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Live Success] You may put 1 card from your hand into the Waiting Room: from cards revealed by your Yell, you may add 1 Liella! Member card with Blade less than or equal to this Member's Blade to your hand.",
+      "text_jp": "[ライブ成功時] 手札を1枚控え室に置いてもよい：エールにより公開された自分のカードの中から、このメンバーが持つブレードの数以下のブレードを持つ『Liella!』のメンバーカード1枚を手札に加えてもよい。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-033-PR.png",
+      "subunit": "5yncri5e!",
+      "blade": 4,
+      "text_es": "[Live exitoso] Puedes colocar 1 carta de tu mano en la Sala de espera: de las cartas reveladas por tu Yell, puedes añadir a tu mano 1 carta de Miembro Liella! con Blade menor o igual al Blade de este Miembro.",
+      "text_ko": "[라이브 성공 시] 패에서 카드 1장을 대기실에 놓아도 된다: 자신의 엘로 공개된 카드 중에서, 이 멤버가 가진 블레이드 수 이하의 블레이드를 가진 『Liella!』 멤버 카드 1장을 패에 추가해도 된다.",
+      "text_zh": "[现场成功时] 你可以将1张手牌放入等候室：从你加油揭示的卡中，可以将1张刀锋数不超过该成员刀锋数的Liella!成员卡加入手牌。",
+      "text_th": "[Live สำเร็จ] คุณสามารถนำการ์ด 1 ใบจากมือไปห้องรอ: จากการ์ดที่เปิดด้วย Yell ของคุณ คุณสามารถเพิ่มการ์ดสมาชิก Liella! 1 ใบที่มีเบลดไม่เกินเบลดของสมาชิกคนนี้เข้ามือได้",
+      "text_fr": "[Live réussi] Vous pouvez mettre 1 carte de votre main dans la Salle d'attente: parmi les cartes révélées par votre Yell, vous pouvez ajouter à votre main 1 carte de Membre Liella! dont le Blade est inférieur ou égal à celui de ce Membre.",
+      "text_pt": "[Live bem-sucedido] Você pode colocar 1 carta da sua mão na Sala de espera: entre as cartas reveladas pelo seu Yell, você pode adicionar à sua mão 1 carta de Membro Liella! com Blade menor ou igual ao Blade deste Membro.",
+      "abilities": [
+        {
+          "trigger": "live_success",
+          "type": "bp8_optional_discard_pick_yell",
+          "discard": 1,
+          "group": "Superstar",
+          "filter": "member",
+          "max_blade_le_source": true
+        }
+      ]
+    },
+    {
+      "card_no": "PL!SP-PR-034-PR",
+      "name": "葉月 恋",
+      "name_en": "Ren Hazuki",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Superstar",
+      "booster_pack": "PRカード",
+      "cost": 9,
+      "hearts": [
+        {
+          "color": "yellow",
+          "count": 1
+        },
+        {
+          "color": "blue",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Automatic] When this Member is put from the Stage into the Waiting Room, if this Member Baton Touched with a Member with cost 11 or less, until this Live ends, the Member that entered via that Baton Touch gains +2 Blade.",
+      "text_jp": "[自動] このメンバーがステージから控え室に置かれたとき、このメンバーがコスト11以下のメンバーとバトンタッチしていた場合、ライブ終了時まで、そのバトンタッチで登場したメンバーは＋2ブレードを得る。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-034-PR.png",
+      "subunit": "KALEIDOSCORE",
+      "blade": 4,
+      "text_es": "[Automático] Cuando este Miembro es colocado del Escenario en la Sala de espera, si este Miembro hizo Baton Touch con un Miembro de costo 11 o menos, hasta que termine este Live, el Miembro que entró por ese Baton Touch obtiene +2 Blade.",
+      "text_ko": "[자동] 이 멤버가 스테이지에서 대기실에 놓였을 때, 이 멤버가 코스트 11 이하의 멤버와 바톤 터치했다면, 이 라이브가 끝날 때까지 그 바톤 터치로 등장한 멤버는 +2 블레이드를 얻는다.",
+      "text_zh": "[自动] 当该成员从舞台被置入等候室时，若该成员与费用11以下的成员进行了交接，直到本次现场结束，因该交接登场的成员获得+2刀锋。",
+      "text_th": "[อัตโนมัติ] เมื่อสมาชิกคนนี้ถูกวางจากเวทีไปห้องรอ หากสมาชิกคนนี้บาตองทัชกับสมาชิกที่คอสต์ 11 หรือน้อยกว่า จนจบ Live นี้ สมาชิกที่เข้ามาด้วยบาตองทัชนั้นได้รับ +2 เบลด",
+      "text_fr": "[Automatique] Lorsque ce Membre est placé de la Scène dans la Salle d'attente, s'il a fait un Baton Touch avec un Membre de coût 11 ou moins, jusqu'à la fin de ce Live, le Membre entré via ce Baton Touch gagne +2 Blade.",
+      "text_pt": "[Automático] Quando este Membro é colocado do Palco na Sala de espera, se este Membro fez Baton Touch com um Membro de custo 11 ou menos, até o fim deste Live, o Membro que entrou via esse Baton Touch ganha +2 Blade.",
+      "abilities": [
+        {
+          "trigger": "on_leave_stage",
+          "type": "on_leave_baton_incoming_blade",
+          "max_cost": 11,
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "card_no": "PL!SP-PR-035-PR",
+      "name": "鬼塚冬毬",
+      "name_en": "Tomari Onitsuka",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Superstar",
+      "booster_pack": "PRカード",
+      "cost": 11,
+      "hearts": [
+        {
+          "color": "yellow",
+          "count": 2
+        },
+        {
+          "color": "blue",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [
+        "yellow"
+      ],
+      "rarity": "PR",
+      "text": "[Live Success] If 12 or more of your opponent's cards were revealed by Yell, your Live total score is increased by 1.",
+      "text_jp": "[ライブ成功時] エールにより公開された相手のカードの枚数が12枚以上ある場合、ライブの合計スコアを＋１する。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-035-PR.png",
+      "subunit": "5yncri5e!",
+      "blade": 4,
+      "text_es": "[Live exitoso] Si se revelaron 12 o más cartas del oponente por Yell, la puntuación total de tu Live aumenta en 1.",
+      "text_ko": "[라이브 성공 시] 상대가 엘로 공개한 카드가 12장 이상인 경우, 자신의 라이브 합계 스코어를 +1 한다.",
+      "text_zh": "[现场成功时] 若对手因加油揭示的卡为12张以上，你的现场合计分数+1。",
+      "text_th": "[Live สำเร็จ] หากการ์ดของฝ่ายตรงข้ามที่เปิดด้วย Yell มี 12 ใบขึ้นไป คะแนนรวม Live ของคุณเพิ่มขึ้น 1",
+      "text_fr": "[Live réussi] Si 12 cartes ou plus de votre adversaire ont été révélées par Yell, le score total de votre Live augmente de 1.",
+      "text_pt": "[Live bem-sucedido] Se 12 ou mais cartas do oponente foram reveladas por Yell, a pontuação total do seu Live aumenta em 1.",
+      "abilities": [
+        {
+          "trigger": "live_success",
+          "type": "live_score_if_opp_yell_count",
+          "min_count": 12,
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "card_no": "PL!SP-PR-036-PR＋",
+      "name": "鬼塚冬毬",
+      "name_en": "Tomari Onitsuka",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Superstar",
+      "booster_pack": "PRカード",
+      "rarity": "PR＋",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-036-PR2.png",
+      "subunit": "5yncri5e!"
+    },
+    {
+      "card_no": "PL!SP-PR-037-PR",
+      "name": "唐 可可",
+      "name_en": "Keke Tang",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Superstar",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-037-PR.png",
+      "subunit": "KALEIDOSCORE"
+    },
+    {
+      "card_no": "PL!SP-PR-037-PR＋",
+      "name": "唐 可可",
+      "name_en": "Keke Tang",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Superstar",
+      "booster_pack": "PRカード",
+      "rarity": "PR＋",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-037-PR2.png",
+      "subunit": "KALEIDOSCORE"
+    },
+    {
+      "card_no": "PL!HS-bp5-008-PR",
+      "name": "桂城 泉",
+      "name_en": "Izumi Katsuragi",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Hasunosora",
+      "booster_pack": "PRカード",
+      "cost": 4,
+      "hearts": [
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [
+        "purple"
+      ],
+      "rarity": "PR",
+      "text": "[On Enter] You may put this Member into Wait and put 1 card from your hand into the Waiting Room: look at the top 5 cards of your deck. You may reveal 1 Hasunosora Member card with cost 9 or more and add it to your hand. Put the rest into the Waiting Room.",
+      "text_jp": "[登場時] このメンバーをウェイトにし、手札を1枚控え室に置いてもよい：自分のデッキの上からカードを5枚見る。その中からコスト9以上の『蓮ノ空』のメンバーカードを1枚公開して手札に加えてもよい。残りを控え室に置く。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-bp5-008-PR.png",
+      "abilities": [
+        {
+          "trigger": "on_enter",
+          "type": "optional_wait_self_look_reveal",
+          "discard": 1,
+          "look": 5,
+          "group": "Hasunosora",
+          "filter": "member",
+          "min_cost": 9,
+          "pick": 1
+        }
+      ],
+      "subunit": "Edel Note",
+      "blade": 2,
+      "text_es": "[Al entrar] Puedes colocar este Miembro en Wait y colocar 1 carta de tu mano en la Sala de espera: mira las 5 cartas superiores de tu mazo. Puedes revelar 1 carta de Miembro Hasunosora con costo 9 o más y añadirla a tu mano. Coloca el resto en la Sala de espera.",
+      "text_ko": "[등장 시] 이 멤버를 Wait로 보내고 패에서 카드 1장을 대기실에 놓아도 된다: 그렇게 하면 자신의 덱 위에서 5장을 확인한다. 그중 코스트 9 이상인 하스노소라 멤버 카드 1장을 공개하여 패에 추가해도 된다. 나머지는 대기실에 놓는다.",
+      "text_zh": "[入场时] 你可以将该成员置于等待状态，并从你的手牌中将1张卡放入等候室：查看你牌组顶的5张卡。你可以展示1张费用9以上的莲之空成员卡并将其加入手牌。将其余的放入等候室。",
+      "text_th": "[เมื่อเข้าสนาม] คุณสามารถนำสมาชิกคนนี้ไปรอ และนำการ์ด 1 ใบจากมือของคุณไปที่ห้องรอ: ดูไพ่ 5 ใบบนสุดของเด็คของคุณ คุณสามารถเปิดเผยบัตรสมาชิก Hasunosหรือa 1 ใบที่มีมูลค่า 9 ขึ้นไปและเพิ่มลงในมือของคุณได้ ที่เหลือเอาไปไว้ในห้องรอ",
+      "text_fr": "[À l'entrée] Vous pouvez placer ce Membre en Wait et colocar 1 carte de votre main dans la Salle d'attente: regardez les 5 cartes du dessus de votre deck. Vous pouvez révéler 1 carte de Membre Hasunosora con coût 9 ou plus et l'ajouter à votre main. Placez le reste dans la Salle d'attente.",
+      "text_pt": "[Ao Entrar] Você pode colocar este Membro em Repouso e colocar 1 carta da sua mão na Sala de Espera: olhe as 5 cartas do topo do seu deck. Você pode revelar 1 carta Membro Hasunosora de custo 9 ou mais e adicioná-la à sua mão. Coloque o restante na Sala de Espera."
+    },
+    {
+      "card_no": "PL!HS-PR-043-PR",
+      "name": "桂城 泉",
+      "name_en": "Izumi Katsuragi",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Hasunosora",
+      "booster_pack": "PRカード",
+      "cost": 7,
+      "hearts": [
+        {
+          "color": "yellow",
+          "count": 1
+        },
+        {
+          "color": "purple",
+          "count": 1
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Live Start] You may put 2 Member cards from your Waiting Room on the bottom of your deck in any order: if the Members put on the bottom this way have 12 or more Hearts in total, until this Live ends, this Member gains +3 Blade.",
+      "text_jp": "[ライブ開始時] 控え室にあるメンバーカード2枚を好きな順番でデッキの下に置いてもよい：これによりデッキの下に置いたメンバーカードが持つハートの総数が12以上の場合、ライブ終了時まで、＋3ブレードを得る。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-043-PR.png",
+      "subunit": "Edel Note",
+      "blade": 2,
+      "text_es": "[Inicio de Live] Puedes colocar 2 cartas de Miembro de tu Sala de espera en la parte inferior de tu mazo en cualquier orden: si esos Miembros tienen 12 o más Corazones en total, hasta que termine este Live, este Miembro obtiene +3 Blade.",
+      "text_ko": "[라이브 개시] 대기실에 있는 멤버 카드 2장을 원하는 순서로 덱 아래에 놓아도 된다: 이로써 덱 아래에 놓은 멤버 카드가 가진 하트 총수가 12 이상인 경우, 이 라이브가 끝날 때까지 이 멤버는 +3 블레이드를 얻는다.",
+      "text_zh": "[现场开始] 你可以将等候室中的2张成员卡按任意顺序置于牌组底：若以此置于牌组底的成员卡持有的心合计为12以上，直到本次现场结束，该成员获得+3刀锋。",
+      "text_th": "[เริ่ม Live] คุณสามารถนำการ์ดสมาชิก 2 ใบจากห้องรอไปไว้ใต้เด็คตามลำดับใดก็ได้: หากสมาชิกที่วางใต้เด็คด้วยวิธีนี้มีหัวใจรวม 12 ขึ้นไป จนจบ Live นี้ สมาชิกคนนี้ได้รับ +3 เบลด",
+      "text_fr": "[Début de Live] Vous pouvez mettre 2 cartes de Membre de votre Salle d'attente sous votre deck dans n'importe quel ordre: si ces Membres ont 12 Cœurs ou plus au total, jusqu'à la fin de ce Live, ce Membre gagne +3 Blade.",
+      "text_pt": "[Início de Live] Você pode colocar 2 cartas de Membro da sua Sala de espera no fundo do seu deck em qualquer ordem: se esses Membros tiverem 12 ou mais Corações no total, até o fim deste Live, este Membro ganha +3 Blade.",
+      "abilities": [
+        {
+          "trigger": "live_start",
+          "type": "optional_wr_members_deck_bottom_hearts_blade",
+          "exact_pick": 2,
+          "min_hearts": 12,
+          "blade": 3
+        }
+      ]
+    },
+    {
+      "card_no": "PL!HS-PR-045-PR",
+      "name": "徒町小鈴",
+      "name_en": "Kosuzu Kachimachi",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Hasunosora",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-045-PR.png",
+      "subunit": "DOLLCHESTRA"
+    },
+    {
+      "card_no": "PL!HS-PR-045-PR＋",
+      "name": "徒町小鈴",
+      "name_en": "Kosuzu Kachimachi",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Hasunosora",
+      "booster_pack": "PRカード",
+      "rarity": "PR＋",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-045-PR2.png",
+      "subunit": "DOLLCHESTRA"
+    },
+    {
+      "card_no": "LL-PR-009-PR",
+      "name": "高坂穂乃果&高海千歌&澁谷かのん",
+      "name_en": "Honoka Kosaka & Chika Takami & Kanon Shibuya",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/LL-PR-009-PR.png"
+    },
+    {
+      "card_no": "LL-PR-010-PR",
+      "name": "上原歩夢&日野下花帆",
+      "name_en": "Ayumu Uehara & Kaho Hinoshita",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/LL-PR-010-PR.png"
+    },
+    {
+      "card_no": "LL-PR-011-PR",
+      "name": "矢澤にこ&宮下 愛&セラス 柳田 リリエンフェルト",
+      "name_en": "Nico Yazawa & Ai Miyashita & Ceras Yanagida Lilienfeld",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/LL-PR-011-PR.png"
     }
   ],
   "starter_decks": {

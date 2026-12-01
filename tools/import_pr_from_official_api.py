@@ -69,11 +69,19 @@ WORK_TO_SERIES = {
 }
 
 # Extend GROUP_SHORT for the new franchise (and short titles if series already expanded).
+# Official API often uses halfwidth "!"; NFKC also folds fullwidth "！" → "!".
 GROUP_SHORT.setdefault("いきづらい部！", "Ikizurai")
+GROUP_SHORT.setdefault("いきづらい部!", "Ikizurai")
 GROUP_SHORT.setdefault("蓮ノ空", "Hasunosora")
 GROUP_SHORT.setdefault("Aqours", "Sunshine")
 GROUP_SHORT.setdefault("結ヶ丘", "Superstar")
 GROUP_SHORT.setdefault("IKZ", "Ikizurai")
+GROUP_SHORT.setdefault("ラブライブ!", "μ's")
+GROUP_SHORT.setdefault("ラブライブ!サンシャイン!!", "Sunshine")
+GROUP_SHORT.setdefault("ラブライブ!虹ヶ咲学園スクールアイドル同好会", "Nijigasaki")
+GROUP_SHORT.setdefault("ラブライブ!スーパースター!!", "Superstar")
+GROUP_SHORT.setdefault("ラブライブ!蓮ノ空女学院スクールアイドルクラブ", "Hasunosora")
+GROUP_SHORT.setdefault("蓮ノ空女学院スクールアイドルクラブ", "Hasunosora")
 
 HEART_KEYS = {
     "heart01": "pink",

@@ -3162,6 +3162,13 @@ global.renderPrompt = function renderPrompt(s, myId){
     openWrMembersDeckTopPick({...pr, pick_count:Number(pr.max_pick||2)||2, up_to:true});
     return;
   }
+  // Kanata PR-037 / Izumi HS-PR-043: put exactly N WR Members on deck bottom (hearts → blade).
+  if(pr?.type==='optional_wr_members_deck_bottom_hearts_blade'&&pr.step==='pick_members'&&pr.responder===myId){
+    ovl.classList.remove('open');
+    const n=Number(pr.exact_pick||2)||2;
+    openWrMembersDeckTopPick({...pr, pick_count:n, up_to:false});
+    return;
+  }
   // Same gap in PR vol.9: step 2 of "put N opponent Waiting Room Members on their deck bottom".
   if(pr?.type==='optional_opp_wr_members_to_deck_bottom_then_wait'&&pr.step==='pick'&&pr.responder===myId){
     ovl.classList.remove('open');

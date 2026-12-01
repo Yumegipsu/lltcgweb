@@ -76,9 +76,14 @@ function tryResolveAbilityEffectSwitchGrant(
             }
             $group = (string)($ab['group'] ?? '');
             $minBlade = intval($ab['min_blade'] ?? 0);
+            $excludeSelf = !empty($ab['exclude_self']);
+            $selfId = (string)($source['instance_id'] ?? '');
             $candidates = [];
             foreach ($p['stage'] as $slot => $mbr) {
                 if (!$mbr) {
+                    continue;
+                }
+                if ($excludeSelf && $selfId !== '' && ($mbr['instance_id'] ?? '') === $selfId) {
                     continue;
                 }
                 if ($group !== '' && !cardInGroup($mbr, $group)) {
@@ -94,6 +99,7 @@ function tryResolveAbilityEffectSwitchGrant(
                 break;
             }
             $hearts = $ab['hearts'] ?? [];
+            $otherLabel = $excludeSelf ? ' other' : '';
             // Always open the pick, even with one candidate (player input / immersion).
             $state['pending_prompt'] = [
                 'type'        => 'pick_member_grant_hearts',
@@ -104,10 +110,10 @@ function tryResolveAbilityEffectSwitchGrant(
                 'candidates'  => $candidates,
                 'hearts'      => $hearts,
                 'prompt'      => $group !== ''
-                    ? "Choose 1 $group Member"
+                    ? "Choose 1{$otherLabel} $group Member"
                         . ($minBlade > 0 ? " with Blade $minBlade or more" : '')
                         . ' for bonus hearts until Live ends.'
-                    : 'Choose 1 Member for bonus hearts until Live ends.',
+                    : "Choose 1{$otherLabel} Member for bonus hearts until Live ends.",
                 'ability'     => $ab,
             ];
             $state = addLog($state, $state['players'][$pid]['name'] .

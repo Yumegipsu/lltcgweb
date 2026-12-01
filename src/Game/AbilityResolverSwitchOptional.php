@@ -1301,6 +1301,42 @@ function tryResolveAbilityEffectSwitchOptional(
                 ' — [' . $name . '] optional Live Start (choose).');
             break;
 
+        case 'optional_wr_members_deck_bottom_hearts_blade': {
+            if (!empty($state['pending_prompt'])) {
+                break;
+            }
+            $exact = max(1, intval($ab['exact_pick'] ?? 2));
+            $members = array_values(array_filter(
+                $p['waiting_room'] ?? [],
+                static fn($c) => is_array($c) && (($c['card_type'] ?? '') === 'メンバー')
+            ));
+            if (count($members) < $exact) {
+                break;
+            }
+            $minHearts = intval($ab['min_hearts'] ?? 12);
+            $bladeAmt = intval($ab['blade'] ?? 3);
+            $state['pending_prompt'] = [
+                'type'          => 'optional_wr_members_deck_bottom_hearts_blade',
+                'step'          => 'confirm',
+                'owner'         => $pid,
+                'responder'     => $pid,
+                'source_id'     => $source['instance_id'] ?? '',
+                'source_name'   => $name,
+                'candidates'    => array_map('cardPromptSummary', $members),
+                'exact_pick'    => $exact,
+                'min_hearts'    => $minHearts,
+                'blade'         => $bladeAmt,
+                'prompt'        => "Put exactly $exact Member card(s) from your Waiting Room on the bottom of your deck"
+                    . " in any order: if they have $minHearts+ Hearts total, this Member gains +$bladeAmt Blade until this Live ends?",
+                'choices'       => ['yes', 'no'],
+                'choice_labels' => ['Yes — choose Members', 'No — Skip'],
+                'ability'       => $ab,
+            ];
+            $state = addLog($state, $state['players'][$pid]['name'] .
+                " — [$name] optional WR Members to deck bottom.");
+            break;
+        }
+
         default:
             return null;
 

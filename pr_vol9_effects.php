@@ -134,7 +134,12 @@ function prVol9ResolveEffect(array $state, string $pid, array $source, array $ab
             if (!$incoming || !is_array($incoming)) {
                 break;
             }
-            if (intval($incoming['cost'] ?? 0) < intval($ab['min_cost'] ?? 9)) {
+            $incomingCost = intval($incoming['cost'] ?? 0);
+            if (array_key_exists('max_cost', $ab)) {
+                if ($incomingCost > intval($ab['max_cost'])) {
+                    break;
+                }
+            } elseif ($incomingCost < intval($ab['min_cost'] ?? 9)) {
                 break;
             }
             $amt = intval($ab['amount'] ?? 2);

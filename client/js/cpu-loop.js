@@ -1236,7 +1236,8 @@ const CPU_NO_GENERIC_YESNO = new Set([
   'optional_leave_mus_score_add_wr_live',
   'opp_blind_pick_hand_reveal', 'live_success_yell_live_deck_bottom', 'optional_wr_live_deck_bottom',
   'optional_wr_to_deck_top',
-  'optional_wr_members_deck_bottom_milestones', 'player_choice_wr_members_deck_bottom',
+  'optional_wr_members_deck_bottom_milestones', 'optional_wr_members_deck_bottom_hearts_blade',
+  'player_choice_wr_members_deck_bottom',
   'sbp5_aqours_blade_or_position', 'sbp6_live_wr_deck_position', 'sbp6_hand_deck_position',
   'choice_energy_or_wr_lives_deck_top', 'activated_swap_area_pick',
   'optional_success_wr_live_swap',
@@ -3958,6 +3959,31 @@ function cpuResolveBranchPickPrompts(pr, cpu, tier, winPressure, read, s) {
     }
     const ids = cpuPickWrMembersDeckBottom(pr.candidates, maxPick, tier, milestones);
     if (ids.length) {
+      cpuAct('resolve_prompt', { choice: 'yes' });
+    } else {
+      cpuAct('resolve_prompt', { choice: 'no' });
+    }
+    return true;
+  }
+
+  if (pr.type === 'optional_wr_members_deck_bottom_hearts_blade') {
+    const exact = pr.exact_pick || pr.ability?.exact_pick || 2;
+    const cands = (pr.candidates || []).filter(c => c?.instance_id);
+    if (pr.step === 'pick_members') {
+      const sorted = [...cands].sort((a, b) => {
+        const ha = (a.hearts || []).reduce((s, h) => s + (h.count || 1), 0);
+        const hb = (b.hearts || []).reduce((s, h) => s + (h.count || 1), 0);
+        return hb - ha;
+      });
+      const ids = sorted.slice(0, exact).map(c => c.instance_id).filter(Boolean);
+      if (ids.length === exact) {
+        cpuAct('resolve_prompt', { card_ids: ids });
+      } else {
+        cpuAct('resolve_prompt', { choice: 'no' });
+      }
+      return true;
+    }
+    if (cands.length >= exact && tier !== 'easy') {
       cpuAct('resolve_prompt', { choice: 'yes' });
     } else {
       cpuAct('resolve_prompt', { choice: 'no' });

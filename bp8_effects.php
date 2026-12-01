@@ -1454,14 +1454,30 @@ function bp8ResolveEffect(array $state, string $pid, array $source, array $ab, a
         }
 
         case 'bp8_optional_discard_pick_yell': {
-            $pool = array_values(array_filter(bp7Cl1YellPool($state, $pid, $ctx),
-                fn($c) => bp8CardMatches($c, ['group' => $ab['group'] ?? '', 'filter' => $ab['filter'] ?? ''])));
+            $match = ['group' => $ab['group'] ?? '', 'filter' => $ab['filter'] ?? ''];
+            $maxBlade = null;
+            if (!empty($ab['max_blade_le_source'])) {
+                $maxBlade = memberBladeIconCount($source) + intval($source['live_blade_bonus'] ?? 0);
+            }
+            $pool = array_values(array_filter(bp7Cl1YellPool($state, $pid, $ctx), static function ($c) use ($match, $maxBlade) {
+                if (!bp8CardMatches($c, $match)) {
+                    return false;
+                }
+                if ($maxBlade === null) {
+                    return true;
+                }
+                return memberBladeIconCount($c) <= $maxBlade;
+            }));
             if ($pool === [] || empty($p['hand'])) {
                 return $state;
             }
+            $label = groupPromptLabel((string)($ab['group'] ?? ''));
+            $bladeNote = $maxBlade !== null
+                ? " Member with Blade ≤$maxBlade"
+                : ' card';
             return bp7StartConfirm($state, $pid, $source, $ab, $ctx, 'bp8:discard_then_yell_pick',
-                'Put 1 card from your hand into the Waiting Room to add 1 ' . groupPromptLabel((string)($ab['group'] ?? '')) .
-                ' card revealed by Yell to your hand?', $meta);
+                'Put 1 card from your hand into the Waiting Room to add 1 ' . $label .
+                $bladeNote . ' revealed by Yell to your hand?', $meta);
         }
 
         case 'bp8_stack_hand_member_under_self': {
@@ -2436,11 +2452,26 @@ function bp8ResolvePrompt(array $state, string $owner, array $prompt, string $ch
 
         case 'yell_pick_after_discard': {
             takeDiscardedHandCards($state['players'][$owner], $ids, $state, $owner);
-            $pool = array_values(array_filter(bp7Cl1YellPool($state, $owner, []),
-                fn($c) => bp8CardMatches($c, ['group' => $ab['group'] ?? '', 'filter' => $ab['filter'] ?? ''])));
+            $match = ['group' => $ab['group'] ?? '', 'filter' => $ab['filter'] ?? ''];
+            $maxBlade = null;
+            if (!empty($ab['max_blade_le_source'])) {
+                $maxBlade = memberBladeIconCount($source) + intval($source['live_blade_bonus'] ?? 0);
+            }
+            $pool = array_values(array_filter(bp7Cl1YellPool($state, $owner, []), static function ($c) use ($match, $maxBlade) {
+                if (!bp8CardMatches($c, $match)) {
+                    return false;
+                }
+                if ($maxBlade === null) {
+                    return true;
+                }
+                return memberBladeIconCount($c) <= $maxBlade;
+            }));
             if ($pool === []) break;
+            $pickLabel = $maxBlade !== null
+                ? "Choose 1 Member revealed by Yell with Blade ≤$maxBlade to add to your hand."
+                : 'Choose 1 card revealed by Yell to add to your hand.';
             $state = bp7StartCardPick($state, $owner, $source, $ab, $ctx, 'bp8:yell_to_hand', $pool, 1, 1,
-                'Choose 1 card revealed by Yell to add to your hand.', bp8PromptMeta($source, $ab));
+                $pickLabel, bp8PromptMeta($source, $ab));
             $state = bp7QueueChain($state);
             break;
         }

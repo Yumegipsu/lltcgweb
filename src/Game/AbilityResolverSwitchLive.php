@@ -53,6 +53,29 @@ function tryResolveAbilityEffectSwitchLive(
             }
             break;
 
+        case 'live_score_if_opp_yell_count': {
+            $opp = ($pid === 'p1') ? 'p2' : 'p1';
+            $oppYell = $state['players'][$opp]['_pending_yell_wr']
+                ?? $state['players'][$opp]['yell_cards']
+                ?? $state['yell_reveal'][$opp]
+                ?? $state['_yell_revealed_snapshot'][$opp]
+                ?? [];
+            if (!is_array($oppYell)) {
+                $oppYell = [];
+            }
+            $cnt = count($oppYell);
+            if ($cnt >= intval($ab['min_count'] ?? 12)) {
+                $amt = intval($ab['amount'] ?? 1);
+                $state = applyModifierEffect($state, $pid, [
+                    'type'   => 'live_score_bonus',
+                    'amount' => $amt,
+                ]);
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] Live total score +$amt (opponent Yell revealed $cnt card(s)).");
+            }
+            break;
+        }
+
         case 'live_success_energy_wait_if_winning':
             // Compare finalized round scores only. Pending Lives still in the
             // opponent's zone (not yet heart-checked) must not block this (issue #67).
