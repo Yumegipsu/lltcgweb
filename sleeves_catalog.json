@@ -741,6 +741,15 @@
       "orientation": "portrait"
     },
     {
+      "id": "bday-izumi-2026",
+      "name": "Izumi Birthday Visual 2026",
+      "group": "Hasunosora",
+      "idol": "Izumi",
+      "src": "assets/sleeves/bday-izumi-2026.webp",
+      "orientation": "portrait",
+      "added_at": "2026-11-30"
+    },
+    {
       "id": "bday-kaho-2026",
       "name": "Kaho Birthday Visual 2026",
       "group": "Hasunosora",
