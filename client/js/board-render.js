@@ -1360,9 +1360,11 @@ function renderStageSlots(prefix, stage, isMe, s, myId) {
     if (mbr) {
       const stageOwnerPid = isMe ? myId : oppPid;
       const bladeBonus = memberModifierBladeBonus(mbr, s, stageOwnerPid, slot);
-      const printedBlade = mbr.printed_blade_override != null
-        ? Number(mbr.printed_blade_override)
-        : Number(mbr.blade || 0);
+      const printedBlade = (typeof clientMemberPrintedBlade === 'function')
+        ? clientMemberPrintedBlade(mbr, s, stageOwnerPid)
+        : (mbr.printed_blade_override != null
+          ? Number(mbr.printed_blade_override)
+          : Number(mbr.blade || 0));
       if (printedBlade || bladeBonus) {
         const badge = mkFieldBadge('blade', 'icon_blade.png', printedBlade, 'Blade');
         if (bladeBonus) {

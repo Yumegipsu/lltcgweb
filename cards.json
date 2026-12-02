@@ -111655,6 +111655,56 @@
       "text": "",
       "text_jp": "",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/LL-PR-011-PR.png"
+    },
+    {
+      "card_no": "PL!HS-PR-044-PR",
+      "name": "徒町小鈴",
+      "name_en": "Kosuzu Kachimachi",
+      "card_type": "メンバー",
+      "card_type_en": "Member",
+      "group": "Hasunosora",
+      "booster_pack": "PRカード",
+      "cost": 4,
+      "hearts": [
+        {
+          "color": "blue",
+          "count": 2
+        }
+      ],
+      "blade_hearts": [],
+      "rarity": "PR",
+      "text": "[Always] As long as a Member with cost 13 or higher is on your Stage, this Member's printed <blade> count becomes 3.",
+      "text_jp": "[常時] 自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つブレードの数は3つになる。",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-044-PR.png",
+      "subunit": "DOLLCHESTRA",
+      "blade": 1,
+      "text_es": "[Siempre] Mientras haya un Miembro de coste 13 o más en tu Escenario, el número de <blade> impresos de este Miembro pasa a ser 3.",
+      "text_ko": "[상시] 자신의 스테이지에 코스트 13 이상인 멤버가 있는 한, 이 멤버가 원래 가진 <blade>의 수는 3개가 된다.",
+      "text_zh": "[常时] 只要你的舞台上有费用13以上的成员，该成员原本持有的<blade>数量变为3。",
+      "text_th": "[เสมอ] ตราบใดที่มีสมาชิกต้นทุน 13 ขึ้นไปบนเวทีของคุณ จำนวน <blade> ที่พิมพ์ไว้ของสมาชิกคนนี้จะกลายเป็น 3",
+      "text_fr": "[Toujours] Tant qu'un Membre de coût 13 ou plus est sur votre Scène, le nombre de <blade> imprimés de ce Membre devient 3.",
+      "text_pt": "[Sempre] Enquanto houver um Membro de custo 13 ou mais no seu Palco, a quantidade de <blade> impressos deste Membro passa a ser 3.",
+      "abilities": [
+        {
+          "trigger": "continuous",
+          "type": "set_printed_blade_if_stage_min_cost",
+          "min_cost": 13,
+          "blade": 3
+        }
+      ]
+    },
+    {
+      "card_no": "PL!HS-PR-047-PR",
+      "name": "蓮ノ空女学院スクールアイドルクラブ",
+      "name_en": "Hasunosora Girls' High School Idol Club",
+      "card_type": "エネルギー",
+      "card_type_en": "Energy",
+      "group": "Hasunosora",
+      "booster_pack": "PRカード",
+      "rarity": "PR",
+      "text": "",
+      "text_jp": "",
+      "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-047-PR.png"
     }
   ],
   "starter_decks": {

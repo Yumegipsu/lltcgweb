@@ -32087,6 +32087,25 @@ function memberMatchesStageGroupAura(member, group) {
   return false;
 }
 
+/** Printed Blade after continuous “becomes N while …” overrides (e.g. PL!HS-PR-044-PR). */
+function clientMemberPrintedBlade(member, state, pid) {
+  if (!member) return 0;
+  if (member.printed_blade_override != null) {
+    return Number(member.printed_blade_override) || 0;
+  }
+  let printed = Number(member.blade || 0);
+  const p = state?.players?.[pid];
+  if (!p) return printed;
+  for (const ab of member.abilities || []) {
+    if ((ab.trigger || '') !== 'continuous') continue;
+    if ((ab.type || '') !== 'set_printed_blade_if_stage_min_cost') continue;
+    const minCost = Number(ab.min_cost ?? 13);
+    const ok = Object.values(p.stage || {}).some(m => m && Number(m.cost || 0) >= minCost);
+    if (ok) printed = Number(ab.blade ?? 3);
+  }
+  return printed;
+}
+
 function memberModifierBladeBonus(member, state, pid, slot) {
   if (!member) return 0;
   let bonus = Number(member.live_blade_bonus || 0);
@@ -32503,10 +32522,7 @@ function estimateYellBladePrinted(s, pid) {
   let total = 0;
   Object.entries(p.stage || {}).forEach(([, m]) => {
     if (!m || !memberContributesBladeToYell(m)) return;
-    const printed = m.printed_blade_override != null
-      ? Number(m.printed_blade_override)
-      : Number(m.blade || 0);
-    total += printed;
+    total += clientMemberPrintedBlade(m, s, pid);
   });
   return total;
 }
@@ -32517,7 +32533,7 @@ function estimateYellBlade(s, pid) {
   let total = 0;
   Object.entries(p.stage || {}).forEach(([slot, m]) => {
     if (!m || !memberContributesBladeToYell(m)) return;
-    total += (m.blade || 0) + (m.live_blade_bonus || 0);
+    total += clientMemberPrintedBlade(m, s, pid) + (m.live_blade_bonus || 0);
     total += clientMemberContinuousBladeBonus(m, s, pid, slot);
     // Until-Live stage group blade auras (#218).
     (s?.live_modifiers?.[pid]?.stage_group_blade || []).forEach((aura) => {
@@ -38653,8 +38669,8 @@ function mkNoImg(card){
 }
 </script>
 <script src="client/js/live-round-director.js?v=3"></script>
-<script src="client/js/spectacle.js?v=129"></script>
-<script src="client/js/board-render.js?v=51"></script>
+<script src="client/js/spectacle.js?v=130"></script>
+<script src="client/js/board-render.js?v=52"></script>
 <script src="client/js/components/board-zones.js?v=2"></script>
 <script src="client/js/cpu-policy-data.js?v=1"></script>
 <script src="client/js/cpu-action-net-data.js?v=1"></script>

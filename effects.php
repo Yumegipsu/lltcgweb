@@ -5028,6 +5028,24 @@ function getMemberBlade(array $member, array $state, string $pid, string $slot =
     $blade = isset($member['printed_blade_override'])
         ? intval($member['printed_blade_override'])
         : intval($member['blade'] ?? 0);
+    // Continuous “printed Blade becomes N while …” (e.g. PL!HS-PR-044-PR) replaces
+    // the printed base before Always / Live bonuses stack.
+    if (!isset($member['printed_blade_override']) && cardHasAbilities($member)) {
+        foreach ($member['abilities'] as $ab) {
+            if (($ab['trigger'] ?? '') !== 'continuous') {
+                continue;
+            }
+            if (($ab['type'] ?? '') !== 'set_printed_blade_if_stage_min_cost') {
+                continue;
+            }
+            if (stageHasMemberMinCost(
+                $state['players'][$pid] ?? [],
+                intval($ab['min_cost'] ?? 13)
+            )) {
+                $blade = intval($ab['blade'] ?? 3);
+            }
+        }
+    }
     $lm = $state['live_modifiers'][$pid] ?? [];
     $div = intval($lm['blade_per_hand_divisor'] ?? 0);
     if ($div > 0) {

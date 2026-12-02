@@ -4941,7 +4941,9 @@ function perfCardEl(card, kind, opts = {}) {
       wd.textContent = 'Wait';
       d.appendChild(wd);
     }
-    const printedBlade = Number(c.printed_blade_override != null ? c.printed_blade_override : c.blade) || 0;
+    const printedBlade = (typeof clientMemberPrintedBlade === 'function')
+      ? clientMemberPrintedBlade(c, opts.state, opts.pid)
+      : (Number(c.printed_blade_override != null ? c.printed_blade_override : c.blade) || 0);
     const bladeBonus = (typeof memberModifierBladeBonus === 'function' && opts.state && opts.pid)
       ? memberModifierBladeBonus(c, opts.state, opts.pid, opts.slot || '')
       : Number(c.live_blade_bonus || 0);
