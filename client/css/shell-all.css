@@ -8291,12 +8291,29 @@ html:not(.tcg-mobile-viewport) #screen-deck .deck-builder-lists{
   color:#fff;
   font-weight:600;
 }
+#screen-deck .deck-comp-toggle{
+  width:auto;
+  align-self:center;
+  margin:2px 0 0;
+  padding:4px 12px;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.04em;
+  line-height:1.2;
+  border-radius:999px;
+}
+#screen-deck .deck-comp-toggle[hidden]{display:none!important}
+#screen-deck .deck-comp-toggle.is-active{
+  border-color:rgba(186,228,255,.55);
+  color:#bae4ff;
+}
 .deck-comp-wrap{
   margin:6px 0 8px;
   width:100%;
   min-width:0;
   flex:0 0 auto;
 }
+.deck-comp-wrap[hidden]{display:none!important}
 .deck-comp-wrap.social-log-wrap{
   display:flex;
   flex-wrap:wrap;

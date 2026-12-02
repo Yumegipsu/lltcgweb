@@ -495,7 +495,9 @@
       "composition": {
         "cost": "Cost",
         "bladeHearts": "Blade hearts",
-        "hearts": "Hearts"
+        "hearts": "Hearts",
+        "show": "Show stats",
+        "hide": "Hide stats"
       },
       "deckEmptyExperiment": "Tap cards from the pool to build a legal 60+12 deck.",
       "experimentStarterTitle": "Choose starter deck",
@@ -3002,7 +3004,9 @@
       "composition": {
         "cost": "コスト",
         "bladeHearts": "ブレードハート",
-        "hearts": "ハート"
+        "hearts": "ハート",
+        "show": "統計を表示",
+        "hide": "統計を隠す"
       },
       "deckEmptyExperiment": "プールからカードをタップして合法60+12デッキを構築。",
       "experimentStarterTitle": "スターターデッキを選ぶ",
@@ -5086,7 +5090,9 @@
       "composition": {
         "cost": "Costo",
         "bladeHearts": "Corazones de Blade",
-        "hearts": "Corazones"
+        "hearts": "Corazones",
+        "show": "Mostrar stats",
+        "hide": "Ocultar stats"
       },
       "deckEmptyExperiment": "Toca cartas del conjunto para construir un mazo legal de 60+12.",
       "experimentStarterTitle": "Elegir mazo inicial",
@@ -7344,7 +7350,9 @@
       "composition": {
         "cost": "코스트",
         "bladeHearts": "Blade 하트",
-        "hearts": "하트"
+        "hearts": "하트",
+        "show": "통계 표시",
+        "hide": "통계 숨기기"
       },
       "deckEmptyExperiment": "카드 풀에서 카드를 탭하여 60+12 정식 덱을 구성하세요.",
       "experimentStarterTitle": "스타터 덱 선택",
@@ -9626,7 +9634,9 @@
       "composition": {
         "cost": "费用",
         "bladeHearts": "刀锋心形",
-        "hearts": "心形"
+        "hearts": "心形",
+        "show": "显示统计",
+        "hide": "隐藏统计"
       },
       "deckEmptyExperiment": "从卡池中点击卡牌，构筑合法的 60+12 牌组。",
       "experimentStarterTitle": "选择入门牌组",
@@ -11916,7 +11926,9 @@
       "composition": {
         "cost": "ต้นทุน",
         "bladeHearts": "หัวใจเบลด",
-        "hearts": "หัวใจ"
+        "hearts": "หัวใจ",
+        "show": "แสดงสถิติ",
+        "hide": "ซ่อนสถิติ"
       },
       "deckEmptyExperiment": "แตะการ์ดจากพูลเพื่อสร้างเด็ค 60+12 ที่ถูกกฎ",
       "experimentStarterTitle": "เลือกเด็คเริ่มต้น",
@@ -14278,7 +14290,9 @@
       "composition": {
         "cost": "Custo",
         "bladeHearts": "Corações de Blade",
-        "hearts": "Corações"
+        "hearts": "Corações",
+        "show": "Mostrar stats",
+        "hide": "Ocultar stats"
       },
       "deckEmptyExperiment": "Toque nas cartas do banco para montar um deck válido de 60+12.",
       "experimentStarterTitle": "Escolha o deck inicial",
@@ -16612,7 +16626,9 @@
       "composition": {
         "cost": "Coût",
         "bladeHearts": "Cœurs Blade",
-        "hearts": "Cœurs"
+        "hearts": "Cœurs",
+        "show": "Afficher stats",
+        "hide": "Masquer stats"
       },
       "deckEmptyExperiment": "Touchez des cartes du pool pour construire un deck légal 60+12.",
       "experimentStarterTitle": "Choisir le deck initial",

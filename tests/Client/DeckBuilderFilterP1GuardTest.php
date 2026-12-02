@@ -62,7 +62,9 @@ final class DeckBuilderFilterP1GuardTest extends TestCase
         $h = $this->html();
         $this->assertStringContainsString('function cardMatchesCurrentDeckViewFilters', $h);
         $this->assertStringContainsString('function currentDeckViewFiltersActive', $h);
-        $this->assertStringContainsString('cardMatchesCurrentDeckViewFilters(card, filters, searchQ)', $h);
+        // Search is collection-only; Current deck matching always uses empty search.
+        $this->assertStringContainsString("cardMatchesCurrentDeckViewFilters(card, filters, '')", $h);
+        $this->assertStringContainsString('// Search box only filters the Collection / pool — Current deck ignores it.', $h);
         $this->assertStringContainsString("t('deck.deckFilteredEmpty')", $h);
     }
 
@@ -70,8 +72,10 @@ final class DeckBuilderFilterP1GuardTest extends TestCase
     {
         $h = $this->html();
         $this->assertStringContainsString('id="deck-current-comp"', $h);
+        $this->assertStringContainsString('id="btn-deck-comp-toggle"', $h);
         $this->assertStringContainsString('function computeDeckBuilderComposition', $h);
         $this->assertStringContainsString('function renderDeckBuilderCompositionCharts', $h);
+        $this->assertStringContainsString('function deckCompositionChartsWanted', $h);
         $this->assertStringContainsString('renderDeckBuilderCompositionCharts();', $h);
     }
 
@@ -97,6 +101,11 @@ final class DeckBuilderFilterP1GuardTest extends TestCase
             8,
             preg_match_all('/"composition":\s*\{\s*"cost":/', $i18n),
             'deck.composition in each locale'
+        );
+        $this->assertSame(
+            8,
+            preg_match_all('/"show":\s*"[^"]+",\s*"hide":\s*"[^"]+"/', $i18n),
+            'deck.composition show/hide in each locale'
         );
     }
 }
