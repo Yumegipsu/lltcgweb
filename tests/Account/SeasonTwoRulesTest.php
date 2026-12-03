@@ -331,10 +331,12 @@ final class SeasonTwoRulesTest extends TestCase
     {
         $this->assertSame(1.0, tcgSeasonRematchPointScale(0));
         $this->assertSame(0.5, tcgSeasonRematchPointScale(1));
-        $this->assertSame(0.0, tcgSeasonRematchPointScale(2));
+        $this->assertSame(0.25, tcgSeasonRematchPointScale(2));
+        $this->assertSame(0.0, tcgSeasonRematchPointScale(3));
         $this->assertSame(0.0, tcgSeasonRematchPointScale(9));
         $this->assertSame(20, tcgSeasonScaleDelta(20, 1.0));
         $this->assertSame(10, tcgSeasonScaleDelta(20, 0.5));
+        $this->assertSame(5, tcgSeasonScaleDelta(20, 0.25));
         $this->assertSame(0, tcgSeasonScaleDelta(20, 0.0));
 
         $a = $this->user('rematch_a');
@@ -343,8 +345,8 @@ final class SeasonTwoRulesTest extends TestCase
         $this->row($b, 4, 0, 4);
         $now = tcgSeasonNow();
         $db = tcgDb();
-        // Two prior finished matches in the window → third result pays 0 season points.
-        for ($i = 0; $i < 2; $i++) {
+        // Three prior finished matches in the window → fourth result pays 0 season points.
+        for ($i = 0; $i < 3; $i++) {
             $db->prepare('INSERT INTO tcg_ranked_matches
                 (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode)
                 VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?)')
@@ -359,12 +361,37 @@ final class SeasonTwoRulesTest extends TestCase
                     TCG_GAME_MODE_STANDARD,
                 ]);
         }
-        $this->assertSame(2, tcgSeasonPriorPairMatchCount($a, $b, TCG_GAME_MODE_STANDARD));
+        $this->assertSame(3, tcgSeasonPriorPairMatchCount($a, $b, TCG_GAME_MODE_STANDARD));
         $changes = tcgSeasonApplyResult($a, $b, false, TCG_GAME_MODE_STANDARD);
         $this->assertSame(0.0, $changes[$a]['rematch_scale']);
         $this->assertSame(0, (int)$changes[$a]['delta']);
         $this->assertSame(0, (int)tcgSeasonLoadRow($a, TCG_GAME_MODE_STANDARD)['points']);
         $this->assertSame(0, (int)tcgSeasonLoadRow($b, TCG_GAME_MODE_STANDARD)['points']);
+
+        // Third match (2 prior) still pays a quarter.
+        $a2 = $this->user('rematch_a2');
+        $b2 = $this->user('rematch_b2');
+        $this->row($a2, 4, 0, 4);
+        $this->row($b2, 4, 0, 4);
+        for ($i = 0; $i < 2; $i++) {
+            $db->prepare('INSERT INTO tcg_ranked_matches
+                (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode)
+                VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?)')
+                ->execute([
+                    'RQ' . $i . bin2hex(random_bytes(3)),
+                    'ROOMQ' . $i,
+                    $a2,
+                    $b2,
+                    't1',
+                    't2',
+                    $now - 60 * ($i + 1),
+                    TCG_GAME_MODE_STANDARD,
+                ]);
+        }
+        $quarter = tcgSeasonApplyResult($a2, $b2, false, TCG_GAME_MODE_STANDARD);
+        $this->assertSame(0.25, $quarter[$a2]['rematch_scale']);
+        $this->assertSame(5, (int)$quarter[$a2]['delta'], 'same-step win 20 → 5 after two rematches');
+        $this->assertSame(5, (int)tcgSeasonLoadRow($a2, TCG_GAME_MODE_STANDARD)['points']);
 
         // First rematch (1 prior) halves the gain.
         $c = $this->user('rematch_c');

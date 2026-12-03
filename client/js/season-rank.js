@@ -1030,6 +1030,8 @@
     const pts = document.createElement('p');
     pts.className = 'win-season-pts';
     const delta = Number(change.delta) || 0;
+    const rematchScale = Number(change.rematch_scale);
+    const rematchDamped = Number.isFinite(rematchScale) && rematchScale < 1;
     if (change.win) {
       pts.textContent = tt('season.pointsGain', '+{n} season pts', { n: delta });
     } else if (change.protected) {
@@ -1045,6 +1047,20 @@
     host.appendChild(badge);
     host.appendChild(msg);
     host.appendChild(pts);
+    if (rematchDamped) {
+      const note = document.createElement('p');
+      note.className = 'win-season-rematch-note';
+      note.textContent = rematchScale <= 0
+        ? tt(
+          'season.pointsRematchZero',
+          'Repeat opponent — no season points this match (Elo still counts)'
+        )
+        : tt(
+          'season.pointsRematchReduced',
+          'Repeat opponent — season points reduced'
+        );
+      host.appendChild(note);
+    }
     const rankUps = Array.isArray(change.rankup_rewards) ? change.rankup_rewards : [];
     rankUps.forEach((r) => {
       const line = document.createElement('p');

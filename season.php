@@ -353,7 +353,14 @@ function tcgSeasonClampStep(int $step): int {
  *
  * @return array{step:int,points:int}
  */
-function tcgSeasonMovePoints(int $step, int $points, int $delta, bool $win, ?int $rulesVersion = null): array {
+function tcgSeasonMovePoints(
+    int $step,
+    int $points,
+    int $delta,
+    bool $win,
+    ?int $rulesVersion = null,
+    bool $allowBelowWinMin = false
+): array {
     $step = tcgSeasonClampStep($step);
     if ($step >= TCG_SEASON_PINK_S_STEP) {
         $step = TCG_SEASON_GREEN_S_STEP;
@@ -383,7 +390,15 @@ function tcgSeasonMovePoints(int $step, int $points, int $delta, bool $win, ?int
     if ($delta <= 0) {
         return ['step' => $step, 'points' => $points];
     }
-    $delta = tcgSeasonClampDelta($delta, $rulesVersion);
+    if ($allowBelowWinMin) {
+        // Rematch-scaled wins may sit under win_min; still cap at win_max.
+        $rules = tcgSeasonRules($rulesVersion);
+        if ($delta > $rules['win_max']) {
+            $delta = $rules['win_max'];
+        }
+    } else {
+        $delta = tcgSeasonClampDelta($delta, $rulesVersion);
+    }
     $points += $delta;
     while ($points >= TCG_SEASON_POINTS && $step < TCG_SEASON_GREEN_S_STEP) {
         $points -= TCG_SEASON_POINTS;
@@ -1079,7 +1094,13 @@ function tcgSeasonChangeSide(int $step, int $points): array {
 /**
  * @return array<string,mixed>|null change payload for the match-end radial UI
  */
-function tcgSeasonBump(string $discordId, string $gameMode, int $delta, bool $win): ?array {
+function tcgSeasonBump(
+    string $discordId,
+    string $gameMode,
+    int $delta,
+    bool $win,
+    bool $allowBelowWinMin = false
+): ?array {
     $clock = tcgSeasonClockInfo();
     if (empty($clock['active'])) {
         return null;
@@ -1098,7 +1119,7 @@ function tcgSeasonBump(string $discordId, string $gameMode, int $delta, bool $wi
     $before = tcgSeasonChangeSide($step, $points);
     $rulesVersion = tcgSeasonRulesVersion((string)$clock['id']);
     $rules = tcgSeasonRules($rulesVersion);
-    $moved = tcgSeasonMovePoints($step, $points, $delta, $win, $rulesVersion);
+    $moved = tcgSeasonMovePoints($step, $points, $delta, $win, $rulesVersion, $allowBelowWinMin);
     $oldPeak = $peak;
     if ($win) {
         $wins++;
@@ -1154,10 +1175,18 @@ function tcgSeasonBump(string $discordId, string $gameMode, int $delta, bool $wi
     $afterStep = $afterRow ? (int)$afterRow['step'] : $moved['step'];
     $afterPoints = $afterRow ? (int)$afterRow['points'] : $moved['points'];
     $after = tcgSeasonChangeSide($afterStep, $afterPoints);
-    // Rematch dampening may pass delta=0 — report 0, do not re-floor to win_min.
-    $reportedDelta = $win
-        ? ($delta <= 0 ? 0 : tcgSeasonClampDelta($delta, $rulesVersion))
-        : tcgSeasonClampLossDelta($delta);
+    // Rematch dampening may pass delta=0 or a scaled win under win_min — do not re-floor.
+    if ($win) {
+        if ($delta <= 0) {
+            $reportedDelta = 0;
+        } elseif ($allowBelowWinMin) {
+            $reportedDelta = min($delta, $rules['win_max']);
+        } else {
+            $reportedDelta = tcgSeasonClampDelta($delta, $rulesVersion);
+        }
+    } else {
+        $reportedDelta = tcgSeasonClampLossDelta($delta);
+    }
     return [
         'before' => $before,
         'after' => $after,
@@ -1200,7 +1229,9 @@ function tcgSeasonPriorPairMatchCount(string $aId, string $bId, string $gameMode
 
 /**
  * Season point multiplier vs a repeat opponent in the rematch window.
- * 1st match = full, 2nd = half, 3rd+ = none (Elo is unchanged).
+ * Elo is never dampened. Curve is soft enough for a small ranked pool that
+ * often re-queues into the same people, but still cuts off rematch farming:
+ * 1st = full, 2nd = half, 3rd = quarter, 4th+ = none.
  */
 function tcgSeasonRematchPointScale(int $priorMatchCount): float {
     if ($priorMatchCount <= 0) {
@@ -1208,6 +1239,9 @@ function tcgSeasonRematchPointScale(int $priorMatchCount): float {
     }
     if ($priorMatchCount === 1) {
         return 0.5;
+    }
+    if ($priorMatchCount === 2) {
+        return 0.25;
     }
     return 0.0;
 }
@@ -1250,7 +1284,9 @@ function tcgSeasonApplyResult(string $winnerId, string $loserId, bool $isDraw, s
     $winDelta = tcgSeasonScaleDelta($winDelta, $scale);
     $lossDelta = tcgSeasonScaleDelta($lossDelta, $scale);
     $out = [];
-    $wChange = tcgSeasonBump($winnerId, $mode, $winDelta, true);
+    // Scaled wins may sit under win_min; keep the dampened amount instead of re-flooring.
+    $allowBelow = $scale < 1.0;
+    $wChange = tcgSeasonBump($winnerId, $mode, $winDelta, true, $allowBelow);
     $lChange = tcgSeasonBump($loserId, $mode, $lossDelta, false);
     if (is_array($wChange)) {
         $wChange['rematch_prior'] = $prior;
