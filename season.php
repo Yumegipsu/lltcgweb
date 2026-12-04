@@ -1230,8 +1230,8 @@ function tcgSeasonPriorPairMatchCount(string $aId, string $bId, string $gameMode
 /**
  * Season point multiplier vs a repeat opponent in the rematch window.
  * Elo is never dampened. Curve is soft enough for a small ranked pool that
- * often re-queues into the same people, but still cuts off rematch farming:
- * 1st = full, 2nd = half, 3rd = quarter, 4th+ = none.
+ * often re-queues into the same people, but still slows rematch farming:
+ * 1st = full, 2nd = half, 3rd = quarter, 4th+ = small floor (never zero).
  */
 function tcgSeasonRematchPointScale(int $priorMatchCount): float {
     if ($priorMatchCount <= 0) {
@@ -1243,7 +1243,8 @@ function tcgSeasonRematchPointScale(int $priorMatchCount): float {
     if ($priorMatchCount === 2) {
         return 0.25;
     }
-    return 0.0;
+    // Keep a trickle of season points so results never show a confusing +0.
+    return 0.1;
 }
 
 function tcgSeasonScaleDelta(int $delta, float $scale): int {
@@ -1253,7 +1254,12 @@ function tcgSeasonScaleDelta(int $delta, float $scale): int {
     if ($scale <= 0.0) {
         return 0;
     }
-    return max(0, (int)round($delta * $scale));
+    // Rematch floor scales can round to 0 on tiny bases — keep at least 1 pt when dampening.
+    $n = (int)round($delta * $scale);
+    if ($n < 1 && $scale > 0.0) {
+        $n = 1;
+    }
+    return $n;
 }
 
 /**

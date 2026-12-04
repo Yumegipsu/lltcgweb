@@ -1050,15 +1050,10 @@
     if (rematchDamped) {
       const note = document.createElement('p');
       note.className = 'win-season-rematch-note';
-      note.textContent = rematchScale <= 0
-        ? tt(
-          'season.pointsRematchZero',
-          'Repeat opponent — no season points this match (Elo still counts)'
-        )
-        : tt(
-          'season.pointsRematchReduced',
-          'Repeat opponent — season points reduced'
-        );
+      note.textContent = tt(
+        'season.pointsRematchReduced',
+        'Repeat opponent — season points reduced'
+      );
       host.appendChild(note);
     }
     const rankUps = Array.isArray(change.rankup_rewards) ? change.rankup_rewards : [];

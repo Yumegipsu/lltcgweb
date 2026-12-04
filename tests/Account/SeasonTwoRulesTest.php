@@ -332,11 +332,13 @@ final class SeasonTwoRulesTest extends TestCase
         $this->assertSame(1.0, tcgSeasonRematchPointScale(0));
         $this->assertSame(0.5, tcgSeasonRematchPointScale(1));
         $this->assertSame(0.25, tcgSeasonRematchPointScale(2));
-        $this->assertSame(0.0, tcgSeasonRematchPointScale(3));
-        $this->assertSame(0.0, tcgSeasonRematchPointScale(9));
+        $this->assertSame(0.1, tcgSeasonRematchPointScale(3));
+        $this->assertSame(0.1, tcgSeasonRematchPointScale(9));
         $this->assertSame(20, tcgSeasonScaleDelta(20, 1.0));
         $this->assertSame(10, tcgSeasonScaleDelta(20, 0.5));
         $this->assertSame(5, tcgSeasonScaleDelta(20, 0.25));
+        $this->assertSame(2, tcgSeasonScaleDelta(20, 0.1));
+        $this->assertSame(1, tcgSeasonScaleDelta(8, 0.1), 'tiny dampened wins still grant at least 1');
         $this->assertSame(0, tcgSeasonScaleDelta(20, 0.0));
 
         $a = $this->user('rematch_a');
@@ -345,7 +347,7 @@ final class SeasonTwoRulesTest extends TestCase
         $this->row($b, 4, 0, 4);
         $now = tcgSeasonNow();
         $db = tcgDb();
-        // Three prior finished matches in the window → fourth result pays 0 season points.
+        // Three prior finished matches → fourth still pays a small floor (not zero).
         for ($i = 0; $i < 3; $i++) {
             $db->prepare('INSERT INTO tcg_ranked_matches
                 (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode)
@@ -363,10 +365,11 @@ final class SeasonTwoRulesTest extends TestCase
         }
         $this->assertSame(3, tcgSeasonPriorPairMatchCount($a, $b, TCG_GAME_MODE_STANDARD));
         $changes = tcgSeasonApplyResult($a, $b, false, TCG_GAME_MODE_STANDARD);
-        $this->assertSame(0.0, $changes[$a]['rematch_scale']);
-        $this->assertSame(0, (int)$changes[$a]['delta']);
-        $this->assertSame(0, (int)tcgSeasonLoadRow($a, TCG_GAME_MODE_STANDARD)['points']);
-        $this->assertSame(0, (int)tcgSeasonLoadRow($b, TCG_GAME_MODE_STANDARD)['points']);
+        $this->assertSame(0.1, $changes[$a]['rematch_scale']);
+        $this->assertSame(2, (int)$changes[$a]['delta'], 'same-step win 20 → 2 after heavy rematch');
+        $this->assertSame(2, (int)tcgSeasonLoadRow($a, TCG_GAME_MODE_STANDARD)['points']);
+        // Loser also gets a tiny dampened loss (Season 2 A Green loss base soft-scaled).
+        $this->assertGreaterThan(0, (int)$changes[$b]['delta']);
 
         // Third match (2 prior) still pays a quarter.
         $a2 = $this->user('rematch_a2');
