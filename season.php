@@ -752,8 +752,17 @@ function tcgSeasonTitleId(string $seasonId, int $step): string {
     return 'season-' . $seasonId . '-' . tcgSeasonStepDef($step)['key'];
 }
 
-function tcgSeasonTitleImageUrl(string $titleId): string {
+/** On-disk relative path (no query string). */
+function tcgSeasonTitleImagePath(string $titleId): string {
     return 'client/img/titles/' . $titleId . '.png';
+}
+
+/**
+ * Public image URL for a season title.
+ * Cache-bust so rewritten Season 1 art ("2026 Season 1") refreshes for equipped titles.
+ */
+function tcgSeasonTitleImageUrl(string $titleId): string {
+    return tcgSeasonTitleImagePath($titleId) . '?v=20261204';
 }
 
 function tcgSeasonTitleDefFromId(string $id): ?array {
@@ -1057,7 +1066,7 @@ function tcgSeasonFinishPendingPacks(string $discordId, string $gameMode): void 
 
 function tcgSeasonEnsureTitleFile(string $seasonId, int $step): void {
     $titleId = tcgSeasonTitleId($seasonId, $step);
-    $path = __DIR__ . '/' . tcgSeasonTitleImageUrl($titleId);
+    $path = __DIR__ . '/' . tcgSeasonTitleImagePath($titleId);
     if (is_file($path)) {
         return;
     }

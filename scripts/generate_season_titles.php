@@ -134,7 +134,7 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
     }
     $made = 0;
     foreach (array_keys(TCG_SEASON_STEPS) as $step) {
-        $dest = dirname(__DIR__) . '/' . tcgSeasonTitleImageUrl(tcgSeasonTitleId($seasonId, (int)$step));
+        $dest = dirname(__DIR__) . '/' . tcgSeasonTitleImagePath(tcgSeasonTitleId($seasonId, (int)$step));
         if (tcgSeasonGenerateTitlePng($seasonId, (int)$step, $dest)) {
             $made++;
             echo $dest . PHP_EOL;
