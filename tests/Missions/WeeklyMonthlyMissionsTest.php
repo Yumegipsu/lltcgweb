@@ -216,13 +216,12 @@ final class WeeklyMonthlyMissionsTest extends TestCase
             tcgMissionMarkCompleted($this->uid, $id);
         }
         $this->assertTrue(tcgMissionIsCompleted($this->uid, 'monthly_weekly_4', $month), '4th all-weekly clear');
-        // Tournament is optional — complete-all only needs ranked / Pink C / 4× weekly clears.
-        foreach (['monthly_ranked_30', 'monthly_pink_c'] as $id) {
+        // Complete-all needs tournament + ranked 30 + Pink C + 4× weekly clears.
+        foreach (['monthly_tournament', 'monthly_ranked_30', 'monthly_pink_c'] as $id) {
             $this->assertFalse(tcgMissionIsCompleted($this->uid, 'monthly_complete_all', $month));
             tcgMissionMarkCompleted($this->uid, $id);
         }
         $this->assertTrue(tcgMissionIsCompleted($this->uid, 'monthly_complete_all', $month));
-        $this->assertFalse(tcgMissionIsCompleted($this->uid, 'monthly_tournament', $month), 'tournament remains a separate bonus');
     }
 
     public function testPinkCSeasonRankCompletesMonthly(): void
