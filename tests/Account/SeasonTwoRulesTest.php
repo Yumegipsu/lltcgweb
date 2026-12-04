@@ -347,68 +347,99 @@ final class SeasonTwoRulesTest extends TestCase
         $this->row($b, 4, 0, 4);
         $now = tcgSeasonNow();
         $db = tcgDb();
-        // Three prior finished matches → fourth still pays a small floor (not zero).
+        $ins = $db->prepare('INSERT INTO tcg_ranked_matches
+            (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode, winner_pid)
+            VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?, ?)');
+        // Three prior wins by A → fourth A win still pays the small floor.
         for ($i = 0; $i < 3; $i++) {
-            $db->prepare('INSERT INTO tcg_ranked_matches
-                (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode)
-                VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?)')
-                ->execute([
-                    'RM' . $i . bin2hex(random_bytes(3)),
-                    'ROOM' . $i,
-                    $a,
-                    $b,
-                    't1',
-                    't2',
-                    $now - 60 * ($i + 1),
-                    TCG_GAME_MODE_STANDARD,
-                ]);
+            $ins->execute([
+                'RM' . $i . bin2hex(random_bytes(3)),
+                'ROOM' . $i,
+                $a,
+                $b,
+                't1',
+                't2',
+                $now - 60 * ($i + 1),
+                TCG_GAME_MODE_STANDARD,
+                'p1',
+            ]);
         }
-        $this->assertSame(3, tcgSeasonPriorPairMatchCount($a, $b, TCG_GAME_MODE_STANDARD));
+        $this->assertSame(3, tcgSeasonPriorConsecutiveWins($a, $b, TCG_GAME_MODE_STANDARD));
+        $this->assertSame(0, tcgSeasonPriorConsecutiveWins($b, $a, TCG_GAME_MODE_STANDARD));
         $changes = tcgSeasonApplyResult($a, $b, false, TCG_GAME_MODE_STANDARD);
         $this->assertSame(0.1, $changes[$a]['rematch_scale']);
-        $this->assertSame(2, (int)$changes[$a]['delta'], 'same-step win 20 → 2 after heavy rematch');
+        $this->assertSame(2, (int)$changes[$a]['delta'], 'same-step win 20 → 2 after heavy win streak');
         $this->assertSame(2, (int)tcgSeasonLoadRow($a, TCG_GAME_MODE_STANDARD)['points']);
-        // Loser also gets a tiny dampened loss (Season 2 A Green loss base soft-scaled).
         $this->assertGreaterThan(0, (int)$changes[$b]['delta']);
 
-        // Third match (2 prior) still pays a quarter.
+        // Two prior wins by A2 → third A2 win pays a quarter.
         $a2 = $this->user('rematch_a2');
         $b2 = $this->user('rematch_b2');
         $this->row($a2, 4, 0, 4);
         $this->row($b2, 4, 0, 4);
         for ($i = 0; $i < 2; $i++) {
-            $db->prepare('INSERT INTO tcg_ranked_matches
-                (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode)
-                VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?)')
-                ->execute([
-                    'RQ' . $i . bin2hex(random_bytes(3)),
-                    'ROOMQ' . $i,
-                    $a2,
-                    $b2,
-                    't1',
-                    't2',
-                    $now - 60 * ($i + 1),
-                    TCG_GAME_MODE_STANDARD,
-                ]);
+            $ins->execute([
+                'RQ' . $i . bin2hex(random_bytes(3)),
+                'ROOMQ' . $i,
+                $a2,
+                $b2,
+                't1',
+                't2',
+                $now - 60 * ($i + 1),
+                TCG_GAME_MODE_STANDARD,
+                'p1',
+            ]);
         }
         $quarter = tcgSeasonApplyResult($a2, $b2, false, TCG_GAME_MODE_STANDARD);
         $this->assertSame(0.25, $quarter[$a2]['rematch_scale']);
-        $this->assertSame(5, (int)$quarter[$a2]['delta'], 'same-step win 20 → 5 after two rematches');
+        $this->assertSame(5, (int)$quarter[$a2]['delta'], 'same-step win 20 → 5 after two-win streak');
         $this->assertSame(5, (int)tcgSeasonLoadRow($a2, TCG_GAME_MODE_STANDARD)['points']);
 
-        // First rematch (1 prior) halves the gain.
+        // One prior win by C → second C win halves.
         $c = $this->user('rematch_c');
         $d = $this->user('rematch_d');
         $this->row($c, 4, 0, 4);
         $this->row($d, 4, 0, 4);
-        $db->prepare('INSERT INTO tcg_ranked_matches
-            (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode)
-            VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?)')
-            ->execute(['RMX' . bin2hex(random_bytes(3)), 'ROOMX', $c, $d, 't1', 't2', $now - 30, TCG_GAME_MODE_STANDARD]);
+        $ins->execute([
+            'RMX' . bin2hex(random_bytes(3)),
+            'ROOMX',
+            $c,
+            $d,
+            't1',
+            't2',
+            $now - 30,
+            TCG_GAME_MODE_STANDARD,
+            'p1',
+        ]);
         $half = tcgSeasonApplyResult($c, $d, false, TCG_GAME_MODE_STANDARD);
         $this->assertSame(0.5, $half[$c]['rematch_scale']);
-        $this->assertSame(10, (int)$half[$c]['delta'], 'same-step win 20 → 10 after one rematch');
+        $this->assertSame(10, (int)$half[$c]['delta'], 'same-step win 20 → 10 after one prior win');
         $this->assertSame(10, (int)tcgSeasonLoadRow($c, TCG_GAME_MODE_STANDARD)['points']);
+
+        // Streak break: D2 beat C2 three times, then C2 wins → full points for C2.
+        $c2 = $this->user('rematch_c2');
+        $d2 = $this->user('rematch_d2');
+        $this->row($c2, 4, 0, 4);
+        $this->row($d2, 4, 0, 4);
+        for ($i = 0; $i < 3; $i++) {
+            $ins->execute([
+                'RB' . $i . bin2hex(random_bytes(3)),
+                'ROOMB' . $i,
+                $c2,
+                $d2,
+                't1',
+                't2',
+                $now - 60 * ($i + 1),
+                TCG_GAME_MODE_STANDARD,
+                'p2', // d2 won
+            ]);
+        }
+        $this->assertSame(3, tcgSeasonPriorConsecutiveWins($d2, $c2, TCG_GAME_MODE_STANDARD));
+        $this->assertSame(0, tcgSeasonPriorConsecutiveWins($c2, $d2, TCG_GAME_MODE_STANDARD));
+        $break = tcgSeasonApplyResult($c2, $d2, false, TCG_GAME_MODE_STANDARD);
+        $this->assertSame(1.0, $break[$c2]['rematch_scale']);
+        $this->assertSame(20, (int)$break[$c2]['delta'], 'streak break resets to full season points');
+        $this->assertSame(20, (int)tcgSeasonLoadRow($c2, TCG_GAME_MODE_STANDARD)['points']);
     }
 
     public function testSoftResetEntryGrantsSkippedLowerRankUpGifts(): void

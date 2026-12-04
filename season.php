@@ -1228,19 +1228,67 @@ function tcgSeasonPriorPairMatchCount(string $aId, string $bId, string $gameMode
 }
 
 /**
- * Season point multiplier vs a repeat opponent in the rematch window.
- * Elo is never dampened. Curve is soft enough for a small ranked pool that
- * often re-queues into the same people, but still slows rematch farming:
- * 1st = full, 2nd = half, 3rd = quarter, 4th+ = small floor (never zero).
+ * How many consecutive wins $winnerId already has against $loserId in the rematch window
+ * (most recent first). A win by the other player, a draw/unknown winner, or leaving the
+ * window breaks the streak. Call before the current match is marked done.
  */
-function tcgSeasonRematchPointScale(int $priorMatchCount): float {
-    if ($priorMatchCount <= 0) {
+function tcgSeasonPriorConsecutiveWins(
+    string $winnerId,
+    string $loserId,
+    string $gameMode,
+    ?int $now = null
+): int {
+    if ($winnerId === '' || $loserId === '' || $winnerId === $loserId) {
+        return 0;
+    }
+    $now = $now ?? tcgSeasonNow();
+    $since = $now - TCG_SEASON_REMATCH_WINDOW_SEC;
+    $mode = tcgNormalizeGameMode($gameMode);
+    try {
+        $stmt = tcgDb()->prepare(
+            'SELECT p1_id, p2_id, winner_pid FROM tcg_ranked_matches
+             WHERE status = \'done\' AND game_mode = ? AND created_at >= ?
+               AND ((p1_id = ? AND p2_id = ?) OR (p1_id = ? AND p2_id = ?))
+             ORDER BY created_at DESC
+             LIMIT 32'
+        );
+        $stmt->execute([$mode, $since, $winnerId, $loserId, $loserId, $winnerId]);
+        $streak = 0;
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $seat = (string)($row['winner_pid'] ?? '');
+            if ($seat === 'p1') {
+                $matchWinner = (string)($row['p1_id'] ?? '');
+            } elseif ($seat === 'p2') {
+                $matchWinner = (string)($row['p2_id'] ?? '');
+            } else {
+                break;
+            }
+            if ($matchWinner !== $winnerId) {
+                break;
+            }
+            $streak++;
+        }
+        return $streak;
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+/**
+ * Season point multiplier for a continuing win streak vs the same opponent.
+ * Elo is never dampened. Streak breaks (the other player wins) reset to full:
+ * 1st win = full, 2nd = half, 3rd = quarter, 4th+ = small floor (never zero).
+ *
+ * @param int $priorConsecutiveWins how many times this winner already beat this loser in a row
+ */
+function tcgSeasonRematchPointScale(int $priorConsecutiveWins): float {
+    if ($priorConsecutiveWins <= 0) {
         return 1.0;
     }
-    if ($priorMatchCount === 1) {
+    if ($priorConsecutiveWins === 1) {
         return 0.5;
     }
-    if ($priorMatchCount === 2) {
+    if ($priorConsecutiveWins === 2) {
         return 0.25;
     }
     // Keep a trickle of season points so results never show a confusing +0.
@@ -1284,8 +1332,9 @@ function tcgSeasonApplyResult(string $winnerId, string $loserId, bool $isDraw, s
         $loserStep,
         $rulesVersion
     );
-    // Same-opponent rematch / smurf farming: dampen season points (not Elo).
-    $prior = tcgSeasonPriorPairMatchCount($winnerId, $loserId, $mode);
+    // Same-opponent win-streak farming: dampen season points (not Elo).
+    // Only consecutive wins by this winner count — a streak break resets to full.
+    $prior = tcgSeasonPriorConsecutiveWins($winnerId, $loserId, $mode);
     $scale = tcgSeasonRematchPointScale($prior);
     $winDelta = tcgSeasonScaleDelta($winDelta, $scale);
     $lossDelta = tcgSeasonScaleDelta($lossDelta, $scale);

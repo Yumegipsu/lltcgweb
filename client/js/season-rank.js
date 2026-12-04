@@ -1052,7 +1052,7 @@
       note.className = 'win-season-rematch-note';
       note.textContent = tt(
         'season.pointsRematchReduced',
-        'Repeat opponent — season points reduced'
+        'Win streak vs this opponent — season points reduced'
       );
       host.appendChild(note);
     }
