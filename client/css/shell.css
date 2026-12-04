@@ -1826,7 +1826,7 @@ body.news-overlay-open{overflow:hidden}
   border:none;border-radius:0;background:transparent;box-shadow:none}
 #overlay-news .news-detail-banner-wrap--wide .news-detail-banner{
   display:block;width:100%;max-width:100%;height:auto;
-  max-height:clamp(140px,32vw,220px);object-fit:contain;object-position:center;
+  max-height:clamp(180px,42vw,320px);object-fit:contain;object-position:center;
   border:none;border-radius:8px;background:transparent;box-shadow:none}
 #overlay-news .news-detail-body{margin:0;padding-bottom:8px;overflow-wrap:anywhere;word-break:break-word}
 #overlay-news .news-detail-body strong{font-weight:700;color:#fff}
