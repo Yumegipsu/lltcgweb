@@ -1030,7 +1030,14 @@ function spBp2ApplyDiscardTriggerOnEnter(
         if ($slot !== '' && !empty($p['stage'][$slot])) {
             markAbilityUsed($p['stage'][$slot], $abilityIdx);
         }
-        $state = resolveAbilityEffect($state, $pid, $discarded, $onEnter[0], ['phase' => 'on_enter']);
+        // Clear the hand-pick prompt before nested [On Enter] — optional handlers
+        // no-op when pending_prompt is still set (#371).
+        unset($state['pending_prompt']);
+        $state = resolveAbilityEffect($state, $pid, $discarded, $onEnter[0], [
+            'phase' => 'on_enter',
+            'from_wr' => true,
+            'slot' => $slot,
+        ]);
         $state = addLog($state, $state['players'][$pid]['name'] .
             ' — [' . $sourceName . '] triggered [On Enter] of ' .
             cardDisplayName($discarded) . '.');

@@ -2199,6 +2199,11 @@ function optionalDiscardAddFromWrViable(array $p, array $ab, array $then): bool 
     return false;
 }
 
+/** True when a copied / granted ability should skip its printed cost (#372 free_cost). */
+function abilityTriggerIsFree(array $ab, array $ctx = []): bool {
+    return !empty($ab['free_cost']) || !empty($ctx['free_cost']);
+}
+
 /**
  * True when an optional cost ability should be offered: the player can pay,
  * and at least one follow-up can still resolve (e.g. a legal opp Wait target,
@@ -2207,11 +2212,13 @@ function optionalDiscardAddFromWrViable(array $p, array $ab, array $then): bool 
 function optionalCostAbilityShouldOpen(array $state, string $pid, array $ab): bool {
     $p = $state['players'][$pid] ?? [];
     $type = (string)($ab['type'] ?? '');
-    if (!optionalAbilityHasAffordableEnergy($p, $ab)) {
+    $free = abilityTriggerIsFree($ab);
+    if (!$free && !optionalAbilityHasAffordableEnergy($p, $ab)) {
         return false;
     }
     if ($type === 'optional_discard_prompt') {
-        if (!optionalDiscardPromptHandViable($p, $ab)) {
+        // free_cost waives the hand discard; still require a legal then effect.
+        if (!$free && !optionalDiscardPromptHandViable($p, $ab)) {
             return false;
         }
         $then = $ab['then'] ?? [];

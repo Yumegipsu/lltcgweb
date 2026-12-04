@@ -10895,6 +10895,8 @@ function cardMatchesDeckGroupFilter(card, groupFilter) {
   if (!groupFilter) return true;
   const c = enrichCard(card);
   if ((c.group || '') === groupFilter) return true;
+  // Crossover Members (e.g. LL-bp3-001-R＋) list extra school affiliations (#373).
+  if ((c.extra_groups || []).includes(groupFilter)) return true;
   if (!DECK_FILTER_SUBUNIT_GROUPS.has(groupFilter)) return false;
   const want = canonicalSubunitKey(groupFilter);
   if (canonicalSubunitKey(c.subunit || '') === want) return true;
@@ -18868,7 +18870,10 @@ function cardMatchesWrPickClient(card, cfg) {
   const filter = cfg.filter || '';
   if (filter === 'live' && !isLiveTypeCard(card)) return false;
   if (filter === 'member' && !isMemberCard(card)) return false;
-  if (group && (card.group || '') !== group) return false;
+  if (group) {
+    const groups = [card.group || '', ...((card.extra_groups || []))];
+    if (!groups.includes(group)) return false;
+  }
   if (cfg.max_cost != null && (card.cost || 0) > cfg.max_cost) return false;
   if (cfg.min_cost != null && (card.cost || 0) < cfg.min_cost) return false;
   if (cfg.max_live_score != null && (card.score || 0) > cfg.max_live_score) return false;

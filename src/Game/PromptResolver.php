@@ -5522,12 +5522,19 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         if ($slot !== '' && !empty($ownerP['stage'][$slot])) {
             markAbilityUsed($ownerP['stage'][$slot], abilityMarkKey($prompt['ability_index'] ?? 0));
         }
-        $state = resolveAbilityEffect($state, $owner, $discarded, $onEnter[$abIdx], ['phase' => 'on_enter']);
+        // Clear pick prompt before nested [On Enter] so optional handlers can open (#371).
+        unset($state['pending_prompt']);
+        $state = resolveAbilityEffect($state, $owner, $discarded, $onEnter[$abIdx], [
+            'phase' => 'on_enter',
+            'from_wr' => true,
+            'slot' => $slot,
+        ]);
         $state = addLog($state, $state['players'][$owner]['name'] .
             ' — [' . ($prompt['source_name'] ?? 'Member') . '] triggered [On Enter] ability ' .
             ($abIdx + 1) . '.');
-        unset($state['pending_prompt']);
-        $state['seq']++;
+        if (empty($state['pending_prompt'])) {
+            $state['seq']++;
+        }
         return $state;
     }
 

@@ -1109,7 +1109,8 @@ function resolveOptionalDiscardPromptChoice(
             throw new Exception('Invalid choice');
         }
         if ($choice === 'yes') {
-            $energyCost = intval($promptAbility['energy_cost'] ?? 0);
+            $freeCost = !empty($promptAbility['free_cost']) || !empty($prompt['free_cost']);
+            $energyCost = $freeCost ? 0 : intval($promptAbility['energy_cost'] ?? 0);
             if ($energyCost > 0 && !payEnergyCost($ownerP, $energyCost)) {
                 throw new Exception("Need $energyCost active Energy");
             }
@@ -1131,8 +1132,8 @@ function resolveOptionalDiscardPromptChoice(
                 }
                 return $state;
             }
-            $maxDiscard = intval($promptAbility['max_discard'] ?? 0);
-            $need = $maxDiscard > 0 ? $maxDiscard : intval($promptAbility['discard'] ?? 1);
+            $maxDiscard = $freeCost ? 0 : intval($promptAbility['max_discard'] ?? 0);
+            $need = $freeCost ? 0 : ($maxDiscard > 0 ? $maxDiscard : intval($promptAbility['discard'] ?? 1));
             $ids = $data['discard_ids'] ?? [];
             if ($maxDiscard > 0) {
                 if (count($ids) > $maxDiscard) {

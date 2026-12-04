@@ -104,6 +104,19 @@ function tryResolveAbilityEffectSwitchOptional(
             }
             if (($ctx['phase'] ?? '') === 'on_enter' && empty($ctx['pay']) && empty($ctx['confirm'])) {
                 if (!empty($state['pending_prompt'])) break;
+                if (abilityTriggerIsFree($ab, $ctx)) {
+                    // Copied free On Enter: run then without Energy (#372).
+                    if (!empty($ab['then'])) {
+                        unset($state['pending_prompt']);
+                        $state = resolveAbilityEffect($state, $pid, $source, $ab['then'], [
+                            'phase' => 'on_enter',
+                            'slot' => $ctx['slot'] ?? findMemberSlot($p, $source['instance_id'] ?? ''),
+                            'pay' => true,
+                            'free_cost' => true,
+                        ]);
+                    }
+                    break;
+                }
                 if (!optionalCostAbilityShouldOpen($state, $pid, $ab)) {
                     if (!optionalAbilityHasAffordableEnergy($p, $ab)) {
                         $need = optionalAbilityEnergyCost($ab);
@@ -468,35 +481,44 @@ function tryResolveAbilityEffectSwitchOptional(
             if (!empty($ab['requires_subunit_in_hand'])) {
                 if (!handHasSubunitCard($p, $ab['requires_subunit_in_hand'])) break;
             }
+            $freeCost = abilityTriggerIsFree($ab, $ctx);
+            $abOffer = $ab;
+            if ($freeCost) {
+                // Copied [On Enter] (e.g. 17c Ginko #372): waive discard/energy cost.
+                $abOffer['free_cost'] = true;
+                $abOffer['discard'] = 0;
+                $abOffer['energy_cost'] = 0;
+            }
             // Always defer Energy until Yes. Skip opening when the cost cannot be
             // paid or the follow-up has no legal targets (do not discard for nothing).
-            if (!optionalCostAbilityShouldOpen($state, $pid, $ab)) {
-                $then = $ab['then'] ?? [];
+            if (!optionalCostAbilityShouldOpen($state, $pid, $abOffer)) {
+                $then = $abOffer['then'] ?? [];
                 if (!is_array($then)) {
                     $then = [];
                 }
-                if (!optionalAbilityHasAffordableEnergy($p, $ab)) {
-                    $need = optionalAbilityEnergyCost($ab);
+                if (!$freeCost && !optionalAbilityHasAffordableEnergy($p, $abOffer)) {
+                    $need = optionalAbilityEnergyCost($abOffer);
                     $state = addLog($state, $state['players'][$pid]['name'] .
                         " — [$name] could not pay $need Energy; effect skipped.");
                 } elseif (!optionalDiscardThenViable($p, $then)) {
                     $state = addLog($state, $state['players'][$pid]['name'] .
                         ' — [' . $name . '] optional On Enter skipped (no cards left in deck).');
-                } elseif (!optionalDiscardPromptHandViable($p, $ab)
+                } elseif ((!$freeCost && !optionalDiscardPromptHandViable($p, $abOffer))
                     || !optionalThenEffectViable($state, $pid, $then)
-                    || (($then['type'] ?? '') === 'add_from_wr' && !optionalDiscardAddFromWrViable($p, $ab, $then))) {
+                    || (($then['type'] ?? '') === 'add_from_wr' && !optionalDiscardAddFromWrViable($p, $abOffer, $then))) {
                     $state = addLog($state, $state['players'][$pid]['name'] .
                         ' — [' . $name . '] optional On Enter skipped (no legal targets).');
                 }
                 break;
             }
-            if (!empty($ctx['confirm']) || !empty($ctx['discard_ids'])) {
+            // Free copied On Enter: skip the cost ask and resolve the then-effect (#372).
+            if ($freeCost || !empty($ctx['confirm']) || !empty($ctx['discard_ids'])) {
                 return resolveOptionalDiscardPromptChoice($state, $pid, [
-                    'ability'     => $ab,
+                    'ability'     => $abOffer,
                     'source_name' => $name,
                     'source_id'   => $source['instance_id'] ?? '',
                     'live_start'  => ($ctx['phase'] ?? '') === 'live_start',
-                ], 'yes', ['discard_ids' => $ctx['discard_ids'] ?? []], true);
+                ], 'yes', ['discard_ids' => $freeCost ? [] : ($ctx['discard_ids'] ?? [])], true);
             }
             $state['pending_prompt'] = [
                 'type'          => 'optional_discard_prompt',
@@ -507,7 +529,7 @@ function tryResolveAbilityEffectSwitchOptional(
                 'prompt'        => $ab['prompt'] ?? 'Use optional effect?',
                 'choices'       => ['yes', 'no'],
                 'choice_labels' => ['Yes', 'No — Skip'],
-                'ability'       => $ab,
+                'ability'       => $abOffer,
                 'live_start'    => ($ctx['phase'] ?? '') === 'live_start',
             ];
             $state = addLog($state, $state['players'][$pid]['name'] .
@@ -1155,6 +1177,18 @@ function tryResolveAbilityEffectSwitchOptional(
 
         case 'optional_pay_energy_on_enter':
             if (!empty($state['pending_prompt'])) break;
+            if (abilityTriggerIsFree($ab, $ctx)) {
+                if (!empty($ab['then'])) {
+                    unset($state['pending_prompt']);
+                    $state = resolveAbilityEffect($state, $pid, $source, $ab['then'], [
+                        'phase' => 'on_enter',
+                        'slot' => $ctx['slot'] ?? findMemberSlot($p, $source['instance_id'] ?? ''),
+                        'pay' => true,
+                        'free_cost' => true,
+                    ]);
+                }
+                break;
+            }
             if (!optionalCostAbilityShouldOpen($state, $pid, $ab)) {
                 if (!optionalAbilityHasAffordableEnergy($p, $ab)) {
                     $need = optionalAbilityEnergyCost($ab);

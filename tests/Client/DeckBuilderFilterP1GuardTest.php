@@ -57,6 +57,16 @@ final class DeckBuilderFilterP1GuardTest extends TestCase
         $this->assertStringContainsString('if (filters.idol && !cardMatchesIdolFilter(c, filters.idol)) return false;', $h);
     }
 
+    /** #373: crossover Members match school chips via extra_groups. */
+    public function testGroupFilterHonorsExtraGroups(): void
+    {
+        $h = $this->html();
+        $this->assertStringContainsString('function cardMatchesDeckGroupFilter', $h);
+        $this->assertStringContainsString('(c.extra_groups || []).includes(groupFilter)', $h);
+        $deckgen = (string) file_get_contents(dirname(__DIR__, 2) . '/deckgen.php');
+        $this->assertStringContainsString("foreach (\$card['extra_groups'] ?? [] as \$extra)", $deckgen);
+    }
+
     public function testCurrentDeckRespectsPoolFilters(): void
     {
         $h = $this->html();

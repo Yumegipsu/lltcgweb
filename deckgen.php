@@ -91,6 +91,12 @@ function deckgenCardMatchesGroupFilter(array $card, string $filter): bool {
     if (($card['group'] ?? '') === $filter) {
         return true;
     }
+    // Crossover Members print extra school groups (parity with cardInGroup / #373).
+    foreach ($card['extra_groups'] ?? [] as $extra) {
+        if ((string)$extra === $filter) {
+            return true;
+        }
+    }
     if (!in_array($filter, DECKGEN_FILTER_SUBUNIT_GROUPS, true)) {
         return false;
     }
