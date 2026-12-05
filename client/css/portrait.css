@@ -1325,16 +1325,17 @@ html.tcg-portrait-play .overlay.open .account-shell{
    Opp hand → opp stages+lives → HUD → my lives+stages → hand
    ═══════════════════════════════════════════ */
 html.tcg-portrait-play{
-  /* Phone hand: ~2.8 mostly-full cards on screen. Cards stay large and fan with
-     only a light overlap; extras scroll off-screen left/right (touch pan). */
-  --p-hand-visible: 2.8;
-  --p-hand-fan-keep: 0.90;
+  /* Phone hand: large cards with a real arc fan (~55% step). Extras scroll
+     off-screen left/right so faces stay readable instead of packing into slivers. */
+  --p-hand-visible: 3.15;
+  --p-hand-fan-keep: 0.56;
+  --p-hand-fan-spread: 11deg;
   --p-hand-pad-x: 10px;
-  --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.06);
+  --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.08);
   --p-card-h: calc(var(--p-card-w) * 88 / 63);
   /* Hand rail shows most of the card face (readable on iOS Safari); a short
      overhang still peeks into the stage without burying the bottom art. */
-  --p-hand-mine: calc(var(--p-card-h) * 0.68);
+  --p-hand-mine: calc(var(--p-card-h) * 0.70);
   --p-hand-opp: calc(var(--p-card-h) * 0.48);
   --p-card-w-opp: calc(var(--p-card-w) * 0.92);
   --p-gap: 0px;
@@ -1369,9 +1370,11 @@ html.tcg-portrait-play{
    Also shrink hand / stage / live so the whole board stays proportional. */
 html.tcg-portrait-play.tcg-portrait-phone-sm{
   --p-field-min: 96px;
-  --p-hand-visible: 2.9;
-  --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.04 * var(--p-ui-scale, 1));
-  --p-hand-mine: calc(var(--p-card-h) * 0.66);
+  --p-hand-visible: 3.25;
+  --p-hand-fan-keep: 0.54;
+  --p-hand-fan-spread: 10deg;
+  --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.06 * var(--p-ui-scale, 1));
+  --p-hand-mine: calc(var(--p-card-h) * 0.68);
   --p-hand-opp: calc(var(--p-card-h) * 0.44);
   --p-stage-outline-scale: calc(0.62 * var(--p-ui-scale, 1));
   --p-live-outline-scale: calc(0.78 * var(--p-ui-scale, 1));
@@ -1380,9 +1383,11 @@ html.tcg-portrait-play.tcg-portrait-phone-sm{
 
 /* Square foldables: reclaim vertical space so both fields stay playable. */
 html.tcg-portrait-play.tcg-portrait-square{
-  --p-hand-visible: 3.1;
+  --p-hand-visible: 3.4;
+  --p-hand-fan-keep: 0.58;
+  --p-hand-fan-spread: 9deg;
   --p-hand-pad-x: 8px;
-  --p-card-w: calc((min(100vw, 100%) / var(--p-hand-visible)) * 1.04);
+  --p-card-w: calc((min(100vw, 100%) / var(--p-hand-visible)) * 1.05);
   --p-hand-mine: calc(var(--p-card-h) * 0.50);
   --p-hand-opp: calc(var(--p-card-h) * 0.40);
   --p-field-min: 96px;
@@ -1397,11 +1402,12 @@ html.tcg-portrait-play.tcg-portrait-square{
 
 /* Tablets + mouse-desktop portrait: denser on-screen fan (desktop-ish), still scrollable. */
 html.tcg-portrait-play.tcg-portrait-tablet{
-  --p-hand-visible: 4.2;
-  --p-hand-fan-keep: 0.72;
+  --p-hand-visible: 4.0;
+  --p-hand-fan-keep: 0.60;
+  --p-hand-fan-spread: 8deg;
   --p-hand-pad-x: 8px;
   --p-board-max-w: min(720px, 100%);
-  --p-card-w: calc((min(720px, 100vw) / var(--p-hand-visible)) * 1.18);
+  --p-card-w: calc((min(720px, 100vw) / var(--p-hand-visible)) * 1.16);
   --p-hand-mine: calc(var(--p-card-h) * 0.54);
   --p-hand-opp: calc(var(--p-card-h) * 0.48);
   --p-field-min: 160px;
@@ -1670,11 +1676,15 @@ html.tcg-portrait-play #screen-game .my-hand-strip .hcard{
   min-width:0!important;
   min-height:0!important;
   aspect-ratio: 63 / 88;
+  /* Arc fan: layoutHandFan sets --p-fan-rot per card. */
+  transform-origin: 50% 118%;
+  transform: rotate(var(--p-fan-rot, 0deg));
   transition: transform .18s ease;
   /* Horizontal pan is owned by the hand scroller (JS + native pan-x). */
   touch-action:pan-x;
   -webkit-user-select:none;
   user-select:none;
+  will-change: transform;
 }
 /* Spectators cannot use the play-hand pan path; let the strip scroll natively. */
 html.tcg-portrait-play body.tcg-spectator-mode #screen-game .hcard,
@@ -1693,15 +1703,19 @@ html.tcg-portrait-play #screen-game .opp-hand-strip .opp-hand-card{
   min-width:0!important;
   min-height:0!important;
   aspect-ratio: 63 / 88;
+  transform-origin: 50% -18%;
+  transform: rotate(var(--p-fan-rot, 0deg));
+  transition: transform .18s ease;
 }
 html.tcg-portrait-play #screen-game .hcard.play-sel,
 html.tcg-portrait-play #screen-game .my-hand-strip .hcard.play-sel{
-  transform: translateY(-24px)!important;
+  /* Raise while keeping the fan angle (JS may soften --p-fan-rot on select). */
+  transform: translateY(-28px) rotate(var(--p-fan-rot, 0deg))!important;
   /* layoutHandFan owns z-order so cards fan outward from the latest selection. */
 }
 html.tcg-portrait-play #screen-game .hcard:hover,
 html.tcg-portrait-play #screen-game .hcard.hover-sel{
-  transform: translateY(-6px)!important;
+  transform: translateY(-8px) rotate(var(--p-fan-rot, 0deg))!important;
 }
 
 html.tcg-portrait-play .pb-opp-field .playmat-frame,

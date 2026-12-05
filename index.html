@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=108">
+<link rel="stylesheet" href="client/css/portrait.css?v=109">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -21628,6 +21628,10 @@ function layoutHandFan(fanEl, opts = {}) {
       fanEl.style.width = 'max-content';
       fanEl.style.marginLeft = 'auto';
       fanEl.style.marginRight = 'auto';
+      cards.forEach(c => {
+        c.style.removeProperty('--p-fan-rot');
+        c.style.marginLeft = '0';
+      });
     } else if (!document.documentElement.classList.contains('tcg-mobile-viewport')) {
       fanEl.style.width = '100%';
       fanEl.style.maxWidth = '100%';
@@ -21637,6 +21641,7 @@ function layoutHandFan(fanEl, opts = {}) {
       cards.forEach(c => {
         c.style.removeProperty('height');
         c.style.removeProperty('width');
+        c.style.removeProperty('--p-fan-rot');
       });
     }
     if (opts.beforeByKey?.size) {
@@ -21709,28 +21714,28 @@ function layoutHandFan(fanEl, opts = {}) {
   let step;
   let shrinkScale = 1;
   if (portrait) {
-    // Mobile-touch portrait: keep cards large and mostly fully visible. Mild fan
-    // overlap only; extras extend off-screen and scroll on .pb-my-hand / .pb-opp-hand.
+    // Mobile-touch portrait: large cards in an arc fan. Overlap is intentional;
+    // extras extend off-screen and scroll on .pb-my-hand / .pb-opp-hand.
     // Desktop landscape is unaffected (this branch is portrait-only).
     const rootStyle = getComputedStyle(document.documentElement);
     const cssW = parseFloat(rootStyle.getPropertyValue('--p-card-w'));
     const cssOppW = parseFloat(rootStyle.getPropertyValue('--p-card-w-opp'));
     const fanKeepRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-keep'));
-    const fanKeep = Number.isFinite(fanKeepRaw) && fanKeepRaw > 0.4 && fanKeepRaw <= 1
+    const fanKeep = Number.isFinite(fanKeepRaw) && fanKeepRaw > 0.35 && fanKeepRaw <= 1
       ? fanKeepRaw
-      : 0.90;
+      : 0.56;
     if (Number.isFinite(cssW) && cssW > 24) {
       cardW = isMyHand
         ? cssW
         : (Number.isFinite(cssOppW) && cssOppW > 24 ? cssOppW : cssW * 0.92);
     } else {
       const visibleRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-visible'));
-      const visible = Number.isFinite(visibleRaw) && visibleRaw >= 2 ? visibleRaw : 2.8;
+      const visible = Number.isFinite(visibleRaw) && visibleRaw >= 2 ? visibleRaw : 3.15;
       const vw = Math.max(avail, window.visualViewport?.width || window.innerWidth || avail);
-      const largeW = Math.max(48, (vw / visible) * 1.06);
+      const largeW = Math.max(48, (vw / visible) * 1.08);
       cardW = isMyHand ? largeW : largeW * 0.92;
     }
-    step = Math.max(cardW * 0.72, cardW * fanKeep);
+    step = Math.max(cardW * 0.42, cardW * fanKeep);
     fanEl.style.justifyContent = 'center';
     fanEl.style.width = 'max-content';
     fanEl.style.marginLeft = 'auto';
@@ -21777,10 +21782,7 @@ function layoutHandFan(fanEl, opts = {}) {
       }
     }
   }
-  // Portrait hand stacking radiates out from the current selection: cards on
-  // either side descend in z-order with distance, so neither neighbor can bury
-  // the selected card or the cards farther out. Mild fan-keep already leaves
-  // nearly the full face of each card exposed.
+  // Portrait hand: arc rotation + z-order radiating from the selection (or center).
   let portraitAnchor = -1;
   if (portrait && isMyHand) {
     const selectedIid = G.selCard
@@ -21791,6 +21793,16 @@ function layoutHandFan(fanEl, opts = {}) {
         .findIndex(c => c.dataset.iid === selectedIid);
     }
   }
+  let portraitSpreadDeg = 0;
+  if (portrait) {
+    const spreadRaw = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--p-hand-fan-spread')
+    );
+    const baseSpread = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 11;
+    // Scale the arc a little with hand size so 2–3 cards don't look over-tilted.
+    portraitSpreadDeg = Math.min(14, baseSpread * Math.min(1.15, 0.55 + n * 0.09));
+  }
+  const portraitMid = (n - 1) / 2;
   let slot = 0;
   cards.forEach((c) => {
     if (!mobile && !portrait) {
@@ -21801,16 +21813,33 @@ function layoutHandFan(fanEl, opts = {}) {
         c.style.removeProperty('height');
         c.style.removeProperty('width');
       }
+      c.style.removeProperty('--p-fan-rot');
     }
     if (skipPack(c)) {
       c.style.marginLeft = '0';
+      if (portrait) c.style.removeProperty('--p-fan-rot');
       return;
     }
     if (slot > 0) c.style.marginLeft = (step - cardW) + 'px';
     else c.style.marginLeft = '0';
+    if (portrait) {
+      const t = portraitMid <= 0.001 ? 0 : (slot - portraitMid) / portraitMid;
+      let rot = t * portraitSpreadDeg;
+      // Selected card stands up a bit straighter so art stays readable when raised.
+      if (isMyHand && (c.classList.contains('play-sel') || slot === portraitAnchor)) {
+        rot *= 0.22;
+      }
+      // Opp fan hangs from the top edge — invert so edges open outward.
+      if (!isMyHand) rot = -rot;
+      c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
+    }
     if (portraitAnchor >= 0 && isMyHand) {
       const distance = Math.abs(slot - portraitAnchor);
       c.style.zIndex = String(n + 12 - distance);
+    } else if (portrait) {
+      // Center-high stack so the arc reads as a held fan.
+      const distance = Math.abs(slot - portraitMid);
+      c.style.zIndex = String(n + 8 - Math.round(distance));
     } else {
       c.style.zIndex = c.classList.contains('play-sel') ? String(n + 12) : String(slot);
     }
@@ -38750,7 +38779,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=26"></script>
+<script src="client/js/portrait-board.js?v=27"></script>
 <script>void bootApp();</script>
 </body>
 </html>

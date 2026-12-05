@@ -332,6 +332,7 @@
     root.style.removeProperty('--p-card-w-opp');
     root.style.removeProperty('--p-hand-visible');
     root.style.removeProperty('--p-hand-fan-keep');
+    root.style.removeProperty('--p-hand-fan-spread');
 
     try {
       if (typeof global.tcgPortraitRemoveDeckDrawers === 'function') {
@@ -373,12 +374,13 @@
       const parsed = parseFloat(String(rawScale || '').trim());
       if (Number.isFinite(parsed) && parsed > 0) uiScale = parsed;
     }
-    // Phone/touch: large cards, mostly fully visible (~2.8 on-screen). Extra
-    // cards fan off-screen and scroll horizontally — never pack into a dense stack.
-    let cardMul = 1.06;
-    let cardSlots = 2.8;
-    let fanKeep = 0.90;
-    let mineFrac = 0.68;
+    // Phone/touch: large cards in a readable arc fan. Extras scroll off-screen
+    // instead of packing into unreadable slivers.
+    let cardMul = 1.08;
+    let cardSlots = 3.15;
+    let fanKeep = 0.56;
+    let fanSpreadDeg = 11;
+    let mineFrac = 0.70;
     let oppFrac = 0.48;
     const handCount = (() => {
       try {
@@ -391,28 +393,30 @@
       }
     })();
     if (size === 'square') {
-      cardMul = 1.04;
-      cardSlots = 3.1;
-      fanKeep = 0.88;
+      cardMul = 1.05;
+      cardSlots = 3.4;
+      fanKeep = 0.58;
+      fanSpreadDeg = 9;
       mineFrac = 0.50;
       oppFrac = 0.40;
     } else if (size === 'tablet') {
-      // Tablet / fine-pointer portrait keeps a denser on-screen fan.
-      cardMul = 1.18;
-      cardSlots = 4.2;
-      fanKeep = 0.72;
+      cardMul = 1.16;
+      cardSlots = 4.0;
+      fanKeep = 0.60;
+      fanSpreadDeg = 8;
       mineFrac = 0.54;
       oppFrac = 0.48;
     } else {
-      // Small phones: soft ui-scale on size, but never crush cards for hand count.
-      cardMul = 1.06 * (0.96 + 0.04 * uiScale);
-      cardSlots = 2.8;
-      fanKeep = 0.90;
-      mineFrac = 0.68 * (0.94 + 0.06 * uiScale);
+      cardMul = 1.08 * (0.96 + 0.04 * uiScale);
+      cardSlots = 3.15;
+      fanKeep = 0.56;
+      fanSpreadDeg = 11;
+      mineFrac = 0.70 * (0.94 + 0.06 * uiScale);
       oppFrac = 0.48 * (0.92 + 0.08 * uiScale);
       if (handCount >= 8) {
-        // Slightly taller rail so tall hands stay readable while scrolling.
         mineFrac = Math.min(0.78, mineFrac + 0.04);
+        // Wider hands: a bit more arc so the fan still reads while scrolling.
+        fanSpreadDeg = Math.min(14, fanSpreadDeg + 1.5);
       }
     }
     const cardW = Math.max(48, (layoutW / cardSlots) * cardMul);
@@ -424,6 +428,7 @@
     root.style.setProperty('--p-card-w-opp', (cardW * 0.92).toFixed(2) + 'px');
     root.style.setProperty('--p-hand-visible', String(cardSlots));
     root.style.setProperty('--p-hand-fan-keep', String(fanKeep));
+    root.style.setProperty('--p-hand-fan-spread', fanSpreadDeg.toFixed(2) + 'deg');
     if (size === 'tablet') {
       root.style.setProperty('--p-board-max-w', '720px');
     } else {
