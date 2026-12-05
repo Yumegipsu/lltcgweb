@@ -307,17 +307,23 @@
   function applySeatSleeve(targets, seat, sleeveId) {
     const id = normalizeSleeveId(sleeveId);
     const sleeve = getSleeve(id);
-    const url = id ? resolveSleeveSrc(id) : DEFAULT_BACK;
-    const has = true;
-    const landscape = !!(id && isLandscapeSleeve(sleeve || id));
+    // Only mark has-*-sleeve when a real sleeve is equipped. Forcing `true`
+    // always painted the sleeve peek rim (square outline) on default backs.
+    const has = !!id;
+    const url = has ? resolveSleeveSrc(id) : '';
+    const landscape = !!(has && isLandscapeSleeve(sleeve || id));
     const list = Array.isArray(targets) ? targets : [targets];
     list.forEach((root) => {
       if (!root || !root.classList) return;
       root.classList.toggle('has-' + seat + '-sleeve', has);
       root.classList.toggle('has-' + seat + '-sleeve-landscape', landscape);
-      root.style.setProperty('--' + seat + '-sleeve-image', cssImageUrl(url));
+      if (has && url) {
+        root.style.setProperty('--' + seat + '-sleeve-image', cssImageUrl(url));
+      } else {
+        root.style.removeProperty('--' + seat + '-sleeve-image');
+      }
     });
-    paintFromApkCache(list, '--' + seat + '-sleeve-image', url);
+    if (has && url) paintFromApkCache(list, '--' + seat + '-sleeve-image', url);
   }
 
   function clearMatchSleeves(root) {
@@ -370,20 +376,27 @@
     applySeatSleeve(targets, 'my', mySleeve);
     applySeatSleeve(targets, 'opp', oppSleeve);
     // Bind vars onto seat roots so mat/hand CSS cannot pick up a swapped html var.
-    const myUrl = cssImageUrl(resolveSleeveSrc(mySleeve) || DEFAULT_BACK);
-    const oppUrl = cssImageUrl(resolveSleeveSrc(oppSleeve) || DEFAULT_BACK);
-    const bindSeat = (sel, seat, url) => {
+    const myNorm = normalizeSleeveId(mySleeve);
+    const oppNorm = normalizeSleeveId(oppSleeve);
+    const myRaw = myNorm ? resolveSleeveSrc(mySleeve) : '';
+    const oppRaw = oppNorm ? resolveSleeveSrc(oppSleeve) : '';
+    const myUrl = myRaw ? cssImageUrl(myRaw) : '';
+    const oppUrl = oppRaw ? cssImageUrl(oppRaw) : '';
+    const bindSeat = (sel, seat, url, raw) => {
       document.querySelectorAll(sel).forEach((node) => {
         if (!node || !node.style) return;
-        node.dataset.sleeveSeat = seat;
-        if (url) node.style.setProperty('--' + seat + '-sleeve-image', url);
-        else node.style.removeProperty('--' + seat + '-sleeve-image');
-        const raw = seat === 'my' ? (resolveSleeveSrc(mySleeve) || DEFAULT_BACK) : (resolveSleeveSrc(oppSleeve) || DEFAULT_BACK);
-        paintFromApkCache([node], '--' + seat + '-sleeve-image', raw);
+        if (url) {
+          node.dataset.sleeveSeat = seat;
+          node.style.setProperty('--' + seat + '-sleeve-image', url);
+          if (raw) paintFromApkCache([node], '--' + seat + '-sleeve-image', raw);
+        } else {
+          node.style.removeProperty('--' + seat + '-sleeve-image');
+          delete node.dataset.sleeveSeat;
+        }
       });
     };
-    bindSeat('.my-mat, .my-hand-strip, #perf-col-mine', 'my', myUrl);
-    bindSeat('.opp-mat, .opp-hand-strip, #perf-col-opp', 'opp', oppUrl);
+    bindSeat('.my-mat, .my-hand-strip, #perf-col-mine', 'my', myUrl, myRaw);
+    bindSeat('.opp-mat, .opp-hand-strip, #perf-col-opp', 'opp', oppUrl, oppRaw);
     // Catalog may still be loading on first paint — re-apply when items arrive.
     const needsCatalog = [mySleeve, oppSleeve].some((raw) => {
       const id = normalizeSleeveId(raw);
