@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=111">
+<link rel="stylesheet" href="client/css/portrait.css?v=112">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -21798,7 +21798,8 @@ function layoutHandFan(fanEl, opts = {}) {
       }
     }
   }
-  // Portrait hand: arc rotation + z-order radiating from the selection (or center).
+  // Portrait: spacing + z-order here. Your hand's rotation is scroll-linked
+  // (card nearest the viewport center stays upright) via tcgPortraitSyncHandFanAngles.
   let portraitAnchor = -1;
   if (portrait && isMyHand) {
     const selectedIid = G.selCard
@@ -21809,19 +21810,12 @@ function layoutHandFan(fanEl, opts = {}) {
         .findIndex(c => c.dataset.iid === selectedIid);
     }
   }
-  let portraitSpreadDeg = 0;
-  if (portrait) {
-    const spreadVar = isMyHand ? '--p-hand-fan-spread' : '--p-hand-opp-fan-spread';
+  let oppSpreadDeg = 0;
+  if (portrait && !isMyHand) {
     const spreadRaw = parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue(spreadVar)
+      getComputedStyle(document.documentElement).getPropertyValue('--p-hand-opp-fan-spread')
     );
-    const baseSpread = Number.isFinite(spreadRaw)
-      ? Math.abs(spreadRaw)
-      : (isMyHand ? 11 : 4);
-    // Your hand: scale arc with count. Opp: keep a tiny tilt only.
-    portraitSpreadDeg = isMyHand
-      ? Math.min(14, baseSpread * Math.min(1.15, 0.55 + n * 0.09))
-      : Math.min(5, baseSpread);
+    oppSpreadDeg = Math.min(5, Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 4);
   }
   const portraitMid = (n - 1) / 2;
   let slot = 0;
@@ -21835,49 +21829,55 @@ function layoutHandFan(fanEl, opts = {}) {
         c.style.removeProperty('width');
       }
       c.style.removeProperty('--p-fan-rot');
+      c.style.removeProperty('--p-fan-lift');
     }
     if (skipPack(c)) {
       c.style.marginLeft = '0';
-      if (portrait) c.style.removeProperty('--p-fan-rot');
+      if (portrait) {
+        c.style.removeProperty('--p-fan-rot');
+        c.style.removeProperty('--p-fan-lift');
+      }
       return;
     }
     if (slot > 0) c.style.marginLeft = (step - cardW) + 'px';
     else c.style.marginLeft = '0';
-    if (portrait) {
+    if (portrait && !isMyHand) {
+      // Opp backs: tiny static tilt only (condensed stack, not a scroll fan).
       const t = portraitMid <= 0.001 ? 0 : (slot - portraitMid) / portraitMid;
-      let rot = t * portraitSpreadDeg;
-      // Selected card stands up a bit straighter so art stays readable when raised.
-      if (isMyHand && (c.classList.contains('play-sel') || slot === portraitAnchor)) {
-        rot *= 0.22;
+      c.style.setProperty('--p-fan-rot', (-t * oppSpreadDeg).toFixed(2) + 'deg');
+      c.style.removeProperty('--p-fan-lift');
+      c.style.zIndex = String(slot);
+    } else if (portrait && isMyHand) {
+      // Temporary z until scroll-fan sync runs (selection stays on top).
+      if (portraitAnchor >= 0) {
+        const distance = Math.abs(slot - portraitAnchor);
+        c.style.zIndex = String(n + 12 - distance);
+      } else {
+        c.style.zIndex = c.classList.contains('play-sel') ? String(n + 12) : String(slot);
       }
-      // Opp fan hangs from the top edge — invert so edges open outward.
-      if (!isMyHand) rot = -rot;
-      c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
-    }
-    if (portraitAnchor >= 0 && isMyHand) {
-      const distance = Math.abs(slot - portraitAnchor);
-      c.style.zIndex = String(n + 12 - distance);
-    } else if (portrait) {
-      // Center-high stack so the arc reads as a held fan.
-      const distance = Math.abs(slot - portraitMid);
-      c.style.zIndex = String(n + 8 - Math.round(distance));
     } else {
       c.style.zIndex = c.classList.contains('play-sel') ? String(n + 12) : String(slot);
     }
     slot += 1;
   });
-  if (portrait && isMyHand && n > 1) {
-    // Scroll lives on .pb-my-hand (strip overflow is visible) — pan selection into view.
+  if (portrait && isMyHand) {
+    // Scroll lives on .pb-my-hand — keep selection in view, then sync fan angles.
     const sel = fanEl.querySelector('.hcard.play-sel');
     const scroller = (typeof handScrollRoot === 'function' ? handScrollRoot(fanEl) : null)
       || strip?.closest?.('.pb-my-hand')
       || strip;
-    if (sel && scroller) {
+    if (sel && scroller && n > 1) {
       const sr = sel.getBoundingClientRect();
       const tr = scroller.getBoundingClientRect();
       const pad = 12;
       if (sr.left < tr.left + pad) scroller.scrollLeft += sr.left - tr.left - pad;
       else if (sr.right > tr.right - pad) scroller.scrollLeft += sr.right - tr.right + pad;
+    }
+    if (typeof window.tcgPortraitBindHandFanScroll === 'function') {
+      window.tcgPortraitBindHandFanScroll();
+    }
+    if (typeof window.tcgPortraitSyncHandFanAngles === 'function') {
+      requestAnimationFrame(() => window.tcgPortraitSyncHandFanAngles());
     }
   }
   let shifted = 0;
@@ -38805,7 +38805,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=29"></script>
+<script src="client/js/portrait-board.js?v=30"></script>
 <script>void bootApp();</script>
 </body>
 </html>

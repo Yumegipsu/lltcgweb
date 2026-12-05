@@ -10,6 +10,9 @@
   const homeMap = new Map();
   let homeSeq = 0;
   let resizeBound = false;
+  let fanScrollBound = false;
+  let fanScrollRaf = 0;
+  let fanScrollIdleTimer = 0;
 
   function portraitActive() {
     return !!(global.document?.documentElement?.classList.contains('tcg-portrait-play')
@@ -271,14 +274,19 @@
           global.layoutHandFan(el('hand-row'), { animate: false });
           global.layoutHandFan(el('opp-hand-zone'), { animate: false });
         }
+        bindHandFanScroll();
       });
     } catch (_) { /* ignore */ }
     if (!resizeBound) {
       resizeBound = true;
       try {
-        global.addEventListener('resize', syncHandVars, { passive: true });
+        global.addEventListener('resize', () => {
+          syncHandVars();
+          scheduleHandFanAngles();
+        }, { passive: true });
       } catch (_) { /* ignore */ }
     }
+    bindHandFanScroll();
     return true;
   }
 
@@ -338,6 +346,7 @@
     root.style.removeProperty('--p-hand-fan-spread');
     root.style.removeProperty('--p-hand-opp-fan-keep');
     root.style.removeProperty('--p-hand-opp-fan-spread');
+    unbindHandFanScroll();
 
     try {
       if (typeof global.tcgPortraitRemoveDeckDrawers === 'function') {
@@ -361,6 +370,113 @@
       }
     } catch (_) { /* ignore */ }
     return true;
+  }
+
+  /**
+   * Classic digital hand fan: the card nearest the scroller's horizontal center
+   * stays upright (0°); cards left/right tilt outward and sink slightly.
+   * Recomputed on scroll so the "focus" card follows your finger.
+   */
+  function syncHandFanAngles() {
+    if (!portraitActive()) return;
+    const scroller = document.querySelector('#portrait-board .pb-my-hand');
+    const fan = el('hand-row');
+    if (!scroller || !fan) return;
+    const cards = [...fan.querySelectorAll('.hcard')].filter((c) => {
+      return !c.classList.contains('dragging-source') && !c.classList.contains('card-arriving');
+    });
+    if (!cards.length) return;
+
+    const rootStyle = global.getComputedStyle(document.documentElement);
+    const spreadRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-spread'));
+    const liftRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-lift'));
+    const maxDeg = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 16;
+    const maxLift = Number.isFinite(liftRaw) ? Math.abs(liftRaw) : 14;
+
+    const sr = scroller.getBoundingClientRect();
+    const centerX = sr.left + sr.width * 0.5;
+    // Distance at which we hit full tilt — ~42% of the visible hand width.
+    const maxDist = Math.max(sr.width * 0.42, 48);
+    const n = cards.length;
+
+    cards.forEach((c) => {
+      const r = c.getBoundingClientRect();
+      if (r.width < 2) {
+        c.style.setProperty('--p-fan-rot', '0deg');
+        c.style.setProperty('--p-fan-lift', '0px');
+        return;
+      }
+      const cx = r.left + r.width * 0.5;
+      const t = Math.max(-1, Math.min(1, (cx - centerX) / maxDist));
+      // Left of center → negative deg (CCW); right → positive (CW).
+      const rot = t * maxDeg;
+      // Center rises; edges sit lower — reads as a held fan.
+      const lift = -Math.round((1 - Math.abs(t)) * maxLift);
+      c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
+      c.style.setProperty('--p-fan-lift', lift + 'px');
+      const distPx = Math.abs(cx - centerX);
+      const zFocus = Math.max(0, 24 - Math.round(distPx / 6));
+      if (c.classList.contains('play-sel')) {
+        c.style.zIndex = String(n + 40 + zFocus);
+      } else {
+        c.style.zIndex = String(n + zFocus);
+      }
+    });
+  }
+
+  function scheduleHandFanAngles() {
+    if (fanScrollRaf) return;
+    fanScrollRaf = global.requestAnimationFrame(() => {
+      fanScrollRaf = 0;
+      syncHandFanAngles();
+    });
+  }
+
+  function onHandFanScroll() {
+    const fan = el('hand-row');
+    if (fan) fan.classList.add('is-fan-scrolling');
+    if (fanScrollIdleTimer) global.clearTimeout(fanScrollIdleTimer);
+    fanScrollIdleTimer = global.setTimeout(() => {
+      fanScrollIdleTimer = 0;
+      fan?.classList.remove('is-fan-scrolling');
+    }, 120);
+    scheduleHandFanAngles();
+  }
+
+  function bindHandFanScroll() {
+    const scroller = document.querySelector('#portrait-board .pb-my-hand');
+    if (!scroller || scroller.dataset.pbFanScrollBound === '1') {
+      scheduleHandFanAngles();
+      return;
+    }
+    scroller.dataset.pbFanScrollBound = '1';
+    scroller.addEventListener('scroll', onHandFanScroll, { passive: true });
+    fanScrollBound = true;
+    scheduleHandFanAngles();
+  }
+
+  function unbindHandFanScroll() {
+    const scroller = document.querySelector('#portrait-board .pb-my-hand')
+      || document.querySelector('.pb-my-hand');
+    if (scroller && scroller.dataset.pbFanScrollBound === '1') {
+      scroller.removeEventListener('scroll', onHandFanScroll);
+      delete scroller.dataset.pbFanScrollBound;
+    }
+    fanScrollBound = false;
+    if (fanScrollRaf) {
+      global.cancelAnimationFrame(fanScrollRaf);
+      fanScrollRaf = 0;
+    }
+    if (fanScrollIdleTimer) {
+      global.clearTimeout(fanScrollIdleTimer);
+      fanScrollIdleTimer = 0;
+    }
+    const fan = el('hand-row');
+    fan?.classList.remove('is-fan-scrolling');
+    fan?.querySelectorAll('.hcard').forEach((c) => {
+      c.style.removeProperty('--p-fan-rot');
+      c.style.removeProperty('--p-fan-lift');
+    });
   }
 
   function syncHandVars() {
@@ -405,7 +521,7 @@
       cardMul = 1.05;
       cardSlots = 3.4;
       fanKeep = 0.58;
-      fanSpreadDeg = 9;
+      fanSpreadDeg = 12;
       mineFrac = 0.50;
       oppScale = 0.38;
       oppRailFrac = 0.68;
@@ -415,7 +531,7 @@
       cardMul = 1.16;
       cardSlots = 4.0;
       fanKeep = 0.60;
-      fanSpreadDeg = 8;
+      fanSpreadDeg = 12;
       mineFrac = 0.54;
       oppScale = 0.40;
       oppRailFrac = 0.70;
@@ -425,14 +541,14 @@
       cardMul = 1.08 * (0.96 + 0.04 * uiScale);
       cardSlots = 3.15;
       fanKeep = 0.56;
-      fanSpreadDeg = 11;
+      fanSpreadDeg = 16;
       mineFrac = 0.70 * (0.94 + 0.06 * uiScale);
       oppScale = 0.42;
       oppRailFrac = 0.72;
       if (handCount >= 8) {
         mineFrac = Math.min(0.78, mineFrac + 0.04);
         // Wider hands: a bit more arc so the fan still reads while scrolling.
-        fanSpreadDeg = Math.min(14, fanSpreadDeg + 1.5);
+        fanSpreadDeg = Math.min(18, fanSpreadDeg + 1.5);
       }
     }
     const cardW = Math.max(48, (layoutW / cardSlots) * cardMul);
@@ -492,6 +608,8 @@
         global.layoutHandFan(el('hand-row'), { animate: false });
         global.layoutHandFan(el('opp-hand-zone'), { animate: false });
       }
+      bindHandFanScroll();
+      scheduleHandFanAngles();
     } catch (_) { /* ignore */ }
   }
 
@@ -507,6 +625,8 @@
   global.tcgPortraitMountBoard = mount;
   global.tcgPortraitUnmountBoard = unmount;
   global.tcgPortraitSyncHandVars = syncHandVars;
+  global.tcgPortraitSyncHandFanAngles = syncHandFanAngles;
+  global.tcgPortraitBindHandFanScroll = bindHandFanScroll;
   global.tcgPortraitOnRender = onRender;
 
   if (global.document.readyState === 'loading') {
