@@ -2389,6 +2389,16 @@ html.tcg-portrait-play .pb-hud.pb-menu-open .pb-phase-row,
 html.tcg-portrait-play .pb-hud:has(.pb-menu-pop:not([hidden])) .pb-phase-row{
   z-index:62;
 }
+html.tcg-portrait-play .pb-phase-stack{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:center;
+  gap:5px;
+  width:auto;
+  max-width:100%;
+  min-width:0;
+}
 html.tcg-portrait-play .pb-phase-actions{
   display:inline-flex;
   align-items:center;
@@ -2398,6 +2408,59 @@ html.tcg-portrait-play .pb-phase-actions{
   max-width:100%;
   padding:0;
   box-sizing:border-box;
+}
+/* Hold-to-peek: slide your hand off-screen so stage stays fully visible. */
+html.tcg-portrait-play .pb-my-hand{
+  transition:transform .22s ease;
+  will-change:transform;
+}
+html.tcg-portrait-play #screen-game.hand-peek-away .pb-my-hand,
+html.tcg-hand-peek-away.tcg-portrait-play .pb-my-hand{
+  transform:translateY(calc(100% + 36px + env(safe-area-inset-bottom, 0px)));
+  pointer-events:none;
+}
+html.tcg-portrait-play .btn-portrait-hide-hand{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  width:100%;
+  min-width:0;
+  min-height:calc(42px * var(--p-ui-scale, 1));
+  padding:calc(5px * var(--p-ui-scale, 1)) calc(10px * var(--p-ui-scale, 1));
+  border:1px solid rgba(120,255,170,.55);
+  border-radius:10px;
+  background:linear-gradient(180deg, rgba(56,190,110,.95), rgba(28,140,72,.95));
+  color:#f3fff7;
+  font-weight:800;
+  font-size:calc(11px * var(--p-ui-scale, 1));
+  line-height:1.15;
+  letter-spacing:.02em;
+  text-align:center;
+  box-shadow:0 2px 10px rgba(20,80,40,.35);
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  cursor:pointer;
+}
+html.tcg-portrait-play .btn-portrait-hide-hand .btn-hide-hand-main{
+  display:block;
+  font-size:calc(12px * var(--p-ui-scale, 1));
+  font-weight:800;
+}
+html.tcg-portrait-play .btn-portrait-hide-hand .btn-hide-hand-hold{
+  display:block;
+  font-size:calc(10px * var(--p-ui-scale, 1));
+  font-weight:700;
+  opacity:.88;
+  letter-spacing:.01em;
+}
+html.tcg-portrait-play .btn-portrait-hide-hand.is-held,
+html.tcg-portrait-play .btn-portrait-hide-hand:active{
+  background:linear-gradient(180deg, rgba(72,220,130,1), rgba(36,160,84,1));
+  box-shadow:0 0 0 2px rgba(160,255,200,.55), 0 2px 12px rgba(20,100,50,.45);
+  transform:scale(.98);
 }
 html.tcg-portrait-play .pb-hud .phase-action-bar{
   display:inline-flex!important;

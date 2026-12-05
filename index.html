@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=119">
+<link rel="stylesheet" href="client/css/portrait.css?v=120">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -2298,7 +2298,7 @@ try {
           </div>
         </div>
         <div class="phase-action-bar" id="phase-action-bar" hidden aria-hidden="true">
-          <button type="button" class="btn-phase-primary" id="btn-phase-primary" data-i18n="game.endMainPhase">End Main Phase</button>
+          <button type="button" class="btn-phase-primary" id="btn-phase-primary">End Main Phase</button>
         </div>
         <div class="sbfoot">
           <div class="tcg-debug-only tcg-debug-row" id="debug-log-tools">
@@ -3400,7 +3400,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=270"></script>
+<script src="i18n.js?v=271"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=50"></script>
@@ -30637,6 +30637,19 @@ function cloneCardFaceForDrag(srcEl, face, card) {
   appendCardFace(face, card, { sideways: isLiveCard(card) });
 }
 
+/** Slide the portrait hand off-screen so stage slots stay fully visible. */
+function syncHandPeekAway() {
+  const want = !!(G.drag || G._handPeekHold);
+  const game = el('screen-game');
+  if (game) game.classList.toggle('hand-peek-away', want);
+  document.documentElement.classList.toggle('tcg-hand-peek-away', want);
+  const btn = el('btn-portrait-hide-hand');
+  if (btn) {
+    btn.classList.toggle('is-held', !!G._handPeekHold);
+    btn.setAttribute('aria-pressed', G._handPeekHold ? 'true' : 'false');
+  }
+}
+
 function startHandDrag(hp, e) {
   const { card, el: srcEl, s, myId } = hp;
   sfxCardPick();
@@ -30667,6 +30680,7 @@ function startHandDrag(hp, e) {
   };
   srcEl.classList.add('dragging-source');
   positionDragGhost(e.clientX, e.clientY);
+  syncHandPeekAway();
   updateStageDropHighlights();
   updatePlayTargetChrome(s, myId);
 }
@@ -30710,6 +30724,7 @@ async function snapDragBackToHand() {
     srcEl?.classList.remove('dragging-source');
   }
   G.drag = null;
+  syncHandPeekAway();
   if (G.gameState) updatePlayTargetChrome(G.gameState, G.playerId);
   if (!G.selCard && !tcgMobileViewportActive()) clearHoverCardPreview();
 }
@@ -30721,6 +30736,7 @@ function cleanupHandDrag(clearHighlights = true) {
   d.srcEl?.classList.remove('dragging-source');
   G.drag = null;
   G.previewSlot = null;
+  syncHandPeekAway();
   if (!G.selCard && !tcgMobileViewportActive()) clearHoverCardPreview();
   if (clearHighlights && G.gameState) {
     syncMyStagePlayHints(G.gameState, G.playerId);
@@ -35082,13 +35098,16 @@ function updatePhaseActionButton(s, myId) {
   const pr = skillPromptUiState(s)?.pending_prompt;
   const android = typeof tcgIsAndroidClient === 'function' && tcgIsAndroidClient();
   const portrait = typeof tcgPortraitPlayActive === 'function' && tcgPortraitPlayActive();
-  // Portrait mid-bar is tight — use a short End Phase label (desktop keeps full text).
-  const endPhaseLabel = () => (portrait ? t('game.endPhase') : null);
+  // Portrait mid-bar: always the short "End Phase" — never flip with full "End Main/LIVE Phase"
+  // (data-i18n on this button used to fight JS and flash the long label).
+  const endPhaseLabel = () => (portrait ? (t('game.endPhase') || 'End Phase') : null);
   let show = false;
   let label = endPhaseLabel() || t('game.endMainPhase');
   let waiting = false;
 
   btn.classList.remove('waiting');
+  // JS owns this label; keep applyI18n from restoring End Main Phase.
+  btn.removeAttribute('data-i18n');
 
   if ((ph === 'main_first' || ph === 'main_second') && isMe) {
     show = true;
@@ -39000,7 +39019,7 @@ function mkNoImg(card){
 <script src="client/js/cpu-expert.js?v=8"></script>
 <script src="client/js/cpu-loop.js?v=60"></script>
 <script src="client/js/cpu-ai.js?v=14"></script>
-<script src="client/js/portrait-bridge.js?v=32"></script>
+<script src="client/js/portrait-bridge.js?v=33"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
 <script src="client/js/portrait-board.js?v=35"></script>

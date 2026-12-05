@@ -766,12 +766,75 @@
   }
 
   /** Burger menu beside End Main Phase — Stamps / Refresh / Log / Resign; spectate adds POV / hands. */
+  function bindHideHandButton(btn) {
+    if (!btn || btn._hideHandBound) return;
+    btn._hideHandBound = true;
+    const release = function () {
+      if (global.G) global.G._handPeekHold = false;
+      if (typeof global.syncHandPeekAway === 'function') global.syncHandPeekAway();
+    };
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try { btn.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      if (global.G) global.G._handPeekHold = true;
+      if (typeof global.syncHandPeekAway === 'function') global.syncHandPeekAway();
+    });
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    // Hold-only — never toggle on click.
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  }
+
+  function ensureHideHandButton(stack) {
+    if (!stack) return;
+    let btn = global.document.getElementById('btn-portrait-hide-hand');
+    if (!btn) {
+      btn = global.document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-portrait-hide-hand';
+      btn.className = 'btn-portrait-hide-hand';
+      btn.setAttribute('aria-pressed', 'false');
+      stack.insertBefore(btn, stack.firstChild);
+    }
+    const main = t('game.hideHand', 'Hide Hand');
+    const hold = t('game.hideHandHold', '(hold)');
+    btn.innerHTML =
+      '<span class="btn-hide-hand-main">' + main + '</span>' +
+      '<span class="btn-hide-hand-hold">' + hold + '</span>';
+    btn.setAttribute('aria-label', main + ' ' + hold);
+    bindHideHandButton(btn);
+  }
+
+  function ensurePhaseStack(row) {
+    if (!row) return null;
+    let stack = row.querySelector('.pb-phase-stack');
+    if (stack) return stack;
+    const actions = row.querySelector('.pb-phase-actions');
+    stack = global.document.createElement('div');
+    stack.className = 'pb-phase-stack';
+    if (actions) {
+      actions.replaceWith(stack);
+      stack.appendChild(actions);
+    } else {
+      row.appendChild(stack);
+    }
+    return stack;
+  }
+
   function ensurePhaseMenu() {
     if (!global.document.getElementById('portrait-board')) return;
     bindZonePreviewTargets();
     ensureDeckDrawers();
     bindDeckDrawerLifecycle();
-    if (global.document.getElementById('portrait-phase-row')) {
+    const existingRow = global.document.getElementById('portrait-phase-row');
+    if (existingRow) {
+      ensureHideHandButton(ensurePhaseStack(existingRow));
       syncPortraitMenuForMode();
       return;
     }
@@ -783,6 +846,9 @@
     const row = global.document.createElement('div');
     row.id = 'portrait-phase-row';
     row.className = 'pb-phase-row';
+
+    const stack = global.document.createElement('div');
+    stack.className = 'pb-phase-stack';
 
     const actions = global.document.createElement('div');
     actions.className = 'pb-phase-actions';
@@ -811,7 +877,9 @@
       '</div>';
     actions.appendChild(menuWrap);
     ensurePortraitPhaseTimerSlot();
-    row.appendChild(actions);
+    ensureHideHandButton(stack);
+    stack.appendChild(actions);
+    row.appendChild(stack);
     syncPortraitMenuForMode();
   }
 
