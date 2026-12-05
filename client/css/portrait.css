@@ -1586,21 +1586,12 @@ html.tcg-portrait-play #screen-game.portrait-play-selecting .pb-my-field{
   z-index:4;
 }
 /* Raised member → glowing stage: let taps pass through the hand overhang onto slots.
-   Individual cards stay tappable so you can deselect / re-pick. */
+   Keep normal paint order (hand + HUD above field) — only pointer-events change.
+   Boosting field z-index here put stage/live on top of the hand and mid menu. */
 html.tcg-portrait-play #screen-game.portrait-stage-targeting .pb-my-hand{
   pointer-events:none;
-  z-index:6;
 }
 html.tcg-portrait-play #screen-game.portrait-stage-targeting .pb-my-hand .hcard{
-  pointer-events:auto;
-}
-html.tcg-portrait-play #screen-game.portrait-stage-targeting .pb-my-field{
-  z-index:12;
-}
-html.tcg-portrait-play #screen-game.portrait-stage-targeting .z-my-stage-left,
-html.tcg-portrait-play #screen-game.portrait-stage-targeting .z-my-stage-center,
-html.tcg-portrait-play #screen-game.portrait-stage-targeting .z-my-stage-right{
-  z-index:14;
   pointer-events:auto;
 }
 /* Overhaul custom elements default to display:inline and collapse the mat */
