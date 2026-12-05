@@ -1343,7 +1343,7 @@ html.tcg-portrait-play{
   /* Opp backs: smaller than yours, still readable; rail hugs the card so no
      dead gap above their stage. */
   --p-card-w-opp: calc(var(--p-card-w) * 0.58);
-  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.82);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.86);
   --p-hand-opp-fan-keep: 0.38;
   --p-hand-opp-fan-spread: 4deg;
   --p-gap: 0px;
@@ -1470,12 +1470,12 @@ html.tcg-portrait-play #portrait-board{
   /* Without an explicit column the implicit auto track sizes to the widest
      item's min-content, which pushes the HUD/field past the right edge. */
   grid-template-columns: minmax(0, 1fr);
-  /* Bias HUD toward the top: smaller opp field track, larger my field. */
+  /* Equal fields so opp stage slots stay full size; hand tuck lifts the HUD. */
   grid-template-rows:
     var(--p-hand-opp)
-    minmax(calc(var(--p-field-min, 110px) * 0.82), 0.72fr)
+    minmax(var(--p-field-min, 110px), 1fr)
     auto
-    minmax(var(--p-field-min, 110px), 1.28fr)
+    minmax(var(--p-field-min, 110px), 1fr)
     var(--p-hand-mine);
   grid-template-areas:
     "opp-hand"
@@ -1806,8 +1806,8 @@ html.tcg-portrait-play #screen-game .opp-mat .playmat-overlay{
   grid-template-areas:
     "sr sc sl"
     "l2 l1 l0";
-  /* Keep their stage tight under the opp-hand fan. */
-  padding-top: calc(var(--p-card-w-opp) * 88 / 63 * 0.02);
+  /* Hand still tucks close; a little top pad drops the stage so slots stay full-size. */
+  padding-top: calc(var(--p-card-w-opp) * 88 / 63 * 0.10);
   padding-bottom: calc(var(--p-card-h) * 0.03);
 }
 html.tcg-portrait-play #screen-game .my-mat .playmat-overlay{
