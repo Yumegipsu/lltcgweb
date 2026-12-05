@@ -872,6 +872,16 @@
    * LIVE Phase raised cards — same top info sheet as Main member select.
    * Call after refreshLiveSelPreviewPanel / when clearing liveSel.
    */
+  function hidePlaySheet() {
+    const game = global.document.getElementById('screen-game');
+    const panel = ensurePlayPanelHost();
+    clearPlayPanelForcedStyles(panel);
+    // Keep raised-hand chrome if still selecting; only drop the sheet overlay.
+    if (!(global.G?.selCard) && !(global.G?.liveSel || []).length) {
+      game?.classList.remove('portrait-play-selecting');
+    }
+  }
+
   function syncLiveSelSheet(s, myId) {
     if (!portraitActive()) return;
     ensureChrome();
@@ -880,6 +890,11 @@
     const liveSel = global.G?.liveSel || [];
     const hasLiveSel = liveSel.length > 0;
     const hasMemberSel = !!(global.G?.selCard);
+    // Slot-pick mode: sheet stays closed so storage/stage glows remain tappable.
+    if (global.G?._liveSlotPicking || global.G?._portraitSlotPicking) {
+      clearPlayPanelForcedStyles(panel);
+      return;
+    }
     if (!hasLiveSel) {
       if (!hasMemberSel) {
         game?.classList.remove('portrait-play-selecting');
@@ -896,6 +911,10 @@
     ensureChrome();
     const game = global.document.getElementById('screen-game');
     const panel = ensurePlayPanelHost();
+    if (global.G?._liveSlotPicking || global.G?._portraitSlotPicking) {
+      clearPlayPanelForcedStyles(panel);
+      return;
+    }
     if (!card) {
       // Keep LIVE raise sheet if cards are still raised.
       if ((global.G?.liveSel || []).length > 0) {
@@ -916,14 +935,22 @@
       if (typeof global.fillCardInfoActions === 'function' && global.el) {
         global.fillCardInfoActions(global.el('hc-actions'), card, s || global.G?.gameState, myId || global.G?.playerId, {
           interactive: true,
-          onPlay: function () {
+          onPlay: function (opts) {
+            if (opts && opts.keepSelection) {
+              hidePlaySheet();
+              return;
+            }
             if (typeof global.clearPlaySelection === 'function') global.clearPlaySelection();
           },
         });
       } else if (typeof global.fillMemberPlayActions === 'function' && global.el) {
         global.fillMemberPlayActions(global.el('hc-actions'), card, s || global.G?.gameState, myId || global.G?.playerId, {
           interactive: true,
-          onPlay: function () {
+          onPlay: function (opts) {
+            if (opts && opts.keepSelection) {
+              hidePlaySheet();
+              return;
+            }
             if (typeof global.clearPlaySelection === 'function') global.clearPlaySelection();
           },
         });
@@ -1333,6 +1360,7 @@
   global.tcgPortraitOpenLog = openLogSheet;
   global.tcgPortraitOpenInspect = openInspectFromHover;
   global.tcgPortraitSyncPlaySheet = syncPlaySheet;
+  global.tcgPortraitHidePlaySheet = hidePlaySheet;
   global.tcgPortraitSyncLiveSelSheet = syncLiveSelSheet;
   global.tcgPortraitEnsurePhaseMenu = ensurePhaseMenu;
   global.tcgPortraitSyncMenu = syncPortraitMenuForMode;

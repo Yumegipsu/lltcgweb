@@ -2759,13 +2759,48 @@ html.tcg-portrait-play #screen-game .card-hover-panel .hc-live-place.show,
 html.tcg-portrait-play #screen-game .card-hover-panel .hc-live-place:not([hidden]){
   display:block!important;
 }
-html.tcg-portrait-play #screen-game .card-hover-panel .hc-live-place .btn-hc-live-place{
+html.tcg-portrait-play #screen-game .card-hover-panel .hc-live-place .btn-hc-live-place,
+html.tcg-portrait-play #screen-game #hc-actions .btn-hc-place-member,
+html.tcg-portrait-play #modal-card.open #cd-actions .btn-hc-place-member{
   width:100%;
   max-width:none;
   min-height:48px;
   font-size:15px;
   font-weight:800;
   border-radius:12px;
+}
+
+/* Live storage slot pick — same green glow language as stage Place. */
+html.tcg-portrait-play #screen-game #my-live-0.live-glow-valid,
+html.tcg-portrait-play #screen-game #my-live-1.live-glow-valid,
+html.tcg-portrait-play #screen-game #my-live-2.live-glow-valid,
+html.tcg-portrait-play #screen-game.live-storage-picking #my-live-0.play-glow-valid,
+html.tcg-portrait-play #screen-game.live-storage-picking #my-live-1.play-glow-valid,
+html.tcg-portrait-play #screen-game.live-storage-picking #my-live-2.play-glow-valid{
+  position:relative;
+  z-index:6;
+  cursor:pointer;
+}
+html.tcg-portrait-play #screen-game #my-live-0.live-glow-valid::after,
+html.tcg-portrait-play #screen-game #my-live-1.live-glow-valid::after,
+html.tcg-portrait-play #screen-game #my-live-2.live-glow-valid::after,
+html.tcg-portrait-play #screen-game.live-storage-picking #my-live-0.play-glow-valid::after,
+html.tcg-portrait-play #screen-game.live-storage-picking #my-live-1.play-glow-valid::after,
+html.tcg-portrait-play #screen-game.live-storage-picking #my-live-2.play-glow-valid::after{
+  content:'';
+  position:absolute;
+  inset:-4px;
+  border-radius:10px;
+  pointer-events:none;
+  box-shadow:
+    0 0 0 2px rgba(72,220,140,.95),
+    0 0 18px 4px rgba(72,220,140,.55),
+    inset 0 0 12px rgba(72,220,140,.25);
+  animation:tcg-live-slot-glow 1.1s ease-in-out infinite alternate;
+}
+@keyframes tcg-live-slot-glow{
+  from{opacity:.82}
+  to{opacity:1}
 }
 /* No dim overlay while picking a hand card — info box alone is enough */
 html.tcg-portrait-play #portrait-play-scrim{

@@ -445,6 +445,28 @@ html.tcg-mobile-viewport #picker-card-hover-panel{display:none!important}
   display:inline-flex;align-items:center;gap:5px;
   font-size:10px;padding:5px 10px;
 }
+/* Live storage Place-card slot pick (portrait / Android). */
+#my-live-0.live-glow-valid,
+#my-live-1.live-glow-valid,
+#my-live-2.live-glow-valid{
+  position:relative;
+  z-index:6;
+  cursor:pointer;
+}
+#my-live-0.live-glow-valid::after,
+#my-live-1.live-glow-valid::after,
+#my-live-2.live-glow-valid::after{
+  content:'';
+  position:absolute;
+  inset:-4px;
+  border-radius:10px;
+  pointer-events:none;
+  box-shadow:
+    0 0 0 2px rgba(72,220,140,.95),
+    0 0 18px 4px rgba(72,220,140,.55),
+    inset 0 0 12px rgba(72,220,140,.25);
+}
+
 .stage-slot.play-glow-valid::after,
 .stage-slot.play-glow-invalid::after{
   content:'';position:absolute;inset:0;z-index:8;pointer-events:none;border-radius:6px;

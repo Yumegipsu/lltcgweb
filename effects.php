@@ -7827,7 +7827,7 @@ function liveZoneCount(array $zone): int {
     return $n;
 }
 
-function liveZoneFirstEmptySlot(array $zone): int {
+function liveZoneOccupiedSlots(array $zone): array {
     $used = [];
     foreach ($zone as $i => $c) {
         if (empty($c['instance_id'])) {
@@ -7835,6 +7835,19 @@ function liveZoneFirstEmptySlot(array $zone): int {
         }
         $used[liveZoneSlotOf($c, $i)] = true;
     }
+    return $used;
+}
+
+function liveZoneSlotIsEmpty(array $zone, int $slot): bool {
+    if ($slot < 0 || $slot > 2) {
+        return false;
+    }
+    $used = liveZoneOccupiedSlots($zone);
+    return empty($used[$slot]);
+}
+
+function liveZoneFirstEmptySlot(array $zone): int {
+    $used = liveZoneOccupiedSlots($zone);
     for ($s = 0; $s < 3; $s++) {
         if (empty($used[$s])) {
             return $s;

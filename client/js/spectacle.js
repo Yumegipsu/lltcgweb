@@ -1614,18 +1614,36 @@ function refreshLiveSetStorageBaseline(s) {
 }
 
 /** Optimistic face-down placement for LIVE confirm — updates gameState + baseline for playback. */
-function applyOptimisticLiveSetPlacements(s, myId, selectedIds) {
+function applyOptimisticLiveSetPlacements(s, myId, selectedIds, preferredSlots = null) {
   if (!s?.players?.[myId] || !selectedIds?.length) return;
   const p = s.players[myId];
   const live = [...(p.live_zone || [])];
   let hand = [...(p.hand || [])];
+  let placed = 0;
   for (const iid of selectedIds) {
     if (live.some(c => c.instance_id === iid)) continue;
     const idx = hand.findIndex(c => c.instance_id === iid);
     if (idx < 0) continue;
-    const card = { ...hand[idx], revealed: false, live_slot: live.length };
+    const want = Array.isArray(preferredSlots) ? preferredSlots[placed] : null;
+    let slot = -1;
+    if (want != null && want >= 0 && want <= 2
+        && typeof liveZoneFirstEmptySlotClient === 'function') {
+      const used = new Set();
+      live.forEach((c, i) => {
+        if (c?.instance_id) used.add(typeof liveZoneSlot === 'function' ? liveZoneSlot(c, i) : i);
+      });
+      if (!used.has(want)) slot = want;
+    }
+    if (slot < 0) {
+      slot = typeof liveZoneFirstEmptySlotClient === 'function'
+        ? liveZoneFirstEmptySlotClient(live)
+        : live.length;
+    }
+    if (slot < 0) break;
+    const card = { ...hand[idx], revealed: false, live_slot: slot };
     live.push(card);
     hand.splice(idx, 1);
+    placed++;
   }
   if (live.length !== (p.live_zone || []).length) {
     p.live_zone = live;

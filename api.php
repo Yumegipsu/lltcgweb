@@ -2544,6 +2544,17 @@ function actionSetLiveCards(array $state, string $pid, array $data): array {
     }
     $cardIds = array_slice($cardIds, 0, $slotsLeft);
 
+    // Optional preferred live_slot / live_slots — client slot-pick (portrait Place card).
+    // Invalid / occupied preferences fall back to first empty.
+    $preferredSlots = [];
+    if (isset($data['live_slots']) && is_array($data['live_slots'])) {
+        foreach ($data['live_slots'] as $ps) {
+            $preferredSlots[] = intval($ps);
+        }
+    } elseif (isset($data['live_slot'])) {
+        $preferredSlots[] = intval($data['live_slot']);
+    }
+
     $added = 0;
     // cannot_live (Rurino bp2-014 etc.): Lives may still be placed in storage;
     // they are dumped to WR as a discard before Performance and never attempt.
@@ -2552,7 +2563,15 @@ function actionSetLiveCards(array $state, string $pid, array $data): array {
         if ($idx === false) continue;
         $c = $p['hand'][$idx];
         if (!isLiveStorageEligible($c)) continue;
-        $slot = liveZoneFirstEmptySlot($p['live_zone']);
+        $want = $preferredSlots[$added] ?? null;
+        $slot = -1;
+        if ($want !== null && $want >= 0 && $want <= 2
+            && liveZoneSlotIsEmpty($p['live_zone'], $want)) {
+            $slot = $want;
+        }
+        if ($slot < 0) {
+            $slot = liveZoneFirstEmptySlot($p['live_zone']);
+        }
         if ($slot < 0) break;
         // Belt-and-suspenders vs sticky Live Start bumps from Success/hand reuse (#243).
         if (isLiveTypeCard($c)) {
