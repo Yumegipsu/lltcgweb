@@ -35022,38 +35022,17 @@ function syncLiveStorageSlotHints(s, myId) {
   el('screen-game')?.classList.toggle('live-storage-picking', picking);
 }
 
-/** Place card: close the info sheet, peek hand away, glow empty Live storage. */
+/** @deprecated Lives auto-fill storage — kept as a direct lock-in shim. */
 function beginLiveStorageSlotPick(s, myId) {
   const state = s || G.gameState;
   const pid = myId || G.playerId;
   if (!isLiveSetSelecting(state, pid)) return;
   if (!(G.liveSel || []).length) return;
   if (hasOpenSkillPrompt(state)) return;
-  const empty = liveZoneEmptySlotIndexes(state?.players?.[pid]?.live_zone || []);
-  if (!empty.length) {
-    toast(t('toast.liveStorageFull'));
-    return;
-  }
-  G._liveSlotPicking = true;
-  G._portraitSlotPicking = false;
-  setLiveSelMultiPreviewVisible(false);
-  clearAndroidLivePlaceAction();
-  const panel = el('card-hover-panel');
-  if (panel) {
-    panel.classList.remove('visible');
-    panel.style.removeProperty('display');
-    panel.style.removeProperty('visibility');
-    panel.style.removeProperty('opacity');
-    panel.style.removeProperty('z-index');
-  }
-  // Drop raised-hand z-boost so Live storage glows are above the fan.
-  el('screen-game')?.classList.remove('portrait-play-selecting');
+  clearLiveStorageSlotPick();
   if (typeof tcgPortraitHidePlaySheet === 'function') tcgPortraitHidePlaySheet();
-  el('screen-game')?.classList.add('live-storage-picking');
-  syncHandSelectionClasses(state, pid);
-  syncLiveStorageSlotHints(state, pid);
-  syncHandPeekAway();
-  toast(tt('toast.pickLiveSlot', 'Tap a glowing Live storage slot'), 2200);
+  clearHoverCardPreview();
+  Promise.resolve(confirmLiveSetFromHand());
 }
 
 /** Android / portrait LIVE Phase: Place Live Card(s) in the info panel footer. */
@@ -35089,8 +35068,11 @@ function syncAndroidLivePlaceAction(s, myId) {
       const pid = G.playerId;
       if (!cur || !isLiveSetSelecting(cur, pid)) return;
       if (hasOpenSkillPrompt(cur)) return;
-      // Dismiss sheet + glow slots — do not auto-fill left.
-      beginLiveStorageSlotPick(cur, pid);
+      // Lives do not pick a board slot — Place locks in and auto-fills empty
+      // storage (L→R). Slot glow was snapping mid taps to the left slot.
+      if (typeof tcgPortraitHidePlaySheet === 'function') tcgPortraitHidePlaySheet();
+      clearHoverCardPreview();
+      Promise.resolve(confirmLiveSetFromHand());
     });
     host.appendChild(btn);
   }
