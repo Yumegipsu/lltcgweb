@@ -1955,6 +1955,62 @@ html.tcg-portrait-play #screen-game .stage-slot{
   border-radius: calc(var(--p-slot-r) - 2px);
   overflow:visible!important;
 }
+/* Live storage slot: fill the landscape outline; members rotate in via wrapper. */
+html.tcg-portrait-play #screen-game .live-slot-wrap{
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:visible!important;
+}
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card{
+  width:100%!important;
+  height:100%!important;
+  aspect-ratio:88 / 63;
+  max-width:100%!important;
+  max-height:100%!important;
+  position:relative!important;
+  overflow:visible!important;
+  flex:0 0 auto!important;
+}
+/* Member (portrait art) → landscape Live storage: rotate into the 88×63 frame. */
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape.storage-member-art{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  inset:auto!important;
+  width:calc(100% * 63 / 88)!important;
+  height:calc(100% * 88 / 63)!important;
+  transform:translate(-50%, -50%) rotate(90deg)!important;
+  transform-origin:center center!important;
+  overflow:hidden!important;
+  border-radius:3px;
+}
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > img,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > .noimg,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape .card-face-fill{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  display:block!important;
+  border-radius:inherit;
+}
+/* Live-type (landscape art) fills the slot directly — no extra rotate. */
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card > img.card-face-fill,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card > .card-face-fill.noimg{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border-radius:3px;
+}
 /* Card art only — keep full face visible inside the 63×88 outline */
 html.tcg-portrait-play #screen-game .mslot > img,
 html.tcg-portrait-play #screen-game .mslot > .noimg,
@@ -2409,7 +2465,7 @@ html.tcg-portrait-play .pb-phase-actions{
   padding:0;
   box-sizing:border-box;
 }
-/* Hold-to-peek: slide your hand off-screen so stage stays fully visible. */
+/* Hold-to-peek / Place-card: slide your hand off-screen so stage/live stay visible. */
 html.tcg-portrait-play .pb-my-hand{
   transition:transform .22s ease;
   will-change:transform;
@@ -2418,6 +2474,16 @@ html.tcg-portrait-play #screen-game.hand-peek-away .pb-my-hand,
 html.tcg-hand-peek-away.tcg-portrait-play .pb-my-hand{
   transform:translateY(calc(100% + 36px + env(safe-area-inset-bottom, 0px)));
   pointer-events:none;
+  z-index:2!important;
+}
+html.tcg-portrait-play #screen-game.live-storage-picking .z-my-live-0,
+html.tcg-portrait-play #screen-game.live-storage-picking .z-my-live-1,
+html.tcg-portrait-play #screen-game.live-storage-picking .z-my-live-2,
+html.tcg-portrait-play #screen-game.hand-peek-away .z-my-stage-left,
+html.tcg-portrait-play #screen-game.hand-peek-away .z-my-stage-center,
+html.tcg-portrait-play #screen-game.hand-peek-away .z-my-stage-right{
+  z-index:28;
+  pointer-events:auto;
 }
 html.tcg-portrait-play .btn-portrait-hide-hand{
   display:flex;

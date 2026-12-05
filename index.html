@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=120">
+<link rel="stylesheet" href="client/css/portrait.css?v=121">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -25199,6 +25199,7 @@ function clearPlaySelection() {
   G._portraitSlotPicking = false;
   if (!G.selCard && G.previewSlot == null) {
     clearLiveStorageSlotPick();
+    syncHandPeekAway();
     return;
   }
   G.selCard = null;
@@ -25217,6 +25218,7 @@ function clearPlaySelection() {
     syncMyStagePlayHints(G.gameState, G.playerId);
   }
   clearLiveStorageSlotPick();
+  syncHandPeekAway();
 }
 
 function syncMyStagePlayHints(s, myId) {
@@ -30389,13 +30391,14 @@ function fillMemberPlayActions(container, card, s, myId, { interactive = false, 
   container.style.display = '';
 }
 
-/** Portrait Place card: hide the info sheet, keep the raise, glow stage slots. */
+/** Portrait Place card: hide the info sheet, peek hand away, glow stage slots. */
 function beginPortraitStageSlotPick(card, s, myId) {
   if (!card?.instance_id) return;
   const state = s || G.gameState;
   const pid = myId || G.playerId;
   G.selCard = card.instance_id;
   G._portraitSlotPicking = true;
+  G._liveSlotPicking = false;
   G.previewSlot = null;
   G.hoverCardId = card.instance_id;
   // Hide sheet without clearHoverCardPreview (that would reopen while selCard is set).
@@ -30408,12 +30411,15 @@ function beginPortraitStageSlotPick(card, s, myId) {
     panel.style.removeProperty('z-index');
   }
   setLiveSelMultiPreviewVisible(false);
-  el('screen-game')?.classList.add('portrait-play-selecting');
+  // Keep selection chrome, but drop the raised-hand z-boost so stage glows are tappable.
+  el('screen-game')?.classList.remove('portrait-play-selecting');
   if (typeof tcgPortraitHidePlaySheet === 'function') tcgPortraitHidePlaySheet();
   syncHandSelectionClasses(state, pid);
   syncMyStagePlayHints(state, pid);
   updatePlayTargetChrome(state, pid);
+  syncHandPeekAway();
   if (typeof layoutHandFan === 'function') layoutHandFan(el('hand-row'), { animate: false });
+  toast(tt('toast.pickStageSlot', 'Tap a glowing stage slot'), 2200);
 }
 
 function resetGameCardHoverFit() {
@@ -30637,9 +30643,9 @@ function cloneCardFaceForDrag(srcEl, face, card) {
   appendCardFace(face, card, { sideways: isLiveCard(card) });
 }
 
-/** Slide the portrait hand off-screen so stage slots stay fully visible. */
+/** Slide the portrait hand off-screen so stage / live slots stay fully visible. */
 function syncHandPeekAway() {
-  const want = !!(G.drag || G._handPeekHold);
+  const want = !!(G.drag || G._handPeekHold || G._liveSlotPicking || G._portraitSlotPicking);
   const game = el('screen-game');
   if (game) game.classList.toggle('hand-peek-away', want);
   document.documentElement.classList.toggle('tcg-hand-peek-away', want);
@@ -32027,6 +32033,7 @@ function playToSlot(card, slot, s, myId, existing) {
   clearHoverCardPreview();
   el('screen-game')?.classList.remove('portrait-play-selecting');
   if (typeof tcgPortraitSyncPlaySheet === 'function') tcgPortraitSyncPlaySheet(null);
+  syncHandPeekAway();
   cleanupHandDrag(true);
   if(exist2){
     if(stageMemberEnteredThisTurn(exist2, s.turn)){ toast('Cannot replace a Member played this turn'); return; }
@@ -34948,10 +34955,12 @@ function clearLiveStorageSlotPick() {
     zone.style.cursor = '';
     if (zone._liveSlotPickHandler) {
       zone.removeEventListener('click', zone._liveSlotPickHandler);
+      zone.removeEventListener('pointerdown', zone._liveSlotPickHandler);
       delete zone._liveSlotPickHandler;
     }
   }
   el('screen-game')?.classList.remove('live-storage-picking');
+  syncHandPeekAway();
 }
 
 function liveZoneEmptySlotIndexes(zone) {
@@ -34986,23 +34995,34 @@ function syncLiveStorageSlotHints(s, myId) {
     node.style.cursor = can ? 'pointer' : '';
     if (node._liveSlotPickHandler) {
       node.removeEventListener('click', node._liveSlotPickHandler);
+      node.removeEventListener('pointerdown', node._liveSlotPickHandler);
       delete node._liveSlotPickHandler;
     }
     if (can) {
       const slot = i;
       node._liveSlotPickHandler = (ev) => {
+        // Prefer pointerdown on touch; ignore the synthetic click that follows.
+        if (ev.type === 'pointerdown' && ev.button != null && ev.button !== 0) return;
+        if (ev.type === 'click' && node._liveSlotPickArmed) return;
         ev.preventDefault();
         ev.stopPropagation();
-        if (!G._liveSlotPicking) return;
-        confirmLiveSetFromHand({ preferredStartSlot: slot });
+        if (!G._liveSlotPicking || G._liveSlotPickLock) return;
+        if (ev.type === 'pointerdown') {
+          node._liveSlotPickArmed = true;
+          setTimeout(() => { delete node._liveSlotPickArmed; }, 500);
+        }
+        G._liveSlotPickLock = true;
+        Promise.resolve(confirmLiveSetFromHand({ preferredStartSlot: slot }))
+          .finally(() => { G._liveSlotPickLock = false; });
       };
+      node.addEventListener('pointerdown', node._liveSlotPickHandler);
       node.addEventListener('click', node._liveSlotPickHandler);
     }
   }
   el('screen-game')?.classList.toggle('live-storage-picking', picking);
 }
 
-/** Place card: close the info sheet, glow empty Live storage, tap to choose a slot. */
+/** Place card: close the info sheet, peek hand away, glow empty Live storage. */
 function beginLiveStorageSlotPick(s, myId) {
   const state = s || G.gameState;
   const pid = myId || G.playerId;
@@ -35026,14 +35046,13 @@ function beginLiveStorageSlotPick(s, myId) {
     panel.style.removeProperty('opacity');
     panel.style.removeProperty('z-index');
   }
+  // Drop raised-hand z-boost so Live storage glows are above the fan.
+  el('screen-game')?.classList.remove('portrait-play-selecting');
   if (typeof tcgPortraitHidePlaySheet === 'function') tcgPortraitHidePlaySheet();
-  else if (typeof tcgPortraitSyncLiveSelSheet === 'function') {
-    // Force-hide without clearing liveSel — syncLiveSelSheet would reopen when liveSel stays.
-    el('screen-game')?.classList.remove('portrait-play-selecting');
-  }
   el('screen-game')?.classList.add('live-storage-picking');
   syncHandSelectionClasses(state, pid);
   syncLiveStorageSlotHints(state, pid);
+  syncHandPeekAway();
   toast(tt('toast.pickLiveSlot', 'Tap a glowing Live storage slot'), 2200);
 }
 
@@ -39019,7 +39038,7 @@ function mkNoImg(card){
 <script src="client/js/cpu-expert.js?v=8"></script>
 <script src="client/js/cpu-loop.js?v=60"></script>
 <script src="client/js/cpu-ai.js?v=14"></script>
-<script src="client/js/portrait-bridge.js?v=33"></script>
+<script src="client/js/portrait-bridge.js?v=34"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
 <script src="client/js/portrait-board.js?v=35"></script>

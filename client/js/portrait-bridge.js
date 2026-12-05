@@ -944,8 +944,9 @@
     const game = global.document.getElementById('screen-game');
     const panel = ensurePlayPanelHost();
     clearPlayPanelForcedStyles(panel);
-    // Keep raised-hand chrome if still selecting; only drop the sheet overlay.
-    if (!(global.G?.selCard) && !(global.G?.liveSel || []).length) {
+    // Slot-pick / Place-card: always drop the raised-hand z-boost so board glows win.
+    if (global.G?._liveSlotPicking || global.G?._portraitSlotPicking
+        || (!(global.G?.selCard) && !(global.G?.liveSel || []).length)) {
       game?.classList.remove('portrait-play-selecting');
     }
   }
