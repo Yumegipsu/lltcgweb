@@ -30718,6 +30718,8 @@ function onDocPointerMove(e) {
         if (hp._lastPanX == null) hp._lastPanX = hp.sx;
         scroller.scrollLeft += hp._lastPanX - e.clientX;
         hp._lastPanX = e.clientX;
+        // Some WebViews skip scroll events on programmatic scrollLeft — keep the fan in sync.
+        if (typeof tcgPortraitSyncHandFanAngles === 'function') tcgPortraitSyncHandFanAngles();
       }
       return;
     }
