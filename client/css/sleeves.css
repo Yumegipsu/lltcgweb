@@ -85,15 +85,19 @@ html.sleeve-conform #screen-game.has-opp-sleeve .opp-hand-strip .opp-hand-card{
   border-radius:inherit;
 }
 
-/* ── Face-up peek: my hand only (rim around the face).
-   Opp hand cards are face-down backs — the sleeve replaces the whole back;
-   a peek rim there just looked like a hollow "sleeve outline".
-   Stage/live stay plain face-up (peek broke slot sizing / visibility). */
-html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard{
+/* ── Sleeve peek rim (hand only). Stage/live stay plain face-up —
+   peek ::before + child z-index overrides broke slot sizing / visibility.
+   Opp backs also get the rim when sleeved so the sleeve reads around the fan. */
+html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard,
+html:not(.sleeve-conform) #screen-game.has-opp-sleeve .opp-hand-strip .opp-hand-card{
   overflow:visible;
+  /* Peek ::after is absolute; keep the containing block on the tilted card. */
+  position:relative;
+  isolation:isolate;
 }
 
-html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard::after{
+html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard::after,
+html:not(.sleeve-conform) #screen-game.has-opp-sleeve .opp-hand-strip .opp-hand-card::after{
   content:'';
   position:absolute;
   inset:calc(var(--sleeve-peek) * -1);
@@ -101,12 +105,13 @@ html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard::afte
   z-index:-1;
   pointer-events:none;
   opacity:var(--sleeve-peek-opacity);
-  background-image:var(--my-sleeve-image);
   background-position:center;
   background-size:cover;
   background-repeat:no-repeat;
   box-sizing:border-box;
   padding:var(--sleeve-peek);
+  /* Stay in the card's transformed plane (fan rot / arc translate). */
+  transform:translateZ(0);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -117,10 +122,11 @@ html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard::afte
   mask-composite:exclude;
 }
 
-/* No peek rim on face-down opp backs (even when sleeved). */
-html:not(.sleeve-conform) #screen-game .opp-hand-strip .opp-hand-card::after{
-  content:none !important;
-  display:none !important;
+html:not(.sleeve-conform) #screen-game.has-my-sleeve .my-hand-strip .hcard::after{
+  background-image:var(--my-sleeve-image);
+}
+html:not(.sleeve-conform) #screen-game.has-opp-sleeve .opp-hand-strip .opp-hand-card::after{
+  background-image:var(--opp-sleeve-image);
 }
 
 /* Draw-flip rotates .hand-flip-inner only — peek on .hcard would stay put. */
