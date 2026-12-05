@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=128">
+<link rel="stylesheet" href="client/css/portrait.css?v=129">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -25211,7 +25211,7 @@ function clearPlaySelection() {
   });
   document.querySelectorAll('#my-stage-left .stage-slot, #my-stage-center .stage-slot, #my-stage-right .stage-slot')
     .forEach(outer => outer.classList.remove('play-glow-valid', 'play-glow-invalid', 'play-glow-selected', 'play-glow-focus'));
-  el('screen-game')?.classList.remove('portrait-play-selecting');
+  el('screen-game')?.classList.remove('portrait-play-selecting', 'portrait-stage-targeting');
   if (typeof tcgPortraitSyncPlaySheet === 'function') tcgPortraitSyncPlaySheet(null);
   if (G.gameState) {
     updatePlayTargetChrome(G.gameState, G.playerId);
@@ -25270,23 +25270,55 @@ function syncMyStagePlayHints(s, myId) {
     outer.classList.toggle('play-glow-selected', canDo);
     outer.classList.toggle('play-glow-focus', canDo && G.previewSlot === slot);
     const canClick = isSelected || isDragging;
-    if (canClick && canDo && mslot) {
-      mslot.style.cursor = 'pointer';
+    // Always clear prior play listeners (empty slots have no occupied mslot inspect).
+    if (outer._playSlotHandler) {
+      outer.removeEventListener('pointerdown', outer._playSlotHandler);
+      outer.removeEventListener('click', outer._playSlotHandler);
+      delete outer._playSlotHandler;
+    }
+    if (mslot?._playSlotHandler) {
+      mslot.removeEventListener('pointerdown', mslot._playSlotHandler);
+      mslot.removeEventListener('click', mslot._playSlotHandler);
+      delete mslot._playSlotHandler;
+    }
+    if (canClick && canDo) {
+      if (mslot) mslot.style.cursor = 'pointer';
       outer.style.cursor = 'pointer';
       const playHandler = (ev) => {
+        // Touch: act on pointerdown — click alone is delayed / often eaten by the hand fan.
+        if (ev.type === 'pointerdown' && ev.button != null && ev.button !== 0) return;
+        if (ev.type === 'click' && outer._playSlotArmed) return;
         ev.stopPropagation();
         ev.preventDefault();
         if (!G.selCard && !G.drag?.iid) return;
-        const st = liveGameState(s);
+        if (G._playSlotLock) return;
+        const st = liveGameState(G.gameState || s);
         const mid = myId || G.playerId;
         const pc = getPlayPreviewCard(st, mid);
-        if (!pc) return;
-        const mbr = st?.players?.[mid]?.stage?.[slot];
-        playToSlot(pc, slot, st, mid, mbr || null);
+        if (!pc || !canPlayMemberToSlot(pc, slot, st, mid)) return;
+        if (ev.type === 'pointerdown') {
+          outer._playSlotArmed = true;
+          setTimeout(() => { delete outer._playSlotArmed; }, 450);
+        }
+        G._playSlotLock = true;
+        try {
+          const mbr = st?.players?.[mid]?.stage?.[slot];
+          playToSlot(pc, slot, st, mid, mbr || null);
+        } finally {
+          setTimeout(() => { G._playSlotLock = false; }, 200);
+        }
       };
+      outer._playSlotHandler = playHandler;
+      outer.addEventListener('pointerdown', playHandler);
+      outer.addEventListener('click', playHandler);
       outer.onclick = playHandler;
-      if (mslot._savedShowClick === undefined) mslot._savedShowClick = mslot.onclick;
-      mslot.onclick = playHandler;
+      if (mslot) {
+        if (mslot._savedShowClick === undefined) mslot._savedShowClick = mslot.onclick;
+        mslot._playSlotHandler = playHandler;
+        mslot.addEventListener('pointerdown', playHandler);
+        mslot.addEventListener('click', playHandler);
+        mslot.onclick = playHandler;
+      }
     } else {
       if (mslot) mslot.style.cursor = '';
       outer.style.cursor = '';
@@ -25303,6 +25335,15 @@ function syncMyStagePlayHints(s, myId) {
       outer.addEventListener('pointerleave', outer._playHintLeave);
     }
   });
+  // Portrait: hand fan overhang must not steal taps on glowing stage slots.
+  const game = el('screen-game');
+  if (game) {
+    const portrait = typeof tcgPortraitPlayActive === 'function' && tcgPortraitPlayActive();
+    game.classList.toggle(
+      'portrait-stage-targeting',
+      !!(portrait && showPlayHints && (isSelected || isDragging))
+    );
+  }
   updatePlayTargetChrome(s, myId);
 }
 
@@ -30800,9 +30841,14 @@ function onDocPointerMove(e) {
   const mobileVp = typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive();
   const android = typeof tcgIsAndroidClient === 'function' && tcgIsAndroidClient();
   const handPanMode = portrait || mobileVp;
-  // Portrait / phone: slightly higher threshold so a firm tap isn't treated as a scroll.
-  const moveThresh = handPanMode ? Math.max(DRAG_THRESHOLD, 16) : DRAG_THRESHOLD;
-  if (dist <= moveThresh) return;
+  const iid = hp.iid || hp.card?.instance_id;
+  // Already raised for play: start upward drag sooner (no "short delay" feel).
+  const alreadyRaised = !!(iid && G.selCard === iid);
+  const moveThresh = handPanMode
+    ? (alreadyRaised ? Math.max(6, DRAG_THRESHOLD - 2) : Math.max(DRAG_THRESHOLD, 16))
+    : DRAG_THRESHOLD;
+  const upThresh = alreadyRaised ? Math.max(4, moveThresh - 2) : moveThresh;
+  if (dist <= Math.min(moveThresh, upThresh) && !(alreadyRaised && dy < -upThresh)) return;
 
   if (handPanMode) {
     // Only horizontal travel counts as scroll. Vertical finger jitter must not kill taps.
@@ -30821,8 +30867,10 @@ function onDocPointerMove(e) {
       }
       return;
     }
-    // Android portrait: upward slide starts member drag-and-drop.
-    if (android && !hp.moved && dy < -moveThresh && Math.abs(dy) >= Math.abs(dx)) {
+    // Portrait / Android: upward slide starts member drag-and-drop.
+    // Raised cards use a lower threshold so place-from-drag feels instant.
+    if (!hp.moved && dy < -upThresh && Math.abs(dy) >= Math.abs(dx) * 0.85
+        && (android || portrait || alreadyRaised)) {
       hp.moved = true;
       if (hp.longPressTimer) { clearTimeout(hp.longPressTimer); hp.longPressTimer = null; }
       const state = liveGameState(hp.s);
