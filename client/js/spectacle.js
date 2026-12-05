@@ -1297,7 +1297,12 @@ function settleLiveStorageFlipCard(cardEl, card) {
   shell.className = 'live-facedown-shell';
   const backFace = document.createElement('div');
   backFace.className = 'live-flip-face live-flip-back';
-  appendLiveStorageBack(backFace, card);
+  // Same as board-render facedown: landscape cover fill, no rotate wrapper.
+  if (typeof appendCardBack === 'function') {
+    appendCardBack(backFace, { landscapeFrame: false });
+  } else {
+    appendLiveStorageBack(backFace, card);
+  }
   shell.appendChild(backFace);
   cardEl.appendChild(shell);
   return true;
@@ -1774,11 +1779,28 @@ function shouldRevealLiveStorageForRound(prev, next, emptyRound = null) {
   return !!(revealBoard && liveStorageHadFaceDownOppBluff(revealBoard));
 }
 
+/** True when live storage still has hidden / redacted cards (type unknown). */
+function liveStorageHasHiddenCards(s) {
+  if (!s?.players) return false;
+  for (const pid of ['p1', 'p2']) {
+    for (const c of s.players[pid]?.live_zone || []) {
+      if (!c) continue;
+      if (c.card_no === '?' || c.revealed === false) return true;
+    }
+  }
+  return false;
+}
+
 function isMemberOnlyLiveStorageRound(prev, next) {
   if (!prev || !next) return false;
   if (liveRoundBoardHasLiveCards(prev) || liveRoundBoardHasLiveCards(next)) return false;
   if (G._deferPerfSpectaclePrev && liveRoundHasLiveCardsForRound(G._deferPerfSpectaclePrev)) {
     return false;
+  }
+  // Redacted face-down storage has no card_type — cannot assume Member bluffs.
+  // Treating them as member-only falsely seals Performance and jumps to the winner.
+  for (const board of [prev, next, G._liveSetStorageBaseline, G._deferPerfSpectaclePrev]) {
+    if (board && liveStorageHasHiddenCards(board)) return false;
   }
   if (liveSetPlacementInProgress(next) || liveSetPlacementInProgress(prev)) {
     if (liveStorageHasCards(prev) || liveStorageHasCards(next)) return false;

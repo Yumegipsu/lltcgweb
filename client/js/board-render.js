@@ -2569,7 +2569,9 @@ function renderLiveSlots(prefix, zone, isMe, pid){
       shell.className = 'live-facedown-shell';
       const backFace = document.createElement('div');
       backFace.className = 'live-flip-face live-flip-back';
-      appendLiveStorageBack(backFace, card);
+      // Landscape slot: cover-fill the back (no portrait→landscape rotate wrapper).
+      // Rotated background fills clip to a top-left quarter on Android WebView.
+      appendCardBack(backFace, { landscapeFrame: false });
       shell.appendChild(backFace);
       d.appendChild(shell);
     } else if (doFlip) {

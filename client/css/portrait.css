@@ -2057,7 +2057,9 @@ html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portr
 }
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > img,
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > .noimg,
-html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape .card-face-fill{
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape .card-face-fill,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape .card-back-fill,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > .back.live-back{
   width:100%!important;
   height:100%!important;
   max-width:none!important;
@@ -2066,6 +2068,24 @@ html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portr
   object-position:center!important;
   display:block!important;
   border-radius:inherit;
+}
+/* Face-down Live storage: landscape cover fill (no rotate crop on WebView). */
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-facedown .live-flip-back,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-facedown .live-flip-back > .card-back-fill,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-facedown .live-flip-back > .back.live-back{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+}
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-facedown .card-portrait-in-landscape{
+  position:absolute!important;
+  inset:0!important;
+  left:0!important;
+  top:0!important;
+  width:100%!important;
+  height:100%!important;
+  transform:none!important;
 }
 /* Live-type (landscape art) fills the slot directly — no extra rotate. */
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card > img.card-face-fill,

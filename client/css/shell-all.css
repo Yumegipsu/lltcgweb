@@ -3261,8 +3261,22 @@ img.card-face-fill,
 .lcard.live-card.live-storage-facedown .live-flip-back{
   position:absolute;inset:0;transform:none;
   backface-visibility:visible;overflow:hidden;
+  /* Landscape cover when no nested fill yet; sleeves override via .live-flip-back. */
+  background:url('../../lltcg-back.png') center/cover no-repeat;
+  transform-style:flat;
 }
-.lcard.live-card.live-storage-facedown .card-portrait-in-landscape{border:none}
+.lcard.live-card.live-storage-facedown .live-flip-back > .card-back-fill,
+.lcard.live-card.live-storage-facedown .live-flip-back > .back.live-back{
+  position:absolute;inset:0;width:100%;height:100%;
+  border-radius:inherit;
+}
+/* Leftover rotate wrappers (older clients / mid-flight): force full-slot cover. */
+.lcard.live-card.live-storage-facedown .card-portrait-in-landscape{
+  border:none;
+  position:absolute!important;inset:0!important;left:0!important;top:0!important;
+  width:100%!important;height:100%!important;
+  transform:none!important;
+}
 .lcard.live-card .card-portrait-in-landscape.storage-member-art,
 .lcard.live-card .card-art.storage-member-art.card-portrait-in-landscape{
   position:absolute;inset:auto;left:50%;top:50%;
