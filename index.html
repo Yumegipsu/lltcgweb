@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=133">
+<link rel="stylesheet" href="client/css/portrait.css?v=134">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -3400,7 +3400,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=271"></script>
+<script src="i18n.js?v=272"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=50"></script>
@@ -9588,12 +9588,104 @@ function copyCardNoToClipboard(cardNo) {
   }
 }
 
+function deckBuilderTouchPreviewMode() {
+  if (typeof tcgPortraitPlayActive === 'function' && tcgPortraitPlayActive()) return true;
+  if (typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive()) return true;
+  return false;
+}
+
+function deckBuilderCardType(card) {
+  const c = enrichCard(typeof card === 'string' ? G.allCards[card] : card);
+  return c?.card_type || '';
+}
+
+/** Add / remove actions for deck-builder card menus (sheet + modal). */
+function fillDeckBuilderCardMenuActions(container, card, { prepend = false } = {}) {
+  if (!container || !el('screen-deck')?.classList.contains('active')) return;
+  if (A.deckSealBatchMode || decklogImportPickerOpen()) return;
+  const c = enrichCard(typeof card === 'string' ? G.allCards[card] : card);
+  if (!c?.card_no) return;
+  const type = deckBuilderCardType(c);
+  if (type !== 'メンバー' && type !== 'ライブ' && type !== 'エネルギー') return;
+
+  const haveMain = (A.deckMain || []).filter(n => n === c.card_no).length;
+  const haveEnergy = (A.deckEnergy || []).filter(n => n === c.card_no).length;
+  const inDeck = haveMain + haveEnergy > 0;
+  const row = document.createElement('div');
+  row.className = 'deck-builder-card-menu-row';
+
+  if (inDeck) {
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'btn-out deck-builder-card-menu-btn';
+    rm.textContent = t('deck.removeFromDeck') || 'Remove from deck';
+    rm.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      removeOneFromDeck(c.card_no);
+      fillDeckBuilderPreviewActions(c);
+      if (el('modal-card')?.classList.contains('open')) {
+        const actionsEl = el('cd-actions');
+        if (actionsEl) {
+          fillDeckCardCopyAction(actionsEl, c.card_no);
+          fillDeckBuilderCardMenuActions(actionsEl, c, { prepend: true });
+        }
+      }
+    });
+    row.appendChild(rm);
+  }
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'btn-grad deck-builder-card-menu-btn';
+  add.textContent = t('deck.addToDeck') || 'Add to deck';
+  add.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    addCardToDeck(c.card_no, type);
+    fillDeckBuilderPreviewActions(c);
+    if (el('modal-card')?.classList.contains('open')) {
+      const actionsEl = el('cd-actions');
+      if (actionsEl) {
+        fillDeckCardCopyAction(actionsEl, c.card_no);
+        fillDeckBuilderCardMenuActions(actionsEl, c, { prepend: true });
+      }
+    }
+  });
+  row.appendChild(add);
+
+  if (prepend) container.insertBefore(row, container.firstChild);
+  else container.appendChild(row);
+  container.style.display = '';
+}
+
+function fillDeckBuilderPreviewActions(card) {
+  const actions = el('dh-actions');
+  if (!actions) return;
+  actions.innerHTML = '';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn-ghost deck-builder-preview-close';
+  close.textContent = t('social.close') || 'Close';
+  close.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    clearDeckBuilderCardPreview(true);
+  });
+  actions.appendChild(close);
+  fillDeckBuilderCardMenuActions(actions, card);
+  fillDeckCardCopyAction(actions, enrichCard(card)?.card_no);
+  actions.style.display = '';
+}
+
 function fillDeckCardCopyAction(container, cardNo) {
   if (!container) return;
-  container.innerHTML = '';
+  // Keep prior menu rows when refreshing copy/seal only from modal rebuilds.
+  container.querySelectorAll('.deck-copy-id-row, .deck-convert-seal-row').forEach(n => n.remove());
+  if (!container.childElementCount) container.innerHTML = '';
   const id = String(cardNo || '').trim();
   if (!id) {
-    container.style.display = 'none';
+    if (!container.childElementCount) container.style.display = 'none';
     return;
   }
   const row = document.createElement('div');
@@ -9718,7 +9810,9 @@ function clearDeckBuilderCardPreview(force = false) {
   const panel = el('deck-card-hover-panel');
   const empty = el('dh-empty');
   const actions = el('dh-actions');
+  const img = el('dh-img');
   if (panel) panel.classList.remove('visible', 'portrait-sheet-open');
+  if (img) img.classList.remove('show');
   if (empty) empty.style.display = '';
   if (actions) { actions.innerHTML = ''; actions.style.display = 'none'; }
   document.querySelectorAll('#deck-pool .deck-card-tile.hover-sel, #deck-current-list .deck-card-tile.hover-sel')
@@ -9736,6 +9830,10 @@ function showDeckBuilderCardPreview(card, { pin = false } = {}) {
   if (pin) {
     G.deckPreviewPinned = true;
     G.deckPreviewCardNo = c.card_no;
+  }
+  // Touch/portrait: always expose Add/Close in the sheet (hover alone must not open it).
+  if (pin && deckBuilderTouchPreviewMode()) {
+    fillDeckBuilderPreviewActions(c);
   }
 }
 
@@ -9755,9 +9853,11 @@ function showCatalogCard(card) {
   if (!c) return;
   fillCardDetailPanel('cd', c, null, null);
   const actionsEl = el('cd-actions');
+  if (actionsEl) actionsEl.innerHTML = '';
   if (document.body.classList.contains('deck-card-preview')) {
+    fillDeckBuilderCardMenuActions(actionsEl, c, { prepend: true });
     fillDeckCardCopyAction(actionsEl, c.card_no);
-  } else if (actionsEl) actionsEl.innerHTML = '';
+  }
   openM('modal-card');
 }
 
@@ -9775,7 +9875,9 @@ function decklogImportPickerOpen() {
 }
 
 function bindDeckCardPress(node, card, onTap) {
-  node.addEventListener('pointerenter', () => {
+  node.addEventListener('pointerenter', (e) => {
+    // Touch scroll can synthesize pointerenter over tiles — never open the info sheet that way.
+    if (e.pointerType === 'touch' || e.pointerType === 'pen' || deckBuilderTouchPreviewMode()) return;
     if (decklogImportPickerOpen()) {
       clearTimeout(_deckPreviewHideTimer);
       _deckPreviewHideTimer = null;
@@ -9793,7 +9895,11 @@ function bindDeckCardPress(node, card, onTap) {
       .forEach(t => t.classList.remove('hover-sel'));
     node.classList.add('hover-sel');
   });
-  node.addEventListener('pointerleave', () => {
+  node.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen' || deckBuilderTouchPreviewMode()) {
+      node.classList.remove('hover-sel');
+      return;
+    }
     node.classList.remove('hover-sel');
     if (decklogImportPickerOpen()) {
       clearPickerCardHover();
@@ -9856,11 +9962,26 @@ function bindDeckCardPress(node, card, onTap) {
         ptr.moved = true;
       }
       if (!ptr.moved && !ptr.longFired) {
-        if (onTap) onTap();
+        const touchUi = deckBuilderTouchPreviewMode();
+        const inCurrentDeck = !!node.closest('#deck-current-list');
+        const inPool = !!node.closest('#deck-pool');
         if (decklogImportPickerOpen()) {
+          if (onTap) onTap();
           showPickerCardHover(card, null, G.playerId);
-        } else if (el('screen-deck')?.classList.contains('active')) {
+        } else if (touchUi && inPool && !A.deckSealBatchMode) {
+          // Collection: tap opens info sheet; Add lives on the sheet/menu.
+          document.querySelectorAll('#deck-pool .deck-card-tile, #deck-current-list .deck-card-tile')
+            .forEach(t => t.classList.remove('hover-sel'));
+          node.classList.add('hover-sel');
           showDeckBuilderCardPreview(card, { pin: true });
+        } else {
+          if (onTap) onTap();
+          if (el('screen-deck')?.classList.contains('active') && !touchUi) {
+            showDeckBuilderCardPreview(card, { pin: true });
+          } else if (touchUi && inCurrentDeck) {
+            // Deck list still removes on tap; keep sheet closed during scroll/edit.
+            clearDeckBuilderCardPreview(true);
+          }
         }
       }
     };
@@ -11877,6 +11998,9 @@ function deckCompositionChartsWanted() {
     if (saved === '0' || saved === 'false') return false;
     if (saved === '1' || saved === 'true') return true;
   } catch (e) {}
+  // Mobile/portrait: start collapsed so Current deck stays scrollable.
+  if (typeof tcgPortraitPlayActive === 'function' && tcgPortraitPlayActive()) return false;
+  if (typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive()) return false;
   return true;
 }
 
@@ -39084,7 +39208,7 @@ function mkNoImg(card){
 <script src="client/js/cpu-ai.js?v=14"></script>
 <script src="client/js/portrait-bridge.js?v=35"></script>
 <script src="client/js/match-chat.js?v=7"></script>
-<script src="client/js/portrait-deck.js?v=5"></script>
+<script src="client/js/portrait-deck.js?v=6"></script>
 <script src="client/js/portrait-board.js?v=36"></script>
 <script>void bootApp();</script>
 </body>

@@ -145,6 +145,10 @@
     if (poolBtn) poolBtn.setAttribute('aria-selected', pool ? 'true' : 'false');
     if (deckBtn) deckBtn.setAttribute('aria-selected', !pool ? 'true' : 'false');
     syncStats();
+    // Leaving Collection closes a pinned info sheet so it doesn't cover Current deck.
+    if (!pool && typeof global.clearDeckBuilderCardPreview === 'function') {
+      global.clearDeckBuilderCardPreview(true);
+    }
   }
 
   function fillPresetSelect() {

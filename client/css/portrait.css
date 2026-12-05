@@ -707,12 +707,32 @@ html.tcg-portrait-play #screen-deck #deck-card-hover-panel{
   transform:translateY(110%);
   transition:transform .22s ease;
   pointer-events:none;
+  /* Only deliberate .visible / .portrait-sheet-open — not leftover .hc-img.show from scroll. */
 }
 html.tcg-portrait-play #screen-deck #deck-card-hover-panel.portrait-sheet-open,
-html.tcg-portrait-play #screen-deck #deck-card-hover-panel.visible,
-html.tcg-portrait-play #screen-deck #deck-card-hover-panel:has(.hc-img.show){
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel.visible{
   transform:translateY(0);
   pointer-events:auto;
+}
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel.visible #dh-actions,
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel.portrait-sheet-open #dh-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px;
+}
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel .deck-builder-card-menu-row,
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel .deck-copy-id-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  width:100%;
+}
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel .deck-builder-card-menu-btn,
+html.tcg-portrait-play #screen-deck #deck-card-hover-panel .deck-builder-preview-close{
+  flex:1 1 120px;
+  min-height:44px;
+  font-weight:800;
 }
 html.tcg-portrait-play #screen-deck .deck-seal-batch-bar{
   flex:0 0 auto;
@@ -805,6 +825,46 @@ html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-idol{
 html.tcg-portrait-play .overlay.portrait-deck-sheet .deck-filter-range-chip-row{
   flex-wrap:wrap;
   overflow-x:visible;
+}
+/* Current deck: section scrolls as a unit so expanded stats don't squash the grid. */
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-builder-section--deck{
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-section-head--deck{
+  flex:0 0 auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 8px;
+  padding:2px 0 6px;
+}
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-section-head--deck h4{
+  display:none;
+}
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-section-head--deck .deck-section-stats{
+  flex:1 1 auto;
+  min-width:0;
+}
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-comp-toggle{
+  display:inline-flex!important;
+  flex:0 0 auto;
+  min-height:36px;
+  margin:0;
+  padding:6px 12px;
+  font-size:12px;
+}
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-comp-wrap{
+  flex:0 0 auto;
+  margin:4px 0 10px;
+}
+html.tcg-portrait-play #screen-deck.portrait-deck-view-deck .deck-card-grid--deck{
+  flex:0 0 auto;
+  min-height:auto;
+  overflow:visible;
+  padding-bottom:12px;
 }
 html.tcg-portrait-play #screen-deck .deck-comp-wrap{
   margin:4px 0 6px;

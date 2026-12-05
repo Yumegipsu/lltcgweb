@@ -456,6 +456,8 @@
       "clear": "Clear",
       "hint": "Auto-build optimizes from your collection · tap to add/remove · hover to preview · point total must be 9 or below",
       "hoverEmpty": "Hover a deck card to preview it here.",
+      "addToDeck": "Add to deck",
+      "removeFromDeck": "Remove from deck",
       "backHub": "← Hub",
       "backMenu": "← Menu",
       "deckPassword": "Deck password",
