@@ -344,6 +344,7 @@
     root.style.removeProperty('--p-hand-visible');
     root.style.removeProperty('--p-hand-fan-keep');
     root.style.removeProperty('--p-hand-fan-spread');
+    root.style.removeProperty('--p-hand-fan-lift');
     root.style.removeProperty('--p-hand-opp-fan-keep');
     root.style.removeProperty('--p-hand-opp-fan-spread');
     unbindHandFanScroll();
@@ -391,12 +392,16 @@
     const spreadRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-spread'));
     const liftRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-lift'));
     const maxDeg = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 16;
-    const maxLift = Number.isFinite(liftRaw) ? Math.abs(liftRaw) : 14;
+    // Fallback ~1/6 card height so the arc stays visible on tall phones.
+    const cssCardH = parseFloat(rootStyle.getPropertyValue('--p-card-h'));
+    const maxLift = Number.isFinite(liftRaw) && liftRaw > 0
+      ? Math.abs(liftRaw)
+      : (Number.isFinite(cssCardH) ? Math.max(28, cssCardH * 0.16) : 34);
 
     const sr = scroller.getBoundingClientRect();
     const centerX = sr.left + sr.width * 0.5;
-    // Distance at which we hit full tilt — ~42% of the visible hand width.
-    const maxDist = Math.max(sr.width * 0.42, 48);
+    // Distance at which we hit full tilt / arc edge — ~45% of visible hand width.
+    const maxDist = Math.max(sr.width * 0.45, 48);
     const n = cards.length;
 
     cards.forEach((c, i) => {
@@ -410,8 +415,8 @@
       const t = Math.max(-1, Math.min(1, (cx - centerX) / maxDist));
       // Left of center → negative deg (CCW); right → positive (CW).
       const rot = t * maxDeg;
-      // Center rises; edges sit lower — reads as a held fan.
-      const lift = -Math.round((1 - Math.abs(t)) * maxLift);
+      // Parabolic arc on Y: center rises (-), edges sink (+) — not a flat horizontal row.
+      const lift = Math.round((t * t * 2 - 1) * maxLift);
       c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
       c.style.setProperty('--p-fan-lift', lift + 'px');
       // Stable L→R stacking (left under right). Raised/selected card jumps on top.
@@ -562,6 +567,8 @@
     root.style.setProperty('--p-hand-visible', String(cardSlots));
     root.style.setProperty('--p-hand-fan-keep', String(fanKeep));
     root.style.setProperty('--p-hand-fan-spread', fanSpreadDeg.toFixed(2) + 'deg');
+    // Arc height scales with card size so the middle card clearly sits above the sides.
+    root.style.setProperty('--p-hand-fan-lift', Math.max(28, cardH * 0.17).toFixed(1) + 'px');
     root.style.setProperty('--p-hand-opp-fan-keep', String(oppFanKeep));
     root.style.setProperty('--p-hand-opp-fan-spread', oppFanSpreadDeg.toFixed(2) + 'deg');
     if (size === 'tablet') {

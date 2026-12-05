@@ -1331,7 +1331,8 @@ html.tcg-portrait-play{
   --p-hand-fan-keep: 0.56;
   /* Max tilt at the edges of the visible hand; 0° at the scroll-center card. */
   --p-hand-fan-spread: 16deg;
-  --p-hand-fan-lift: 14px;
+  /* Vertical arc amplitude: center rises by this, edges sink by this. */
+  --p-hand-fan-lift: 34px;
   --p-hand-pad-x: 10px;
   --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.08);
   --p-card-h: calc(var(--p-card-w) * 88 / 63);
@@ -1380,7 +1381,7 @@ html.tcg-portrait-play.tcg-portrait-phone-sm{
   --p-hand-visible: 3.25;
   --p-hand-fan-keep: 0.54;
   --p-hand-fan-spread: 15deg;
-  --p-hand-fan-lift: 12px;
+  --p-hand-fan-lift: 28px;
   --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.06 * var(--p-ui-scale, 1));
   --p-hand-mine: calc(var(--p-card-h) * 0.74);
   --p-card-w-opp: calc(var(--p-card-w) * 0.40);
@@ -1536,11 +1537,12 @@ html.tcg-portrait-play .pb-my-hand{
   margin-left:calc(50% - 50vw);
   /* Sit a bit higher into the field so the focus card isn't clipped by the home bar. */
   margin-top: calc(var(--p-card-h) * -0.26);
-  padding-top: 32px;
+  /* Extra top room for the arc peak (center card rises via --p-fan-lift). */
+  padding-top: calc(36px + var(--p-hand-fan-lift, 34px));
   padding-left: var(--p-hand-pad-x, 10px);
   padding-right: var(--p-hand-pad-x, 10px);
-  /* Clearance under the card bottoms (APK home indicator / gesture bar). */
-  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px) + var(--tcg-chrome-bottom, 0px));
+  /* Clearance under edge cards that sink on the arc + home indicator. */
+  padding-bottom: calc(28px + var(--p-hand-fan-lift, 34px) * 0.55 + env(safe-area-inset-bottom, 0px) + var(--tcg-chrome-bottom, 0px));
   box-sizing:border-box;
   touch-action:pan-x;
   -webkit-overflow-scrolling:touch;
@@ -1632,7 +1634,7 @@ html.tcg-portrait-play #screen-game .hand-strip{
  */
 html.tcg-portrait-play .pb-my-hand .my-hand-strip,
 html.tcg-portrait-play #screen-game .pb-my-hand .hand-strip{
-  --p-raise-room: 28px;
+  --p-raise-room: calc(28px + var(--p-hand-fan-lift, 34px));
   overflow-x:visible!important;
   overflow-y:visible!important;
   padding-top: var(--p-raise-room)!important;
