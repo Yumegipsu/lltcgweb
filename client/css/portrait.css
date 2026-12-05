@@ -1363,9 +1363,10 @@ html.tcg-portrait-play{
   /* Fixed CSS-px HUD height so phones with full hearts match empty-board
      phones — never let mid-bar grow toward a large vh fraction. Scaled down
      on smaller CSS viewports via --p-ui-scale. */
-  --p-hud-action: calc(38px * var(--p-ui-scale, 1));
-  --p-hud-hearts: calc(20px * var(--p-ui-scale, 1));
-  --p-hud-h: calc(108px * var(--p-ui-scale, 1));
+  --p-hud-action: calc(34px * var(--p-ui-scale, 1));
+  --p-hud-hearts: calc(22px * var(--p-ui-scale, 1));
+  /* Room for energy/wins + name line + hearts + End Phase without clipping. */
+  --p-hud-h: calc(124px * var(--p-ui-scale, 1));
   --p-hud-max: var(--p-hud-h);
 }
 
@@ -1397,9 +1398,9 @@ html.tcg-portrait-play.tcg-portrait-square{
   --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.68);
   --p-field-min: 96px;
   --p-ui-scale: 1;
-  --p-hud-action: 36px;
-  --p-hud-hearts: 18px;
-  --p-hud-h: 100px;
+  --p-hud-action: 32px;
+  --p-hud-hearts: 20px;
+  --p-hud-h: 112px;
   --p-hud-max: var(--p-hud-h);
   --p-stage-outline-scale: 0.58;
   --p-live-outline-scale: 0.78;
@@ -1418,9 +1419,9 @@ html.tcg-portrait-play.tcg-portrait-tablet{
   --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.70);
   --p-field-min: 160px;
   --p-ui-scale: 1;
-  --p-hud-action: 38px;
-  --p-hud-hearts: 20px;
-  --p-hud-h: 112px;
+  --p-hud-action: 34px;
+  --p-hud-hearts: 22px;
+  --p-hud-h: 128px;
   --p-hud-max: var(--p-hud-h);
   --p-stage-outline-scale: 1;
   --p-live-outline-scale: 1;
@@ -2041,10 +2042,9 @@ html.tcg-portrait-play .pb-hud{
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
-  gap:calc(2px * var(--p-ui-scale, 1));
+  gap:calc(4px * var(--p-ui-scale, 1));
   position:relative;
-  /* Corner names are absolute — keep padding tight so HUD height stays fixed. */
-  padding:calc(10px * var(--p-ui-scale, 1)) 8px calc(8px * var(--p-ui-scale, 1));
+  padding:calc(6px * var(--p-ui-scale, 1)) 8px calc(6px * var(--p-ui-scale, 1));
   margin:0;
   background: rgba(8, 14, 28, .94);
   border: 1px solid rgba(186,228,255,.22);
@@ -2055,19 +2055,19 @@ html.tcg-portrait-play .pb-hud{
 html.tcg-portrait-play .pb-wins-row{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-  align-items:center;
-  gap:6px;
+  align-items:start;
+  gap:8px;
   width:100%;
   min-width:0;
   flex:0 0 auto;
-  min-height:calc(24px * var(--p-ui-scale, 1));
-  max-height:calc(26px * var(--p-ui-scale, 1));
+  min-height:0;
+  max-height:none;
 }
 html.tcg-portrait-play .pb-side{
   display:flex;
   flex-direction:column;
   align-items:stretch;
-  gap:2px;
+  gap:3px;
   min-width:0;
   max-width:100%;
   overflow:hidden;
@@ -2077,45 +2077,42 @@ html.tcg-portrait-play .pb-side.opp{ align-items:flex-end; justify-self:stretch;
 html.tcg-portrait-play .pb-side-top{
   display:flex;
   align-items:center;
-  gap:4px;
+  gap:5px;
   min-width:0;
   max-width:100%;
 }
 html.tcg-portrait-play .pb-side.mine .pb-side-top{justify-content:flex-start}
 html.tcg-portrait-play .pb-side.opp .pb-side-top{justify-content:flex-end}
-/* Names sit on the HUD panel corners (not under energy/wins). */
+/* Names stay under each side's chips (in-flow) — no corner overlap. */
 html.tcg-portrait-play .pb-hud > .pb-name-host,
 html.tcg-portrait-play #portrait-my-name-host,
-html.tcg-portrait-play #portrait-opp-name-host{
-  position:absolute;
-  z-index:3;
+html.tcg-portrait-play #portrait-opp-name-host,
+html.tcg-portrait-play .pb-side .pb-name-host{
+  position:static;
+  z-index:1;
   min-width:0;
-  max-width:46%;
+  max-width:100%;
+  width:100%;
   pointer-events:none;
+  inset:auto;
 }
-html.tcg-portrait-play #portrait-my-name-host{
-  left:8px;
-  bottom:4px;
-  right:auto;
-  top:auto;
+html.tcg-portrait-play #portrait-my-name-host,
+html.tcg-portrait-play .pb-side.mine .pb-name-host{
   text-align:left;
 }
-html.tcg-portrait-play #portrait-opp-name-host{
-  right:8px;
-  top:4px;
-  left:auto;
-  bottom:auto;
+html.tcg-portrait-play #portrait-opp-name-host,
+html.tcg-portrait-play .pb-side.opp .pb-name-host{
   text-align:right;
 }
 html.tcg-portrait-play .pb-name-host h3,
 html.tcg-portrait-play .pb-name-host #my-name,
 html.tcg-portrait-play .pb-name-host #opp-name{
   margin:0;
-  font-size:calc(12px * var(--p-ui-scale, 1));
+  font-size:calc(11px * var(--p-ui-scale, 1));
   font-weight:900;
-  letter-spacing:.06em;
+  letter-spacing:.04em;
   text-transform:uppercase;
-  line-height:1.15;
+  line-height:1.2;
   display:block;
   max-width:100%;
   overflow:hidden;
@@ -2188,13 +2185,15 @@ html.tcg-portrait-play .pb-win-val{
 html.tcg-portrait-play .pb-win-center{
   display:flex;
   justify-content:center;
+  align-items:flex-start;
   min-width:0;
+  padding-top:2px;
 }
 html.tcg-portrait-play .pb-hud .phase-panel{
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:6px;
+  gap:4px;
   padding:0;
   margin:0;
   background:transparent;
@@ -2241,7 +2240,7 @@ html.tcg-portrait-play .pb-hud .stage-board-panel{
   border:none;
   flex:0 0 auto;
   min-height:0;
-  max-height:var(--p-hud-hearts, 18px);
+  max-height:var(--p-hud-hearts, 22px);
   overflow:hidden;
 }
 html.tcg-portrait-play .pb-hud .stage-board-panel > h4{ display:none; }
@@ -2368,9 +2367,11 @@ html.tcg-portrait-play .pb-phase-actions{
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:8px;
+  gap:6px;
   width:100%;
-  max-width:320px;
+  max-width:none;
+  padding:0 2px;
+  box-sizing:border-box;
 }
 html.tcg-portrait-play .pb-hud .phase-action-bar{
   display:flex!important;
@@ -2395,12 +2396,15 @@ html.tcg-portrait-play .pb-phase-actions:has(.phase-action-bar[hidden]) .pb-menu
   transform:translateX(-50%);
 }
 html.tcg-portrait-play .pb-hud .btn-phase-primary{
-  min-height:var(--p-hud-action, 38px);
+  min-height:var(--p-hud-action, 34px);
   width:100%;
   max-width:none;
-  font-size:calc(14px * var(--p-ui-scale, 1));
-  border-radius:10px;
-  padding:calc(7px * var(--p-ui-scale, 1)) calc(14px * var(--p-ui-scale, 1));
+  font-size:calc(13px * var(--p-ui-scale, 1));
+  font-weight:800;
+  letter-spacing:.02em;
+  border-radius:9px;
+  /* Short "End Phase" label — keep padding tight so hearts/stats get room. */
+  padding:calc(4px * var(--p-ui-scale, 1)) calc(8px * var(--p-ui-scale, 1));
 }
 /* Phase timer sits between End Main and the burger when enabled. */
 html.tcg-portrait-play .pb-phase-actions > .phase-timer-wrap{

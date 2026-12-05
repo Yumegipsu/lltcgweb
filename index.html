@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=110">
+<link rel="stylesheet" href="client/css/portrait.css?v=111">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -3400,7 +3400,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=269"></script>
+<script src="i18n.js?v=270"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=50"></script>
@@ -34894,8 +34894,11 @@ function updatePhaseActionButton(s, myId) {
   const isMe = s?.active_player === myId;
   const pr = skillPromptUiState(s)?.pending_prompt;
   const android = typeof tcgIsAndroidClient === 'function' && tcgIsAndroidClient();
+  const portrait = typeof tcgPortraitPlayActive === 'function' && tcgPortraitPlayActive();
+  // Portrait mid-bar is tight — use a short End Phase label (desktop keeps full text).
+  const endPhaseLabel = () => (portrait ? t('game.endPhase') : null);
   let show = false;
-  let label = t('game.endMainPhase');
+  let label = endPhaseLabel() || t('game.endMainPhase');
   let waiting = false;
 
   btn.classList.remove('waiting');
@@ -34911,7 +34914,7 @@ function updatePhaseActionButton(s, myId) {
         : pr) || pr;
       label = openPr?.responder === myId ? t('game.resolveSkillFirst') : t('game.waitingSkill');
     } else {
-      label = t('game.endMainPhase');
+      label = endPhaseLabel() || t('game.endMainPhase');
     }
   } else if (ph === 'live_set') {
     maybeHealStuckLiveSetPlacement(s, myId);
@@ -34930,7 +34933,9 @@ function updatePhaseActionButton(s, myId) {
         show = false;
       } else {
         show = true;
-        label = n > 0 ? t('game.setLiveCards') : t('game.endLivePhase');
+        label = n > 0
+          ? t('game.setLiveCards')
+          : (endPhaseLabel() || t('game.endLivePhase'));
       }
     }
   }
@@ -38800,7 +38805,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=28"></script>
+<script src="client/js/portrait-board.js?v=29"></script>
 <script>void bootApp();</script>
 </body>
 </html>

@@ -70,13 +70,16 @@
 
   function placeHudCornerNames() {
     const board = el('portrait-board');
-    const hud = board?.querySelector('.pb-hud');
-    if (!hud) return;
+    const wins = board?.querySelector('.pb-wins-row');
+    if (!wins) return;
+    const mySide = wins.querySelector('.pb-side.mine');
+    const oppSide = wins.querySelector('.pb-side.opp');
     const myHost = el('portrait-my-name-host');
     const oppHost = el('portrait-opp-name-host');
-    // Anchor names to the HUD panel corners (you: bottom-left, opp: top-right).
-    if (myHost && myHost.parentElement !== hud) hud.appendChild(myHost);
-    if (oppHost && oppHost.parentElement !== hud) hud.appendChild(oppHost);
+    // Keep names in-flow under each side's energy/wins chips so they never
+    // overlap the opponent stats (absolute corner anchors used to collide).
+    if (myHost && mySide && myHost.parentElement !== mySide) mySide.appendChild(myHost);
+    if (oppHost && oppSide && oppHost.parentElement !== oppSide) oppSide.appendChild(oppHost);
     const myName = el('my-name');
     const oppName = el('opp-name');
     if (myName && myHost && myName.parentElement !== myHost) myHost.appendChild(myName);
