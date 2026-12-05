@@ -399,7 +399,7 @@
     const maxDist = Math.max(sr.width * 0.42, 48);
     const n = cards.length;
 
-    cards.forEach((c) => {
+    cards.forEach((c, i) => {
       const r = c.getBoundingClientRect();
       if (r.width < 2) {
         c.style.setProperty('--p-fan-rot', '0deg');
@@ -414,12 +414,11 @@
       const lift = -Math.round((1 - Math.abs(t)) * maxLift);
       c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
       c.style.setProperty('--p-fan-lift', lift + 'px');
-      const distPx = Math.abs(cx - centerX);
-      const zFocus = Math.max(0, 24 - Math.round(distPx / 6));
+      // Stable L→R stacking (left under right). Raised/selected card jumps on top.
       if (c.classList.contains('play-sel')) {
-        c.style.zIndex = String(n + 40 + zFocus);
+        c.style.zIndex = String(n + 40);
       } else {
-        c.style.zIndex = String(n + zFocus);
+        c.style.zIndex = String(i + 1);
       }
     });
   }

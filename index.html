@@ -21848,13 +21848,10 @@ function layoutHandFan(fanEl, opts = {}) {
       c.style.removeProperty('--p-fan-lift');
       c.style.zIndex = String(slot);
     } else if (portrait && isMyHand) {
-      // Temporary z until scroll-fan sync runs (selection stays on top).
-      if (portraitAnchor >= 0) {
-        const distance = Math.abs(slot - portraitAnchor);
-        c.style.zIndex = String(n + 12 - distance);
-      } else {
-        c.style.zIndex = c.classList.contains('play-sel') ? String(n + 12) : String(slot);
-      }
+      // L→R stack (left under right). Selected/raised card on top until fan sync runs.
+      c.style.zIndex = c.classList.contains('play-sel') || slot === portraitAnchor
+        ? String(n + 40)
+        : String(slot + 1);
     } else {
       c.style.zIndex = c.classList.contains('play-sel') ? String(n + 12) : String(slot);
     }
@@ -38807,7 +38804,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=31"></script>
+<script src="client/js/portrait-board.js?v=32"></script>
 <script>void bootApp();</script>
 </body>
 </html>
