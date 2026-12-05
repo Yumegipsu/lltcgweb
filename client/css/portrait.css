@@ -1340,10 +1340,11 @@ html.tcg-portrait-play{
      overhang still peeks into the stage without burying the bottom art. */
   /* Tall enough that the center fan card clears the home bar / screen edge. */
   --p-hand-mine: calc(var(--p-card-h) * 0.76);
-  /* Opp backs stay small + packed — faces are hidden, so reclaim field height. */
-  --p-card-w-opp: calc(var(--p-card-w) * 0.42);
-  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.72);
-  --p-hand-opp-fan-keep: 0.34;
+  /* Opp backs: smaller than yours, still readable; rail hugs the card so no
+     dead gap above their stage. */
+  --p-card-w-opp: calc(var(--p-card-w) * 0.58);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.92);
+  --p-hand-opp-fan-keep: 0.38;
   --p-hand-opp-fan-spread: 4deg;
   --p-gap: 0px;
   --p-slot-r: 7px;
@@ -1384,8 +1385,8 @@ html.tcg-portrait-play.tcg-portrait-phone-sm{
   --p-hand-fan-lift: 28px;
   --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.06 * var(--p-ui-scale, 1));
   --p-hand-mine: calc(var(--p-card-h) * 0.74);
-  --p-card-w-opp: calc(var(--p-card-w) * 0.40);
-  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.70);
+  --p-card-w-opp: calc(var(--p-card-w) * 0.56);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.90);
   --p-stage-outline-scale: calc(0.62 * var(--p-ui-scale, 1));
   --p-live-outline-scale: calc(0.78 * var(--p-ui-scale, 1));
   --p-live-row: calc(14.5vw * var(--p-ui-scale, 1));
@@ -1399,8 +1400,8 @@ html.tcg-portrait-play.tcg-portrait-square{
   --p-hand-pad-x: 8px;
   --p-card-w: calc((min(100vw, 100%) / var(--p-hand-visible)) * 1.05);
   --p-hand-mine: calc(var(--p-card-h) * 0.50);
-  --p-card-w-opp: calc(var(--p-card-w) * 0.38);
-  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.68);
+  --p-card-w-opp: calc(var(--p-card-w) * 0.52);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.88);
   --p-field-min: 96px;
   --p-ui-scale: 1;
   --p-hud-action: 32px;
@@ -1420,8 +1421,8 @@ html.tcg-portrait-play.tcg-portrait-tablet{
   --p-board-max-w: min(720px, 100%);
   --p-card-w: calc((min(720px, 100vw) / var(--p-hand-visible)) * 1.16);
   --p-hand-mine: calc(var(--p-card-h) * 0.54);
-  --p-card-w-opp: calc(var(--p-card-w) * 0.40);
-  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.70);
+  --p-card-w-opp: calc(var(--p-card-w) * 0.55);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.90);
   --p-field-min: 160px;
   --p-ui-scale: 1;
   --p-hud-action: 34px;
@@ -1496,6 +1497,9 @@ html.tcg-portrait-play .pb-opp-hand{
   width:100vw;
   max-width:100vw;
   margin-left:calc(50% - 50vw);
+  /* Tuck into the opp field so backs sit against their stage (no dead band). */
+  margin-bottom: calc(var(--p-card-w-opp) * 88 / 63 * -0.18);
+  padding-bottom: calc(var(--p-card-w-opp) * 88 / 63 * 0.10);
   padding-left: var(--p-hand-pad-x, 10px);
   padding-right: var(--p-hand-pad-x, 10px);
   box-sizing:border-box;
@@ -1796,7 +1800,9 @@ html.tcg-portrait-play #screen-game .opp-mat .playmat-overlay{
   grid-template-areas:
     "sr sc sl"
     "l2 l1 l0";
-  padding-top: calc(var(--p-card-h) * 0.14);
+  /* Pad from the small opp-hand card, not the giant player card — was leaving
+     a big empty band between their backs and their stage. */
+  padding-top: calc(var(--p-card-w-opp) * 88 / 63 * 0.06);
   padding-bottom: calc(var(--p-card-h) * 0.04);
 }
 html.tcg-portrait-play #screen-game .my-mat .playmat-overlay{

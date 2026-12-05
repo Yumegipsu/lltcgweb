@@ -506,10 +506,10 @@
     let fanKeep = 0.56;
     let fanSpreadDeg = 11;
     let mineFrac = 0.76;
-    // Opp card backs: small + dense (hidden info — don't spend vertical space).
-    let oppScale = 0.42;
-    let oppRailFrac = 0.72;
-    let oppFanKeep = 0.34;
+    // Opp card backs: smaller than yours, still readable; rail hugs the card.
+    let oppScale = 0.58;
+    let oppRailFrac = 0.92;
+    let oppFanKeep = 0.38;
     let oppFanSpreadDeg = 4;
     const handCount = (() => {
       try {
@@ -527,9 +527,9 @@
       fanKeep = 0.58;
       fanSpreadDeg = 12;
       mineFrac = 0.50;
-      oppScale = 0.38;
-      oppRailFrac = 0.68;
-      oppFanKeep = 0.32;
+      oppScale = 0.52;
+      oppRailFrac = 0.88;
+      oppFanKeep = 0.36;
       oppFanSpreadDeg = 3;
     } else if (size === 'tablet') {
       cardMul = 1.16;
@@ -537,9 +537,9 @@
       fanKeep = 0.60;
       fanSpreadDeg = 12;
       mineFrac = 0.54;
-      oppScale = 0.40;
-      oppRailFrac = 0.70;
-      oppFanKeep = 0.36;
+      oppScale = 0.55;
+      oppRailFrac = 0.90;
+      oppFanKeep = 0.38;
       oppFanSpreadDeg = 4;
     } else {
       cardMul = 1.08 * (0.96 + 0.04 * uiScale);
@@ -547,8 +547,8 @@
       fanKeep = 0.56;
       fanSpreadDeg = 16;
       mineFrac = 0.76 * (0.94 + 0.06 * uiScale);
-      oppScale = 0.42;
-      oppRailFrac = 0.72;
+      oppScale = 0.58;
+      oppRailFrac = 0.92;
       if (handCount >= 8) {
         mineFrac = Math.min(0.82, mineFrac + 0.04);
         // Wider hands: a bit more arc so the fan still reads while scrolling.
