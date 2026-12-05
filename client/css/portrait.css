@@ -1368,11 +1368,13 @@ html.tcg-portrait-play{
   /* Fixed CSS-px HUD height so phones with full hearts match empty-board
      phones — never let mid-bar grow toward a large vh fraction. Scaled down
      on smaller CSS viewports via --p-ui-scale. */
-  --p-hud-action: calc(34px * var(--p-ui-scale, 1));
-  --p-hud-hearts: calc(22px * var(--p-ui-scale, 1));
-  /* Room for energy/wins + name line + hearts + End Phase without clipping. */
-  --p-hud-h: calc(124px * var(--p-ui-scale, 1));
-  --p-hud-max: var(--p-hud-h);
+  --p-hud-action: calc(30px * var(--p-ui-scale, 1));
+  /* Soft two-line budget for hearts/blades; panel can grow further when wrapping. */
+  --p-hud-hearts: calc(40px * var(--p-ui-scale, 1));
+  --p-hud-icon: calc(18px * var(--p-ui-scale, 1));
+  /* Min HUD height; actual height grows with wrapped stage stats. */
+  --p-hud-h: calc(128px * var(--p-ui-scale, 1));
+  --p-hud-max: min(42vh, 210px);
 }
 
 /* Discrete compact rail for clearly-small phones (ui-scale < 0.95).
@@ -1404,10 +1406,11 @@ html.tcg-portrait-play.tcg-portrait-square{
   --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.88);
   --p-field-min: 96px;
   --p-ui-scale: 1;
-  --p-hud-action: 32px;
-  --p-hud-hearts: 20px;
-  --p-hud-h: 112px;
-  --p-hud-max: var(--p-hud-h);
+  --p-hud-action: 28px;
+  --p-hud-hearts: 36px;
+  --p-hud-icon: 16px;
+  --p-hud-h: 116px;
+  --p-hud-max: min(38vh, 190px);
   --p-stage-outline-scale: 0.58;
   --p-live-outline-scale: 0.78;
 }
@@ -1425,10 +1428,11 @@ html.tcg-portrait-play.tcg-portrait-tablet{
   --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.90);
   --p-field-min: 160px;
   --p-ui-scale: 1;
-  --p-hud-action: 34px;
-  --p-hud-hearts: 22px;
-  --p-hud-h: 128px;
-  --p-hud-max: var(--p-hud-h);
+  --p-hud-action: 30px;
+  --p-hud-hearts: 44px;
+  --p-hud-icon: 18px;
+  --p-hud-h: 132px;
+  --p-hud-max: min(40vh, 220px);
   --p-stage-outline-scale: 1;
   --p-live-outline-scale: 1;
 }
@@ -1512,15 +1516,17 @@ html.tcg-portrait-play .pb-opp-hand::-webkit-scrollbar{display:none}
 html.tcg-portrait-play .pb-opp-field{ grid-area: opp-field; min-height:0; overflow:visible; display:flex; z-index:4; }
 html.tcg-portrait-play .pb-hud{
   grid-area: hud;
-  flex:0 0 var(--p-hud-h, var(--p-hud-max, 100px));
-  height: var(--p-hud-h, var(--p-hud-max, 100px));
-  min-height: var(--p-hud-h, var(--p-hud-max, 100px));
-  max-height: var(--p-hud-h, var(--p-hud-max, 100px));
+  flex:0 0 auto;
+  height: auto;
+  min-height: var(--p-hud-h, 128px);
+  max-height: var(--p-hud-max, min(42vh, 210px));
   z-index:8;
   overflow-x:hidden;
-  overflow-y:hidden;
+  overflow-y:auto;
   box-sizing:border-box;
+  scrollbar-width:none;
 }
+html.tcg-portrait-play .pb-hud::-webkit-scrollbar{display:none}
 /* Burger Log/Resign pop opens upward — lift the HUD so overflow does not clip it
    under the center info rectangle / adjacent playmat layers. */
 html.tcg-portrait-play .pb-hud.pb-menu-open,
@@ -2253,50 +2259,51 @@ html.tcg-portrait-play .pb-hud .stage-board-panel{
   margin:0;
   background:transparent;
   border:none;
-  flex:0 0 auto;
-  min-height:0;
-  max-height:var(--p-hud-hearts, 22px);
-  overflow:hidden;
+  flex:1 1 auto;
+  min-height:calc(var(--p-hud-icon, 18px) + 4px);
+  max-height:none;
+  overflow:visible;
 }
 html.tcg-portrait-play .pb-hud .stage-board-panel > h4{ display:none; }
 html.tcg-portrait-play .pb-hud .stage-board-grid{
   display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:4px 6px;
-  align-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:6px 10px;
+  align-items:start;
   min-height:0;
-  height:var(--p-hud-hearts, 18px);
+  height:auto;
 }
 html.tcg-portrait-play .pb-hud .stage-board-side-lbl{ display:none; }
 html.tcg-portrait-play .pb-hud .stage-board-side{
   display:flex;
-  flex-direction:row;
-  align-items:center;
+  flex-direction:column;
+  align-items:stretch;
   gap:4px;
   min-width:0;
   min-height:0;
-  max-height:var(--p-hud-hearts, 18px);
-  overflow:hidden;
+  max-height:none;
+  overflow:visible;
 }
 html.tcg-portrait-play .pb-hud .stage-board-side.mine{
-  align-items:center;
+  align-items:flex-start;
   justify-content:flex-start;
 }
 html.tcg-portrait-play .pb-hud .stage-board-side.opp{
-  align-items:center;
-  justify-content:flex-end;
+  align-items:flex-end;
+  justify-content:flex-start;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts{
   min-height:0;
-  max-height:var(--p-hud-hearts, 18px);
+  max-height:none;
   display:flex;
-  flex-wrap:nowrap;
+  flex-wrap:wrap;
   align-items:center;
-  gap:2px 4px;
-  width:auto;
+  align-content:flex-start;
+  gap:4px 6px;
+  width:100%;
   min-width:0;
-  flex:1 1 auto;
-  overflow:hidden;
+  flex:0 1 auto;
+  overflow:visible;
 }
 html.tcg-portrait-play .pb-hud .stage-board-side.mine .stage-board-hearts,
 html.tcg-portrait-play .pb-hud .stage-board-side.mine .stage-board-yell{
@@ -2311,9 +2318,10 @@ html.tcg-portrait-play .pb-hud .stage-board-side.opp .stage-board-yell{
   flex-direction:row;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts.empty{
-  font-size:10px!important;
-  line-height:1;
+  font-size:11px!important;
+  line-height:1.2;
   min-height:0;
+  opacity:.7;
 }
 html.tcg-portrait-play .pb-hud .stage-board-side.opp .stage-board-hearts.empty{
   text-align:right;
@@ -2323,75 +2331,79 @@ html.tcg-portrait-play .pb-hud .stage-board-hearts .heart-stat-row{
   display:inline-flex;
   align-items:center;
   gap:3px;
-  font-size:calc(11px * var(--p-ui-scale, 1))!important;
+  font-size:calc(12px * var(--p-ui-scale, 1))!important;
   font-weight:800;
   line-height:1;
   flex:0 0 auto;
   white-space:nowrap;
+  padding:1px 0;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts .heart-stat-count,
 html.tcg-portrait-play .pb-hud .stage-board-hearts .stat-mod-bonus{
-  font-size:calc(11px * var(--p-ui-scale, 1))!important;
+  font-size:calc(12px * var(--p-ui-scale, 1))!important;
   line-height:1!important;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts img,
 html.tcg-portrait-play .pb-hud .stage-board-hearts .ticon,
 html.tcg-portrait-play .pb-hud .stage-board-hearts .hicon{
-  width:calc(14px * var(--p-ui-scale, 1))!important;
-  height:calc(14px * var(--p-ui-scale, 1))!important;
+  width:var(--p-hud-icon, 18px)!important;
+  height:var(--p-hud-icon, 18px)!important;
 }
 html.tcg-portrait-play .pb-hud .stage-board-yell{
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
-  gap:3px;
-  font-size:calc(11px * var(--p-ui-scale, 1));
+  align-content:flex-start;
+  gap:4px 6px;
+  font-size:calc(12px * var(--p-ui-scale, 1));
   line-height:1;
-  opacity:.85;
-  width:auto;
-  flex:0 0 auto;
-  white-space:nowrap;
-  max-height:var(--p-hud-hearts, 20px);
-  overflow:hidden;
+  opacity:.9;
+  width:100%;
+  flex:0 1 auto;
+  white-space:normal;
+  max-height:none;
+  overflow:visible;
 }
 html.tcg-portrait-play .pb-hud .stage-board-yell .bicon{
-  width:calc(14px * var(--p-ui-scale, 1))!important;
-  height:calc(14px * var(--p-ui-scale, 1))!important;
+  width:var(--p-hud-icon, 18px)!important;
+  height:var(--p-hud-icon, 18px)!important;
 }
 html.tcg-portrait-play .pb-hud .stage-board-active,
 html.tcg-portrait-play .pb-hud .stage-board-abilities{ display:none!important; }
 
-/* End Main Phase + burger menu row */
+/* Compact End Phase + burger — hug content so hearts/blades get the width. */
 html.tcg-portrait-play .pb-phase-row{
   display:flex;
   align-items:center;
   justify-content:center;
   width:100%;
-  padding:0;
+  padding:2px 0 0;
   position:relative;
   z-index:12;
-  flex:0 0 var(--p-hud-action, 34px);
-  min-height:var(--p-hud-action, 34px);
-  height:var(--p-hud-action, 34px);
-  max-height:var(--p-hud-action, 34px);
+  flex:0 0 auto;
+  min-height:var(--p-hud-action, 30px);
+  height:auto;
+  max-height:none;
 }
 html.tcg-portrait-play .pb-hud.pb-menu-open .pb-phase-row,
 html.tcg-portrait-play .pb-hud:has(.pb-menu-pop:not([hidden])) .pb-phase-row{
   z-index:62;
 }
 html.tcg-portrait-play .pb-phase-actions{
-  display:flex;
+  display:inline-flex;
   align-items:center;
   justify-content:center;
   gap:6px;
-  width:100%;
-  max-width:none;
-  padding:0 2px;
+  width:auto;
+  max-width:100%;
+  padding:0;
   box-sizing:border-box;
 }
 html.tcg-portrait-play .pb-hud .phase-action-bar{
-  display:flex!important;
-  flex:1 1 auto;
-  justify-content:stretch;
+  display:inline-flex!important;
+  flex:0 0 auto;
+  justify-content:center;
+  width:auto;
   padding:0;
   margin:0;
   background:transparent;
@@ -2411,15 +2423,17 @@ html.tcg-portrait-play .pb-phase-actions:has(.phase-action-bar[hidden]) .pb-menu
   transform:translateX(-50%);
 }
 html.tcg-portrait-play .pb-hud .btn-phase-primary{
-  min-height:var(--p-hud-action, 34px);
-  width:100%;
-  max-width:none;
-  font-size:calc(13px * var(--p-ui-scale, 1));
+  min-height:var(--p-hud-action, 30px);
+  width:auto;
+  max-width:100%;
+  flex:0 0 auto;
+  font-size:calc(12px * var(--p-ui-scale, 1));
   font-weight:800;
   letter-spacing:.02em;
-  border-radius:9px;
-  /* Short "End Phase" label — keep padding tight so hearts/stats get room. */
-  padding:calc(4px * var(--p-ui-scale, 1)) calc(8px * var(--p-ui-scale, 1));
+  border-radius:8px;
+  white-space:nowrap;
+  /* Hug the label — do not stretch across the mid-bar. */
+  padding:calc(4px * var(--p-ui-scale, 1)) calc(10px * var(--p-ui-scale, 1));
 }
 /* Phase timer sits between End Main and the burger when enabled. */
 html.tcg-portrait-play .pb-phase-actions > .phase-timer-wrap{
@@ -2456,15 +2470,15 @@ html.tcg-portrait-play .pb-menu-wrap{
   z-index:62;
 }
 html.tcg-portrait-play .pb-menu-btn{
-  width:var(--p-hud-action, 34px);
-  height:var(--p-hud-action, 34px);
-  min-width:var(--p-hud-action, 34px);
+  width:var(--p-hud-action, 30px);
+  height:var(--p-hud-action, 30px);
+  min-width:var(--p-hud-action, 30px);
   padding:0;
-  border-radius:10px;
+  border-radius:8px;
   border:1px solid rgba(186,228,255,.35);
   background:rgba(8,14,28,.92);
   color:#fff;
-  font-size:calc(18px * var(--p-ui-scale, 1));
+  font-size:calc(16px * var(--p-ui-scale, 1));
   line-height:1;
   display:inline-flex;
   align-items:center;
