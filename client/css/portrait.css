@@ -3497,12 +3497,13 @@ html.tcg-portrait-play .pb-deck-drawer-handle{
   height:var(--pb-drawer-handle-h,56px);
   align-self:center;
   pointer-events:auto;
-  margin:0;
+  /* Overlap the tray seam so the outline reads as one piece with the arrow tab. */
+  margin:0 -1px 0 0;
   padding:0;
   border:1px solid rgba(186,228,255,.35);
   border-right:none;
   border-radius:10px 0 0 10px;
-  background:rgba(8,14,28,.94);
+  background:rgba(8,14,28,.96);
   color:#d7ecff;
   display:flex;
   align-items:center;
@@ -3511,6 +3512,8 @@ html.tcg-portrait-play .pb-deck-drawer-handle{
   touch-action:manipulation;
   -webkit-user-select:none;
   user-select:none;
+  position:relative;
+  z-index:2;
 }
 html.tcg-portrait-play .pb-deck-drawer-chevron{
   display:block;
@@ -3536,9 +3539,11 @@ html.tcg-portrait-play .pb-deck-drawer-tray{
   padding:8px 8px 8px 6px;
   box-sizing:border-box;
   background:rgba(8,14,28,.96);
-  border:1px solid rgba(186,228,255,.28);
-  border-left:none;
-  border-radius:0 10px 10px 0;
+  /* Full rounded outline; handle/arrow tab docks into the left edge. */
+  border:1px solid rgba(186,228,255,.35);
+  border-radius:10px;
+  position:relative;
+  z-index:1;
 }
 html.tcg-portrait-play .pb-deck-drawer:not(.open) .pb-deck-drawer-tray{
   visibility:hidden;
