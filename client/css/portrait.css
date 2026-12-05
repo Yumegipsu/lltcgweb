@@ -2167,11 +2167,12 @@ html.tcg-portrait-play .pb-hud{
   box-shadow: 0 4px 18px rgba(0,0,0,.35);
   /* overflow-y stays hidden from the grid rule; menu-open lifts it. */
 }
-/* Mid row: player hearts | Hide Hand / End Phase | opp hearts */
+/* Mid row: player hearts | Hide Hand / End Phase | opp hearts.
+   Top-align heart stacks so a 1-line side lines up with the top of a 2-line side. */
 html.tcg-portrait-play .pb-hud-mid{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-  align-items:end;
+  align-items:start;
   column-gap:6px;
   row-gap:0;
   width:100%;
@@ -2185,13 +2186,13 @@ html.tcg-portrait-play .pb-hud-mid > .stage-board-panel > .stage-board-grid{
 html.tcg-portrait-play .pb-hud-mid .stage-board-side.mine{
   grid-column:1;
   grid-row:1;
-  align-self:end;
+  align-self:start;
   min-width:0;
 }
 html.tcg-portrait-play .pb-hud-mid .pb-phase-row{
   grid-column:2;
   grid-row:1;
-  align-self:end;
+  align-self:center;
   justify-self:center;
   width:auto;
   max-width:100%;
@@ -2201,7 +2202,7 @@ html.tcg-portrait-play .pb-hud-mid .pb-phase-row{
 html.tcg-portrait-play .pb-hud-mid .stage-board-side.opp{
   grid-column:3;
   grid-row:1;
-  align-self:end;
+  align-self:start;
   min-width:0;
 }
 html.tcg-portrait-play .pb-wins-row{
@@ -2428,13 +2429,13 @@ html.tcg-portrait-play .pb-hud .stage-board-side.opp{
   justify-content:flex-start;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts{
-  min-height:0;
-  /* Cap at ~2 icon rows so a full stack wraps instead of stretching the HUD. */
+  /* Reserve 2 icon rows; pack from the top so a 1-line stack matches a 2-line top. */
+  min-height: calc(var(--p-hud-icon, 24px) * 2 + 10px);
   max-height: calc(var(--p-hud-icon, 24px) * 2 + 10px);
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  align-content:flex-end;
+  align-content:flex-start;
   gap:4px 6px;
   width:100%;
   min-width:0;
