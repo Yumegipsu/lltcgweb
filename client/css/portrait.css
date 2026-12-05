@@ -1368,13 +1368,13 @@ html.tcg-portrait-play{
   /* Fixed CSS-px HUD height so phones with full hearts match empty-board
      phones — never let mid-bar grow toward a large vh fraction. Scaled down
      on smaller CSS viewports via --p-ui-scale. */
-  --p-hud-action: calc(30px * var(--p-ui-scale, 1));
-  /* Soft two-line budget for hearts/blades; panel can grow further when wrapping. */
-  --p-hud-hearts: calc(40px * var(--p-ui-scale, 1));
-  --p-hud-icon: calc(18px * var(--p-ui-scale, 1));
-  /* Min HUD height; actual height grows with wrapped stage stats. */
-  --p-hud-h: calc(128px * var(--p-ui-scale, 1));
-  --p-hud-max: min(42vh, 210px);
+  --p-hud-action: calc(28px * var(--p-ui-scale, 1));
+  /* Soft budget for hearts/blades beside mid controls (not a full extra row). */
+  --p-hud-hearts: calc(34px * var(--p-ui-scale, 1));
+  --p-hud-icon: calc(16px * var(--p-ui-scale, 1));
+  /* Compact mid-bar — hearts flank menu so fields keep height. */
+  --p-hud-h: calc(92px * var(--p-ui-scale, 1));
+  --p-hud-max: min(32vh, 168px);
 }
 
 /* Discrete compact rail for clearly-small phones (ui-scale < 0.95).
@@ -1406,11 +1406,11 @@ html.tcg-portrait-play.tcg-portrait-square{
   --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.88);
   --p-field-min: 96px;
   --p-ui-scale: 1;
-  --p-hud-action: 28px;
-  --p-hud-hearts: 36px;
-  --p-hud-icon: 16px;
-  --p-hud-h: 116px;
-  --p-hud-max: min(38vh, 190px);
+  --p-hud-action: 26px;
+  --p-hud-hearts: 32px;
+  --p-hud-icon: 15px;
+  --p-hud-h: 86px;
+  --p-hud-max: min(30vh, 156px);
   --p-stage-outline-scale: 0.58;
   --p-live-outline-scale: 0.78;
 }
@@ -1428,11 +1428,11 @@ html.tcg-portrait-play.tcg-portrait-tablet{
   --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.90);
   --p-field-min: 160px;
   --p-ui-scale: 1;
-  --p-hud-action: 30px;
-  --p-hud-hearts: 44px;
-  --p-hud-icon: 18px;
-  --p-hud-h: 132px;
-  --p-hud-max: min(40vh, 220px);
+  --p-hud-action: 28px;
+  --p-hud-hearts: 38px;
+  --p-hud-icon: 17px;
+  --p-hud-h: 100px;
+  --p-hud-max: min(34vh, 180px);
   --p-stage-outline-scale: 1;
   --p-live-outline-scale: 1;
 }
@@ -2119,15 +2119,52 @@ html.tcg-portrait-play .pb-hud{
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
-  gap:calc(4px * var(--p-ui-scale, 1));
+  gap:calc(3px * var(--p-ui-scale, 1));
   position:relative;
-  padding:calc(6px * var(--p-ui-scale, 1)) 8px calc(6px * var(--p-ui-scale, 1));
+  padding:calc(4px * var(--p-ui-scale, 1)) 6px calc(4px * var(--p-ui-scale, 1));
   margin:0;
   background: rgba(8, 14, 28, .94);
   border: 1px solid rgba(186,228,255,.22);
   border-radius: 12px;
   box-shadow: 0 4px 18px rgba(0,0,0,.35);
   /* overflow-y stays hidden from the grid rule; menu-open lifts it. */
+}
+/* Mid row: player hearts | Hide Hand / End Phase | opp hearts */
+html.tcg-portrait-play .pb-hud-mid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:end;
+  column-gap:6px;
+  row-gap:0;
+  width:100%;
+  min-width:0;
+  flex:0 1 auto;
+}
+html.tcg-portrait-play .pb-hud-mid > .stage-board-panel,
+html.tcg-portrait-play .pb-hud-mid > .stage-board-panel > .stage-board-grid{
+  display:contents;
+}
+html.tcg-portrait-play .pb-hud-mid .stage-board-side.mine{
+  grid-column:1;
+  grid-row:1;
+  align-self:end;
+  min-width:0;
+}
+html.tcg-portrait-play .pb-hud-mid .pb-phase-row{
+  grid-column:2;
+  grid-row:1;
+  align-self:end;
+  justify-self:center;
+  width:auto;
+  max-width:100%;
+  padding:0;
+  min-height:0;
+}
+html.tcg-portrait-play .pb-hud-mid .stage-board-side.opp{
+  grid-column:3;
+  grid-row:1;
+  align-self:end;
+  min-width:0;
 }
 html.tcg-portrait-play .pb-wins-row{
   display:grid;
@@ -2315,8 +2352,8 @@ html.tcg-portrait-play .pb-hud .stage-board-panel{
   margin:0;
   background:transparent;
   border:none;
-  flex:1 1 auto;
-  min-height:calc(var(--p-hud-icon, 18px) + 4px);
+  flex:0 1 auto;
+  min-height:0;
   max-height:none;
   overflow:visible;
 }
@@ -2324,10 +2361,14 @@ html.tcg-portrait-play .pb-hud .stage-board-panel > h4{ display:none; }
 html.tcg-portrait-play .pb-hud .stage-board-grid{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:6px 10px;
-  align-items:start;
+  gap:4px 8px;
+  align-items:end;
   min-height:0;
   height:auto;
+}
+/* Fallback when mid wrapper is not mounted yet — still keep panel compact. */
+html.tcg-portrait-play .pb-hud > .stage-board-panel{
+  flex:0 1 auto;
 }
 html.tcg-portrait-play .pb-hud .stage-board-side-lbl{ display:none; }
 html.tcg-portrait-play .pb-hud .stage-board-side{
@@ -2354,8 +2395,8 @@ html.tcg-portrait-play .pb-hud .stage-board-hearts{
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  align-content:flex-start;
-  gap:4px 6px;
+  align-content:flex-end;
+  gap:3px 5px;
   width:100%;
   min-width:0;
   flex:0 1 auto;
@@ -2427,17 +2468,18 @@ html.tcg-portrait-play .pb-hud .stage-board-yell .bicon{
 html.tcg-portrait-play .pb-hud .stage-board-active,
 html.tcg-portrait-play .pb-hud .stage-board-abilities{ display:none!important; }
 
-/* Compact End Phase + burger — hug content so hearts/blades get the width. */
+/* Compact End Phase + burger — hug content; hearts sit on the sides. */
 html.tcg-portrait-play .pb-phase-row{
   display:flex;
   align-items:center;
   justify-content:center;
-  width:100%;
-  padding:2px 0 0;
+  width:auto;
+  max-width:100%;
+  padding:0;
   position:relative;
   z-index:12;
   flex:0 0 auto;
-  min-height:var(--p-hud-action, 30px);
+  min-height:0;
   height:auto;
   max-height:none;
 }
@@ -2450,9 +2492,9 @@ html.tcg-portrait-play .pb-phase-stack{
   flex-direction:column;
   align-items:stretch;
   justify-content:center;
-  gap:5px;
+  gap:3px;
   width:auto;
-  max-width:100%;
+  max-width:min(42vw, 148px);
   min-width:0;
 }
 html.tcg-portrait-play .pb-phase-actions{
@@ -2490,21 +2532,21 @@ html.tcg-portrait-play .btn-portrait-hide-hand{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:1px;
+  gap:0;
   width:100%;
   min-width:0;
-  min-height:calc(42px * var(--p-ui-scale, 1));
-  padding:calc(5px * var(--p-ui-scale, 1)) calc(10px * var(--p-ui-scale, 1));
+  min-height:calc(34px * var(--p-ui-scale, 1));
+  padding:calc(3px * var(--p-ui-scale, 1)) calc(8px * var(--p-ui-scale, 1));
   border:1px solid rgba(120,255,170,.55);
-  border-radius:10px;
+  border-radius:8px;
   background:linear-gradient(180deg, rgba(56,190,110,.95), rgba(28,140,72,.95));
   color:#f3fff7;
   font-weight:800;
-  font-size:calc(11px * var(--p-ui-scale, 1));
-  line-height:1.15;
+  font-size:calc(10px * var(--p-ui-scale, 1));
+  line-height:1.1;
   letter-spacing:.02em;
   text-align:center;
-  box-shadow:0 2px 10px rgba(20,80,40,.35);
+  box-shadow:0 2px 8px rgba(20,80,40,.32);
   touch-action:none;
   user-select:none;
   -webkit-user-select:none;
@@ -2512,12 +2554,12 @@ html.tcg-portrait-play .btn-portrait-hide-hand{
 }
 html.tcg-portrait-play .btn-portrait-hide-hand .btn-hide-hand-main{
   display:block;
-  font-size:calc(12px * var(--p-ui-scale, 1));
+  font-size:calc(11px * var(--p-ui-scale, 1));
   font-weight:800;
 }
 html.tcg-portrait-play .btn-portrait-hide-hand .btn-hide-hand-hold{
   display:block;
-  font-size:calc(10px * var(--p-ui-scale, 1));
+  font-size:calc(9px * var(--p-ui-scale, 1));
   font-weight:700;
   opacity:.88;
   letter-spacing:.01em;

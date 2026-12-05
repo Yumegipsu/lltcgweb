@@ -827,19 +827,41 @@
     return stack;
   }
 
+  /** Hearts left/right + compact phase controls in one mid row. */
+  function ensureHudMid(hud) {
+    if (!hud) return null;
+    let mid = hud.querySelector('.pb-hud-mid');
+    if (mid) return mid;
+    mid = global.document.createElement('div');
+    mid.className = 'pb-hud-mid';
+    const stageBoard = hud.querySelector('.stage-board-panel');
+    const wins = hud.querySelector('.pb-wins-row');
+    if (stageBoard) {
+      stageBoard.replaceWith(mid);
+      mid.appendChild(stageBoard);
+    } else if (wins && wins.nextSibling) {
+      hud.insertBefore(mid, wins.nextSibling);
+    } else {
+      hud.appendChild(mid);
+    }
+    return mid;
+  }
+
   function ensurePhaseMenu() {
     if (!global.document.getElementById('portrait-board')) return;
     bindZonePreviewTargets();
     ensureDeckDrawers();
     bindDeckDrawerLifecycle();
+    const hud = global.document.querySelector('#portrait-board .pb-hud');
+    const mid = ensureHudMid(hud);
     const existingRow = global.document.getElementById('portrait-phase-row');
     if (existingRow) {
+      if (mid && existingRow.parentElement !== mid) mid.appendChild(existingRow);
       ensureHideHandButton(ensurePhaseStack(existingRow));
       syncPortraitMenuForMode();
       return;
     }
 
-    const hud = global.document.querySelector('#portrait-board .pb-hud');
     const bar = global.document.getElementById('phase-action-bar');
     if (!hud) return;
 
@@ -854,10 +876,13 @@
     actions.className = 'pb-phase-actions';
 
     if (bar) {
-      const parent = bar.parentElement;
-      if (parent) parent.insertBefore(row, bar);
+      // Prefer the mid row (hearts flanking controls); fall back to HUD.
+      if (mid) mid.appendChild(row);
+      else if (bar.parentElement) bar.parentElement.insertBefore(row, bar);
       else hud.appendChild(row);
       actions.appendChild(bar);
+    } else if (mid) {
+      mid.appendChild(row);
     } else {
       hud.appendChild(row);
     }
