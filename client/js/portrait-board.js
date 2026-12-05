@@ -378,6 +378,8 @@
    * - Layout positions are measured without the fan transform (offsetLeft chain)
    * - Each card is placed on a circle under the viewport center: rotate + (x,y)
    * - Upright at the middle; sides lower and tilted — smooth travel along the arc
+   * - Arc span reaches past the viewport edge so cards don't flatten/rise while
+   *   still on-screen, then continue a bit further as they scroll off.
    */
   function syncHandFanAngles() {
     if (!portraitActive()) return;
@@ -395,11 +397,22 @@
     const liftRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-lift'));
     const maxDeg = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 15;
     const maxRad = maxDeg * Math.PI / 180;
-    const maxDist = Math.max(scroller.clientWidth * 0.46, 56);
+    const sampleW = cards[0].offsetWidth || 48;
+    // Designed ±1 of the arc should cover center → past the screen edge (not
+    // ~0.46·width, which saturated early and made edge cards slide "up" out of
+    // the smile before leaving the viewport).
+    const maxDist = Math.max(scroller.clientWidth * 0.5 + sampleW * 0.4, 64);
     // Radius such that ±maxDeg spans ±maxDist on the arc (circular geometry).
     const R = maxDist / Math.max(Math.sin(maxRad), 0.08);
-    // Cap edge drop so small phones don't bob hard.
     const edgeDropCap = Number.isFinite(liftRaw) && liftRaw > 0 ? Math.abs(liftRaw) : 22;
+    // Scale the whole arc so edge drop matches the lift budget — never flatten
+    // mid-path with a hard dy clamp (that also reads as rising off the arc).
+    const dyAtEdge = R * (1 - Math.cos(maxRad));
+    const dyScale = (dyAtEdge > 0.01 && dyAtEdge > edgeDropCap)
+      ? (edgeDropCap / dyAtEdge)
+      : 1;
+    // Keep traveling the circle a bit past the designed edge while exiting.
+    const tLimit = 1.35;
     const n = cards.length;
 
     // Content X of viewport center (layout space, ignores fan transforms).
@@ -411,15 +424,16 @@
       const w = c.offsetWidth || 1;
       // offsetLeft is pre-transform — avoids feedback from translate/rotate.
       const cardMid = stripLeft + fanLeft + c.offsetLeft + w * 0.5;
-      const t = Math.max(-1, Math.min(1, (cardMid - viewMid) / maxDist));
+      const linearX = cardMid - viewMid;
+      const tRaw = linearX / maxDist;
+      const t = Math.max(-tLimit, Math.min(tLimit, tRaw));
       const θ = t * maxRad;
       const rot = θ * (180 / Math.PI);
-      // Ideal circular position vs the flat layout line at the same t.
       const arcX = R * Math.sin(θ);
-      const linearX = t * maxDist;
-      let dy = R * (1 - Math.cos(θ)); // 0 at center, positive (down) toward edges
-      if (dy > edgeDropCap) dy = edgeDropCap;
-      const dx = arcX - linearX;
+      const dy = R * (1 - Math.cos(θ)) * dyScale; // 0 at center, down toward edges
+      // Pair dx with the same clamped t as θ/dy so far-off cards don't get
+      // yanked sideways; within ±tLimit this still tracks the circle vs layout.
+      const dx = arcX - t * maxDist;
       c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
       c.style.setProperty('--p-fan-x', dx.toFixed(2) + 'px');
       c.style.setProperty('--p-fan-y', dy.toFixed(2) + 'px');
