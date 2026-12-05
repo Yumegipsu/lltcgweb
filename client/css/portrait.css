@@ -1369,12 +1369,12 @@ html.tcg-portrait-play{
      phones — never let mid-bar grow toward a large vh fraction. Scaled down
      on smaller CSS viewports via --p-ui-scale. */
   --p-hud-action: calc(28px * var(--p-ui-scale, 1));
-  /* Soft budget for hearts/blades beside mid controls (not a full extra row). */
-  --p-hud-hearts: calc(34px * var(--p-ui-scale, 1));
-  --p-hud-icon: calc(16px * var(--p-ui-scale, 1));
-  /* Compact mid-bar — hearts flank menu so fields keep height. */
-  --p-hud-h: calc(92px * var(--p-ui-scale, 1));
-  --p-hud-max: min(32vh, 168px);
+  /* Hearts/blades beside mid controls — 1.5× icons; hearts may wrap to 2 lines. */
+  --p-hud-hearts: calc(56px * var(--p-ui-scale, 1));
+  --p-hud-icon: calc(24px * var(--p-ui-scale, 1));
+  /* Mid-bar taller so 2-line heart stacks fit without clipping. */
+  --p-hud-h: calc(118px * var(--p-ui-scale, 1));
+  --p-hud-max: min(36vh, 200px);
 }
 
 /* Discrete compact rail for clearly-small phones (ui-scale < 0.95).
@@ -1407,10 +1407,10 @@ html.tcg-portrait-play.tcg-portrait-square{
   --p-field-min: 96px;
   --p-ui-scale: 1;
   --p-hud-action: 26px;
-  --p-hud-hearts: 32px;
-  --p-hud-icon: 15px;
-  --p-hud-h: 86px;
-  --p-hud-max: min(30vh, 156px);
+  --p-hud-hearts: 52px;
+  --p-hud-icon: 23px;
+  --p-hud-h: 110px;
+  --p-hud-max: min(34vh, 188px);
   --p-stage-outline-scale: 0.58;
   --p-live-outline-scale: 0.78;
 }
@@ -1429,10 +1429,10 @@ html.tcg-portrait-play.tcg-portrait-tablet{
   --p-field-min: 160px;
   --p-ui-scale: 1;
   --p-hud-action: 28px;
-  --p-hud-hearts: 38px;
-  --p-hud-icon: 17px;
-  --p-hud-h: 100px;
-  --p-hud-max: min(34vh, 180px);
+  --p-hud-hearts: 60px;
+  --p-hud-icon: 26px;
+  --p-hud-h: 128px;
+  --p-hud-max: min(38vh, 220px);
   --p-stage-outline-scale: 1;
   --p-live-outline-scale: 1;
 }
@@ -2399,12 +2399,13 @@ html.tcg-portrait-play .pb-hud .stage-board-side.opp{
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts{
   min-height:0;
-  max-height:none;
+  /* Cap at ~2 icon rows so a full stack wraps instead of stretching the HUD. */
+  max-height: calc(var(--p-hud-icon, 24px) * 2 + 10px);
   display:flex;
   flex-wrap:wrap;
   align-items:center;
   align-content:flex-end;
-  gap:3px 5px;
+  gap:4px 6px;
   width:100%;
   min-width:0;
   flex:0 1 auto;
@@ -2423,7 +2424,7 @@ html.tcg-portrait-play .pb-hud .stage-board-side.opp .stage-board-yell{
   flex-direction:row;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts.empty{
-  font-size:11px!important;
+  font-size:calc(16px * var(--p-ui-scale, 1))!important;
   line-height:1.2;
   min-height:0;
   opacity:.7;
@@ -2435,8 +2436,8 @@ html.tcg-portrait-play .pb-hud .stage-board-side.opp .stage-board-hearts.empty{
 html.tcg-portrait-play .pb-hud .stage-board-hearts .heart-stat-row{
   display:inline-flex;
   align-items:center;
-  gap:3px;
-  font-size:calc(12px * var(--p-ui-scale, 1))!important;
+  gap:4px;
+  font-size:calc(18px * var(--p-ui-scale, 1))!important;
   font-weight:800;
   line-height:1;
   flex:0 0 auto;
@@ -2445,22 +2446,22 @@ html.tcg-portrait-play .pb-hud .stage-board-hearts .heart-stat-row{
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts .heart-stat-count,
 html.tcg-portrait-play .pb-hud .stage-board-hearts .stat-mod-bonus{
-  font-size:calc(12px * var(--p-ui-scale, 1))!important;
+  font-size:calc(18px * var(--p-ui-scale, 1))!important;
   line-height:1!important;
 }
 html.tcg-portrait-play .pb-hud .stage-board-hearts img,
 html.tcg-portrait-play .pb-hud .stage-board-hearts .ticon,
 html.tcg-portrait-play .pb-hud .stage-board-hearts .hicon{
-  width:var(--p-hud-icon, 18px)!important;
-  height:var(--p-hud-icon, 18px)!important;
+  width:var(--p-hud-icon, 24px)!important;
+  height:var(--p-hud-icon, 24px)!important;
 }
 html.tcg-portrait-play .pb-hud .stage-board-yell{
   display:flex;
   flex-wrap:wrap;
   align-items:center;
   align-content:flex-start;
-  gap:4px 6px;
-  font-size:calc(12px * var(--p-ui-scale, 1));
+  gap:5px 7px;
+  font-size:calc(18px * var(--p-ui-scale, 1));
   line-height:1;
   opacity:.9;
   width:100%;
@@ -2470,8 +2471,8 @@ html.tcg-portrait-play .pb-hud .stage-board-yell{
   overflow:visible;
 }
 html.tcg-portrait-play .pb-hud .stage-board-yell .bicon{
-  width:var(--p-hud-icon, 18px)!important;
-  height:var(--p-hud-icon, 18px)!important;
+  width:var(--p-hud-icon, 24px)!important;
+  height:var(--p-hud-icon, 24px)!important;
 }
 html.tcg-portrait-play .pb-hud .stage-board-active,
 html.tcg-portrait-play .pb-hud .stage-board-abilities{ display:none!important; }
