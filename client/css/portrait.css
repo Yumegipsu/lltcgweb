@@ -1491,9 +1491,10 @@ html.tcg-portrait-play #portrait-board{
   overflow: hidden;
 }
 html.tcg-portrait-play .pb-opp-hand{
-  /* Overlay on top of opp-field — out of grid flow so stage scale is independent. */
+  /* True overlay like my-hand negative-margin tuck: paints over opp stage,
+     never reserves field height / never shrinks stage slot scale. */
   position:absolute;
-  top:0;
+  top: var(--tcg-chrome-top, 0px);
   left:50%;
   transform:translateX(-50%);
   width:100vw;
@@ -1503,14 +1504,15 @@ html.tcg-portrait-play .pb-opp-hand{
   padding:0 var(--p-hand-pad-x, 10px);
   box-sizing:border-box;
   overflow-x:auto;
-  overflow-y:hidden;
+  overflow-y:visible;
   z-index:7;
-  grid-area:unset;
+  /* Keep out of grid placement so track sizing ignores this node. */
+  grid-area: 1 / 1;
+  pointer-events:auto;
   touch-action:pan-x;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
-  pointer-events:auto;
 }
 html.tcg-portrait-play .pb-opp-hand::-webkit-scrollbar{display:none}
 html.tcg-portrait-play .pb-opp-field{
@@ -1519,8 +1521,8 @@ html.tcg-portrait-play .pb-opp-field{
   overflow:visible;
   display:flex;
   z-index:4;
-  /* Clearance ≈ hand rail height with a tiny tuck — no dead band under opp hand. */
-  padding-top: calc(var(--p-hand-opp) - 6px);
+  /* No reserved band under the hand — stage fills the full 1fr like my-field. */
+  padding-top: 0;
   box-sizing:border-box;
 }
 html.tcg-portrait-play .pb-hud{
@@ -1815,8 +1817,9 @@ html.tcg-portrait-play #screen-game .opp-mat .playmat-overlay{
   grid-template-areas:
     "sr sc sl"
     "l2 l1 l0";
-  /* Field already clears the overlaid hand; keep overlay pad tiny. */
-  padding-top: 0;
+  /* Hand overlays the top of this field — same idea as my-hand tucking into my-field.
+     Keep top pad tiny so stage slots can grow to match the player's stage height. */
+  padding-top: calc(var(--p-card-h) * 0.02);
   padding-bottom: calc(var(--p-card-h) * 0.03);
 }
 html.tcg-portrait-play #screen-game .my-mat .playmat-overlay{
