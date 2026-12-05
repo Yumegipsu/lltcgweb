@@ -374,15 +374,17 @@
   }
 
   /**
-   * Classic digital hand fan: the card nearest the scroller's horizontal center
-   * stays upright (0°); cards left/right tilt outward and sink slightly.
-   * Recomputed on scroll so the "focus" card follows your finger.
+   * Circular arc hand fan (scroll-linked):
+   * - Layout positions are measured without the fan transform (offsetLeft chain)
+   * - Each card is placed on a circle under the viewport center: rotate + (x,y)
+   * - Upright at the middle; sides lower and tilted — smooth travel along the arc
    */
   function syncHandFanAngles() {
     if (!portraitActive()) return;
     const scroller = document.querySelector('#portrait-board .pb-my-hand');
     const fan = el('hand-row');
     if (!scroller || !fan) return;
+    const strip = fan.parentElement;
     const cards = [...fan.querySelectorAll('.hcard')].filter((c) => {
       return !c.classList.contains('dragging-source') && !c.classList.contains('card-arriving');
     });
@@ -391,34 +393,37 @@
     const rootStyle = global.getComputedStyle(document.documentElement);
     const spreadRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-spread'));
     const liftRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-lift'));
-    const maxDeg = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 16;
-    // Fallback ~1/6 card height so the arc stays visible on tall phones.
-    const cssCardH = parseFloat(rootStyle.getPropertyValue('--p-card-h'));
-    const maxLift = Number.isFinite(liftRaw) && liftRaw > 0
-      ? Math.abs(liftRaw)
-      : (Number.isFinite(cssCardH) ? Math.max(28, cssCardH * 0.16) : 34);
-
-    const sr = scroller.getBoundingClientRect();
-    const centerX = sr.left + sr.width * 0.5;
-    // Distance at which we hit full tilt / arc edge — ~45% of visible hand width.
-    const maxDist = Math.max(sr.width * 0.45, 48);
+    const maxDeg = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 15;
+    const maxRad = maxDeg * Math.PI / 180;
+    const maxDist = Math.max(scroller.clientWidth * 0.46, 56);
+    // Radius such that ±maxDeg spans ±maxDist on the arc (circular geometry).
+    const R = maxDist / Math.max(Math.sin(maxRad), 0.08);
+    // Cap edge drop so small phones don't bob hard.
+    const edgeDropCap = Number.isFinite(liftRaw) && liftRaw > 0 ? Math.abs(liftRaw) : 22;
     const n = cards.length;
 
+    // Content X of viewport center (layout space, ignores fan transforms).
+    const viewMid = scroller.scrollLeft + scroller.clientWidth * 0.5;
+    const stripLeft = strip ? strip.offsetLeft : 0;
+    const fanLeft = fan.offsetLeft;
+
     cards.forEach((c, i) => {
-      const r = c.getBoundingClientRect();
-      if (r.width < 2) {
-        c.style.setProperty('--p-fan-rot', '0deg');
-        c.style.setProperty('--p-fan-lift', '0px');
-        return;
-      }
-      const cx = r.left + r.width * 0.5;
-      const t = Math.max(-1, Math.min(1, (cx - centerX) / maxDist));
-      // Left of center → negative deg (CCW); right → positive (CW).
-      const rot = t * maxDeg;
-      // Parabolic arc on Y: center rises (-), edges sink (+) — not a flat horizontal row.
-      const lift = Math.round((t * t * 2 - 1) * maxLift);
+      const w = c.offsetWidth || 1;
+      // offsetLeft is pre-transform — avoids feedback from translate/rotate.
+      const cardMid = stripLeft + fanLeft + c.offsetLeft + w * 0.5;
+      const t = Math.max(-1, Math.min(1, (cardMid - viewMid) / maxDist));
+      const θ = t * maxRad;
+      const rot = θ * (180 / Math.PI);
+      // Ideal circular position vs the flat layout line at the same t.
+      const arcX = R * Math.sin(θ);
+      const linearX = t * maxDist;
+      let dy = R * (1 - Math.cos(θ)); // 0 at center, positive (down) toward edges
+      if (dy > edgeDropCap) dy = edgeDropCap;
+      const dx = arcX - linearX;
       c.style.setProperty('--p-fan-rot', rot.toFixed(2) + 'deg');
-      c.style.setProperty('--p-fan-lift', lift + 'px');
+      c.style.setProperty('--p-fan-x', dx.toFixed(2) + 'px');
+      c.style.setProperty('--p-fan-y', dy.toFixed(2) + 'px');
+      c.style.removeProperty('--p-fan-lift');
       // Stable L→R stacking (left under right). Raised/selected card jumps on top.
       if (c.classList.contains('play-sel')) {
         c.style.zIndex = String(n + 40);
@@ -479,6 +484,8 @@
     fan?.classList.remove('is-fan-scrolling');
     fan?.querySelectorAll('.hcard').forEach((c) => {
       c.style.removeProperty('--p-fan-rot');
+      c.style.removeProperty('--p-fan-x');
+      c.style.removeProperty('--p-fan-y');
       c.style.removeProperty('--p-fan-lift');
     });
   }
@@ -567,8 +574,8 @@
     root.style.setProperty('--p-hand-visible', String(cardSlots));
     root.style.setProperty('--p-hand-fan-keep', String(fanKeep));
     root.style.setProperty('--p-hand-fan-spread', fanSpreadDeg.toFixed(2) + 'deg');
-    // Arc height scales with card size so the middle card clearly sits above the sides.
-    root.style.setProperty('--p-hand-fan-lift', Math.max(28, cardH * 0.17).toFixed(1) + 'px');
+    // Soft edge drop for the circular arc (center stays on the baseline).
+    root.style.setProperty('--p-hand-fan-lift', Math.max(16, Math.min(24, cardH * 0.11)).toFixed(1) + 'px');
     root.style.setProperty('--p-hand-opp-fan-keep', String(oppFanKeep));
     root.style.setProperty('--p-hand-opp-fan-spread', oppFanSpreadDeg.toFixed(2) + 'deg');
     if (size === 'tablet') {

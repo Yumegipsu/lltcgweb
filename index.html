@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=116">
+<link rel="stylesheet" href="client/css/portrait.css?v=117">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -21630,6 +21630,9 @@ function layoutHandFan(fanEl, opts = {}) {
       fanEl.style.marginRight = 'auto';
       cards.forEach(c => {
         c.style.removeProperty('--p-fan-rot');
+        c.style.removeProperty('--p-fan-x');
+        c.style.removeProperty('--p-fan-y');
+        c.style.removeProperty('--p-fan-lift');
         c.style.marginLeft = '0';
       });
     } else if (!document.documentElement.classList.contains('tcg-mobile-viewport')) {
@@ -21642,6 +21645,9 @@ function layoutHandFan(fanEl, opts = {}) {
         c.style.removeProperty('height');
         c.style.removeProperty('width');
         c.style.removeProperty('--p-fan-rot');
+        c.style.removeProperty('--p-fan-x');
+        c.style.removeProperty('--p-fan-y');
+        c.style.removeProperty('--p-fan-lift');
       });
     }
     if (opts.beforeByKey?.size) {
@@ -21829,12 +21835,16 @@ function layoutHandFan(fanEl, opts = {}) {
         c.style.removeProperty('width');
       }
       c.style.removeProperty('--p-fan-rot');
+      c.style.removeProperty('--p-fan-x');
+      c.style.removeProperty('--p-fan-y');
       c.style.removeProperty('--p-fan-lift');
     }
     if (skipPack(c)) {
       c.style.marginLeft = '0';
       if (portrait) {
         c.style.removeProperty('--p-fan-rot');
+        c.style.removeProperty('--p-fan-x');
+        c.style.removeProperty('--p-fan-y');
         c.style.removeProperty('--p-fan-lift');
       }
       return;
@@ -21845,6 +21855,8 @@ function layoutHandFan(fanEl, opts = {}) {
       // Opp backs: tiny static tilt only (condensed stack, not a scroll fan).
       const t = portraitMid <= 0.001 ? 0 : (slot - portraitMid) / portraitMid;
       c.style.setProperty('--p-fan-rot', (-t * oppSpreadDeg).toFixed(2) + 'deg');
+      c.style.removeProperty('--p-fan-x');
+      c.style.removeProperty('--p-fan-y');
       c.style.removeProperty('--p-fan-lift');
       c.style.zIndex = String(slot);
     } else if (portrait && isMyHand) {
@@ -38804,7 +38816,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=34"></script>
+<script src="client/js/portrait-board.js?v=35"></script>
 <script>void bootApp();</script>
 </body>
 </html>

@@ -1331,8 +1331,8 @@ html.tcg-portrait-play{
   --p-hand-fan-keep: 0.56;
   /* Max tilt at the edges of the visible hand; 0° at the scroll-center card. */
   --p-hand-fan-spread: 16deg;
-  /* Vertical arc amplitude: center rises by this, edges sink by this. */
-  --p-hand-fan-lift: 34px;
+  /* Soft arc (circular) — edges drop this much vs the upright center card. */
+  --p-hand-fan-lift: 22px;
   --p-hand-pad-x: 10px;
   --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.08);
   --p-card-h: calc(var(--p-card-w) * 88 / 63);
@@ -1382,7 +1382,7 @@ html.tcg-portrait-play.tcg-portrait-phone-sm{
   --p-hand-visible: 3.25;
   --p-hand-fan-keep: 0.54;
   --p-hand-fan-spread: 15deg;
-  --p-hand-fan-lift: 28px;
+  --p-hand-fan-lift: 18px;
   --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.06 * var(--p-ui-scale, 1));
   --p-hand-mine: calc(var(--p-card-h) * 0.74);
   --p-card-w-opp: calc(var(--p-card-w) * 0.56);
@@ -1541,12 +1541,12 @@ html.tcg-portrait-play .pb-my-hand{
   margin-left:calc(50% - 50vw);
   /* Sit a bit higher into the field so the focus card isn't clipped by the home bar. */
   margin-top: calc(var(--p-card-h) * -0.26);
-  /* Extra top room for the arc peak (center card rises via --p-fan-lift). */
-  padding-top: calc(36px + var(--p-hand-fan-lift, 34px));
+  /* Room for selected raise + mild arc drop at the edges. */
+  padding-top: calc(36px + var(--p-hand-fan-lift, 22px));
   padding-left: var(--p-hand-pad-x, 10px);
   padding-right: var(--p-hand-pad-x, 10px);
-  /* Clearance under edge cards that sink on the arc + home indicator. */
-  padding-bottom: calc(28px + var(--p-hand-fan-lift, 34px) * 0.55 + env(safe-area-inset-bottom, 0px) + var(--tcg-chrome-bottom, 0px));
+  /* Clearance under edge cards on the arc + home indicator. */
+  padding-bottom: calc(28px + var(--p-hand-fan-lift, 22px) + env(safe-area-inset-bottom, 0px) + var(--tcg-chrome-bottom, 0px));
   box-sizing:border-box;
   touch-action:pan-x;
   -webkit-overflow-scrolling:touch;
@@ -1638,7 +1638,7 @@ html.tcg-portrait-play #screen-game .hand-strip{
  */
 html.tcg-portrait-play .pb-my-hand .my-hand-strip,
 html.tcg-portrait-play #screen-game .pb-my-hand .hand-strip{
-  --p-raise-room: calc(28px + var(--p-hand-fan-lift, 34px));
+  --p-raise-room: calc(28px + var(--p-hand-fan-lift, 22px));
   overflow-x:visible!important;
   overflow-y:visible!important;
   padding-top: var(--p-raise-room)!important;
@@ -1693,10 +1693,10 @@ html.tcg-portrait-play #screen-game .my-hand-strip .hcard{
   min-width:0!important;
   min-height:0!important;
   aspect-ratio: 63 / 88;
-  /* Scroll-linked fan: center card upright (--p-fan-rot / --p-fan-lift). */
-  transform-origin: 50% 120%;
-  transform: translateY(var(--p-fan-lift, 0px)) rotate(var(--p-fan-rot, 0deg));
-  transition: transform .14s ease-out;
+  /* Circular arc fan: --p-fan-x/y/rot from scroll (pivot below the hand). */
+  transform-origin: 50% 100%;
+  transform: translate3d(var(--p-fan-x, 0px), var(--p-fan-y, 0px), 0) rotate(var(--p-fan-rot, 0deg));
+  transition: transform .12s ease-out;
   /* Horizontal pan is owned by the hand scroller (JS + native pan-x). */
   touch-action:pan-x;
   -webkit-user-select:none;
@@ -1731,12 +1731,12 @@ html.tcg-portrait-play #screen-game .opp-hand-strip .opp-hand-card{
 }
 html.tcg-portrait-play #screen-game .hcard.play-sel,
 html.tcg-portrait-play #screen-game .my-hand-strip .hcard.play-sel{
-  /* Raise on top of the scroll-fan lift; rotation still follows viewport center. */
-  transform: translateY(calc(var(--p-fan-lift, 0px) - 30px)) rotate(var(--p-fan-rot, 0deg))!important;
+  /* Raise while staying on the arc path. */
+  transform: translate3d(var(--p-fan-x, 0px), calc(var(--p-fan-y, 0px) - 30px), 0) rotate(var(--p-fan-rot, 0deg))!important;
 }
 html.tcg-portrait-play #screen-game .hcard:hover,
 html.tcg-portrait-play #screen-game .hcard.hover-sel{
-  transform: translateY(calc(var(--p-fan-lift, 0px) - 8px)) rotate(var(--p-fan-rot, 0deg))!important;
+  transform: translate3d(var(--p-fan-x, 0px), calc(var(--p-fan-y, 0px) - 8px), 0) rotate(var(--p-fan-rot, 0deg))!important;
 }
 
 html.tcg-portrait-play .pb-opp-field .playmat-frame,
