@@ -501,7 +501,7 @@
     let cardSlots = 3.15;
     let fanKeep = 0.56;
     let fanSpreadDeg = 11;
-    let mineFrac = 0.70;
+    let mineFrac = 0.76;
     // Opp card backs: small + dense (hidden info — don't spend vertical space).
     let oppScale = 0.42;
     let oppRailFrac = 0.72;
@@ -542,11 +542,11 @@
       cardSlots = 3.15;
       fanKeep = 0.56;
       fanSpreadDeg = 16;
-      mineFrac = 0.70 * (0.94 + 0.06 * uiScale);
+      mineFrac = 0.76 * (0.94 + 0.06 * uiScale);
       oppScale = 0.42;
       oppRailFrac = 0.72;
       if (handCount >= 8) {
-        mineFrac = Math.min(0.78, mineFrac + 0.04);
+        mineFrac = Math.min(0.82, mineFrac + 0.04);
         // Wider hands: a bit more arc so the fan still reads while scrolling.
         fanSpreadDeg = Math.min(18, fanSpreadDeg + 1.5);
       }
