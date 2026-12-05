@@ -1343,7 +1343,7 @@ html.tcg-portrait-play{
   /* Opp backs: smaller than yours, still readable; rail hugs the card so no
      dead gap above their stage. */
   --p-card-w-opp: calc(var(--p-card-w) * 0.58);
-  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.92);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.82);
   --p-hand-opp-fan-keep: 0.38;
   --p-hand-opp-fan-spread: 4deg;
   --p-gap: 0px;
@@ -1470,12 +1470,12 @@ html.tcg-portrait-play #portrait-board{
   /* Without an explicit column the implicit auto track sizes to the widest
      item's min-content, which pushes the HUD/field past the right edge. */
   grid-template-columns: minmax(0, 1fr);
-  /* Equal fields; hand rows are short so cards overhang into the stage */
+  /* Bias HUD toward the top: smaller opp field track, larger my field. */
   grid-template-rows:
     var(--p-hand-opp)
-    minmax(var(--p-field-min, 110px), 1fr)
+    minmax(calc(var(--p-field-min, 110px) * 0.82), 0.72fr)
     auto
-    minmax(var(--p-field-min, 110px), 1fr)
+    minmax(var(--p-field-min, 110px), 1.28fr)
     var(--p-hand-mine);
   grid-template-areas:
     "opp-hand"
@@ -1501,9 +1501,9 @@ html.tcg-portrait-play .pb-opp-hand{
   width:100vw;
   max-width:100vw;
   margin-left:calc(50% - 50vw);
-  /* Tuck into the opp field so backs sit against their stage (no dead band). */
-  margin-bottom: calc(var(--p-card-w-opp) * 88 / 63 * -0.18);
-  padding-bottom: calc(var(--p-card-w-opp) * 88 / 63 * 0.10);
+  /* Tuck hard into the opp field — almost no margin under their hand. */
+  margin-bottom: calc(var(--p-card-w-opp) * 88 / 63 * -0.32);
+  padding-bottom: calc(var(--p-card-w-opp) * 88 / 63 * 0.04);
   padding-left: var(--p-hand-pad-x, 10px);
   padding-right: var(--p-hand-pad-x, 10px);
   box-sizing:border-box;
@@ -1806,10 +1806,9 @@ html.tcg-portrait-play #screen-game .opp-mat .playmat-overlay{
   grid-template-areas:
     "sr sc sl"
     "l2 l1 l0";
-  /* Pad from the small opp-hand card, not the giant player card — was leaving
-     a big empty band between their backs and their stage. */
-  padding-top: calc(var(--p-card-w-opp) * 88 / 63 * 0.06);
-  padding-bottom: calc(var(--p-card-h) * 0.04);
+  /* Keep their stage tight under the opp-hand fan. */
+  padding-top: calc(var(--p-card-w-opp) * 88 / 63 * 0.02);
+  padding-bottom: calc(var(--p-card-h) * 0.03);
 }
 html.tcg-portrait-play #screen-game .my-mat .playmat-overlay{
   grid-template-columns: repeat(3, minmax(0, 1fr));
