@@ -1470,15 +1470,14 @@ html.tcg-portrait-play #portrait-board{
   /* Without an explicit column the implicit auto track sizes to the widest
      item's min-content, which pushes the HUD/field past the right edge. */
   grid-template-columns: minmax(0, 1fr);
-  /* Equal fields so opp stage slots stay full size; hand tuck lifts the HUD. */
+  /* Opp hand is overlaid (absolute) — it must NOT steal a grid track or
+     shrink opp stage slot scale. Equal fields keep stage card size stable. */
   grid-template-rows:
-    var(--p-hand-opp)
     minmax(var(--p-field-min, 110px), 1fr)
     auto
     minmax(var(--p-field-min, 110px), 1fr)
     var(--p-hand-mine);
   grid-template-areas:
-    "opp-hand"
     "opp-field"
     "hud"
     "my-field"
@@ -1492,28 +1491,38 @@ html.tcg-portrait-play #portrait-board{
   overflow: hidden;
 }
 html.tcg-portrait-play .pb-opp-hand{
-  grid-area: opp-hand;
-  min-height:0;
+  /* Overlay on top of opp-field — out of grid flow so stage scale is independent. */
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:100vw;
+  max-width:100vw;
+  height:var(--p-hand-opp);
+  margin:0;
+  padding:0 var(--p-hand-pad-x, 10px);
+  box-sizing:border-box;
   overflow-x:auto;
   overflow-y:hidden;
   z-index:7;
-  align-self:start;
-  width:100vw;
-  max-width:100vw;
-  margin-left:calc(50% - 50vw);
-  /* Tuck hard into the opp field — almost no margin under their hand. */
-  margin-bottom: calc(var(--p-card-w-opp) * 88 / 63 * -0.32);
-  padding-bottom: calc(var(--p-card-w-opp) * 88 / 63 * 0.04);
-  padding-left: var(--p-hand-pad-x, 10px);
-  padding-right: var(--p-hand-pad-x, 10px);
-  box-sizing:border-box;
+  grid-area:unset;
   touch-action:pan-x;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
+  pointer-events:auto;
 }
 html.tcg-portrait-play .pb-opp-hand::-webkit-scrollbar{display:none}
-html.tcg-portrait-play .pb-opp-field{ grid-area: opp-field; min-height:0; overflow:visible; display:flex; z-index:4; }
+html.tcg-portrait-play .pb-opp-field{
+  grid-area: opp-field;
+  min-height:0;
+  overflow:visible;
+  display:flex;
+  z-index:4;
+  /* Clearance ≈ hand rail height with a tiny tuck — no dead band under opp hand. */
+  padding-top: calc(var(--p-hand-opp) - 6px);
+  box-sizing:border-box;
+}
 html.tcg-portrait-play .pb-hud{
   grid-area: hud;
   flex:0 0 auto;
@@ -1806,8 +1815,8 @@ html.tcg-portrait-play #screen-game .opp-mat .playmat-overlay{
   grid-template-areas:
     "sr sc sl"
     "l2 l1 l0";
-  /* Hand still tucks close; a little top pad drops the stage so slots stay full-size. */
-  padding-top: calc(var(--p-card-w-opp) * 88 / 63 * 0.10);
+  /* Field already clears the overlaid hand; keep overlay pad tiny. */
+  padding-top: 0;
   padding-bottom: calc(var(--p-card-h) * 0.03);
 }
 html.tcg-portrait-play #screen-game .my-mat .playmat-overlay{
