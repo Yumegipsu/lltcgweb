@@ -25228,6 +25228,20 @@ function syncMyStagePlayHints(s, myId) {
       const mslot = outer?.querySelector('.mslot');
       if (!outer) return;
       outer.classList.remove('play-glow-valid', 'play-glow-invalid', 'play-glow-selected', 'play-glow-focus');
+      if (outer._playSlotHandler) {
+        outer.removeEventListener('pointerdown', outer._playSlotHandler);
+        outer.removeEventListener('click', outer._playSlotHandler);
+        delete outer._playSlotHandler;
+      }
+      if (mslot?._playSlotHandler) {
+        mslot.removeEventListener('pointerdown', mslot._playSlotHandler);
+        mslot.removeEventListener('click', mslot._playSlotHandler);
+        delete mslot._playSlotHandler;
+      }
+      if (mslot && mslot._savedShowClick !== undefined) {
+        mslot.onclick = mslot._savedShowClick;
+        delete mslot._savedShowClick;
+      }
       if (mslot) mslot.style.cursor = '';
       outer.style.cursor = '';
       outer.onclick = null;
@@ -25241,21 +25255,35 @@ function syncMyStagePlayHints(s, myId) {
   const isHoverPreview = playCard && !isSelected && !isDragging
     && G.hoverCardId === playCard.instance_id;
   const showPlayHints = playCard?.card_type === 'メンバー' && (isSelected || isDragging || isHoverPreview);
+  const clearStagePlayHandlers = (outer, mslot) => {
+    if (outer?._playSlotHandler) {
+      outer.removeEventListener('pointerdown', outer._playSlotHandler);
+      outer.removeEventListener('click', outer._playSlotHandler);
+      delete outer._playSlotHandler;
+      delete outer._playSlotArmed;
+    }
+    if (mslot?._playSlotHandler) {
+      mslot.removeEventListener('pointerdown', mslot._playSlotHandler);
+      mslot.removeEventListener('click', mslot._playSlotHandler);
+      delete mslot._playSlotHandler;
+    }
+    if (outer) outer.onclick = null;
+    if (mslot && mslot._savedShowClick !== undefined) {
+      mslot.onclick = mslot._savedShowClick;
+      delete mslot._savedShowClick;
+    }
+  };
   ['left', 'center', 'right'].forEach(slot => {
     const outer = el(`my-stage-${slot}`)?.querySelector('.stage-slot');
     const mslot = outer?.querySelector('.mslot');
     if (!outer) return;
     if (!showPlayHints) {
       outer.classList.remove('play-glow-valid', 'play-glow-invalid', 'play-glow-selected', 'play-glow-focus');
-      if (mslot) {
-        mslot.style.cursor = '';
-        if (mslot._savedShowClick !== undefined) {
-          mslot.onclick = mslot._savedShowClick;
-          delete mslot._savedShowClick;
-        }
-      }
+      // Must drop play listeners here — leftover pointerdown handlers were
+      // preventDefaulting taps and blocking stage-card inspect/stats.
+      clearStagePlayHandlers(outer, mslot);
+      if (mslot) mslot.style.cursor = '';
       outer.style.cursor = '';
-      outer.onclick = null;
       if (outer._playHintEnter) {
         outer.removeEventListener('pointerenter', outer._playHintEnter);
         outer.removeEventListener('pointerleave', outer._playHintLeave);
@@ -25270,32 +25298,23 @@ function syncMyStagePlayHints(s, myId) {
     outer.classList.toggle('play-glow-selected', canDo);
     outer.classList.toggle('play-glow-focus', canDo && G.previewSlot === slot);
     const canClick = isSelected || isDragging;
-    // Always clear prior play listeners (empty slots have no occupied mslot inspect).
-    if (outer._playSlotHandler) {
-      outer.removeEventListener('pointerdown', outer._playSlotHandler);
-      outer.removeEventListener('click', outer._playSlotHandler);
-      delete outer._playSlotHandler;
-    }
-    if (mslot?._playSlotHandler) {
-      mslot.removeEventListener('pointerdown', mslot._playSlotHandler);
-      mslot.removeEventListener('click', mslot._playSlotHandler);
-      delete mslot._playSlotHandler;
-    }
+    clearStagePlayHandlers(outer, mslot);
     if (canClick && canDo) {
       if (mslot) mslot.style.cursor = 'pointer';
       outer.style.cursor = 'pointer';
       const playHandler = (ev) => {
-        // Touch: act on pointerdown — click alone is delayed / often eaten by the hand fan.
+        // Only intercept while a hand member is actually targeted for play.
+        if (!G.selCard && !G.drag?.iid) return;
         if (ev.type === 'pointerdown' && ev.button != null && ev.button !== 0) return;
         if (ev.type === 'click' && outer._playSlotArmed) return;
-        ev.stopPropagation();
-        ev.preventDefault();
-        if (!G.selCard && !G.drag?.iid) return;
         if (G._playSlotLock) return;
         const st = liveGameState(G.gameState || s);
         const mid = myId || G.playerId;
         const pc = getPlayPreviewCard(st, mid);
         if (!pc || !canPlayMemberToSlot(pc, slot, st, mid)) return;
+        // Touch: act on pointerdown — click alone is delayed / often eaten by the hand fan.
+        ev.stopPropagation();
+        ev.preventDefault();
         if (ev.type === 'pointerdown') {
           outer._playSlotArmed = true;
           setTimeout(() => { delete outer._playSlotArmed; }, 450);
@@ -25322,11 +25341,6 @@ function syncMyStagePlayHints(s, myId) {
     } else {
       if (mslot) mslot.style.cursor = '';
       outer.style.cursor = '';
-      outer.onclick = null;
-      if (mslot && mslot._savedShowClick !== undefined) {
-        mslot.onclick = mslot._savedShowClick;
-        delete mslot._savedShowClick;
-      }
     }
     if (!outer._playHintEnter) {
       outer._playHintEnter = () => setPreviewSlot(slot, liveGameState(s), myId || G.playerId);
