@@ -38,7 +38,6 @@ html.tcg-portrait-play #tcg-mobile-rotate-hint.show{
 html.tcg-portrait-play.tcg-mobile-portrait .screen,
 html.tcg-portrait-play.tcg-mobile-portrait .overlay,
 html.tcg-portrait-play.tcg-mobile-portrait #toast,
-html.tcg-portrait-play.tcg-mobile-portrait #center-banner,
 html.tcg-portrait-play.tcg-mobile-portrait #perf-spectacle,
 html.tcg-portrait-play.tcg-mobile-portrait #live-judge-overlay,
 html.tcg-portrait-play.tcg-mobile-portrait #rule-kw-tip,
@@ -46,6 +45,43 @@ html.tcg-portrait-play.tcg-mobile-portrait #opp-skill-wait-banner{
   display:revert!important;
   visibility:visible!important;
   pointer-events:auto!important;
+}
+/* Phase / LIVE splash — always above the portrait board. Do not force
+   visibility:visible here (that fought #center-banner.show opacity gating and
+   left SFX-only splashes on APK). */
+html.tcg-portrait-play #center-banner,
+html.tcg-android-apk #center-banner{
+  display:block!important;
+  position:fixed!important;
+  left:50%!important;
+  top:42%!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+  z-index:98000!important;
+  width:min(92vw,920px)!important;
+  max-width:min(92vw,920px)!important;
+  pointer-events:none!important;
+  text-align:center!important;
+}
+html.tcg-portrait-play #center-banner:not(.show),
+html.tcg-android-apk #center-banner:not(.show){
+  visibility:hidden!important;
+  opacity:0!important;
+}
+html.tcg-portrait-play #center-banner.show,
+html.tcg-android-apk #center-banner.show{
+  visibility:visible!important;
+  opacity:1!important;
+}
+/* WebView can stall splash-title-enter at opacity:0 (fill-mode:both) — force readable. */
+html.tcg-portrait-play #center-banner.show .cb-title,
+html.tcg-android-apk #center-banner.show .cb-title{
+  animation:none!important;
+  opacity:1!important;
+  transform:none!important;
+  color:#fff8fc!important;
+  -webkit-text-fill-color:#fff8fc!important;
 }
 html.tcg-portrait-play #tcg-phone-fs-btn,
 html.tcg-portrait-play #tcg-phone-fs-btn.show{display:none!important}
