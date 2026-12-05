@@ -1336,8 +1336,11 @@ html.tcg-portrait-play{
   /* Hand rail shows most of the card face (readable on iOS Safari); a short
      overhang still peeks into the stage without burying the bottom art. */
   --p-hand-mine: calc(var(--p-card-h) * 0.70);
-  --p-hand-opp: calc(var(--p-card-h) * 0.48);
-  --p-card-w-opp: calc(var(--p-card-w) * 0.92);
+  /* Opp backs stay small + packed — faces are hidden, so reclaim field height. */
+  --p-card-w-opp: calc(var(--p-card-w) * 0.42);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.72);
+  --p-hand-opp-fan-keep: 0.34;
+  --p-hand-opp-fan-spread: 4deg;
   --p-gap: 0px;
   --p-slot-r: 7px;
   --p-zone-bg: linear-gradient(180deg, #fff8fb 0%, #f4d4e4 100%);
@@ -1352,7 +1355,7 @@ html.tcg-portrait-play{
   /* Defeat landscape hand-strip vars that blow cards past the field */
   --hand-strip-h: var(--p-hand-mine);
   --my-hand-card-h: var(--p-card-h);
-  --opp-hand-card-h: calc(var(--p-card-h) * 0.92);
+  --opp-hand-card-h: calc(var(--p-card-w-opp) * 88 / 63);
   --p-board-max-w: 100%;
   --p-field-min: 110px;
   /* Unitless density (1 = ~390×844). JS sets this for phones; default 1. */
@@ -1375,7 +1378,8 @@ html.tcg-portrait-play.tcg-portrait-phone-sm{
   --p-hand-fan-spread: 10deg;
   --p-card-w: calc((100vw / var(--p-hand-visible)) * 1.06 * var(--p-ui-scale, 1));
   --p-hand-mine: calc(var(--p-card-h) * 0.68);
-  --p-hand-opp: calc(var(--p-card-h) * 0.44);
+  --p-card-w-opp: calc(var(--p-card-w) * 0.40);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.70);
   --p-stage-outline-scale: calc(0.62 * var(--p-ui-scale, 1));
   --p-live-outline-scale: calc(0.78 * var(--p-ui-scale, 1));
   --p-live-row: calc(14.5vw * var(--p-ui-scale, 1));
@@ -1389,7 +1393,8 @@ html.tcg-portrait-play.tcg-portrait-square{
   --p-hand-pad-x: 8px;
   --p-card-w: calc((min(100vw, 100%) / var(--p-hand-visible)) * 1.05);
   --p-hand-mine: calc(var(--p-card-h) * 0.50);
-  --p-hand-opp: calc(var(--p-card-h) * 0.40);
+  --p-card-w-opp: calc(var(--p-card-w) * 0.38);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.68);
   --p-field-min: 96px;
   --p-ui-scale: 1;
   --p-hud-action: 36px;
@@ -1409,7 +1414,8 @@ html.tcg-portrait-play.tcg-portrait-tablet{
   --p-board-max-w: min(720px, 100%);
   --p-card-w: calc((min(720px, 100vw) / var(--p-hand-visible)) * 1.16);
   --p-hand-mine: calc(var(--p-card-h) * 0.54);
-  --p-hand-opp: calc(var(--p-card-h) * 0.48);
+  --p-card-w-opp: calc(var(--p-card-w) * 0.40);
+  --p-hand-opp: calc(var(--p-card-w-opp) * 88 / 63 * 0.70);
   --p-field-min: 160px;
   --p-ui-scale: 1;
   --p-hud-action: 38px;
@@ -1697,12 +1703,13 @@ html.tcg-portrait-play #screen-game .opp-hand-card,
 html.tcg-portrait-play #screen-game .opp-hand-strip .opp-hand-card{
   flex:0 0 auto!important;
   width: var(--p-card-w-opp)!important;
-  height: calc(var(--p-card-h) * 0.92)!important;
+  height: calc(var(--p-card-w-opp) * 88 / 63)!important;
   max-width: var(--p-card-w-opp)!important;
-  max-height: calc(var(--p-card-h) * 0.92)!important;
+  max-height: calc(var(--p-card-w-opp) * 88 / 63)!important;
   min-width:0!important;
   min-height:0!important;
   aspect-ratio: 63 / 88;
+  /* Tiny condensed stack — only a mild tilt so backs stay compact. */
   transform-origin: 50% -18%;
   transform: rotate(var(--p-fan-rot, 0deg));
   transition: transform .18s ease;

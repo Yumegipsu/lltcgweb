@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=109">
+<link rel="stylesheet" href="client/css/portrait.css?v=110">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -21714,28 +21714,44 @@ function layoutHandFan(fanEl, opts = {}) {
   let step;
   let shrinkScale = 1;
   if (portrait) {
-    // Mobile-touch portrait: large cards in an arc fan. Overlap is intentional;
-    // extras extend off-screen and scroll on .pb-my-hand / .pb-opp-hand.
+    // Mobile-touch portrait: your hand is a large scrollable arc fan.
+    // Opp backs stay small + condensed (hidden) and pack into the viewport.
     // Desktop landscape is unaffected (this branch is portrait-only).
     const rootStyle = getComputedStyle(document.documentElement);
     const cssW = parseFloat(rootStyle.getPropertyValue('--p-card-w'));
     const cssOppW = parseFloat(rootStyle.getPropertyValue('--p-card-w-opp'));
-    const fanKeepRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-keep'));
-    const fanKeep = Number.isFinite(fanKeepRaw) && fanKeepRaw > 0.35 && fanKeepRaw <= 1
+    const keepVar = isMyHand ? '--p-hand-fan-keep' : '--p-hand-opp-fan-keep';
+    const fanKeepRaw = parseFloat(rootStyle.getPropertyValue(keepVar));
+    const fanKeepDefault = isMyHand ? 0.56 : 0.34;
+    const fanKeep = Number.isFinite(fanKeepRaw) && fanKeepRaw > 0.18 && fanKeepRaw <= 1
       ? fanKeepRaw
-      : 0.56;
-    if (Number.isFinite(cssW) && cssW > 24) {
-      cardW = isMyHand
-        ? cssW
-        : (Number.isFinite(cssOppW) && cssOppW > 24 ? cssOppW : cssW * 0.92);
+      : fanKeepDefault;
+    if (isMyHand) {
+      if (Number.isFinite(cssW) && cssW > 24) {
+        cardW = cssW;
+      } else {
+        const visibleRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-visible'));
+        const visible = Number.isFinite(visibleRaw) && visibleRaw >= 2 ? visibleRaw : 3.15;
+        const vw = Math.max(avail, window.visualViewport?.width || window.innerWidth || avail);
+        cardW = Math.max(48, (vw / visible) * 1.08);
+      }
+      step = Math.max(cardW * 0.42, cardW * fanKeep);
     } else {
-      const visibleRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-visible'));
-      const visible = Number.isFinite(visibleRaw) && visibleRaw >= 2 ? visibleRaw : 3.15;
-      const vw = Math.max(avail, window.visualViewport?.width || window.innerWidth || avail);
-      const largeW = Math.max(48, (vw / visible) * 1.08);
-      cardW = isMyHand ? largeW : largeW * 0.92;
+      if (Number.isFinite(cssOppW) && cssOppW > 16) {
+        cardW = cssOppW;
+      } else if (Number.isFinite(cssW) && cssW > 24) {
+        cardW = cssW * 0.42;
+      } else {
+        cardW = Math.max(28, avail * 0.12);
+      }
+      // Prefer packing the whole opp stack into the strip width; only scroll if huge.
+      if (n > 1) {
+        const packed = Math.max(cardW * 0.22, (avail - cardW) / (n - 1));
+        step = Math.min(cardW * fanKeep, packed);
+      } else {
+        step = cardW * fanKeep;
+      }
     }
-    step = Math.max(cardW * 0.42, cardW * fanKeep);
     fanEl.style.justifyContent = 'center';
     fanEl.style.width = 'max-content';
     fanEl.style.marginLeft = 'auto';
@@ -21795,12 +21811,17 @@ function layoutHandFan(fanEl, opts = {}) {
   }
   let portraitSpreadDeg = 0;
   if (portrait) {
+    const spreadVar = isMyHand ? '--p-hand-fan-spread' : '--p-hand-opp-fan-spread';
     const spreadRaw = parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--p-hand-fan-spread')
+      getComputedStyle(document.documentElement).getPropertyValue(spreadVar)
     );
-    const baseSpread = Number.isFinite(spreadRaw) ? Math.abs(spreadRaw) : 11;
-    // Scale the arc a little with hand size so 2–3 cards don't look over-tilted.
-    portraitSpreadDeg = Math.min(14, baseSpread * Math.min(1.15, 0.55 + n * 0.09));
+    const baseSpread = Number.isFinite(spreadRaw)
+      ? Math.abs(spreadRaw)
+      : (isMyHand ? 11 : 4);
+    // Your hand: scale arc with count. Opp: keep a tiny tilt only.
+    portraitSpreadDeg = isMyHand
+      ? Math.min(14, baseSpread * Math.min(1.15, 0.55 + n * 0.09))
+      : Math.min(5, baseSpread);
   }
   const portraitMid = (n - 1) / 2;
   let slot = 0;
@@ -38779,7 +38800,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=27"></script>
+<script src="client/js/portrait-board.js?v=28"></script>
 <script>void bootApp();</script>
 </body>
 </html>

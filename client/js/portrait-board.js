@@ -333,6 +333,8 @@
     root.style.removeProperty('--p-hand-visible');
     root.style.removeProperty('--p-hand-fan-keep');
     root.style.removeProperty('--p-hand-fan-spread');
+    root.style.removeProperty('--p-hand-opp-fan-keep');
+    root.style.removeProperty('--p-hand-opp-fan-spread');
 
     try {
       if (typeof global.tcgPortraitRemoveDeckDrawers === 'function') {
@@ -381,7 +383,11 @@
     let fanKeep = 0.56;
     let fanSpreadDeg = 11;
     let mineFrac = 0.70;
-    let oppFrac = 0.48;
+    // Opp card backs: small + dense (hidden info — don't spend vertical space).
+    let oppScale = 0.42;
+    let oppRailFrac = 0.72;
+    let oppFanKeep = 0.34;
+    let oppFanSpreadDeg = 4;
     const handCount = (() => {
       try {
         const s = global.G?.gameState;
@@ -398,21 +404,28 @@
       fanKeep = 0.58;
       fanSpreadDeg = 9;
       mineFrac = 0.50;
-      oppFrac = 0.40;
+      oppScale = 0.38;
+      oppRailFrac = 0.68;
+      oppFanKeep = 0.32;
+      oppFanSpreadDeg = 3;
     } else if (size === 'tablet') {
       cardMul = 1.16;
       cardSlots = 4.0;
       fanKeep = 0.60;
       fanSpreadDeg = 8;
       mineFrac = 0.54;
-      oppFrac = 0.48;
+      oppScale = 0.40;
+      oppRailFrac = 0.70;
+      oppFanKeep = 0.36;
+      oppFanSpreadDeg = 4;
     } else {
       cardMul = 1.08 * (0.96 + 0.04 * uiScale);
       cardSlots = 3.15;
       fanKeep = 0.56;
       fanSpreadDeg = 11;
       mineFrac = 0.70 * (0.94 + 0.06 * uiScale);
-      oppFrac = 0.48 * (0.92 + 0.08 * uiScale);
+      oppScale = 0.42;
+      oppRailFrac = 0.72;
       if (handCount >= 8) {
         mineFrac = Math.min(0.78, mineFrac + 0.04);
         // Wider hands: a bit more arc so the fan still reads while scrolling.
@@ -421,14 +434,18 @@
     }
     const cardW = Math.max(48, (layoutW / cardSlots) * cardMul);
     const cardH = cardW * (88 / 63);
+    const oppW = Math.max(28, cardW * oppScale);
+    const oppH = oppW * (88 / 63);
     root.style.setProperty('--p-card-w', cardW.toFixed(2) + 'px');
     root.style.setProperty('--p-card-h', cardH.toFixed(2) + 'px');
     root.style.setProperty('--p-hand-mine', (cardH * mineFrac).toFixed(2) + 'px');
-    root.style.setProperty('--p-hand-opp', (cardH * oppFrac).toFixed(2) + 'px');
-    root.style.setProperty('--p-card-w-opp', (cardW * 0.92).toFixed(2) + 'px');
+    root.style.setProperty('--p-hand-opp', (oppH * oppRailFrac).toFixed(2) + 'px');
+    root.style.setProperty('--p-card-w-opp', oppW.toFixed(2) + 'px');
     root.style.setProperty('--p-hand-visible', String(cardSlots));
     root.style.setProperty('--p-hand-fan-keep', String(fanKeep));
     root.style.setProperty('--p-hand-fan-spread', fanSpreadDeg.toFixed(2) + 'deg');
+    root.style.setProperty('--p-hand-opp-fan-keep', String(oppFanKeep));
+    root.style.setProperty('--p-hand-opp-fan-spread', oppFanSpreadDeg.toFixed(2) + 'deg');
     if (size === 'tablet') {
       root.style.setProperty('--p-board-max-w', '720px');
     } else {
