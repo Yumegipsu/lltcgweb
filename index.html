@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=24">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=107">
+<link rel="stylesheet" href="client/css/portrait.css?v=108">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -20930,11 +20930,11 @@ function tcgPortraitUiScale(w = window.innerWidth, h = window.innerHeight, size 
   const shortSide = Math.min(w, h);
   const longSide = Math.max(w, h);
   let s = Math.min(shortSide / 390, longSide / 844);
-  // Common 360-css Android phones: pull density down further so mid-bar chrome
-  // does not dominate playmats the way a near-1.0 scale still does.
-  if (shortSide <= 360) s = Math.min(s, 0.88);
-  if (shortSide <= 340 || longSide <= 680) s = Math.min(s, 0.84);
-  return Math.round(Math.max(0.82, Math.min(1, s)) * 1000) / 1000;
+  // Common 360-css Android phones: soft pull-down so mid-bar stays usable
+  // without crushing labels / action buttons.
+  if (shortSide <= 360) s = Math.min(s, 0.92);
+  if (shortSide <= 340 || longSide <= 680) s = Math.min(s, 0.88);
+  return Math.round(Math.max(0.88, Math.min(1, s)) * 1000) / 1000;
 }
 
 function tcgApplyPortraitPlayState(w = window.innerWidth, h = window.innerHeight) {
@@ -21709,12 +21709,28 @@ function layoutHandFan(fanEl, opts = {}) {
   let step;
   let shrinkScale = 1;
   if (portrait) {
-    // Five slots span the full visual viewport — no side gutters.
-    const visible = 5;
-    const vw = Math.max(avail, window.visualViewport?.width || window.innerWidth || avail);
-    const largeW = Math.max(48, (vw / visible) * 1.55);
-    cardW = isMyHand ? largeW : largeW * 0.92;
-    step = Math.max(4, (vw - cardW) / (visible - 1));
+    // Mobile-touch portrait: keep cards large and mostly fully visible. Mild fan
+    // overlap only; extras extend off-screen and scroll on .pb-my-hand / .pb-opp-hand.
+    // Desktop landscape is unaffected (this branch is portrait-only).
+    const rootStyle = getComputedStyle(document.documentElement);
+    const cssW = parseFloat(rootStyle.getPropertyValue('--p-card-w'));
+    const cssOppW = parseFloat(rootStyle.getPropertyValue('--p-card-w-opp'));
+    const fanKeepRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-fan-keep'));
+    const fanKeep = Number.isFinite(fanKeepRaw) && fanKeepRaw > 0.4 && fanKeepRaw <= 1
+      ? fanKeepRaw
+      : 0.90;
+    if (Number.isFinite(cssW) && cssW > 24) {
+      cardW = isMyHand
+        ? cssW
+        : (Number.isFinite(cssOppW) && cssOppW > 24 ? cssOppW : cssW * 0.92);
+    } else {
+      const visibleRaw = parseFloat(rootStyle.getPropertyValue('--p-hand-visible'));
+      const visible = Number.isFinite(visibleRaw) && visibleRaw >= 2 ? visibleRaw : 2.8;
+      const vw = Math.max(avail, window.visualViewport?.width || window.innerWidth || avail);
+      const largeW = Math.max(48, (vw / visible) * 1.06);
+      cardW = isMyHand ? largeW : largeW * 0.92;
+    }
+    step = Math.max(cardW * 0.72, cardW * fanKeep);
     fanEl.style.justifyContent = 'center';
     fanEl.style.width = 'max-content';
     fanEl.style.marginLeft = 'auto';
@@ -21763,8 +21779,8 @@ function layoutHandFan(fanEl, opts = {}) {
   }
   // Portrait hand stacking radiates out from the current selection: cards on
   // either side descend in z-order with distance, so neither neighbor can bury
-  // the selected card or the cards farther out. The five-slot spacing already
-  // leaves at least half of each overlapped card exposed.
+  // the selected card or the cards farther out. Mild fan-keep already leaves
+  // nearly the full face of each card exposed.
   let portraitAnchor = -1;
   if (portrait && isMyHand) {
     const selectedIid = G.selCard
@@ -21800,14 +21816,18 @@ function layoutHandFan(fanEl, opts = {}) {
     }
     slot += 1;
   });
-  if (portrait && isMyHand && strip && n > 5) {
-    // Keep selected card in view when possible
+  if (portrait && isMyHand && n > 1) {
+    // Scroll lives on .pb-my-hand (strip overflow is visible) — pan selection into view.
     const sel = fanEl.querySelector('.hcard.play-sel');
-    if (sel) {
+    const scroller = (typeof handScrollRoot === 'function' ? handScrollRoot(fanEl) : null)
+      || strip?.closest?.('.pb-my-hand')
+      || strip;
+    if (sel && scroller) {
       const sr = sel.getBoundingClientRect();
-      const tr = strip.getBoundingClientRect();
-      if (sr.left < tr.left + 8) strip.scrollLeft += sr.left - tr.left - 8;
-      else if (sr.right > tr.right - 8) strip.scrollLeft += sr.right - tr.right + 8;
+      const tr = scroller.getBoundingClientRect();
+      const pad = 12;
+      if (sr.left < tr.left + pad) scroller.scrollLeft += sr.left - tr.left - pad;
+      else if (sr.right > tr.right - pad) scroller.scrollLeft += sr.right - tr.right + pad;
     }
   }
   let shifted = 0;
@@ -38730,7 +38750,7 @@ function mkNoImg(card){
 <script src="client/js/portrait-bridge.js?v=31"></script>
 <script src="client/js/match-chat.js?v=7"></script>
 <script src="client/js/portrait-deck.js?v=5"></script>
-<script src="client/js/portrait-board.js?v=25"></script>
+<script src="client/js/portrait-board.js?v=26"></script>
 <script>void bootApp();</script>
 </body>
 </html>

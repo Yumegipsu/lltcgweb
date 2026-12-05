@@ -330,6 +330,8 @@
     root.style.removeProperty('--p-hand-mine');
     root.style.removeProperty('--p-hand-opp');
     root.style.removeProperty('--p-card-w-opp');
+    root.style.removeProperty('--p-hand-visible');
+    root.style.removeProperty('--p-hand-fan-keep');
 
     try {
       if (typeof global.tcgPortraitRemoveDeckDrawers === 'function') {
@@ -371,11 +373,13 @@
       const parsed = parseFloat(String(rawScale || '').trim());
       if (Number.isFinite(parsed) && parsed > 0) uiScale = parsed;
     }
-    let cardMul = 1.55;
-    // Phone: keep most of the card face in the hand rail so iOS Safari players
-    // can read what they hold (season feedback: hands felt buried / unreadable).
-    let mineFrac = 0.72;
-    let oppFrac = 0.50;
+    // Phone/touch: large cards, mostly fully visible (~2.8 on-screen). Extra
+    // cards fan off-screen and scroll horizontally — never pack into a dense stack.
+    let cardMul = 1.06;
+    let cardSlots = 2.8;
+    let fanKeep = 0.90;
+    let mineFrac = 0.68;
+    let oppFrac = 0.48;
     const handCount = (() => {
       try {
         const s = global.G?.gameState;
@@ -387,32 +391,39 @@
       }
     })();
     if (size === 'square') {
-      cardMul = 1.28;
+      cardMul = 1.04;
+      cardSlots = 3.1;
+      fanKeep = 0.88;
       mineFrac = 0.50;
       oppFrac = 0.40;
     } else if (size === 'tablet') {
-      cardMul = 1.42;
+      // Tablet / fine-pointer portrait keeps a denser on-screen fan.
+      cardMul = 1.18;
+      cardSlots = 4.2;
+      fanKeep = 0.72;
       mineFrac = 0.54;
       oppFrac = 0.48;
     } else {
-      // Small phones: shrink hand with the same density factor as HUD chrome.
-      cardMul = 1.48 * uiScale;
-      mineFrac = 0.72 * (0.92 + 0.08 * uiScale);
-      oppFrac = 0.48 * (0.9 + 0.1 * uiScale);
-      // Season 2: 7+ cards felt unreadable — show more of each face, slightly denser fan.
-      if (handCount >= 7) {
-        mineFrac = Math.min(0.82, mineFrac + 0.08);
-        cardMul = Math.max(1.22, cardMul * 0.92);
+      // Small phones: soft ui-scale on size, but never crush cards for hand count.
+      cardMul = 1.06 * (0.96 + 0.04 * uiScale);
+      cardSlots = 2.8;
+      fanKeep = 0.90;
+      mineFrac = 0.68 * (0.94 + 0.06 * uiScale);
+      oppFrac = 0.48 * (0.92 + 0.08 * uiScale);
+      if (handCount >= 8) {
+        // Slightly taller rail so tall hands stay readable while scrolling.
+        mineFrac = Math.min(0.78, mineFrac + 0.04);
       }
     }
-    const cardSlots = handCount >= 7 ? 6 : 5;
-    const cardW = Math.max(40, (layoutW / cardSlots) * cardMul);
+    const cardW = Math.max(48, (layoutW / cardSlots) * cardMul);
     const cardH = cardW * (88 / 63);
     root.style.setProperty('--p-card-w', cardW.toFixed(2) + 'px');
     root.style.setProperty('--p-card-h', cardH.toFixed(2) + 'px');
     root.style.setProperty('--p-hand-mine', (cardH * mineFrac).toFixed(2) + 'px');
     root.style.setProperty('--p-hand-opp', (cardH * oppFrac).toFixed(2) + 'px');
     root.style.setProperty('--p-card-w-opp', (cardW * 0.92).toFixed(2) + 'px');
+    root.style.setProperty('--p-hand-visible', String(cardSlots));
+    root.style.setProperty('--p-hand-fan-keep', String(fanKeep));
     if (size === 'tablet') {
       root.style.setProperty('--p-board-max-w', '720px');
     } else {
