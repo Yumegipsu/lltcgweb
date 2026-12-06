@@ -15,7 +15,7 @@ const TCG_GACHA_MULTI_COUNT = 11;
 const TCG_GACHA_TICKET_SINGLE_COST = 1;
 const TCG_GACHA_TICKET_MULTI_COST = 10;
 const TCG_GACHA_TICKET_MULTI_COUNT = 10;
-/** SR / UR tickets: one pull each, standard banner only, never mixed with other tickets. */
+/** SR / UR tickets: 1 ticket = 1 rarity-guaranteed pull, standard banner only, never mixed with other tickets. */
 const TCG_GACHA_TIER_TICKET_COST = 1;
 
 /**
@@ -363,21 +363,27 @@ function tcgGachaRollPulls(int $count, array $cardsData, array $cardMap, ?array 
 }
 
 /**
- * Single pull from an SR (SR+ guaranteed, same SR/UR split as the 10+1 guarantee) or UR (rainbow
- * tier: SEC / SECL / SECE / SECS / SEC+ / LLE) ticket.
+ * Pulls from an SR (SR+ guaranteed, same SR/UR split as the 10+1 guarantee) or UR (rainbow
+ * tier: SEC / SECL / SECE / SECS / SEC+ / LLE) ticket. One ticket = one pull.
  *
  * @return list<array{card_no:string,tier:string,rarity:string}>
  */
-function tcgGachaRollTierTicketPull(string $ticketTier, array $cardsData, array $cardMap, ?array $pools = null): array {
+function tcgGachaRollTierTicketPull(string $ticketTier, array $cardsData, array $cardMap, ?array $pools = null, int $count = 1): array {
     $pools = $pools ?? tcgGachaBuildPools($cardsData);
-    $tier = strtolower($ticketTier) === 'ur' ? 'ur' : tcgGachaPickSrPlusTier();
-    $no = tcgGachaPickCardNo($pools, $tier);
-    $card = $cardMap[$no] ?? null;
-    return [[
-        'card_no' => $no,
-        'tier' => $tier,
-        'rarity' => is_array($card) ? tcgNormalizePoolRarity((string)($card['rarity'] ?? 'N'), $no) : 'N',
-    ]];
+    $count = max(1, min(20, $count));
+    $wantUr = strtolower($ticketTier) === 'ur';
+    $out = [];
+    for ($i = 0; $i < $count; $i++) {
+        $tier = $wantUr ? 'ur' : tcgGachaPickSrPlusTier();
+        $no = tcgGachaPickCardNo($pools, $tier);
+        $card = $cardMap[$no] ?? null;
+        $out[] = [
+            'card_no' => $no,
+            'tier' => $tier,
+            'rarity' => is_array($card) ? tcgNormalizePoolRarity((string)($card['rarity'] ?? 'N'), $no) : 'N',
+        ];
+    }
+    return $out;
 }
 
 /** Ticket tier ('sr'|'ur') for a pay-with value, or null if it is not an SR/UR ticket. */
@@ -860,14 +866,23 @@ function tcgApiOpenGacha(array $body): array {
             throw new Exception('Not enough Premium Scouting Tickets', 400);
         }
     } elseif ($tierTicket !== null) {
-        // SR / UR ticket: exactly one pull on the standard banner; cannot be combined with other tickets.
+        // SR / UR tickets: 1 ticket = 1 pull on the standard banner; cannot be mixed with other tickets.
         $bannerReq = trim((string)($body['banner'] ?? 'standard'));
         if ($bannerReq !== '' && $bannerReq !== 'standard') {
             throw new Exception('SR+ and UR+ Tickets can only be used on the Standard Gacha', 400);
         }
-        $count = 1;
-        $cost = TCG_GACHA_TIER_TICKET_COST;
-        $mode = 'single';
+        $reqCount = intval($body['count'] ?? $body['tickets'] ?? 0);
+        if ($reqCount > 0) {
+            $count = max(1, min(20, $reqCount));
+            $mode = $count >= TCG_GACHA_TICKET_MULTI_COUNT ? 'multi' : 'single';
+        } elseif ($wantMulti) {
+            $count = TCG_GACHA_TICKET_MULTI_COUNT;
+            $mode = 'multi';
+        } else {
+            $count = 1;
+            $mode = 'single';
+        }
+        $cost = $count * TCG_GACHA_TIER_TICKET_COST;
         $have = tcgGetScoutingTierTickets($uid, $tierTicket);
         if ($have < $cost) {
             throw new Exception('Not enough ' . strtoupper($tierTicket) . '+ Scouting Tickets', 400);
@@ -912,7 +927,7 @@ function tcgApiOpenGacha(array $body): array {
     // Validate the banner BEFORE spending anything (an expired birthday banner must not charge).
     [$bannerPools, $activeBanner] = tcgGachaResolveBanner($cards, (string)($body['banner'] ?? 'standard'), null, $uid);
     $rolled = $tierTicket !== null
-        ? tcgGachaRollTierTicketPull($tierTicket, $cards, $cardMap)
+        ? tcgGachaRollTierTicketPull($tierTicket, $cards, $cardMap, null, $count)
         : tcgGachaRollPulls($count, $cards, $cardMap, $bannerPools, $museTicket);
     $nos = array_map(static fn ($r) => $r['card_no'], $rolled);
     if ($museTicket) {

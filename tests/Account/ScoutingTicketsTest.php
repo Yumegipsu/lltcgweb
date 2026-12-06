@@ -131,4 +131,23 @@ final class ScoutingTicketsTest extends TestCase
             $this->assertSame('ur', tcgGachaTierForRarity($rolled[0]['rarity']));
         }
     }
+
+    public function testTierTicketsCanRollMultipleAtOnce(): void
+    {
+        $cards = tcgLoadCardsData();
+        $map = tcgBuildCardMap($cards);
+        $sr = tcgGachaRollTierTicketPull('sr', $cards, $map, null, 5);
+        $this->assertCount(5, $sr);
+        foreach ($sr as $row) {
+            $this->assertContains($row['tier'], ['sr', 'ur']);
+        }
+        $ur = tcgGachaRollTierTicketPull('ur', $cards, $map, null, 3);
+        $this->assertCount(3, $ur);
+        foreach ($ur as $row) {
+            $this->assertSame('ur', $row['tier']);
+        }
+        $capped = tcgGachaRollTierTicketPull('sr', $cards, $map, null, 99);
+        $this->assertCount(20, $capped);
+        $this->assertSame(7, 7 * TCG_GACHA_TIER_TICKET_COST);
+    }
 }

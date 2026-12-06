@@ -45,6 +45,8 @@
   let _ratesCache = {};
   let _bannerId = 'standard';
   let _ticketQty = 1;
+  /** 'tickets' | 'ticket_sr' | 'ticket_ur' — which currency the qty picker spends. */
+  let _ticketPickerCurrency = 'tickets';
 
   function isUnlocked() {
     if (_info && typeof _info.unlocked === 'boolean') return !!_info.unlocked;
@@ -128,8 +130,14 @@
     return Math.max(0, Number((_info && _info.scouting_tickets) || 0));
   }
 
+  function pickerTicketBalance() {
+    if (_ticketPickerCurrency === 'ticket_sr') return tierTicketBalance('sr');
+    if (_ticketPickerCurrency === 'ticket_ur') return tierTicketBalance('ur');
+    return ticketBalance();
+  }
+
   function ticketMaxSpend() {
-    return Math.max(1, Math.min(20, ticketBalance() || 1));
+    return Math.max(1, Math.min(20, pickerTicketBalance() || 1));
   }
 
   function clampTicketQty(n) {
@@ -152,22 +160,55 @@
     if (inc) inc.disabled = _ticketQty >= ticketMaxSpend();
     const have = el('gacha-ticket-have');
     if (have) {
-      have.textContent = tt('gacha.ticketHave', 'You have {n}', { n: ticketBalance() });
+      have.textContent = tt('gacha.ticketHave', 'You have {n}', { n: pickerTicketBalance() });
     }
     const hint = el('gacha-ticket-qty-hint');
     if (hint) {
       hint.textContent = tt('gacha.ticketQtyHint', 'Scout ×{n} · {n} ticket(s)', { n: _ticketQty });
     }
+    const title = el('gacha-ticket-modal-title');
+    if (title) {
+      if (_ticketPickerCurrency === 'ticket_sr') {
+        title.textContent = tt('gacha.ticketModalTitleSr', 'Use SR+ Tickets');
+      } else if (_ticketPickerCurrency === 'ticket_ur') {
+        title.textContent = tt('gacha.ticketModalTitleUr', 'Use UR+ Tickets');
+      } else {
+        title.textContent = tt('gacha.ticketModalTitle', 'Use Scouting Tickets');
+      }
+    }
     const confirm = el('btn-gacha-ticket-confirm');
-    if (confirm) confirm.disabled = ticketBalance() < 1;
+    if (confirm) {
+      confirm.disabled = pickerTicketBalance() < 1;
+      const icon = confirm.querySelector('img');
+      if (icon) {
+        icon.src = _ticketPickerCurrency === 'ticket_sr'
+          ? 'assets/Scout_Ticket_SR.webp'
+          : (_ticketPickerCurrency === 'ticket_ur'
+            ? 'assets/Scout_Ticket_UR.webp'
+            : 'assets/Scout_Ticket.webp');
+      }
+    }
   }
 
-  function openTicketPicker() {
-    if (ticketBalance() < 1) {
-      toast(tt('gacha.noTickets', 'No Scouting Tickets'), 2200);
+  function openTicketPicker(currency) {
+    const cur = currency === 'ticket_sr' || currency === 'ticket_ur' ? currency : 'tickets';
+    _ticketPickerCurrency = cur;
+    if (cur !== 'tickets' && _bannerId !== 'standard') {
+      toast(tt('gacha.tierTicketStandardOnly', 'SR+ and UR+ Tickets can only be used on the Standard Gacha.'), 2400);
       return;
     }
-    _ticketQty = clampTicketQty(_lastTicketCount || 1);
+    if (pickerTicketBalance() < 1) {
+      toast(
+        cur === 'tickets'
+          ? tt('gacha.noTickets', 'No Scouting Tickets')
+          : tt('gacha.noTierTickets', 'No tickets of that kind'),
+        2200
+      );
+      return;
+    }
+    const lastCur = (global.A && global.A._gachaLastCurrency) || '';
+    const reuseLast = lastCur === cur || (cur === 'tickets' && lastCur === 'tickets');
+    _ticketQty = clampTicketQty(reuseLast ? (_lastTicketCount || 1) : 1);
     syncTicketQtyUi();
     if (typeof global.openM === 'function') global.openM('modal-gacha-tickets');
     else {
@@ -211,7 +252,7 @@
     }
   }
 
-  // SR / UR tickets: one guaranteed-rarity pull each, standard banner only, never mixed with other tickets.
+  // SR / UR tickets: rarity-guaranteed pulls (1 ticket = 1 pull), standard banner only.
   const TIER_TICKETS = ['sr', 'ur'];
 
   function tierTicketBalance(kind) {
@@ -1071,10 +1112,11 @@
     }
     if (cur === 'ticket_sr' || cur === 'ticket_ur') {
       const kind = cur === 'ticket_ur' ? 'ur' : 'sr';
+      const n = Math.max(1, Number((global.A && global.A._gachaLastTicketCount) || _lastTicketCount || 1));
       return {
         kind: cur,
-        amount: 1,
-        canAfford: tierTicketBalance(kind) >= 1 && _bannerId === 'standard',
+        amount: n,
+        canAfford: tierTicketBalance(kind) >= n && _bannerId === 'standard',
       };
     }
     if (cur === 'tickets') {
@@ -1106,8 +1148,8 @@
       again.textContent = tt('gacha.scoutAgainMuseTicket', "Scout again · Premium Ticket");
     } else if (cost.kind === 'ticket_sr' || cost.kind === 'ticket_ur') {
       again.textContent = cost.kind === 'ticket_ur'
-        ? tt('gacha.scoutAgainUrTicket', 'Scout again · UR+ Ticket')
-        : tt('gacha.scoutAgainSrTicket', 'Scout again · SR+ Ticket');
+        ? tt('gacha.scoutAgainUrTicket', 'Scout again · {n} UR+ Ticket(s)', { n: cost.amount })
+        : tt('gacha.scoutAgainSrTicket', 'Scout again · {n} SR+ Ticket(s)', { n: cost.amount });
     } else if (cost.kind === 'tickets') {
       again.textContent = tt(
         'gacha.scoutAgainTickets',
@@ -1133,7 +1175,10 @@
       : (res.currency === 'scouting_ticket_sr' ? 'ticket_sr'
         : (res.currency === 'scouting_ticket_ur' ? 'ticket_ur'
           : (res.currency === 'muse_premium_ticket' ? 'muse_ticket' : 'star_gems')));
-    if (res.currency === 'scouting_tickets' && Number(res.count) > 0) {
+    if ((res.currency === 'scouting_tickets'
+        || res.currency === 'scouting_ticket_sr'
+        || res.currency === 'scouting_ticket_ur')
+      && Number(res.count) > 0) {
       global.A._gachaLastTicketCount = Number(res.count);
       _lastTicketCount = Number(res.count);
     }
@@ -1213,7 +1258,9 @@
       _lastMode = 'multi';
     } else if (payWith === 'ticket_sr' || payWith === 'ticket_ur') {
       const kind = payWith === 'ticket_ur' ? 'ur' : 'sr';
-      if (tierTicketBalance(kind) < 1 || _bannerId !== 'standard') {
+      _ticketPickerCurrency = payWith;
+      const n = clampTicketQty(count != null ? count : (_lastTicketCount || 1));
+      if (tierTicketBalance(kind) < n || _bannerId !== 'standard') {
         _pullBusy = false;
         toast(
           _bannerId !== 'standard'
@@ -1224,10 +1271,12 @@
         if (global.A && global.A._fromGacha) updateGachaAgainButton();
         return;
       }
-      body.count = 1;
-      body.mode = 'single';
-      _lastMode = 'single';
+      body.count = n;
+      body.mode = n >= 10 ? 'multi' : 'single';
+      _lastMode = body.mode;
+      _lastTicketCount = n;
     } else if (payWith === 'tickets') {
+      _ticketPickerCurrency = 'tickets';
       const n = clampTicketQty(count != null ? count : (_lastTicketCount || 1));
       if (ticketBalance() < n) {
         _pullBusy = false;
@@ -1315,10 +1364,10 @@
         const mode = global.A._gachaLastMode || 'single';
         const ticketN = global.A._gachaLastTicketCount || 1;
         // Keep _fromGacha set until the next results screen rewrites it.
-        if (cur === 'ticket_sr' || cur === 'ticket_ur') {
-          void openGacha('single', cur);
-        } else if (cur === 'tickets') {
-          void openGacha('single', 'tickets', ticketN);
+        if (cur === 'ticket_sr' || cur === 'ticket_ur' || cur === 'tickets') {
+          void openGacha('single', cur, ticketN);
+        } else if (cur === 'muse_ticket') {
+          void openGacha('multi', 'muse_ticket');
         } else {
           void openGacha(mode, 'star_gems');
         }
@@ -1348,10 +1397,10 @@
     });
     el('btn-gacha-single')?.addEventListener('click', () => openGacha('single', 'star_gems'));
     el('btn-gacha-multi')?.addEventListener('click', () => openGacha('multi', 'star_gems'));
-    el('btn-gacha-use-tickets')?.addEventListener('click', () => openTicketPicker());
+    el('btn-gacha-use-tickets')?.addEventListener('click', () => openTicketPicker('tickets'));
     el('btn-gacha-use-muse-ticket')?.addEventListener('click', () => openGacha('multi', 'muse_ticket'));
-    el('btn-gacha-use-sr-ticket')?.addEventListener('click', () => openGacha('single', 'ticket_sr'));
-    el('btn-gacha-use-ur-ticket')?.addEventListener('click', () => openGacha('single', 'ticket_ur'));
+    el('btn-gacha-use-sr-ticket')?.addEventListener('click', () => openTicketPicker('ticket_sr'));
+    el('btn-gacha-use-ur-ticket')?.addEventListener('click', () => openTicketPicker('ticket_ur'));
     el('btn-gacha-tickets-close')?.addEventListener('click', () => closeTicketPicker());
     el('modal-gacha-tickets')?.addEventListener('click', (e) => {
       if (e.target === el('modal-gacha-tickets')) closeTicketPicker();
@@ -1369,7 +1418,7 @@
       syncTicketQtyUi();
     });
     el('btn-gacha-ticket-confirm')?.addEventListener('click', () => {
-      void openGacha('single', 'tickets', _ticketQty);
+      void openGacha('single', _ticketPickerCurrency || 'tickets', _ticketQty);
     });
     el('btn-gacha-sim-random')?.addEventListener('click', () => void runGachaSim('random'));
     el('btn-gacha-sim-forced')?.addEventListener('click', () => void runGachaSim('custom'));
