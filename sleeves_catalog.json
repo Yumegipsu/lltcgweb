@@ -2035,6 +2035,15 @@
       "orientation": "portrait"
     },
     {
+      "id": "bday-mia-2026",
+      "name": "Mia Birthday Visual 2026",
+      "group": "Nijigasaki",
+      "idol": "Mia",
+      "src": "assets/sleeves/bday-mia-2026.webp",
+      "orientation": "portrait",
+      "added_at": "2026-12-06"
+    },
+    {
       "id": "br-br-3692",
       "name": "Vol.3692 ラブライブ！虹ヶ咲学園スクールアイドル同好会 『ミア・テイラー』 ソロアイドル衣装Vol.2ver",
       "group": "Nijigasaki",
