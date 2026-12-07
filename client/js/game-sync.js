@@ -751,6 +751,12 @@
           // lands on that old match's end state) (#334).
           handleSpectatorPollError(e.message);
           return;
+        } else if (G.gameState?.status === 'finished'
+            || global.document.getElementById('overlay-win')?.classList.contains('open')) {
+          // Finished rooms can disappear after replay archive. Stay on the end screen.
+          TCG_DEBUG.warn('poll', 'finished room gone after archive — keep win overlay');
+          if (typeof stopPoll === 'function') stopPoll();
+          return;
         } else if (typeof global.abandonDeadMatchSession === 'function') {
           // Ranked rooms live on Hostinger — a VPS miss must recover, not resign.
           void global.abandonDeadMatchSession({ silent: false, forceResign: false });

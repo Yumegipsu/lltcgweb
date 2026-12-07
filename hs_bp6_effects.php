@@ -75,13 +75,27 @@ function hsResolveHasunosoraEffect(array $state, string $pid, array $source, arr
         case 'live_success_pick_yell_deck_top':
             $yellPool = $ctx['yell_cards'] ?? $p['_pending_yell_wr'] ?? [];
             if (empty($yellPool) || !empty($state['pending_prompt'])) break;
+            $group = (string)($ab['group'] ?? '');
+            if ($group !== '') {
+                $yellPool = array_values(array_filter(
+                    $yellPool,
+                    static fn($c) => is_array($c) && cardInGroup($c, $group)
+                ));
+            }
+            if (empty($yellPool)) break;
+            $groupLabel = $group !== '' && function_exists('groupPromptLabel')
+                ? groupPromptLabel($group)
+                : '';
             $state['pending_prompt'] = [
                 'type'          => 'live_success_pick_yell_deck_top',
                 'owner'         => $pid,
                 'responder'     => $pid,
                 'source_name'   => $name,
                 'optional'      => true,
-                'prompt'        => 'Put 1 card revealed for Yell on top of your deck?',
+                'group'         => $group,
+                'prompt'        => $groupLabel !== ''
+                    ? "Put 1 $groupLabel card revealed for Yell on top of your deck?"
+                    : 'Put 1 card revealed for Yell on top of your deck?',
                 'candidates'    => array_map('cardPromptSummary', $yellPool),
                 'choices'       => ['pick', 'skip'],
                 'choice_labels' => ['Choose card', 'Skip'],
@@ -998,6 +1012,11 @@ function hsResolveHasunosoraPrompt(array $state, string $owner, array $prompt, s
         if ($pickId === '' || $pickId === 'pick') {
             // Incomplete human two-step pick (choice=pick, no card yet) — keep prompt.
             // CPU softlock is handled by anti_softlock_skip preferring optional skip.
+            return $state;
+        }
+        $eligibleIds = function_exists('yellPromptCandidateIds') ? yellPromptCandidateIds($prompt) : [];
+        if ($eligibleIds !== [] && !in_array($pickId, $eligibleIds, true)) {
+            // Group-filtered Yell picks (START!! True dreams) must not accept another group.
             return $state;
         }
         $picked = takeFromPendingYellPool($ownerP, $pickId, $prompt, $state, $owner);

@@ -816,6 +816,13 @@
     const replayViewing = !!(global.G && (global.G.replayMode || global.G.gameState?.mode === 'replay_view')
       && !global.G.replayHandoff);
     if (replayViewing && /room not found/i.test(String(msg))) return;
+    // Signed-in finish archives the replay then drops the live snapshot. A late
+    // export / poll miss must not cover Play Again or dump the end screen (#378).
+    const finishedMatch = !!(global.G && (
+      global.G.gameState?.status === 'finished'
+      || global.document.getElementById('overlay-win')?.classList.contains('open')
+    ));
+    if (finishedMatch && /room not found/i.test(String(msg))) return;
     if (global.TCG_DEBUG && typeof global.TCG_DEBUG.warn === 'function') {
       global.TCG_DEBUG.warn('api', opts.source || 'error', msg, status);
     }

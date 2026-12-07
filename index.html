@@ -117,7 +117,7 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=134">
+<link rel="stylesheet" href="client/css/portrait.css?v=135">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -3410,7 +3410,7 @@ try {
 <script src="client/js/season-rank.js?v=26"></script>
 <script src="client/js/friend-push.js?v=12"></script>
 <script src="client/js/runtime-flags.js?v=7"></script>
-<script src="client/js/api-client.js?v=48"></script>
+<script src="client/js/api-client.js?v=49"></script>
 <script>
 /* Local Docker fake Discord only — skipped on production (no 404 for missing file). */
 (function () {
@@ -3437,10 +3437,10 @@ try {
 <script src="client/js/presentation-guards.js?v=13"></script>
 <script src="client/js/spectate-pip.js?v=3"></script>
 <script src="client/js/resign-escape.js?v=1"></script>
-<script src="client/js/game-sync.js?v=74"></script>
+<script src="client/js/game-sync.js?v=75"></script>
 <script src="client/js/state-apply.js?v=88"></script>
 <script src="client/js/stamps.js?v=22"></script>
-<script src="client/js/replay-debug.js?v=15"></script>
+<script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
 <script src="client/js/prompt-renderer.js?v=127"></script>
 <script src="client/js/tutorial-interactive.js?v=26"></script>
@@ -25439,6 +25439,9 @@ function syncMyStagePlayHints(s, myId) {
         // Touch: act on pointerdown — click alone is delayed / often eaten by the hand fan.
         ev.stopPropagation();
         ev.preventDefault();
+        // Stage inspect is bound as mslot.onclick. A Baton/play click can remount
+        // the slot before the click event, which then opened card info (#379).
+        G._boardCardLongPressSuppressClickUntil = Date.now() + 700;
         if (ev.type === 'pointerdown') {
           outer._playSlotArmed = true;
           setTimeout(() => { delete outer._playSlotArmed; }, 450);
@@ -31503,6 +31506,7 @@ function findStageHostForStackedCard(me, card) {
 
 // ── CARD MODAL ───────────────────────────────────────
 function showCard(card, iid, s, myId, forceSlot) {
+  if (Date.now() < (G._boardCardLongPressSuppressClickUntil || 0)) return;
   clearPickerCardHover();
   if (G.isSpectator) {
     showSpectatorCardDetail(card, s);
@@ -32205,6 +32209,7 @@ function openDoubleBatonSecondPick(card, slot, s, myId, primaryMember, secondTar
   ovl.classList.add('open');
 }
 function playToSlot(card, slot, s, myId, existing) {
+  G._boardCardLongPressSuppressClickUntil = Date.now() + 700;
   if (typeof tutBlocks === 'function' && tutBlocks('play_member')) return;
   if (hasOpenSkillPrompt(s)) {
     toast(t('toast.resolveSkillFirst'), 2800);
@@ -37843,6 +37848,19 @@ async function recoverHostingerMatchIfLive(roomId, token) {
  * that was handing free wins after coin flip when the client was on the wrong origin.
  */
 async function abandonDeadMatchSession(opts = {}) {
+  // Finished CPU / unranked rooms can vanish after replay archive. Keep the end
+  // screen so Play Again still works without a refresh (#378).
+  if (!opts.forceResign && (
+      G.gameState?.status === 'finished'
+      || el('overlay-win')?.classList.contains('open')
+  )) {
+    try { stopPoll(); } catch (e) { /* ignore */ }
+    try { if (typeof closeApiErrorPopup === 'function') closeApiErrorPopup(); } catch (e) { /* ignore */ }
+    if (G.gameState && typeof showWin === 'function') {
+      showWin(G.gameState, { expectRoomId: G.roomId, expectEpoch: G._gameSessionEpoch });
+    }
+    return;
+  }
   // Spectators have no player session: leave spectating (tells the server, so the count drops)
   // rather than reading/clearing/resigning the user's own saved match (#334).
   if (G.isSpectator && G.roomId) {

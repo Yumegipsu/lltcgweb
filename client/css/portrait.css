@@ -1681,9 +1681,20 @@ html.tcg-portrait-play #screen-game.portrait-play-selecting .pb-my-hand{
 html.tcg-portrait-play #screen-game.portrait-play-selecting .pb-my-field{
   z-index:4;
 }
-/* Raised member → glowing stage: let taps pass through the hand overhang onto slots.
-   Keep normal paint order (hand + HUD above field) — only pointer-events change.
-   Boosting field z-index here put stage/live on top of the hand and mid menu. */
+/* Hand fan overhangs the Stage. Empty chrome must not steal inspect / activate
+   taps (#374) or glowing-slot plays. Keep paint order; only pointer-events change.
+   Cards stay hittable so tap / hold / pan-x scroll still work. */
+html.tcg-portrait-play .pb-my-hand,
+html.tcg-portrait-play .pb-my-hand .my-hand-strip,
+html.tcg-portrait-play #screen-game .pb-my-hand .hand-strip,
+html.tcg-portrait-play .pb-my-hand .hand-fan,
+html.tcg-portrait-play .pb-my-hand ll-hand-zone{
+  pointer-events:none;
+}
+html.tcg-portrait-play .pb-my-hand .hcard{
+  pointer-events:auto;
+}
+/* Raised member → glowing stage: same pass-through while targeting. */
 html.tcg-portrait-play #screen-game.portrait-stage-targeting .pb-my-hand{
   pointer-events:none;
 }

@@ -2725,11 +2725,11 @@ function bp7PositionChangeToCenter(array $state, string $pid, string $slot, stri
     unset($p);
     $state = addLog($state, $state['players'][$pid]['name'] .
         " — [$name] Position Change: " . cardDisplayName($moving) . ' moved to Center.');
-    $moved = [['id' => $moving['instance_id'] ?? '', 'slot' => 'center']];
+    $moved = [['id' => $moving['instance_id'] ?? '', 'from' => $slot]];
     if ($center) {
-        $moved[] = ['id' => $center['instance_id'] ?? '', 'slot' => $slot];
+        $moved[] = ['id' => $center['instance_id'] ?? '', 'from' => 'center'];
     }
-    return bp7ResolveAutoOnAreaMove($state, $pid, $moved);
+    return bp7FireMovedMemberAreaAutos($state, $pid, $moved);
 }
 
 /** Mark opponent Members that just went into Wait as skipping their next Active Phase. */
@@ -2848,6 +2848,22 @@ function bp7ResolveEnergyWaitLocked(array $state, string $pid, string $why, stri
                     'they do not activate during your next Active Phase (' . $why . ').');
             }
         }
+    }
+    return $state;
+}
+
+/**
+ * Fire general area-move autos (and BP7 blade / Wait-activate autos via that path)
+ * after a BP7 Position Change or Formation Change. The old BP7-only helper skipped
+ * cards such as Leah PL!S-bp5-222 (#376).
+ *
+ * @param list<array{id?:string,from?:string}> $moved
+ */
+function bp7FireMovedMemberAreaAutos(array $state, string $pid, array $moved): array {
+    foreach ($moved as $entry) {
+        $iid = (string)($entry['id'] ?? '');
+        if ($iid === '') continue;
+        $state = resolveOrDeferAutoAreaMoveAbilities($state, $pid, $iid, (string)($entry['from'] ?? ''));
     }
     return $state;
 }
@@ -4150,10 +4166,15 @@ function bp7ResolvePrompt(array $state, string $owner, array $prompt, string $ch
             formationRotatePlayerStage($state['players'][$owner]['stage']);
             $moved = [];
             $subunitMoved = false;
+            $fromById = [];
+            foreach ($before as $s => $iid) {
+                if ($iid) $fromById[(string)$iid] = (string)$s;
+            }
             foreach ($state['players'][$owner]['stage'] as $s => $mbr) {
                 if (!$mbr) continue;
                 if (($before[$s] ?? null) === ($mbr['instance_id'] ?? '')) continue;
-                $moved[] = ['id' => $mbr['instance_id'] ?? '', 'slot' => (string)$s];
+                $iid = (string)($mbr['instance_id'] ?? '');
+                $moved[] = ['id' => $iid, 'from' => $fromById[$iid] ?? ''];
                 if (($ab['subunit'] ?? '') !== '' && cardMatchesSubunit($mbr, $ab['subunit'])) {
                     $subunitMoved = true;
                 }
@@ -4172,7 +4193,7 @@ function bp7ResolvePrompt(array $state, string $owner, array $prompt, string $ch
                 $state = addLog($state, $state['players'][$owner]['name'] .
                     " — [$name] gains +$amount Blade (" . ($ab['subunit'] ?? '') . ' Member moved).');
             }
-            $state = bp7ResolveAutoOnAreaMove($state, $owner, $moved);
+            $state = bp7FireMovedMemberAreaAutos($state, $owner, $moved);
             break;
         }
 

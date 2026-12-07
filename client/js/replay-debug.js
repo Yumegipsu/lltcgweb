@@ -120,7 +120,7 @@
     const r = await global.apiPost('replay_export', {
       room_id: roomId,
       token,
-    });
+    }, { silent: true });
     if (r.error) throw new Error(r.error);
     if (!r.replay) throw new Error('No replay payload');
     return r.replay;

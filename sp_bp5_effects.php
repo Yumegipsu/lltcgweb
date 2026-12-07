@@ -294,8 +294,9 @@ function spBp5ResolveEffect(array $state, string $pid, array $source, array $ab,
             $group = $ab['group'] ?? 'Superstar';
             $reqSlot = $ab['slot'] ?? '';
             if ($reqSlot !== '') {
-                $mbr = $p['stage'][$reqSlot] ?? null;
-                if (!$mbr) break;
+                $srcId = (string)($source['instance_id'] ?? $ctx['member_id'] ?? '');
+                $srcSlot = $srcId !== '' ? findMemberSlot($p, $srcId) : '';
+                if ($srcSlot !== $reqSlot) break;
             }
             foreach ($p['stage'] as $slot => &$mbr) {
                 if (!$mbr) continue;
