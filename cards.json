@@ -106823,7 +106823,7 @@
       ],
       "blade_hearts": [],
       "rarity": "N",
-      "text": "[Always] [Left Side] This card gains 1<redH>.",
+      "text": "[Always] [Left Side] This card gains 2<blade>.",
       "text_jp": "[常時] [左サイド] ＋2ブレードを得る。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PBSP02/PL!SP-pb2-035-N.png",
       "subunit": "KALEIDOSCORE",
@@ -106831,22 +106831,17 @@
       "abilities": [
         {
           "trigger": "continuous",
-          "type": "continuous_hearts_in_slot",
+          "type": "continuous_blade_in_slot",
           "slot": "left",
-          "hearts": [
-            {
-              "color": "red",
-              "count": 1
-            }
-          ]
+          "amount": 2
         }
       ],
-      "text_es": "[Siempre] [Lado izquierdo] Obtienes 1 corazón rojo.",
-      "text_ko": "[상시] [왼쪽] 빨간색 하트 1개를 얻는다.",
-      "text_zh": "[永续] [左侧] 获得 1 颗心形。",
-      "text_th": "[ต่อเนื่อง] [ฝั่งซ้าย] ได้รับหัวใจสีแดง 1 อัน",
-      "text_pt": "[Sempre] [Lado Esquerdo] Esta carta ganha 1<redH>.",
-      "text_fr": "[Permanent] [Côté gauche] Obtienes 1 cœur rojo."
+      "text_es": "[Siempre] [Lado izquierdo] Esta carta gana 2<blade>.",
+      "text_ko": "[상시] [왼쪽] 이 카드는 +2 블레이드를 얻는다.",
+      "text_zh": "[永续] [左侧] 此卡获得 2<blade>。",
+      "text_th": "[ต่อเนื่อง] [ฝั่งซ้าย] การ์ดใบนี้ได้รับ 2<blade>",
+      "text_pt": "[Sempre] [Lado Esquerdo] Esta carta ganha 2<blade>.",
+      "text_fr": "[Permanent] [Côté gauche] Cette carte gagne 2<blade>."
     },
     {
       "card_no": "PL!SP-pb2-036-N",
@@ -107066,7 +107061,7 @@
       ],
       "blade_hearts": [],
       "rarity": "N",
-      "text": "[Always] [Right Side] This card gains 1<blueH>.",
+      "text": "[Always] [Right Side] This card gains 2<blade>.",
       "text_jp": "[常時] [右サイド] ＋2ブレードを得る。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PBSP02/PL!SP-pb2-041-N.png",
       "subunit": "5yncri5e!",
@@ -107074,22 +107069,17 @@
       "abilities": [
         {
           "trigger": "continuous",
-          "type": "continuous_hearts_in_slot",
+          "type": "continuous_blade_in_slot",
           "slot": "right",
-          "hearts": [
-            {
-              "color": "blue",
-              "count": 1
-            }
-          ]
+          "amount": 2
         }
       ],
-      "text_es": "[Siempre] [Lado derecho] Obtienes 1 corazón azul.",
-      "text_ko": "[상시] [오른쪽] 파란색 하트 1개를 얻는다.",
-      "text_zh": "[永续] [右侧] 获得 1 颗蓝心。",
-      "text_th": "[ต่อเนื่อง] [ฝั่งขวา] ได้รับหัวใจสีฟ้า 1 อัน",
-      "text_pt": "[Sempre] [Lado Direito] Esta carta ganha 1<blueH>.",
-      "text_fr": "[Permanent] [Côté droit] Obtienes 1 cœur azul."
+      "text_es": "[Siempre] [Lado derecho] Esta carta gana 2<blade>.",
+      "text_ko": "[상시] [오른쪽] 이 카드는 +2 블레이드를 얻는다.",
+      "text_zh": "[永续] [右侧] 此卡获得 2<blade>。",
+      "text_th": "[ต่อเนื่อง] [ฝั่งขวา] การ์ดใบนี้ได้รับ 2<blade>",
+      "text_pt": "[Sempre] [Lado Direito] Esta carta ganha 2<blade>.",
+      "text_fr": "[Permanent] [Côté droit] Cette carte gagne 2<blade>."
     },
     {
       "card_no": "PL!SP-pb2-042-N",
