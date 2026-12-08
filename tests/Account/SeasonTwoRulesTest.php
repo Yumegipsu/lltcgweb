@@ -442,6 +442,63 @@ final class SeasonTwoRulesTest extends TestCase
         $this->assertSame(20, (int)tcgSeasonLoadRow($c2, TCG_GAME_MODE_STANDARD)['points']);
     }
 
+    /** Only back-to-back meetings are dampened: a match against anyone else in between resets it. */
+    public function testRematchDampeningOnlyCountsBackToBackMeetings(): void
+    {
+        $now = tcgSeasonNow();
+        $db = tcgDb();
+        $ins = $db->prepare('INSERT INTO tcg_ranked_matches
+            (match_id, room_id, p1_id, p2_id, p1_token, p2_token, status, created_at, game_mode, winner_pid)
+            VALUES (?, ?, ?, ?, ?, ?, \'done\', ?, ?, ?)');
+        $match = function (string $p1, string $p2, int $ago, string $winnerSeat) use ($ins, $now): void {
+            $ins->execute(['BB' . bin2hex(random_bytes(5)), 'ROOMBB', $p1, $p2, 't1', 't2', $now - $ago,
+                TCG_GAME_MODE_STANDARD, $winnerSeat]);
+        };
+
+        // A beats B, A plays C, then A beats B again: full points.
+        $a = $this->user('b2b_a');
+        $b = $this->user('b2b_b');
+        $c = $this->user('b2b_c');
+        $this->row($a, 4, 0, 4);
+        $this->row($b, 4, 0, 4);
+        $match($a, $b, 300, 'p1');
+        $match($c, $a, 200, 'p1'); // C beat A in between
+        $this->assertSame(0, tcgSeasonPriorConsecutiveWins($a, $b, TCG_GAME_MODE_STANDARD));
+        $full = tcgSeasonApplyResult($a, $b, false, TCG_GAME_MODE_STANDARD);
+        $this->assertSame(1.0, $full[$a]['rematch_scale']);
+        $this->assertSame(20, (int)$full[$a]['delta']);
+
+        // The loser playing someone else in between also resets it.
+        $d = $this->user('b2b_d');
+        $e = $this->user('b2b_e');
+        $f = $this->user('b2b_f');
+        $match($d, $e, 500, 'p1');
+        $match($d, $e, 400, 'p1');
+        $match($e, $f, 300, 'p2');
+        $this->assertSame(0, tcgSeasonPriorConsecutiveWins($d, $e, TCG_GAME_MODE_STANDARD));
+
+        // Only the meetings after the last outside match count: G beat H, G played I, then G beat H twice.
+        $g = $this->user('b2b_g');
+        $h = $this->user('b2b_h');
+        $i = $this->user('b2b_i');
+        $this->row($g, 4, 0, 4);
+        $this->row($h, 4, 0, 4);
+        $match($g, $h, 500, 'p1');
+        $match($g, $i, 400, 'p1');
+        $match($g, $h, 300, 'p1');
+        $match($h, $g, 200, 'p2');
+        $this->assertSame(2, tcgSeasonPriorConsecutiveWins($g, $h, TCG_GAME_MODE_STANDARD));
+        $quarter = tcgSeasonApplyResult($g, $h, false, TCG_GAME_MODE_STANDARD);
+        $this->assertSame(0.25, $quarter[$g]['rematch_scale']);
+
+        // Back-to-back meetings with no one else in between are still dampened.
+        $j = $this->user('b2b_j');
+        $k = $this->user('b2b_k');
+        $match($j, $k, 300, 'p1');
+        $match($k, $j, 200, 'p2');
+        $this->assertSame(2, tcgSeasonPriorConsecutiveWins($j, $k, TCG_GAME_MODE_STANDARD));
+    }
+
     public function testSoftResetEntryGrantsSkippedLowerRankUpGifts(): void
     {
         // End Season 2 (Nov) at Pink S (step 7) → soft-reset into Dec at A Green (step 4).

@@ -1238,8 +1238,10 @@ function tcgSeasonPriorPairMatchCount(string $aId, string $bId, string $gameMode
 
 /**
  * How many consecutive wins $winnerId already has against $loserId in the rematch window
- * (most recent first). A win by the other player, a draw/unknown winner, or leaving the
- * window breaks the streak. Call before the current match is marked done.
+ * (most recent first). Only back-to-back meetings count: a win by the other player, a
+ * draw/unknown winner, leaving the window, or either player finishing a ranked match
+ * against someone else in between breaks the streak. Call before the current match is
+ * marked done.
  */
 function tcgSeasonPriorConsecutiveWins(
     string $winnerId,
@@ -1254,7 +1256,21 @@ function tcgSeasonPriorConsecutiveWins(
     $since = $now - TCG_SEASON_REMATCH_WINDOW_SEC;
     $mode = tcgNormalizeGameMode($gameMode);
     try {
-        $stmt = tcgDb()->prepare(
+        $db = tcgDb();
+        // The latest ranked match either player finished against a third player (any mode):
+        // meetings before it are no longer back-to-back, so they do not count.
+        $other = $db->prepare(
+            'SELECT MAX(created_at) FROM tcg_ranked_matches
+             WHERE status = \'done\' AND created_at >= ?
+               AND (p1_id IN (?, ?) OR p2_id IN (?, ?))
+               AND NOT ((p1_id = ? AND p2_id = ?) OR (p1_id = ? AND p2_id = ?))'
+        );
+        $other->execute([$since, $winnerId, $loserId, $winnerId, $loserId, $winnerId, $loserId, $loserId, $winnerId]);
+        $cut = $other->fetchColumn();
+        if ($cut !== false && $cut !== null) {
+            $since = max($since, (int)$cut + 1);
+        }
+        $stmt = $db->prepare(
             'SELECT p1_id, p2_id, winner_pid FROM tcg_ranked_matches
              WHERE status = \'done\' AND game_mode = ? AND created_at >= ?
                AND ((p1_id = ? AND p2_id = ?) OR (p1_id = ? AND p2_id = ?))
