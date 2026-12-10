@@ -50916,7 +50916,7 @@
         "blue"
       ],
       "rarity": "L",
-      "text": "[Live Start] Until this Live ends, all Blade Hearts revealed by Yell from your cards become <blueBH>.\n[Live Success] If Nijigasaki Members revealed by Yell have all six Heart colors among them, this card's score is increased by 1.",
+      "text": "[Live Start] Until this Live ends, every <pinkBH>, <redBH>, <yellowBH>, <greenBH>, <purpleBH>, and <allBH> on your cards revealed by Yell becomes <blueBH>.\n[Live Success] If Nijigasaki Members revealed by Yell have all six Heart colors among them, this card's score is increased by 1.",
       "text_jp": "[ライブ開始時] ライブ終了時まで、エールによって公開される自分のカードが持つ[桃ブレード]、[赤ブレード]、[黄ブレード]、[緑ブレード]、[紫ブレード]、ALLブレードは、すべて[青ブレード]になる。\n\n[ライブ成功時] エールにより公開された自分の『虹ヶ咲』のメンバーカードが持つハートの中にピンクハート、赤ハート、黄ハート、緑ハート、青ハート、紫ハートがある場合、このカードのスコアを＋１する。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/BP04/PL!N-bp4-025-L.png",
       "abilities": [
@@ -50951,7 +50951,7 @@
       "text_ko": "[라이브 개시] 이 Live가 끝날 때까지, 모든 Blade 하트 Yell을 위해 공개된 에서 자신의 카드 된다 파란 Blade 하트.\n[라이브 성공] 만약 Nijigasaki 멤버 Yell을 위해 공개된 가지고 있다 모든 six 하트 색 중에서 그것들, 이 카드의 스코어 +1.",
       "text_zh": "[现场开始] 直到本场比赛结束，所有从你的卡牌中为喊叫而显示的刀锋之心都会变成蓝刀锋之心。\n[现场成功] 大声喊出的虹咲成员中心色全部为六种颜色的场合，这张卡的得分+1。",
       "text_th": "[เริ่ม Live] จนกว่า Live นี้สิ้นสุดลง หัวใจของ เบลด ทั้งหมดที่เปิดเผยเพื่อ Yell จากการ์ดของคุณจะกลายเป็นหัวใจของ Blue เบลด\n[Live สำเร็จ] หากสมาชิกนิจิกาซากิที่เปิดเผยสำหรับเยลมีหัวใจทั้งหกสี คะแนนของการ์ดใบนี้ +1",
-      "text_pt": "[Início de Live] Até o fim desta Live, todos os Corações de Blade revelados pelo Grito das suas cartas se tornam <blueBH>.\n[Live Bem-Sucedida] Se os Membros Nijigasaki revelados pelo Grito tiverem todas as seis cores de Corações entre si, a pontuação desta carta aumenta em 1.",
+      "text_pt": "[Início de Live] Até o fim desta Live, todos os <pinkBH>, <redBH>, <yellowBH>, <greenBH>, <purpleBH> e <allBH> das suas cartas reveladas pelo Grito se tornam <blueBH>.\n[Live Bem-Sucedida] Se os Membros Nijigasaki revelados pelo Grito tiverem todas as seis cores de Corações entre si, a pontuação desta carta aumenta em 1.",
       "text_fr": "[Début de Live] Jusqu'à la fin de ce Live, todos los cœurs de Blade révélés para Yell de tus cartes pasan a ser cœurs de Blade azules.\n[Live réussi] Si los Membres de Nijigasaki révélés para Yell tienen los seis colores de cœur entre ellos, la score de cette carte +1."
     },
     {
@@ -94308,7 +94308,7 @@
       ],
       "blade_hearts": [],
       "rarity": "L",
-      "text": "[Live Start] Choose 1 of \"Kanon Shibuya\", \"Wien Margarete\", or \"Tomari Onitsuka\" on your Stage and 1 other Liella! Member on your Stage. Those Members gain 1<blade> until this Live ends.\n[Live Start] Until this Live ends, every Blade Heart revealed by Yell become <purpleBH>.",
+      "text": "[Live Start] Choose 1 of \"Kanon Shibuya\", \"Wien Margarete\", or \"Tomari Onitsuka\" on your Stage and 1 other Liella! Member on your Stage. Those Members gain 1<blade> until this Live ends.\n[Live Start] Until this Live ends, every <pinkBH>, <redBH>, <yellowBH>, <greenBH>, <blueBH>, and <allBH> on your cards revealed by Yell becomes <purpleBH>.",
       "text_jp": "[ライブ開始時] ライブ終了時まで、自分のステージにいる、「澁谷かのん」「ウィーン・マルガレーテ」「鬼塚冬毬」のうちのメンバー1人と、これにより選んだメンバー以外の『Liella!』のメンバー1人は、＋1ブレードを得る。\n\n[ライブ開始時] ライブ終了時まで、エールによって公開される自分のカードが持つ[桃ブレード]、[赤ブレード]、[黄ブレード]、[緑ブレード]、[青ブレード]、ALLブレードは、すべて[紫ブレード]になる。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/BP04/PL!SP-bp4-023-L.png",
       "abilities": [
@@ -94346,7 +94346,7 @@
       "text_ko": "[라이브 개시] 고른다 1 의 \"시부야 카논\", \"빈 마르가레테\", 또는 \"오니츠카 토마리\" 자신의 스테이지에 그리고 1 다른 Liella! 멤버 자신의 스테이지에. 그 멤버 Blade +1을 얻는다 이 Live가 끝날 때까지.\n[라이브 개시] 이 Live가 끝날 때까지, 핑크, 빨간, 노란, 초록, 그리고 파란 Blade 하트 Yell을 위해 공개된 된다 보라 Blade 하트.",
       "text_zh": "[现场开始] 在舞台上选择 \"涩谷香音\"、\"薇恩·玛格丽特\" 或 \"鬼冢冬毬\" 中的 1 个以及另外 1 个莉拉！成为您舞台上的成员。这些成员获得 +1 Blade直到本场比赛结束。\n[现场开始] 直到本次现场结束，为Yell展示的粉红、红、黄、绿、蓝刀锋心将变成紫刀心。",
       "text_th": "[เริ่ม Live] เลือก 1 รายการจาก \"คานง ชิบูยะ\", \"วีน มาร์กาเรเต\" หรือ \"โทมาริ โอนิสึกะ\" บนเวทีของคุณ และ Liella อีก 1 คน! สมาชิกบนเวทีของคุณ สมาชิกเหล่านั้นจะได้รับ +1 เบลด จนกว่า Live นี้จะสิ้นสุดลง\n[เริ่ม Live] จนกว่าไลฟ์นี้จะจบลง หัวใจของใบมีดสีชมพู แดง เหลือง เขียว และน้ำเงินที่เปิดเผยให้ตะโกนจะกลายเป็นหัวใจของใบมีดสีม่วง",
-      "text_pt": "[Início de Live] Escolha 1 \"Kanon Shibuya\", \"Wien Margarete\" ou \"Tomari Onitsuka\" no seu Palco e 1 outro Membro Liella! no seu Palco. Esses Membros ganham 1<blade> até o fim desta Live.\n[Início de Live] Até o fim desta Live, todos os Corações de Blade revelados pelo Grito se tornam <purpleBH>.",
+      "text_pt": "[Início de Live] Escolha 1 \"Kanon Shibuya\", \"Wien Margarete\" ou \"Tomari Onitsuka\" no seu Palco e 1 outro Membro Liella! no seu Palco. Esses Membros ganham 1<blade> até o fim desta Live.\n[Início de Live] Até o fim desta Live, todos os <pinkBH>, <redBH>, <yellowBH>, <greenBH>, <blueBH> e <allBH> das suas cartas reveladas pelo Grito se tornam <purpleBH>.",
       "text_fr": "[Début de Live] Choisissez 1 de \"Kanon Shibuya\", \"Wien Margarete\" ou \"Tomari Onitsuka\" sur votre Scène et 1 otro Membre de Liella! sur votre Scène. Esos Membres obtienen +1 Blade jusqu'à la fin de ce Live.\n[Début de Live] Jusqu'à la fin de ce Live, los cœurs de Blade rosa, rojo, amarillo, verde et azul révélés para Yell pasan a ser cœurs de Blade morados."
     },
     {
@@ -94369,7 +94369,7 @@
       ],
       "blade_hearts": [],
       "rarity": "SRL",
-      "text": "[Live Start] Choose 1 of \"Kanon Shibuya\", \"Wien Margarete\", or \"Tomari Onitsuka\" on your Stage and 1 other Liella! Member on your Stage. Those Members gain 1<blade> until this Live ends.\n[Live Start] Until this Live ends, every Blade Heart revealed by Yell become <purpleBH>.",
+      "text": "[Live Start] Choose 1 of \"Kanon Shibuya\", \"Wien Margarete\", or \"Tomari Onitsuka\" on your Stage and 1 other Liella! Member on your Stage. Those Members gain 1<blade> until this Live ends.\n[Live Start] Until this Live ends, every <pinkBH>, <redBH>, <yellowBH>, <greenBH>, <blueBH>, and <allBH> on your cards revealed by Yell becomes <purpleBH>.",
       "text_jp": "[ライブ開始時] ライブ終了時まで、自分のステージにいる、「澁谷かのん」「ウィーン・マルガレーテ」「鬼塚冬毬」のうちのメンバー1人と、これにより選んだメンバー以外の『Liella!』のメンバー1人は、＋1ブレードを得る。\n\n[ライブ開始時] ライブ終了時まで、エールによって公開される自分のカードが持つ[桃ブレード]、[赤ブレード]、[黄ブレード]、[緑ブレード]、[青ブレード]、ALLブレードは、すべて[紫ブレード]になる。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PBSP02/PL!SP-bp4-023-SRL.png",
       "abilities": [
@@ -94407,7 +94407,7 @@
       "text_ko": "[라이브 개시] 고른다 1 의 \"시부야 카논\", \"빈 마르가레테\", 또는 \"오니츠카 토마리\" 자신의 스테이지에 그리고 1 다른 Liella! 멤버 자신의 스테이지에. 그 멤버 Blade +1을 얻는다 이 Live가 끝날 때까지.\n[라이브 개시] 이 Live가 끝날 때까지, 핑크, 빨간, 노란, 초록, 그리고 파란 Blade 하트 Yell을 위해 공개된 된다 보라 Blade 하트.",
       "text_zh": "[现场开始] 在舞台上选择 \"涩谷香音\"、\"薇恩·玛格丽特\" 或 \"鬼冢冬毬\" 中的 1 个以及另外 1 个莉拉！成为您舞台上的成员。这些成员获得 +1 Blade直到本场比赛结束。\n[现场开始] 直到本次现场结束，为Yell展示的粉红、红、黄、绿、蓝刀锋心将变成紫刀心。",
       "text_th": "[เริ่ม Live] เลือก 1 รายการจาก \"คานง ชิบูยะ\", \"วีน มาร์กาเรเต\" หรือ \"โทมาริ โอนิสึกะ\" บนเวทีของคุณ และ Liella อีก 1 คน! สมาชิกบนเวทีของคุณ สมาชิกเหล่านั้นจะได้รับ +1 เบลด จนกว่า Live นี้จะสิ้นสุดลง\n[เริ่ม Live] จนกว่าไลฟ์นี้จะจบลง หัวใจของใบมีดสีชมพู แดง เหลือง เขียว และน้ำเงินที่เปิดเผยให้ตะโกนจะกลายเป็นหัวใจของใบมีดสีม่วง",
-      "text_pt": "[Início de Live] Escolha 1 \"Kanon Shibuya\", \"Wien Margarete\" ou \"Tomari Onitsuka\" no seu Palco e 1 outro Membro Liella! no seu Palco. Esses Membros ganham 1<blade> até o fim desta Live.\n[Início de Live] Até o fim desta Live, todos os Corações de Blade revelados pelo Grito se tornam <purpleBH>.",
+      "text_pt": "[Início de Live] Escolha 1 \"Kanon Shibuya\", \"Wien Margarete\" ou \"Tomari Onitsuka\" no seu Palco e 1 outro Membro Liella! no seu Palco. Esses Membros ganham 1<blade> até o fim desta Live.\n[Início de Live] Até o fim desta Live, todos os <pinkBH>, <redBH>, <yellowBH>, <greenBH>, <blueBH> e <allBH> das suas cartas reveladas pelo Grito se tornam <purpleBH>.",
       "text_fr": "[Début de Live] Choisissez 1 de \"Kanon Shibuya\", \"Wien Margarete\" ou \"Tomari Onitsuka\" sur votre Scène et 1 otro Membre de Liella! sur votre Scène. Esos Membres obtienen +1 Blade jusqu'à la fin de ce Live.\n[Début de Live] Jusqu'à la fin de ce Live, los cœurs de Blade rosa, rojo, amarillo, verde et azul révélés para Yell pasan a ser cœurs de Blade morados."
     },
     {

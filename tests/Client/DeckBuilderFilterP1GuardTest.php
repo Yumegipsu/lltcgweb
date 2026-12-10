@@ -52,6 +52,7 @@ final class DeckBuilderFilterP1GuardTest extends TestCase
         $this->assertStringContainsString("idol: '',", $h);
         $this->assertStringContainsString('function cardMatchesIdolFilter', $h);
         $this->assertStringContainsString('function deckFilterIdolOptions', $h);
+        $this->assertStringContainsString('if (!isMemberCard(c) && !isEnergyCard(c)) return false;', $h);
         $this->assertStringContainsString("idolSelectId: 'deck-filter-idol'", $h);
         $this->assertStringContainsString('refreshDeckFilterIdolSelect', $h);
         $this->assertStringContainsString('if (filters.idol && !cardMatchesIdolFilter(c, filters.idol)) return false;', $h);

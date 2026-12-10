@@ -11074,12 +11074,12 @@ function deckFilterIdolLabel(idolId) {
   return idolId;
 }
 
-/** Unique idol ids present on Member cards (optionally scoped to a group filter). */
+/** Unique idol ids present on Member or Energy cards (optionally scoped to a group filter). */
 function deckFilterIdolOptions(groupFilter) {
   const seen = new Set();
   Object.values(G.allCards || {}).forEach(c0 => {
     const c = enrichCard(c0);
-    if (!isMemberCard(c)) return;
+    if (!isMemberCard(c) && !isEnergyCard(c)) return;
     if (groupFilter && !cardMatchesDeckGroupFilter(c, groupFilter)) return;
     const name = String(c.name_en || c.name || '').trim();
     if (!name) return;
@@ -11101,7 +11101,7 @@ function deckFilterIdolOptions(groupFilter) {
 function cardMatchesIdolFilter(card, idolId) {
   if (!idolId) return true;
   const c = enrichCard(card);
-  if (!isMemberCard(c)) return false;
+  if (!isMemberCard(c) && !isEnergyCard(c)) return false;
   const name = String(c.name_en || c.name || '').trim();
   if (!name) return false;
   if (/[&＆]/.test(name)) {
