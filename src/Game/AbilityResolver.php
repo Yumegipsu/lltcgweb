@@ -96,6 +96,8 @@ function resolveAbilityEffect(array $state, string $pid, array $source, array $a
         $state = spBp2ResolveEffect($state, $pid, $source, $ab, $ctx);
     } elseif (function_exists('plMusePb2IsEffectType') && plMusePb2IsEffectType($type)) {
         $state = plMusePb2ResolveEffect($state, $pid, $source, $ab, $ctx);
+    } elseif (function_exists('plSPb2IsEffectType') && plSPb2IsEffectType($type)) {
+        $state = plSPb2ResolveEffect($state, $pid, $source, $ab, $ctx);
     }
 
     unset($p);
