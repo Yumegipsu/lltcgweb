@@ -536,8 +536,11 @@ function resolveRoomDeckLists(array $body, array $cards): array {
 }
 
 function resolveAccountPresetDeckLists(array $body, array $cards, int $slot): array {
-    if ($slot < 1 || $slot > 10) {
-        throw new Exception('Deck preset slot must be 1–10');
+    if (!defined('TCG_MAX_DECK_PRESETS')) {
+        define('TCG_MAX_DECK_PRESETS', 15);
+    }
+    if ($slot < 1 || $slot > TCG_MAX_DECK_PRESETS) {
+        throw new Exception('Deck preset slot must be 1–' . TCG_MAX_DECK_PRESETS);
     }
     require_once __DIR__ . '/deck_validate.php';
 

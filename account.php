@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-define('TCG_MAX_DECK_PRESETS', 10);
+define('TCG_MAX_DECK_PRESETS', 15);
 
 require_once __DIR__ . '/llr_auth_load.php';
 require_once __DIR__ . '/sleeves.php';

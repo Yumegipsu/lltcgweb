@@ -309,7 +309,7 @@
     "title": "Deck Builder",
     "experimentTitle": "Deck Experiment",
     "deckName": "Deck name",
-    "presetSlot": "Preset slot (max 10)",
+    "presetSlot": "Preset slot (max 15)",
     "search": "Search cards",
     "searchPlaceholder": "Name, ID, or rules text…",
     "collection": "Collection",

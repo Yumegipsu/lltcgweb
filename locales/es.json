@@ -189,7 +189,7 @@
     "title": "Constructor de mazos",
     "experimentTitle": "Experimento de mazo",
     "deckName": "Nombre del mazo",
-    "presetSlot": "Espacio de preajuste (máx. 10)",
+    "presetSlot": "Espacio de preajuste (máx. 15)",
     "search": "Buscar cartas",
     "searchPlaceholder": "Nombre, ID o texto de reglas…",
     "collection": "Colección",

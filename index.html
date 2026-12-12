@@ -1491,7 +1491,7 @@ try {
           <input type="text" id="inp-deck-name" maxlength="40" value="My Deck">
         </div>
         <div class="field deck-builder-meta__slots" id="deck-builder-slots-wrap">
-          <label data-i18n="deck.presetSlot">Preset slot (max 10)</label>
+          <label data-i18n="deck.presetSlot">Preset slot (max 15)</label>
           <div class="deck-slot-row" id="deck-slots"></div>
         </div>
         <div class="deck-builder-meta__sleeve-row" id="deck-builder-sleeve-row">
@@ -9440,6 +9440,7 @@ async function ensureDeckList(opts = {}) {
   const dl = await accountGet('deck_list');
   if (dl?.success || Array.isArray(dl?.decks)) {
     A.decks = dl.decks || [];
+    if (Number(dl.max_slots) > 0) A.maxDeckSlots = Number(dl.max_slots);
     A._deckListFetchedAt = now;
     A._deckListDirty = false;
   }
@@ -12286,7 +12287,8 @@ function renderDeckBuilder(opts = {}) {
   const slots = el('deck-slots');
   if (slots && !experiment) {
     slots.replaceChildren();
-    for (let i = 1; i <= 10; i++) {
+    const maxDeckSlots = Number(A.maxDeckSlots) > 0 ? Number(A.maxDeckSlots) : 15;
+    for (let i = 1; i <= maxDeckSlots; i++) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'deck-slot-btn' + (i === A.deckSlot ? ' active' : '');
@@ -17689,7 +17691,8 @@ async function applyRankedDeckChoice(key, { silent = false } = {}) {
     } else if (key.startsWith('preset:')) {
       if (isStartersGameMode()) throw new Error(t('gameMode.startersDesc'));
       const slot = parseInt(key.slice(7), 10);
-      if (!Number.isFinite(slot) || slot < 1 || slot > 10) throw new Error('Invalid deck preset');
+      const maxDeckSlots = Number(A.maxDeckSlots) > 0 ? Number(A.maxDeckSlots) : 15;
+      if (!Number.isFinite(slot) || slot < 1 || slot > maxDeckSlots) throw new Error('Invalid deck preset');
       res = await accountPost('deck_equip', { slot });
     } else {
       throw new Error('Invalid deck selection');
@@ -22393,7 +22396,8 @@ function deckPayloadFromChoice(deckSel) {
   }
   if (deckSel.startsWith('preset:')) {
     const slot = parseInt(deckSel.slice(7), 10);
-    if (!Number.isFinite(slot) || slot < 1 || slot > 10) {
+    const maxDeckSlots = Number(A.maxDeckSlots) > 0 ? Number(A.maxDeckSlots) : 15;
+    if (!Number.isFinite(slot) || slot < 1 || slot > maxDeckSlots) {
       throw new Error('Invalid saved deck selection');
     }
     const token = getAuthToken();
@@ -22755,7 +22759,8 @@ function renderCpuDeckOptions() {
   );
   decks.forEach(d => {
     const slot = Number(d.slot || d.id || 0);
-    if (!(slot >= 1 && slot <= 10)) return;
+    const maxDeckSlots = Number(A.maxDeckSlots) > 0 ? Number(A.maxDeckSlots) : 15;
+    if (!(slot >= 1 && slot <= maxDeckSlots)) return;
     const main = d.main_deck || [];
     const energy = d.energy_deck || [];
     if (!Array.isArray(main) || !Array.isArray(energy) || main.length < 60) return;

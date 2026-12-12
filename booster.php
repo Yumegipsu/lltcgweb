@@ -1817,7 +1817,7 @@ function tcgUnequipIllegalEquippedLoadout(string $discordId): bool {
 
 function tcgWriteDeckPreset(string $discordId, int $slot, string $name, array $main, array $energy, ?bool $equip = null): void {
     if (!defined('TCG_MAX_DECK_PRESETS')) {
-        define('TCG_MAX_DECK_PRESETS', 10);
+        define('TCG_MAX_DECK_PRESETS', 15);
     }
     if ($slot < 1 || $slot > TCG_MAX_DECK_PRESETS) {
         throw new Exception('Deck slot must be 1–' . TCG_MAX_DECK_PRESETS, 400);
@@ -1977,7 +1977,7 @@ function tcgStarterOptionsWithOwned(string $discordId): array {
 
 function tcgNextFreeDeckPresetSlot(string $discordId): ?int {
     if (!defined('TCG_MAX_DECK_PRESETS')) {
-        define('TCG_MAX_DECK_PRESETS', 10);
+        define('TCG_MAX_DECK_PRESETS', 15);
     }
     $db = tcgDb();
     $stmt = $db->prepare('SELECT slot, main_deck, energy_deck FROM tcg_deck_presets WHERE discord_id = ?');

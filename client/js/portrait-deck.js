@@ -166,7 +166,8 @@
     const active = experiment ? (A.experimentSlot || 1) : (A.deckSlot || 1);
     const decks = experiment ? (A.experimentDecks || []) : (A.decks || []);
     const html = [];
-    for (let i = 1; i <= 10; i++) {
+    const maxSlots = Number(A.maxDeckSlots) > 0 ? Number(A.maxDeckSlots) : 15;
+    for (let i = 1; i <= maxSlots; i++) {
       const saved = decks.find((d) => d.slot === i);
       let label = '#' + i;
       if (saved) {

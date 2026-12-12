@@ -189,7 +189,7 @@
     "title": "덱 빌더",
     "experimentTitle": "덱 실험",
     "deckName": "덱 이름",
-    "presetSlot": "프리셋 슬롯 (최대 10개)",
+    "presetSlot": "프리셋 슬롯 (최대 15개)",
     "search": "카드 검색",
     "searchPlaceholder": "이름, ID 또는 룰 텍스트…",
     "collection": "컬렉션",

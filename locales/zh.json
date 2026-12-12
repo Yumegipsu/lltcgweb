@@ -189,7 +189,7 @@
     "title": "牌组构筑",
     "experimentTitle": "牌组实验",
     "deckName": "牌组名称",
-    "presetSlot": "预设槽位（最多 10 个）",
+    "presetSlot": "预设槽位（最多 15 个）",
     "search": "搜索卡牌",
     "searchPlaceholder": "名称、ID 或规则文本…",
     "collection": "收藏",

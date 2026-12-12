@@ -545,7 +545,7 @@ final class MissionProgressTest extends TestCase
     {
         require_once dirname(__DIR__, 2) . '/booster.php';
         if (!defined('TCG_MAX_DECK_PRESETS')) {
-            define('TCG_MAX_DECK_PRESETS', 10);
+            define('TCG_MAX_DECK_PRESETS', 15);
         }
         if (!defined('CARDS_FILE')) {
             define('CARDS_FILE', dirname(__DIR__, 2) . '/cards.json');
