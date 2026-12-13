@@ -427,17 +427,23 @@ function hsResolveHasunosoraPb1Effect(array $state, string $pid, array $source, 
             break;
 
         case 'optional_discard_mill_add_wr_subunit_live':
-            $energyCost = intval($ab['energy_cost'] ?? 0);
-            if ($energyCost > 0 && !payEnergyCost($p, $energyCost)) {
+            // Optional — do not pay Energy until the player accepts (#385).
+            // Copied free_cost On Enter (bp8 Ginko) skips both Energy and discard.
+            $freeCost = !empty($ab['free_cost']) || !empty($ctx['free_cost'])
+                || (function_exists('abilityTriggerIsFree') && abilityTriggerIsFree($ab, $ctx));
+            if ($freeCost) {
+                $ab = array_merge($ab, ['free_cost' => true, 'energy_cost' => 0, 'discard' => 0]);
+            }
+            $energyCost = $freeCost ? 0 : intval($ab['energy_cost'] ?? 0);
+            if ($energyCost > 0 && countActiveEnergyInZone($p) < $energyCost) {
                 $state = addLog($state, $state['players'][$pid]['name'] .
-                    " — [$name] could not pay $energyCost Energy; On Enter effect skipped.");
+                    " — [$name] not enough Energy for optional On Enter; skipped.");
                 break;
             }
-            if ($energyCost > 0) {
-                $state = addLog($state, $state['players'][$pid]['name'] .
-                    " — [$name] paid $energyCost Energy.");
-            }
             if (!empty($state['pending_prompt'])) break;
+            $yesLabel = $energyCost > 0
+                ? ('Yes — Pay ' . $energyCost . ' Energy and discard 1')
+                : ($freeCost ? 'Yes — Resolve (no cost)' : 'Yes');
             $state['pending_prompt'] = [
                 'type'          => 'optional_discard_mill_add_wr_subunit_live',
                 'owner'         => $pid,
@@ -445,10 +451,13 @@ function hsResolveHasunosoraPb1Effect(array $state, string $pid, array $source, 
                 'source_id'     => $source['instance_id'] ?? '',
                 'source_name'   => $name,
                 'ability'       => $ab,
+                'free_cost'     => $freeCost,
                 'choices'       => ['yes', 'no'],
-                'choice_labels' => ['Yes', 'No — Skip'],
-                'prompt'        => 'Put 1 card from hand into WR, mill ' . intval($ab['mill'] ?? 3) .
-                    ' from deck, then add 1 subunit Live from WR?',
+                'choice_labels' => [$yesLabel, 'No — Skip'],
+                'prompt'        => $freeCost
+                    ? ('Mill ' . intval($ab['mill'] ?? 3) . ' from deck, then add 1 subunit Live from WR?')
+                    : ('You may pay ' . max(1, $energyCost) . ' Energy and put 1 card from hand into WR: mill '
+                        . intval($ab['mill'] ?? 3) . ' from deck, then add 1 subunit Live from WR?'),
             ];
             $state = addLog($state, $state['players'][$pid]['name'] . " — [$name] optional mill + WR Live.");
             break;
@@ -1196,10 +1205,22 @@ function hsPb1ResolvePrompt(array $state, string $owner, array $prompt, string $
             return $state;
         }
         if ($choice === 'yes') {
-            $need = intval($prompt['ability']['discard'] ?? 1);
+            $abPay = $prompt['ability'] ?? [];
+            $freeCost = !empty($prompt['free_cost']) || !empty($abPay['free_cost']);
+            $energyCost = $freeCost ? 0 : intval($abPay['energy_cost'] ?? 0);
+            if ($energyCost > 0) {
+                if (!payEnergyCost($ownerP, $energyCost)) {
+                    throw new Exception("Need $energyCost Energy");
+                }
+                $state = addLog($state, $state['players'][$owner]['name'] .
+                    ' — [' . ($prompt['source_name'] ?? 'Member') . "] paid $energyCost Energy.");
+            }
+            $need = $freeCost ? 0 : intval($abPay['discard'] ?? 1);
             $ids = $data['discard_ids'] ?? [];
-            if (count($ids) !== $need) throw new Exception("Discard exactly $need card(s)");
-            discardFromHandByIds($ownerP, $ids, $state, $owner);
+            if ($need > 0) {
+                if (count($ids) !== $need) throw new Exception("Discard exactly $need card(s)");
+                discardFromHandByIds($ownerP, $ids, $state, $owner);
+            }
             $mill = intval($prompt['ability']['mill'] ?? 3);
             $milled = array_splice($ownerP['main_deck'], 0, min($mill, count($ownerP['main_deck'])));
             $ownerP['waiting_room'] = array_merge($ownerP['waiting_room'], $milled);

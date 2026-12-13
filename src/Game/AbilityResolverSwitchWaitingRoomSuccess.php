@@ -48,16 +48,19 @@ function tryResolveAbilityEffectSwitchWaitingRoomSuccess(
             }
             $targetScores = $ab['scores'] ?? null;
             if ($targetScores !== null) {
-                $hasOne = false;
-                $hasFive = false;
+                $want = array_map('intval', $targetScores);
+                $seen = [];
                 foreach ($p['success_lives'] ?? [] as $c) {
-                    $sc = intval($c['score'] ?? 0);
-                    if ($sc === 1) $hasOne = true;
-                    if ($sc === 5) $hasFive = true;
+                    mergeCardCatalogFields($c);
+                    $sc = intval($c['_printed_score'] ?? liveCardPrintedScore($c));
+                    if (in_array($sc, $want, true)) {
+                        $seen[$sc] = true;
+                    }
                 }
-                if ($hasOne && $hasFive) {
+                $hits = count($seen);
+                if ($hits >= 2) {
                     $amount = intval($ab['amount_two'] ?? 2);
-                } elseif ($hasOne || $hasFive) {
+                } elseif ($hits >= 1) {
                     $amount = intval($ab['amount_one'] ?? 1);
                 } else {
                     break;
@@ -83,12 +86,19 @@ function tryResolveAbilityEffectSwitchWaitingRoomSuccess(
                     break;
                 }
             }
-            $state = applyModifierEffect($state, $pid, [
-                'type'   => 'live_score_bonus',
-                'amount' => $amount,
-            ]);
-            $state = addLog($state, $state['players'][$pid]['name'] .
-                " — [$name] Success Live score bonus +$amount until this Live ends.");
+            // Live cards: "this card's score +N" bumps the Live in Live Zone (#386).
+            $iid = (string)($source['instance_id'] ?? '');
+            if ($iid !== '' && function_exists('bumpLiveCardScore') && bumpLiveCardScore($state, $pid, $iid, $amount)) {
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] this card's score +$amount (Success Live score check).");
+            } else {
+                $state = applyModifierEffect($state, $pid, [
+                    'type'   => 'live_score_bonus',
+                    'amount' => $amount,
+                ]);
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] Success Live score bonus +$amount until this Live ends.");
+            }
             break;
 
     }

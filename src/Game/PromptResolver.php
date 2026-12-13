@@ -543,6 +543,13 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         }
     }
 
+    if (function_exists('plSPb2ResolvePrompt')) {
+        $sPb2Prompt = plSPb2ResolvePrompt($state, $owner, $prompt, $choice, $data);
+        if ($sPb2Prompt !== null) {
+            return $sPb2Prompt;
+        }
+    }
+
     if ($promptType === 'live_success_order_sources') {
         $cands = is_array($prompt['candidates'] ?? null) ? $prompt['candidates'] : [];
         $expected = [];
@@ -2647,10 +2654,11 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         return resolveOptionalDiscardPromptChoice($state, $owner, $prompt, $choice, $data);
     }
 
-    if ($promptType === 'optional_pay_energy_on_enter') {
+    if ($promptType === 'optional_pay_energy_on_enter' || $promptType === 'optional_pay_energy_live_start') {
         if (!isset(['yes' => true, 'no' => true][$choice])) {
             throw new Exception('Invalid choice');
         }
+        $phase = $promptType === 'optional_pay_energy_live_start' ? 'live_start' : 'on_enter';
         if ($choice === 'yes') {
             $cost = intval($prompt['pay_cost'] ?? $ability['cost'] ?? 0);
             if (!payEnergyCost($ownerP, $cost)) {
@@ -2662,19 +2670,22 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
             unset($state['pending_prompt']);
             if ($source && !empty($ability['then'])) {
                 $state = resolveAbilityEffect($state, $owner, $source, $ability['then'], [
-                    'phase' => 'on_enter',
+                    'phase' => $phase,
                     'slot'  => findMemberSlot($ownerP, $prompt['source_id'] ?? ''),
                     'pay'   => true,
                 ]);
             }
         } else {
             $state = addLog($state, $state['players'][$owner]['name'] .
-                ' — [' . ($prompt['source_name'] ?? 'Member') . '] skipped optional On Enter effect.');
+                ' — [' . ($prompt['source_name'] ?? 'Member') . '] skipped optional '
+                . ($phase === 'live_start' ? 'Live Start' : 'On Enter') . ' effect.');
             unset($state['pending_prompt']);
         }
         $state['seq']++;
         if (empty($state['pending_prompt'])) {
-            $state = finishPromptEffects($state);
+            $state = $phase === 'live_start'
+                ? finishLiveStartEffects($state)
+                : finishPromptEffects($state);
         }
         return $state;
     }
@@ -3278,7 +3289,7 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
     }
 
     if ($promptType === 'choose_heart_modifier') {
-        $choices = $ability['heart_choices'] ?? ['yellow', 'pink', 'purple'];
+        $choices = $ability['heart_choices'] ?? ['pink', 'red', 'yellow', 'green', 'blue', 'purple'];
         if (!in_array($choice, $choices, true)) {
             throw new Exception('Invalid heart choice');
         }

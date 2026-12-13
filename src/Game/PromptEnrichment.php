@@ -135,6 +135,7 @@ function isSelfActivationPromptType(string $type): bool {
     static $types = [
         'optional_live_start',
         'optional_pay_energy_on_enter',
+        'optional_pay_energy_live_start',
         'optional_pay_energy_if_baton',
         'optional_pay_energy_live_success',
         'optional_pay_energy_add_from_wr',
@@ -341,6 +342,7 @@ function buildTimeoutPromptResolution(array $state, string $pid, array $prompt):
         case 'optional_discard_mill_add_wr_subunit_live':
         case 'optional_discard_add_cb_member_hs_live':
         case 'optional_pay_energy_on_enter':
+        case 'optional_pay_energy_live_start':
         case 'optional_pay_energy_if_baton':
         case 'optional_pay_energy_live_success':
         case 'optional_pay_energy_add_from_wr':
@@ -531,6 +533,8 @@ function buildTimeoutPromptResolution(array $state, string $pid, array $prompt):
         }
 
         case 'pick_wr_members_deck_top':
+        case 'plspb2_wr_lives_deck_top':
+        case 'plspb2_wr_lives_deck_bottom_energy':
             $need = intval($prompt['pick_count'] ?? 2);
             $ids = [];
             foreach (array_slice($prompt['candidates'] ?? [], 0, $need) as $cand) {

@@ -3219,6 +3219,12 @@ global.renderPrompt = function renderPrompt(s, myId){
     return;
   }
   if(pr?.responder===myId
+      && (pr.type==='plspb2_wr_lives_deck_top' || pr.type==='plspb2_wr_lives_deck_bottom_energy')){
+    ovl.classList.remove('open');
+    openWrMembersDeckTopPick(pr);
+    return;
+  }
+  if(pr?.responder===myId
       && (pr.type==='optional_discard_mill_add_wr_subunit_live'
         || pr.type==='both_shuffle_wr_members_deck_bottom_threshold'
         || pr.type==='optional_discard_add_cb_member_hs_live')

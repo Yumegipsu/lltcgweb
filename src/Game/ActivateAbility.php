@@ -1548,6 +1548,33 @@ function actionActivateAbilityCore(array $state, string $pid, array $data): arra
             $state['pending_prompt']['ability_index'] = $abilityIdx;
             $state['pending_prompt']['source_slot'] = $slot ?? '';
         }
+    } elseif (($ab['type'] ?? '') === 'wr_lives_deck_bottom_activate_energy_per') {
+        // PL!S-pb2-002 Riko (#388) — Activated once/turn.
+        $group = (string)($ab['group'] ?? 'Sunshine');
+        $has = false;
+        foreach ($p['waiting_room'] ?? [] as $c) {
+            if (is_array($c) && isLiveTypeCard($c) && cardInGroup($c, $group)) {
+                $has = true;
+                break;
+            }
+        }
+        if (!$has) {
+            throw new Exception("No $group Live cards in Waiting Room");
+        }
+        if (!empty($ab['once_per_turn'])) {
+            markAbilityUsed($member, $abilityIdx);
+        }
+        persistActivatedMemberAfterUse($p, $member, $slot, $zone, $wrIndex);
+        $state = resolveAbilityEffect($state, $pid, $member, $ab, [
+            'slot'          => $slot ?? '',
+            'phase'         => 'activated',
+            'ability_index' => $abilityIdx,
+        ]);
+        if (empty($state['pending_prompt'])) {
+            throw new Exception('Could not start Waiting Room Live ability');
+        }
+        $state['pending_prompt']['ability_index'] = $abilityIdx;
+        $state['pending_prompt']['source_slot'] = $slot ?? '';
     } else {
         throw new Exception('Ability type not implemented');
     }

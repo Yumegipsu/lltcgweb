@@ -141,6 +141,32 @@ function tryResolveAbilityEffectSwitchOptional(
                     ' — [' . $name . '] optional On Enter (pay Energy).');
                 break;
             }
+            // Live Start "You may pay N Energy: …" (Shizuku PL!N-bp1-003, etc.) — #387.
+            if (($ctx['phase'] ?? '') === 'live_start' && empty($ctx['pay']) && empty($ctx['confirm'])) {
+                if (!empty($state['pending_prompt'])) break;
+                if (!optionalAbilityHasAffordableEnergy($p, $ab)) {
+                    $need = optionalAbilityEnergyCost($ab);
+                    $state = addLog($state, $state['players'][$pid]['name'] .
+                        " — [$name] could not pay $need Energy; Live Start effect skipped.");
+                    break;
+                }
+                $cost = intval($ab['cost'] ?? $ab['energy_cost'] ?? 0);
+                $state['pending_prompt'] = [
+                    'type'          => 'optional_pay_energy_live_start',
+                    'owner'         => $pid,
+                    'responder'     => $pid,
+                    'source_id'     => $source['instance_id'] ?? '',
+                    'source_name'   => $name,
+                    'prompt'        => 'Pay ' . $cost . ' Energy for this Live Start effect?',
+                    'choices'       => ['yes', 'no'],
+                    'choice_labels' => ['Yes — Pay', 'No — Skip'],
+                    'ability'       => $ab,
+                    'pay_cost'      => $cost,
+                ];
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    ' — [' . $name . '] optional Live Start (pay Energy).');
+                break;
+            }
             if (!empty($ab['requires_full_stage']) && !stageIsFull($p)) break;
             if (!empty($ab['requires_subunit_cost_min'])) {
                 $req = $ab['requires_subunit_cost_min'];

@@ -65,7 +65,8 @@ function tryResolveAbilityEffectSwitchChooseHeart(
             break;
         case 'choose_heart_modifier':
             if (!empty($state['pending_prompt'])) break;
-            $choices = $ab['heart_choices'] ?? ['yellow', 'pink', 'purple'];
+            // Default = all six heart colors ("choose a Heart color"). Subsets must set heart_choices.
+            $choices = $ab['heart_choices'] ?? ['pink', 'red', 'yellow', 'green', 'blue', 'purple'];
             $state['pending_prompt'] = [
                 'type'          => 'choose_heart_modifier',
                 'owner'         => $pid,

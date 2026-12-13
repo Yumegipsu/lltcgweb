@@ -115,6 +115,23 @@ function finishPromptEffects(array $state): array {
             return $state;
         }
     }
+    // Resume PBLS02 Ruby-style sequential WR Live adds (controller then opponent).
+    if (empty($state['pending_prompt']) && !empty($state['_resume_plspb2_wr_lives'])
+        && function_exists('plSPb2ContinueWrLiveAdds')) {
+        $r = $state['_resume_plspb2_wr_lives'];
+        unset($state['_resume_plspb2_wr_lives']);
+        $state = plSPb2ContinueWrLiveAdds(
+            $state,
+            is_array($r['source'] ?? null) ? $r['source'] : [],
+            is_array($r['ability'] ?? null) ? $r['ability'] : [],
+            is_array($r['ctx'] ?? null) ? $r['ctx'] : [],
+            (string)($r['name'] ?? 'Member'),
+            array_values($r['steps'] ?? [])
+        );
+        if (!empty($state['pending_prompt'])) {
+            return $state;
+        }
+    }
     // Resume remaining On Enter abilities interrupted by an earlier prompt (#256).
     if (empty($state['pending_prompt']) && !empty($state['_resume_on_enter_abilities'])
         && function_exists('resumeOnEnterAbilityList')) {

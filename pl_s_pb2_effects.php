@@ -1,8 +1,7 @@
 <?php
 /**
  * Sunshine!! Premium Booster DUO (PL!S-pb2-*) effect types and handlers.
- * Included by effects.php. Novel types are registered here for IR lint;
- * simple ones are implemented; complex ones log and no-op until fleshed out.
+ * Included by effects.php.
  */
 
 function plSPb2EffectTypes(): array {
@@ -62,10 +61,127 @@ function plSPb2SubunitEquals(string $a, string $b): bool {
     return $na === $nb;
 }
 
+function plSPb2WrLiveCandidates(array $p, string $group = '', string $subunit = ''): array {
+    $out = [];
+    foreach ($p['waiting_room'] ?? [] as $c) {
+        if (!is_array($c) || !isLiveTypeCard($c)) {
+            continue;
+        }
+        mergeCardCatalogFields($c);
+        if ($group !== '' && !cardInGroup($c, $group)) {
+            continue;
+        }
+        if ($subunit !== '' && !cardMatchesSubunit($c, $subunit)) {
+            continue;
+        }
+        $out[] = $c;
+    }
+    return $out;
+}
+
+function plSPb2DoubleBatonGroupOk(array $source, array $ab): bool {
+    $min = intval($ab['min_baton'] ?? 2);
+    if (intval($source['baton_count'] ?? 0) < $min) {
+        return false;
+    }
+    $group = (string)($ab['group'] ?? 'Sunshine');
+    $batonGroups = $source['baton_member_groups'] ?? [];
+    $groupCount = 0;
+    foreach ($batonGroups as $g) {
+        $g = (string)$g;
+        if ($g === $group || ($g !== '' && cardInGroup(['group' => $g, 'card_type' => 'メンバー'], $group))) {
+            $groupCount++;
+        }
+    }
+    // Fallback: count baton snapshots when groups weren't recorded.
+    if ($groupCount < $min && !empty($source['baton_wr_members']) && is_array($source['baton_wr_members'])) {
+        $groupCount = 0;
+        foreach ($source['baton_wr_members'] as $m) {
+            if (is_array($m) && cardInGroup($m, $group)) {
+                $groupCount++;
+            }
+        }
+    }
+    return $groupCount >= $min;
+}
+
+function plSPb2TakeWrLivesByIds(array &$p, array $ids): array {
+    $picked = [];
+    foreach ($ids as $id) {
+        $id = (string)$id;
+        if ($id === '') {
+            continue;
+        }
+        foreach ($p['waiting_room'] as $i => $c) {
+            if (!is_array($c) || (string)($c['instance_id'] ?? '') !== $id) {
+                continue;
+            }
+            if (!isLiveTypeCard($c)) {
+                throw new Exception('Choose Live cards from the Waiting Room');
+            }
+            $picked[] = $c;
+            array_splice($p['waiting_room'], $i, 1);
+            break;
+        }
+    }
+    return $picked;
+}
+
+/** Resume chain: controller WR Live adds, then opponent. */
+function plSPb2ContinueWrLiveAdds(
+    array $state,
+    array $source,
+    array $ab,
+    array $ctx,
+    string $name,
+    array $steps
+): array {
+    foreach (array_values($steps) as $i => $step) {
+        if (!is_array($step)) {
+            continue;
+        }
+        $who = (string)($step['pid'] ?? '');
+        if ($who === '' || !isset($state['players'][$who])) {
+            continue;
+        }
+        $cfg = [
+            'group' => (string)($step['group'] ?? ''),
+            'filter' => 'live',
+            'subunit' => (string)($step['subunit'] ?? ''),
+        ];
+        // Strip empty subunit so wrCandidatesMatching does not over-filter.
+        if ($cfg['subunit'] === '') {
+            unset($cfg['subunit']);
+        }
+        if ($cfg['group'] === '') {
+            unset($cfg['group']);
+        }
+        $count = max(1, intval($step['count'] ?? 1));
+        $added = addFromWaitingRoomWithChoice($state, $who, $source, $ab, $ctx, $cfg, $count);
+        if ($added === null) {
+            $rest = array_values(array_slice($steps, $i + 1));
+            $state['_resume_plspb2_wr_lives'] = [
+                'source' => $source,
+                'ability' => $ab,
+                'ctx' => $ctx,
+                'name' => $name,
+                'steps' => $rest,
+            ];
+            $label = $cfg['subunit'] ?? ($cfg['group'] ?? 'Live');
+            $state = addLog($state, $state['players'][$who]['name'] .
+                " — [$name] choose up to $count $label Live card(s) from Waiting Room.");
+            return $state;
+        }
+    }
+    unset($state['_resume_plspb2_wr_lives']);
+    return $state;
+}
+
 function plSPb2ResolveEffect(array $state, string $pid, array $source, array $ab, array $ctx = []): array {
     $type = (string)($ab['type'] ?? '');
     $name = $source['name_en'] ?? $source['name'] ?? 'Card';
     $opp = $pid === 'p1' ? 'p2' : 'p1';
+    $p = &$state['players'][$pid];
 
     switch ($type) {
         case 'opp_draw_cards': {
@@ -155,6 +271,92 @@ function plSPb2ResolveEffect(array $state, string $pid, array $source, array $ab
             break;
         }
 
+        // PL!S-pb2-000 Kanamari — Live Start after double Aqours Baton: up to 2 Aqours Lives → deck top.
+        case 'wr_lives_to_deck_top_if_double_baton_group': {
+            if (!plSPb2DoubleBatonGroupOk($source, $ab)) {
+                break;
+            }
+            if (!empty($state['pending_prompt'])) {
+                break;
+            }
+            $group = (string)($ab['group'] ?? 'Sunshine');
+            $max = max(1, intval($ab['count'] ?? 2));
+            $cands = plSPb2WrLiveCandidates($p, $group);
+            if ($cands === []) {
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] no $group Live cards in Waiting Room.");
+                break;
+            }
+            $state['pending_prompt'] = [
+                'type'          => 'plspb2_wr_lives_deck_top',
+                'owner'         => $pid,
+                'responder'     => $pid,
+                'source_id'     => $source['instance_id'] ?? '',
+                'source_name'   => $name,
+                'ability'       => $ab,
+                'candidates'    => array_map('cardPromptSummary', $cands),
+                'pick_count'    => $max,
+                'up_to'         => true,
+                'allow_skip'    => true,
+                'prompt'        => "Put up to $max $group Live cards from your Waiting Room on top of your deck (pick order = deck order).",
+                'choices'       => ['pick', 'skip'],
+                'choice_labels' => ['Choose Live cards', 'Skip'],
+            ];
+            $state = addLog($state, $state['players'][$pid]['name'] .
+                " — [$name] Live Start: choose Waiting Room Lives for deck top.");
+            break;
+        }
+
+        // PL!S-pb2-002 Riko — Activated: up to 2 Aqours Lives → deck bottom; activate 1 Energy each.
+        case 'wr_lives_deck_bottom_activate_energy_per': {
+            if (!empty($state['pending_prompt'])) {
+                break;
+            }
+            $group = (string)($ab['group'] ?? 'Sunshine');
+            $max = max(1, intval($ab['max'] ?? 2));
+            $cands = plSPb2WrLiveCandidates($p, $group);
+            if ($cands === []) {
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] no $group Live cards in Waiting Room.");
+                break;
+            }
+            $state['pending_prompt'] = [
+                'type'          => 'plspb2_wr_lives_deck_bottom_energy',
+                'owner'         => $pid,
+                'responder'     => $pid,
+                'source_id'     => $source['instance_id'] ?? '',
+                'source_name'   => $name,
+                'ability'       => $ab,
+                'candidates'    => array_map('cardPromptSummary', $cands),
+                'pick_count'    => $max,
+                'up_to'         => true,
+                'allow_skip'    => true,
+                'prompt'        => "Put up to $max $group Live cards from your Waiting Room on the bottom of your deck: activate 1 Energy for each.",
+                'choices'       => ['pick', 'skip'],
+                'choice_labels' => ['Choose Live cards', 'Skip'],
+            ];
+            $state = addLog($state, $state['players'][$pid]['name'] .
+                " — [$name] choose Waiting Room Lives for deck bottom.");
+            break;
+        }
+
+        // PL!S-pb2-018 Ruby — On Enter: up to 2 CYaRon! Lives to hand, then opp up to 2 Lives.
+        case 'add_wr_subunit_lives_then_opp_add_wr_lives': {
+            $steps = [
+                [
+                    'pid' => $pid,
+                    'subunit' => (string)($ab['subunit'] ?? 'CYaRon！'),
+                    'count' => max(1, intval($ab['count'] ?? 2)),
+                ],
+                [
+                    'pid' => $opp,
+                    'count' => max(1, intval($ab['opp_count'] ?? 2)),
+                ],
+            ];
+            $state = plSPb2ContinueWrLiveAdds($state, $source, $ab, $ctx, $name, $steps);
+            break;
+        }
+
         default: {
             $state = addLog($state, ($state['players'][$pid]['name'] ?? 'Player') .
                 " — [$name] effect \"$type\" (pending implementation).");
@@ -163,4 +365,71 @@ function plSPb2ResolveEffect(array $state, string $pid, array $source, array $ab
     }
 
     return $state;
+}
+
+function plSPb2ResolvePrompt(array $state, string $owner, array $prompt, string $choice, array $data): ?array {
+    $type = (string)($prompt['type'] ?? '');
+    if (!str_starts_with($type, 'plspb2_')) {
+        return null;
+    }
+    $ownerP = &$state['players'][$owner];
+    $name = (string)($prompt['source_name'] ?? 'Member');
+    $ab = is_array($prompt['ability'] ?? null) ? $prompt['ability'] : [];
+
+    if ($choice === 'skip' || $choice === 'no') {
+        unset($state['pending_prompt']);
+        $state['seq']++;
+        if (($state['phase'] ?? '') === 'live_start_effects' && function_exists('finishLiveStartEffects')) {
+            return finishLiveStartEffects($state);
+        }
+        return function_exists('finishPromptEffects') ? finishPromptEffects($state) : $state;
+    }
+
+    $pickIds = $data['card_ids'] ?? null;
+    if (!is_array($pickIds)) {
+        $pickIds = [];
+        if (($data['card_id'] ?? '') !== '') {
+            $pickIds = [$data['card_id']];
+        }
+    }
+    $pickIds = array_values(array_filter(array_map('strval', $pickIds), static fn($id) => $id !== ''));
+    $max = max(1, intval($prompt['pick_count'] ?? 2));
+    if (count($pickIds) > $max) {
+        throw new Exception("Select at most $max Live card(s)");
+    }
+
+    if ($type === 'plspb2_wr_lives_deck_top') {
+        $picked = plSPb2TakeWrLivesByIds($ownerP, $pickIds);
+        $n = count($picked);
+        if ($n > 0) {
+            // Keep selection order: first picked stays on top of the deck.
+            $ownerP['main_deck'] = array_merge($picked, $ownerP['main_deck']);
+            $state = addLog($state, $state['players'][$owner]['name'] .
+                " — [$name] put $n Live card(s) from Waiting Room on top of the deck.");
+        }
+        unset($state['pending_prompt']);
+        $state['seq']++;
+        if (($state['phase'] ?? '') === 'live_start_effects' && function_exists('finishLiveStartEffects')) {
+            return finishLiveStartEffects($state);
+        }
+        return function_exists('finishPromptEffects') ? finishPromptEffects($state) : $state;
+    }
+
+    if ($type === 'plspb2_wr_lives_deck_bottom_energy') {
+        $picked = plSPb2TakeWrLivesByIds($ownerP, $pickIds);
+        $n = count($picked);
+        if ($n > 0) {
+            foreach ($picked as $c) {
+                $ownerP['main_deck'][] = $c;
+            }
+            $activated = activateEnergyForPlayer($ownerP, $n);
+            $state = addLog($state, $state['players'][$owner]['name'] .
+                " — [$name] put $n Live card(s) on the bottom of the deck and activated $activated Energy.");
+        }
+        unset($state['pending_prompt']);
+        $state['seq']++;
+        return function_exists('finishPromptEffects') ? finishPromptEffects($state) : $state;
+    }
+
+    return null;
 }
