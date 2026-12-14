@@ -15618,7 +15618,7 @@ async function openExperimentStarterPicker() {
   const grid = el('experiment-starter-grid');
   if (!grid) return;
   grid.replaceChildren();
-  LOBBY_STARTER_DECKS.forEach(id => {
+  lobbyStarterDeckIds().forEach(id => {
     const deck = G.starterDecks[id];
     if (!deck) return;
     const b = document.createElement('button');
@@ -22148,7 +22148,17 @@ function updateDeckPrev() {
   e2.innerHTML = `<b>${deckLocaleName(deck, key)}</b><br>${iconHtml('icon_blade.png', 'bicon', 'Blade')} ${mbrs} ${t('cardType.member')} &nbsp;${iconHtml('sp_score.png', 'ticon', 'Score')} ${lvs} ${t('cardType.live')} &nbsp;${iconHtml('icon_energy.png', 'ticon', 'Energy')} 12 ${t('cardType.energy')}`;
 }
 
-const LOBBY_STARTER_DECKS = ['nijigasaki', 'muse', 'sunshine', 'liella', 'hasunosora', 'superstar_cheer'];
+/** Preferred lobby / guest / experiment order. Extra keys from G.starterDecks append automatically. */
+const LOBBY_STARTER_DECK_ORDER = [
+  'nijigasaki', 'muse', 'sunshine', 'liella', 'hasunosora', 'superstar_cheer', 'nijigasaki_cheer',
+];
+
+function lobbyStarterDeckIds() {
+  const available = G.starterDecks || {};
+  const ordered = LOBBY_STARTER_DECK_ORDER.filter((id) => !!available[id]);
+  const extras = Object.keys(available).filter((id) => !LOBBY_STARTER_DECK_ORDER.includes(id));
+  return ordered.concat(extras);
+}
 
 function experimentDeckChoiceForPreview() {
   const lobbyPwd = normalizeExperimentPasswordInput(el('inp-lobby-experiment-pwd')?.value);
@@ -22238,7 +22248,7 @@ function renderLobbyDeckOptions(opts = {}) {
     basicGroup.label = startersOnly ? t('gameMode.starters') : t('deck.basicDecks');
     const starterIds = startersOnly && !guest
       ? ownedStarterKeysForUi()
-      : LOBBY_STARTER_DECKS.slice();
+      : lobbyStarterDeckIds();
     if (startersOnly && !guest && !starterIds.length) {
       const primary = A.profile?.user?.starter_deck;
       if (primary) starterIds.push(primary);
