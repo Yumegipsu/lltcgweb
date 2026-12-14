@@ -6016,6 +6016,43 @@ body.tcg-debug-on .llc-menu-item.tcg-debug-only{display:flex}
 .starter-opt img{width:100%;max-height:120px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.08)}
 .starter-opt .starter-name{font-size:13px;font-weight:700;color:#fff;margin-top:8px;line-height:1.35;letter-spacing:.04em}
 .starter-opt.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(186,228,255,.55),0 0 18px rgba(186,228,255,.25)}
+/* Phone / short viewports: pack all starters above the fold (7 tiles were clipping cheer decks). */
+#screen-starter.llc-menu-screen{
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  scroll-padding-bottom:88px;
+}
+#screen-starter #btn-starter-confirm{
+  position:sticky;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;
+  box-shadow:0 -10px 24px rgba(4,20,48,.35);
+}
+@media (max-width:520px),(max-height:760px){
+  /* Drop the big logo — title + 7 tiles + sticky confirm need the vertical space. */
+  #screen-starter .logo{display:none}
+  #screen-starter .account-shell{margin-block:0;gap:6px;max-width:min(720px,100%)}
+  #screen-starter .account-panel{padding-bottom:4px}
+  #screen-starter .account-panel h2{font-size:clamp(22px,6vw,30px);margin-bottom:4px}
+  #screen-starter .account-lead{font-size:13px;margin:0 0 2px}
+  #screen-starter .starter-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;margin-top:6px;
+    padding-bottom:8px;
+  }
+  #screen-starter .starter-opt{padding:6px}
+  #screen-starter .starter-opt img{max-height:64px}
+  #screen-starter .starter-opt .starter-name{font-size:11px;margin-top:3px;line-height:1.2}
+  #overlay-mission-starter .starter-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+  }
+  #overlay-mission-starter .starter-opt{padding:6px}
+  #overlay-mission-starter .starter-opt img{max-height:64px}
+  #overlay-mission-starter .starter-opt .starter-name{font-size:11px;margin-top:3px}
+}
+@media (max-height:620px){
+  #screen-starter .account-lead{display:none}
+  #screen-starter .starter-opt img{max-height:48px}
+}
 .account-shell.booster-shell{max-width:min(1200px,98vw)}
 .account-shell.card-list-shell{max-width:min(1120px,98vw)}
 /* Always-on pink scrollbar (overlay scrollbars hide on some Windows/macOS browsers). */
