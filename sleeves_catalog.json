@@ -1907,6 +1907,15 @@
       "orientation": "portrait"
     },
     {
+      "id": "bday-kanata-2026",
+      "name": "Kanata Birthday Visual 2026",
+      "group": "Nijigasaki",
+      "idol": "Kanata",
+      "src": "assets/sleeves/bday-kanata-2026.webp",
+      "orientation": "portrait",
+      "added_at": "2026-12-15"
+    },
+    {
       "id": "br-br-3687",
       "name": "Vol.3687 ラブライブ！虹ヶ咲学園スクールアイドル同好会 『近江彼方』 ソロアイドル衣装Vol.2ver",
       "group": "Nijigasaki",
