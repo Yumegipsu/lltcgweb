@@ -59,13 +59,21 @@
     return typeof global.isHumanPvpFinishedState === 'function' && global.isHumanPvpFinishedState(s || global.G?.gameState);
   }
 
+  function isMissionQueueCpuMatch(s) {
+    if (global.G?.missionQueueCpu) return true;
+    s = s || global.G?.gameState;
+    return !!(s && s.mission_queue_cpu && (s.cpu_solo || s.cpu_difficulty || global.G?.isCPU));
+  }
+
   function isStampMatch(s) {
     if (global.G?.isSpectator || global.G?.isTutorial) return false;
     s = s || global.G?.gameState;
     if (!s?.players?.p1 || !s?.players?.p2) return false;
     const status = s.status;
     if (status === 'finished' || status === 'waiting') return false;
-    // Never in CPU matches (no one to send to, and it must not count toward missions).
+    // Long ranked-queue mission CPU: stamps clear daily_use_stamp (no Elo).
+    if (isMissionQueueCpuMatch(s)) return true;
+    // Ordinary practice CPU: no stamps.
     if (global.G?.isCPU || s.cpu_difficulty) return false;
     if (isHumanPvpMatch(s)) return true;
     return false;

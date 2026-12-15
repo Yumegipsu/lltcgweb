@@ -1612,6 +1612,7 @@ function tcgApiMissionGameFinished(array $body): array {
         'disconnected_player' => $body['disconnected_player'] ?? null,
         'cpu_solo' => !empty($body['cpu_solo']),
         'cpu_difficulty' => (string)($body['cpu_difficulty'] ?? ''),
+        'mission_queue_cpu' => !empty($body['mission_queue_cpu']),
         'event_match' => is_array($body['event_match'] ?? null) ? $body['event_match'] : null,
         'turn' => intval($body['turn'] ?? 0),
         '_mission_peaks' => is_array($body['mission_peaks'] ?? null) ? $body['mission_peaks'] : [],

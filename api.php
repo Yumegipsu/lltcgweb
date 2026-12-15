@@ -1356,7 +1356,10 @@ function handleAction(array $body): array {
                 // Finished room already saved — ranked/tournament/mission side effects are best-effort.
             }
         } else {
-            if ($type === 'send_stamp' && !isCpuSoloMatch($state)) {
+            // PvP stamps, or mission-queue CPU (daily_use_stamp). Ordinary practice CPU stays silent.
+            $stampMissionOk = !isCpuSoloMatch($state)
+                || (!empty($state['mission_queue_cpu']) && !empty($state['cpu_solo']));
+            if ($type === 'send_stamp' && $stampMissionOk) {
                 require_once __DIR__ . '/missions.php';
                 $discordId = tcgMissionResolveActingDiscordId($state, $playerId, $body);
                 if ($discordId) {
@@ -5410,7 +5413,11 @@ function isStampMatchAllowed(array $state, array $data = []): bool {
     if (isHumanVsHumanRoster($state)) {
         return true;
     }
-    // CPU matches never allow stamps (also keeps them out of the daily mission).
+    // Long ranked-queue mission CPU: stamps are for daily_use_stamp (no Elo opponent).
+    if (!empty($state['mission_queue_cpu']) && !empty($state['cpu_solo'])) {
+        return true;
+    }
+    // Ordinary practice CPU: no stamps.
     return false;
 }
 
@@ -6494,6 +6501,9 @@ function filterStateForPlayer(array $state, string $token): array {
             $filtered['cpu_solo'] = true;
             if (!empty($state['cpu_difficulty'])) {
                 $filtered['cpu_difficulty'] = normalizeCpuDifficulty($state['cpu_difficulty']);
+            }
+            if (!empty($state['mission_queue_cpu'])) {
+                $filtered['mission_queue_cpu'] = true;
             }
         }
         // Deck contents are secret — counts only (Waiting Room stays public, face-up in UI)

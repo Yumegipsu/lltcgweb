@@ -3400,7 +3400,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=273"></script>
+<script src="i18n.js?v=274"></script>
 <script src="log_i18n.js?v=23"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=50"></script>
@@ -3439,7 +3439,7 @@ try {
 <script src="client/js/resign-escape.js?v=1"></script>
 <script src="client/js/game-sync.js?v=75"></script>
 <script src="client/js/state-apply.js?v=88"></script>
-<script src="client/js/stamps.js?v=22"></script>
+<script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
 <script src="client/js/prompt-renderer.js?v=127"></script>
@@ -6267,6 +6267,7 @@ function saveActiveGameSession() {
     token: G.token,
     playerId: G.playerId,
     isCPU: !!G.isCPU,
+    missionQueueCpu: !!G.missionQueueCpu,
     cpuToken: G.cpuToken || null,
     cpuDifficulty: normalizeCpuDifficultyClient(G.cpuDifficulty),
     mode: G.gameState?.mode || null,
@@ -6543,6 +6544,7 @@ function rollbackFailedReconnect() {
   G.playerId = null;
   G.gameState = null;
   G.isCPU = false;
+  G.missionQueueCpu = false;
   G.cpuToken = null;
   G.cpuPlayerId = null;
   G.rematchWaiting = false;
@@ -6698,6 +6700,7 @@ async function reconnectToGame(saved, opts = {}) {
     G.token = saved.token;
     G.playerId = s.my_id || saved.playerId || 'p1';
     G.isCPU = !!(saved.isCPU || s.cpu_solo);
+    G.missionQueueCpu = !!(saved.missionQueueCpu || s.mission_queue_cpu);
     G.cpuToken = saved.cpuToken || null;
     G.cpuPlayerId = G.isCPU ? (G.playerId === 'p1' ? 'p2' : 'p1') : null;
     if (saved.tournamentId) G._tournamentReturnId = String(saved.tournamentId).toUpperCase();
@@ -22717,7 +22720,7 @@ async function startSoloRematch(rematch) {
     ...deckPayloadFromChoice(deckSel),
     ...timerOpts,
   });
-  G.roomId = r1.room_id; G.token = r1.player_token; G.playerId = 'p1'; G.isCPU = true;
+  G.roomId = r1.room_id; G.token = r1.player_token; G.playerId = 'p1'; G.isCPU = true; G.missionQueueCpu = false;
   captureSyncMeta(r1);
   const r2 = await apiPost('join_room', {
     room_id: G.roomId,
@@ -23154,7 +23157,7 @@ async function doSolo() {
     const deckKey = currentLobbyDeckChoiceKey();
     const r1 = await apiPost('create_room',{name,...lobbyDeckPayload(),...timerOpts});
     noteMatchStartDeckChoice(deckKey);
-    G.roomId=r1.room_id; G.token=r1.player_token; G.playerId='p1'; G.isCPU=true;
+    G.roomId=r1.room_id; G.token=r1.player_token; G.playerId='p1'; G.isCPU=true; G.missionQueueCpu=false;
     captureSyncMeta(r1);
     const r2 = await apiPost('join_room', {
       room_id: G.roomId,

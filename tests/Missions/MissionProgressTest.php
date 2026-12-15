@@ -131,6 +131,62 @@ final class MissionProgressTest extends TestCase
         $this->assertFalse(tcgDeckMainIsSingleGroup([], "μ's", $cardMap));
     }
 
+    public function testMissionQueueCpuCreditsDailyRankedMatchWithoutElo(): void
+    {
+        $state = [
+            'status' => 'finished',
+            'mode' => 'unranked',
+            'cpu_solo' => true,
+            'mission_queue_cpu' => true,
+            'winner' => 'p1',
+            'players' => [
+                'p1' => [
+                    'id' => 'p1',
+                    'name' => 'Human',
+                    'discord_id' => $this->discordId,
+                ],
+                'p2' => [
+                    'id' => 'p2',
+                    'name' => 'CPU (Normal)',
+                    'deck_choice' => 'cpu:normal',
+                ],
+            ],
+        ];
+
+        $completions = tcgMissionOnGameFinished($state);
+        $ids = array_column($completions, 'id');
+        $this->assertContains('daily_ranked_match', $ids);
+        $this->assertTrue(tcgMissionIsCompleted($this->discordId, 'daily_ranked_match', tcgTodayJst()));
+        // Must not look like a real ranked finish for weekly / Elo ladders.
+        $this->assertNotContains('weekly_ranked_win', $ids);
+        $this->assertFalse(tcgMissionIsCompleted($this->discordId, 'ms_ranked_1', ''));
+    }
+
+    public function testOrdinaryCpuSoloDoesNotCreditDailyRankedMatch(): void
+    {
+        $state = [
+            'status' => 'finished',
+            'mode' => 'unranked',
+            'cpu_solo' => true,
+            'winner' => 'p1',
+            'players' => [
+                'p1' => [
+                    'id' => 'p1',
+                    'name' => 'Human',
+                    'discord_id' => $this->discordId,
+                ],
+                'p2' => [
+                    'id' => 'p2',
+                    'name' => 'CPU (Easy)',
+                    'deck_choice' => 'cpu:easy',
+                ],
+            ],
+        ];
+        $completions = tcgMissionOnGameFinished($state);
+        $this->assertNotContains('daily_ranked_match', array_column($completions, 'id'));
+        $this->assertFalse(tcgMissionIsCompleted($this->discordId, 'daily_ranked_match', tcgTodayJst()));
+    }
+
     public function testGroupWinMilestoneCompletesForSignedInWinner(): void
     {
         $cards = json_decode((string)file_get_contents(CARDS_FILE), true) ?: [];
