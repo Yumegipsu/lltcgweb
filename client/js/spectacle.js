@@ -9451,6 +9451,13 @@ async function presentServerLiveShowStage(prev, next, myId) {
       // After performance, poll briefly while the heart-check bridge is up so a
       // fast CPU/Hostinger advance doesn't leave a blank gap before outcomes.
       let advanced = await fetchLiveShowStateNow();
+      // Reveal / Live Start: retry fetch so a transient miss cannot softlock (#397).
+      if (!advanced && (show.stage === 'reveal' || show.stage === 'live_start')) {
+        for (let retry = 0; retry < 3 && !advanced; retry++) {
+          await perfSleep(120);
+          advanced = await fetchLiveShowStateNow({ allowHeal: retry === 2 });
+        }
+      }
       if (show.stage === 'performance') {
         const waitStart = performance.now();
         const minBridgeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 280 : 650;
@@ -9536,6 +9543,33 @@ async function presentServerLiveShowStage(prev, next, myId) {
     }
     if (runnerEpoch === G._liveShowRunnerEpoch) {
       releaseLivePollsAndFlush();
+    }
+    // If we exited while still owed a reveal/live_start ack (no prompt), re-enter
+    // immediately — CPU solo used to sit until the 90s stall heal (#397 / #383).
+    if (runnerEpoch === G._liveShowRunnerEpoch
+        && !G.isSpectator
+        && !(typeof isReplayViewing === 'function' && isReplayViewing())) {
+      const stuck = board?.live_show || G.gameState?.live_show;
+      const stuckStage = stuck?.stage;
+      if (stuckStage
+          && (stuckStage === 'reveal' || stuckStage === 'live_start')
+          && !board?.pending_prompt
+          && !G.gameState?.pending_prompt
+          && G._liveShowAckedKey !== liveShowBeatKey(stuck)) {
+        setTimeout(() => {
+          if (G._liveShowRunnerActive) return;
+          const s = G.gameState;
+          if (!s?.live_show?.stage) return;
+          if (s.live_show.stage !== 'reveal' && s.live_show.stage !== 'live_start') return;
+          if (s.pending_prompt) return;
+          if (G._liveShowAckedKey === liveShowBeatKey(s.live_show)) return;
+          TCG_DEBUG.warn('live', 're-enter live_show runner for stuck early beat', {
+            stage: s.live_show.stage,
+            stage_seq: s.live_show.stage_seq,
+          });
+          void presentServerLiveShowStage(s, s, G.playerId);
+        }, 80);
+      }
     }
   }
   return true;

@@ -1007,9 +1007,8 @@ function getStatePolling(): void {
             $agedLiveShow = !empty($state['live_show'])
                 && ($state['live_show']['stage'] ?? '') !== 'done'
                 && empty($state['pending_prompt'])
-                && (time() - intval($state['live_show']['started_at'] ?? time()) >= (
-                    count(liveShowRequiredAckPlayers($state)) >= 2 ? 25 : 90
-                ));
+                && (time() - intval($state['live_show']['started_at'] ?? time())
+                    >= liveShowStallHealSeconds($state));
             if ($agedLiveShow) {
                 try {
                     $healed = withLock($roomId, static function () use ($roomId) {
@@ -3052,6 +3051,23 @@ function liveShowRequiredAckPlayers(array $state): array {
         $required[] = $pid;
     }
     return $required;
+}
+
+/**
+ * Seconds before a parked live_show beat auto-advances.
+ * CPU/solo reveal + live_start with no prompt: short window (#397 / #383).
+ */
+function liveShowStallHealSeconds(array $state): int {
+    $ackers = count(liveShowRequiredAckPlayers($state));
+    if ($ackers >= 2) {
+        return 25;
+    }
+    $stage = (string)($state['live_show']['stage'] ?? '');
+    if (in_array($stage, ['reveal', 'live_start'], true)
+        && empty($state['pending_prompt'])) {
+        return 5;
+    }
+    return 90;
 }
 
 /**
@@ -6323,10 +6339,8 @@ function applyPhaseTimeoutsUnguarded(array &$state): bool {
     if (!empty($state['live_show'])
         && ($state['live_show']['stage'] ?? '') !== 'done'
         && empty($state['pending_prompt'])
-        && time() - intval($state['live_show']['started_at'] ?? time()) >= (
-            // Solo/CPU: give the human time to finish watching; PvP keeps a tighter sync.
-            count(liveShowRequiredAckPlayers($state)) >= 2 ? 25 : 90
-        )) {
+        && time() - intval($state['live_show']['started_at'] ?? time())
+            >= liveShowStallHealSeconds($state)) {
         $before = liveShowProgressSignature($state);
         $state = advanceLiveShowStage($state);
         if (liveShowProgressSignature($state) === $before) {
