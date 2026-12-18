@@ -701,6 +701,86 @@ function unmarkLiveShowPerformancePresented(turn) {
   } catch (e) {}
 }
 
+function markLiveShowJudgePresented(turn) {
+  if (turn == null || !Number.isFinite(Number(turn))) return;
+  if (!G._liveShowJudgePresentedTurns) G._liveShowJudgePresentedTurns = new Set();
+  G._liveShowJudgePresentedTurns.add(Number(turn));
+}
+
+function liveShowJudgePresentedForTurn(turn) {
+  if (turn == null) return false;
+  return !!G._liveShowJudgePresentedTurns?.has(Number(turn));
+}
+
+/**
+ * Outcomes / Win-Loss verdict still owed after Yell flies.
+ * Server often clears live_show on Success (esp. 3rd Success finish) before the
+ * client reaches judge — Performance-presented alone must not skip result popups (#398/#399).
+ */
+function liveRoundResultsPresentationOwed(prev, next) {
+  if (!prev || !next || isSlideshowTutorial()) return false;
+  if (isEmptyLiveSkipTransition(prev, next) || isMemberOnlyLiveStorageRound(prev, next)) {
+    return false;
+  }
+  const turn = inferLiveShowTurn(prev, next);
+  if (turn == null) return false;
+  if (liveShowJudgePresentedForTurn(turn)) return false;
+  if (!liveRoundHadLivesPlayed(prev, next, turn)) return false;
+  // Premature done seal (live_show unset mid-show) without a real judge beat.
+  if (liveSpectacleDoneForTurn(turn)) return true;
+  if (liveShowPerformancePresentedForTurn(turn)) return true;
+  const ph = next.phase;
+  const showClearedEarly = !next.live_show?.stage
+    && !!prev.live_show?.stage
+    && prev.live_show.stage !== 'done';
+  if (next.status === 'finished' || ph === 'live_judge' || showClearedEarly
+      || (typeof isMainOrActivePhase === 'function' && isMainOrActivePhase(ph))) {
+    return true;
+  }
+  return false;
+}
+
+/** Drop a premature "spectacle done" seal so judge/results can still play. */
+function clearLiveSpectacleDoneForTurn(turn) {
+  if (turn == null || !Number.isFinite(Number(turn))) return;
+  const t = Number(turn);
+  if (G._perfSpectacleDoneTurns) G._perfSpectacleDoneTurns.delete(t);
+  const doneKey = `${t}:live_show`;
+  if (G._perfSpectacleDoneKey === doneKey) {
+    const remaining = G._perfSpectacleDoneTurns && G._perfSpectacleDoneTurns.size
+      ? [...G._perfSpectacleDoneTurns].sort((a, b) => a - b)
+      : [];
+    G._perfSpectacleDoneKey = remaining.length
+      ? `${remaining[remaining.length - 1]}:live_show`
+      : null;
+  }
+  try {
+    if (!G.roomId) return;
+    const raw = sessionStorage.getItem(PERF_SPECTACLE_DONE_STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data?.roomId !== G.roomId) return;
+    const keys = (Array.isArray(data.keys) ? data.keys : [])
+      .filter((k) => k !== doneKey);
+    if (!keys.length && (!data.key || data.key === doneKey)) {
+      sessionStorage.removeItem(PERF_SPECTACLE_DONE_STORAGE_KEY);
+      return;
+    }
+    sessionStorage.setItem(PERF_SPECTACLE_DONE_STORAGE_KEY, JSON.stringify({
+      roomId: G.roomId,
+      key: G._perfSpectacleDoneKey || keys[keys.length - 1] || data.key || null,
+      keys,
+    }));
+  } catch (e) {}
+}
+
+function prepareLiveResultsRecovery(prev, next) {
+  if (!liveRoundResultsPresentationOwed(prev, next)) return false;
+  const turn = inferLiveShowTurn(prev, next);
+  clearLiveSpectacleDoneForTurn(turn);
+  return true;
+}
+
 function restoreLiveShowPerformancePresented() {
   if (!G.roomId) return;
   try {
@@ -3048,6 +3128,8 @@ function clearPerfSpectacleDoneStorage() {
   G._liveShowPerfPresentedTurns = null;
   G._liveShowPerfPresentedRounds = null;
   G._liveShowOutcomesPresentedRounds = null;
+  G._liveShowOutcomesPresentedTurns = null;
+  G._liveShowJudgePresentedTurns = null;
   G._liveShowPresentedKeys = null;
   try {
     if (typeof LIVE_PERF_PRESENTED_STORAGE_KEY === 'string') {
@@ -3411,6 +3493,9 @@ async function waitForLivePresentationIdle(timeoutMs = 120000) {
 
 async function maybePlayFinalLiveRoundPresentation(prev, next, newEntries) {
   if (!prev || !next) return false;
+  // Drop premature Performance-only seals so match-end / cleared live_show still
+  // plays outcomes + Win/Loss verdict (#398/#399).
+  prepareLiveResultsRecovery(prev, next);
   // If a live round is already presenting, let it finish — do not start a second
   // spectacle (yell spam) or abort mid-animation into the win overlay.
   if (G._liveSpectacleGateRunning || G._liveRoundPlaybackActive || G._perfSpectacleActive
@@ -3418,7 +3503,8 @@ async function maybePlayFinalLiveRoundPresentation(prev, next, newEntries) {
     TCG_DEBUG.log('live', 'maybePlayFinalLiveRoundPresentation: wait for in-flight presentation');
     const showTurn = inferLiveShowTurn(prev, next);
     const settled = await waitForLivePresentationIdle(15000);
-    if (liveSpectacleDoneForTurn(showTurn)) {
+    const resultsStillOwed = liveRoundResultsPresentationOwed(prev, next);
+    if (liveSpectacleDoneForTurn(showTurn) && !resultsStillOwed) {
       // Spectators seal on judge without closing — clear chrome so finish UI is not blocked.
       if (G._perfSpectacleActive && typeof perfCloseSpectacle === 'function') perfCloseSpectacle();
       // Performance may be sealed while Live→Success flights are still owed (e.g. 3rd Success win).
@@ -3445,6 +3531,14 @@ async function maybePlayFinalLiveRoundPresentation(prev, next, newEntries) {
     }
   }
   const plan = liveRoundPresentationPlan(prev, next);
+  if (!plan.wantsSpectacle && liveRoundResultsPresentationOwed(prev, next)) {
+    plan.wantsSpectacle = true;
+    TCG_DEBUG.log('live', 'force final Live results presentation', {
+      showTurn: plan.showTurn,
+      status: next.status,
+      phase: next.phase,
+    });
+  }
   const storageOwed = typeof liveStorageStillNeedsOutcomeExits === 'function'
     && liveStorageStillNeedsOutcomeExits(G._livePostRevealBoard || prev, next);
   if (!plan.needsLiveReveal && !plan.wantsSpectacle && !plan.wantsEmptyRound && !storageOwed) return false;
@@ -4386,7 +4480,8 @@ function shouldTriggerPerfSpectacle(prev, next) {
     return false;
   }
   const showTurn = primaryLiveShowTurn(prev, next);
-  if (showTurn != null && liveShowPerformancePresentedForTurn(showTurn)) {
+  if (showTurn != null && liveShowPerformancePresentedForTurn(showTurn)
+      && !liveRoundResultsPresentationOwed(prev, next)) {
     TCG_DEBUG.log('live', 'spectacle skip: performance already presented', { showTurn });
     return false;
   }
@@ -4563,15 +4658,19 @@ async function runPerformanceSpectacle(perfPrev, next, myId, opts = {}) {
     return false;
   }
   const showTurn = opts.forceShowTurn ?? inferLiveShowTurn(perfPrev, next);
+  // Full seal only after judge actually played — Performance flies alone still owe verdict (#398).
   if (!tutorialLiveSpectacleNeedsHold()
-      && (liveShowPerformancePresentedForTurn(showTurn) || liveSpectacleDoneForTurn(showTurn))) {
+      && liveSpectacleDoneForTurn(showTurn)
+      && liveShowJudgePresentedForTurn(showTurn)) {
     TCG_DEBUG.log('live', 'spectacle skip: already presented this turn', { showTurn });
-    savePerfSpectacleDoneKey(perfPrev, next, showTurn);
-    markLiveShowPerformancePresented(showTurn);
     G._liveRoundPostSpectacleReady = true;
     G._postSpectacleSplashPause = true;
     return true;
   }
+  const resumeResultsOnly = !tutorialLiveSpectacleNeedsHold()
+    && liveShowPerformancePresentedForTurn(showTurn)
+    && !liveShowJudgePresentedForTurn(showTurn)
+    && liveRoundHadLivesPlayed(perfPrev, next, showTurn);
   // Mid-range / reduced-motion still runs the show — only shorten timings inside
   // the spectacle. Skipping here left Android spectators on "Live Start" with no Performance.
   if (tcgSpectacleReduced() && !opts.forceFullSpectacle) {
@@ -4584,21 +4683,34 @@ async function runPerformanceSpectacle(perfPrev, next, myId, opts = {}) {
     TCG_DEBUG.log('live', 'spectacle skip: live_start_effects still resolving');
     return false;
   }
-  if (!perfSpectacleHasContent(perfPrev, next)) {
+  if (!perfSpectacleHasContent(perfPrev, next) && !resumeResultsOnly) {
     TCG_DEBUG.log('live', 'spectacle skip: no content');
     return false;
   }
-  TCG_DEBUG.log('live', 'spectacle start', TCG_DEBUG.trans(perfPrev, next));
-  perfCloseSpectacle();
-  G._perfYellShownIids = { p1: new Set(), p2: new Set() };
+  TCG_DEBUG.log('live', resumeResultsOnly ? 'spectacle resume results' : 'spectacle start',
+    TCG_DEBUG.trans(perfPrev, next));
+  if (!resumeResultsOnly) {
+    perfCloseSpectacle();
+    G._perfYellShownIids = { p1: new Set(), p2: new Set() };
+  }
   G._skipJudgeOverlay = true;
   let ran = false;
   try {
-    await ensurePerformancePhaseSplash(inferLiveShowTurn(perfPrev, next), perfPrev, next);
-    if (typeof LiveRoundDirector !== 'undefined') LiveRoundDirector.setStep('spectacle');
-    await perfSeekPhase(perfPrev, next, myId, 'judge', { forward: true, animate: true });
-    await perfSleep(500);
-    ran = G._perfSpectaclePhase === 'judge';
+    if (resumeResultsOnly) {
+      // Yell climbs already played — paint to outcomes instantly, animate verdict only
+      // (avoids #399 repeat Yell / heart animations on recovery).
+      if (typeof LiveRoundDirector !== 'undefined') LiveRoundDirector.setStep('spectacle');
+      await perfSeekPhase(perfPrev, next, myId, 'outcomes', { forward: true, animate: false });
+      await perfSeekPhase(perfPrev, next, myId, 'judge', { forward: true, animate: true });
+      await perfSleep(500);
+      ran = G._perfSpectaclePhase === 'judge' || !!G._perfSpectacleActive;
+    } else {
+      await ensurePerformancePhaseSplash(inferLiveShowTurn(perfPrev, next), perfPrev, next);
+      if (typeof LiveRoundDirector !== 'undefined') LiveRoundDirector.setStep('spectacle');
+      await perfSeekPhase(perfPrev, next, myId, 'judge', { forward: true, animate: true });
+      await perfSleep(500);
+      ran = G._perfSpectaclePhase === 'judge';
+    }
   } finally {
     const holdTut = typeof tutorialLiveSpectacleNeedsHold === 'function'
       && tutorialLiveSpectacleNeedsHold()
@@ -4609,12 +4721,14 @@ async function runPerformanceSpectacle(perfPrev, next, myId, opts = {}) {
     G._skipJudgeOverlay = false;
     if (ran) {
       markLiveShowPerformancePresented(showTurn);
+      markLiveShowJudgePresented(showTurn);
+      markLiveShowOutcomesPresented(showTurn);
       savePerfSpectacleDoneKey(perfPrev, next, opts.forceShowTurn ?? null);
       G._postSpectacleSplashPause = true;
       G._perfYellRevealCache = null;
       G._deferPerfSpectaclePrev = null;
     }
-    TCG_DEBUG.log('live', 'spectacle end', { ran, doneKey: G._perfSpectacleDoneKey });
+    TCG_DEBUG.log('live', 'spectacle end', { ran, doneKey: G._perfSpectacleDoneKey, resumeResultsOnly });
   }
   return ran;
 }
@@ -8809,7 +8923,11 @@ function sealLiveShowSpectacleTurn(board, prior = null) {
   const turn = liveShowTurnFromBoards(board, prior);
   if (turn == null && !liveShowRoundKey(board, prior)) return;
   markLiveShowPerformancePresentedForBoard(board, prior);
-  savePerfSpectacleDoneKey(prior || board, board, turn);
+  // Only persist "done" after the Win/Loss verdict has actually played. Premature
+  // seals when live_show unsets mid-show skipped result popups (#398/#399).
+  if (liveShowJudgePresentedForTurn(turn)) {
+    savePerfSpectacleDoneKey(prior || board, board, turn);
+  }
   G._liveRoundPostSpectacleReady = true;
   // Drop prior-round Live boards so Main baton/play cannot re-arm ghost Performance (#105).
   G._deferPerfSpectaclePrev = null;
@@ -9185,6 +9303,7 @@ async function presentOneLiveShowBeat(prev, next, myId, stage) {
   }
   if (stage === 'judge') {
     perfClearHeartCheckHold();
+    markLiveShowJudgePresented(showTurn);
     sealLiveShowSpectacleTurn(next, perfPrev);
     G._postSpectacleSplashPause = true;
     // Observers never ack through to stage=done, so close after the final beat.
@@ -9371,6 +9490,7 @@ async function presentServerLiveShowStage(prev, next, myId) {
         // #perf-spectacle open waiting for the opponent's ack / ~25s server timeout.
         if (show.stage === 'judge') {
           perfClearHeartCheckHold();
+          markLiveShowJudgePresented(liveShowTurnFromBoards(board, prior));
           if (G._perfSpectacleActive) perfCloseSpectacle();
           sealLiveShowSpectacleTurn(board, prior);
         } else if (show.stage === 'performance') {
@@ -9431,6 +9551,7 @@ async function presentServerLiveShowStage(prev, next, myId) {
       // holding chrome open — server still waits for the opponent, but the player
       // should not be stuck on the spectacle until both ack / the 25s timeout.
       if (show.stage === 'judge') {
+        markLiveShowJudgePresented(liveShowTurnFromBoards(board, prior));
         await perfSleep(1400);
         if (G._perfSpectacleActive) perfCloseSpectacle();
         sealLiveShowSpectacleTurn(board, prior);

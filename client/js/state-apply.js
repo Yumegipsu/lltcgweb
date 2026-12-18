@@ -424,6 +424,10 @@
   };
 
   global.applyFinishedState = async function applyFinishedState(s, prev) {
+    // Own chrome teardown for the final Live results → win path. Poll finishedUnblock
+    // must not force-close spectacle while this is set (#398/#399).
+    G._finishLivePresentationActive = true;
+    try {
     // Drop Success-Live pick / skill overlays immediately so a late resurface cannot
     // cover the win screen after a 3rd Success (softlock until refresh).
     if (typeof global.closeM === 'function') {
@@ -614,6 +618,9 @@
     if (!showWinIfCurrent()) return;
     if (G.rematchWaiting && typeof global.syncWinRematchUi === 'function') {
       global.syncWinRematchUi(s);
+    }
+    } finally {
+      G._finishLivePresentationActive = false;
     }
   };
 
@@ -864,13 +871,24 @@
         armWatchdog(live);
       }
       return;
-    } else if (G._perfSpectacleActive
-        && prev?.live_show?.stage
+    } else if (prev?.live_show?.stage
         && prev.live_show.stage !== 'done'
         && !s.live_show?.stage) {
       // Server often unsets live_show after Success (esp. match-ending 3rd Success)
-      // instead of leaving stage=done — close observer chrome stuck from the last beat.
-      if (typeof perfCloseSpectacle === 'function') perfCloseSpectacle();
+      // instead of leaving stage=done. If outcomes/judge never played, recover them
+      // before sealing — closing early skipped Live result popups (#398/#399).
+      const resultsOwed = typeof liveRoundResultsPresentationOwed === 'function'
+        && liveRoundResultsPresentationOwed(prev, s);
+      if (resultsOwed && typeof maybePlayFinalLiveRoundPresentation === 'function') {
+        G.animating = true;
+        try {
+          await maybePlayFinalLiveRoundPresentation(prev, s, newEntries);
+        } finally {
+          G.animating = false;
+        }
+      } else if (G._perfSpectacleActive && typeof perfCloseSpectacle === 'function') {
+        perfCloseSpectacle();
+      }
       if (typeof sealLiveShowSpectacleTurn === 'function') sealLiveShowSpectacleTurn(s, prev);
       if (typeof playLiveShowPostJudgeStorageExits === 'function') {
         await playLiveShowPostJudgeStorageExits(prev, s, G.playerId);

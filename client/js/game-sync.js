@@ -69,7 +69,12 @@
 
     // Match-ending 3rd Success: status=finished but phase may stay live_judge with
     // live_show unset — clear leftover Checking hearts / spectacle so showWin can run.
+    // Do NOT tear down while applyFinishedState is still playing final Live results
+    // (#398/#399 skipped verdict / repeat anims from force-close mid-presentation).
     if (finishedUnblock) {
+      if (G._finishLivePresentationActive) {
+        return true;
+      }
       if (G._perfSpectacleActive || G._perfHeartCheckHold) {
         TCG_DEBUG.warn('poll', 'clear leftover chrome for finished match');
         if (typeof perfCloseSpectacle === 'function') perfCloseSpectacle();
@@ -222,7 +227,8 @@
     }
     const postLiveStuckMs = G._postLivePresentStuckSince
       ? (Date.now() - G._postLivePresentStuckSince) : 0;
-    if (guards?.mayForceAbortStuckPostLivePresentation?.(G.gameState, flags, postLiveStuckMs)) {
+    if (!G._finishLivePresentationActive
+        && guards?.mayForceAbortStuckPostLivePresentation?.(G.gameState, flags, postLiveStuckMs)) {
       if (typeof global.forceAbortStuckPostLivePresentation === 'function') {
         global.forceAbortStuckPostLivePresentation('poll: post-Live settled');
       }
