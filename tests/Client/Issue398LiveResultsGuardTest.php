@@ -90,4 +90,17 @@ final class Issue398LiveResultsGuardTest extends TestCase
         $this->assertStringContainsString('resultsOwed', $chunk);
         $this->assertStringContainsString('maybePlayFinalLiveRoundPresentation', $chunk);
     }
+
+    public function testCpuLiveShowRunnerDoesNotSoftAssignFinishedPastResults(): void
+    {
+        $src = $this->read('client/js/spectacle.js');
+        $this->assertStringContainsString('function ensureLiveRoundJudgeResultsPresented(prev, next, myId)', $src);
+        $fn = strpos($src, 'async function presentServerLiveShowStage(prev, next, myId)');
+        $this->assertGreaterThan(0, $fn);
+        $chunk = substr($src, $fn, 12000);
+        $this->assertStringContainsString('ensureLiveRoundJudgeResultsPresented', $chunk);
+        // Finished boards must go through applyFinishedState, not lastSeq soft-bump alone.
+        $this->assertStringContainsString('await applyFinishedState(board, prior)', $chunk);
+        $this->assertStringContainsString('skips applyFinishedState', $chunk);
+    }
 }

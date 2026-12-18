@@ -781,6 +781,42 @@ function prepareLiveResultsRecovery(prev, next) {
   return true;
 }
 
+/**
+ * CPU live_show runner often soft-assigns finished/main + bumps lastSeq before
+ * applyFinishedState runs — Win/Loss chrome never plays. Force outcomes→judge here.
+ */
+async function ensureLiveRoundJudgeResultsPresented(prev, next, myId) {
+  if (!prev || !next) return false;
+  if (!liveRoundResultsPresentationOwed(prev, next)) return false;
+  prepareLiveResultsRecovery(prev, next);
+  const showTurn = inferLiveShowTurn(prev, next);
+  TCG_DEBUG.log('live', 'ensureLiveRoundJudgeResultsPresented', {
+    showTurn,
+    status: next.status,
+    phase: next.phase,
+    hasShow: !!next.live_show?.stage,
+  });
+  G.animating = true;
+  try {
+    const perfPrev = (typeof buildPerfSpectaclePrev === 'function'
+      ? buildPerfSpectaclePrev(prev, next)
+      : null) || prev;
+    if (typeof runPerformanceSpectacle === 'function') {
+      const ran = await runPerformanceSpectacle(perfPrev, next, myId, {
+        forceShowTurn: showTurn,
+      });
+      if (ran) return true;
+    }
+    if (typeof presentLiveRound === 'function') {
+      await presentLiveRound(prev, next, myId, { forceSpectacleTurn: showTurn });
+      return true;
+    }
+  } finally {
+    G.animating = false;
+  }
+  return false;
+}
+
 function restoreLiveShowPerformancePresented() {
   if (!G.roomId) return;
   try {
@@ -9362,6 +9398,19 @@ async function presentServerLiveShowStage(prev, next, myId) {
       }
       const show = board?.live_show;
       if (!show?.stage || show.stage === 'done') {
+        // live_show cleared / done before this client painted judge (common on CPU
+        // when a single human ack advances the cursor). Play Win/Loss chrome first
+        // — soft-assigning finished/main + lastSeq here skips applyFinishedState.
+        if (typeof ensureLiveRoundJudgeResultsPresented === 'function') {
+          await ensureLiveRoundJudgeResultsPresented(prior || next, board, myId);
+        }
+        if (board?.status === 'finished'
+            && G.gameState?.status !== 'finished'
+            && typeof applyFinishedState === 'function') {
+          await applyFinishedState(board, prior || next);
+          board = G.gameState || board;
+          break;
+        }
         if (G._perfSpectacleActive) perfCloseSpectacle();
         sealLiveShowSpectacleTurn(board, prior);
         break;
@@ -9489,10 +9538,13 @@ async function presentServerLiveShowStage(prev, next, myId) {
         // Judge is the final beat: the verdict was shown + acked, so don't hold
         // #perf-spectacle open waiting for the opponent's ack / ~25s server timeout.
         if (show.stage === 'judge') {
+          // Already acked this judge beat — only seal if chrome actually played.
+          // Never mark judge presented here alone (that skipped Win/Loss recovery).
           perfClearHeartCheckHold();
-          markLiveShowJudgePresented(liveShowTurnFromBoards(board, prior));
           if (G._perfSpectacleActive) perfCloseSpectacle();
-          sealLiveShowSpectacleTurn(board, prior);
+          if (liveShowJudgePresentedForTurn(liveShowTurnFromBoards(board, prior))) {
+            sealLiveShowSpectacleTurn(board, prior);
+          }
         } else if (show.stage === 'performance') {
           // Still waiting on opponent (or heart resolution) — keep the bridge up
           // only until hearts are actually logged. Live Success prompts park on
@@ -9564,6 +9616,13 @@ async function presentServerLiveShowStage(prev, next, myId) {
             await playLiveShowPostJudgeStorageExits(board, afterJudge, myId);
             prior = board;
             board = afterJudge;
+            // Match-ending 3rd Success: never soft-bump lastSeq on finished — that
+            // skips applyFinishedState (win triumph / owed result recovery).
+            if (board.status === 'finished'
+                && typeof applyFinishedState === 'function') {
+              await applyFinishedState(board, prior);
+              break;
+            }
             G.gameState = board;
             G.lastSeq = Math.max(G.lastSeq ?? 0, board.seq ?? 0);
           }
@@ -9653,15 +9712,28 @@ async function presentServerLiveShowStage(prev, next, myId) {
       // which only arrives after both acks or the 25s server timeout.
       const judgePresentedAndAcked = stage === 'judge'
         && (isObserver || G._liveShowAckedKey === liveShowBeatKey(board?.live_show));
-      if (!stage || stage === 'done' || stage === 'reveal' || stage === 'live_start'
-          || judgePresentedAndAcked) {
-        if (G._perfSpectacleActive) perfCloseSpectacle();
+      // Cursor gone / done without a painted verdict — recover before seal (CPU).
+      if ((!stage || stage === 'done')
+          && board
+          && typeof ensureLiveRoundJudgeResultsPresented === 'function'
+          && liveRoundResultsPresentationOwed(prior || next, board)) {
+        await ensureLiveRoundJudgeResultsPresented(prior || next, board, myId);
       }
-      if (!stage || stage === 'done' || judgePresentedAndAcked) {
-        sealLiveShowSpectacleTurn(board || next, prior);
-      }
-      if ((!stage || stage === 'done') && board && prior) {
-        await playLiveShowPostJudgeStorageExits(prior, board, myId);
+      if (board?.status === 'finished'
+          && G.gameState?.status !== 'finished'
+          && typeof applyFinishedState === 'function') {
+        await applyFinishedState(board, prior || next);
+      } else {
+        if (!stage || stage === 'done' || stage === 'reveal' || stage === 'live_start'
+            || judgePresentedAndAcked) {
+          if (G._perfSpectacleActive) perfCloseSpectacle();
+        }
+        if (!stage || stage === 'done' || judgePresentedAndAcked) {
+          sealLiveShowSpectacleTurn(board || next, prior);
+        }
+        if ((!stage || stage === 'done') && board && prior) {
+          await playLiveShowPostJudgeStorageExits(prior, board, myId);
+        }
       }
     }
     if (runnerEpoch === G._liveShowRunnerEpoch) {
