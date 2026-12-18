@@ -32333,6 +32333,42 @@ function tcgClientCountDistinctCostsOnStage(p) {
   return costs.size;
 }
 
+/** Mirror PHP stageHasNamedMember — name_en/name exact or contains. */
+function tcgClientStageHasNamedMember(p, names) {
+  const list = Array.isArray(names) ? names : [];
+  if (!list.length) return false;
+  return Object.values(p?.stage || {}).some((mbr) => {
+    if (!mbr) return false;
+    const label = String(mbr.name_en || mbr.name || '');
+    return list.some((n) => {
+      const want = String(n || '');
+      return want !== '' && (label === want || label.includes(want));
+    });
+  });
+}
+
+/** Mirror PHP cardInGroup for Stage Always Blade mirrors. */
+function tcgClientCardInGroup(card, group) {
+  const g = String(group || '');
+  const printed = String(card?.group || '');
+  if (g === '') return printed === '';
+  if (printed === g) return true;
+  if (g.includes('μ') && printed.includes('μ')) return true;
+  const extras = Array.isArray(card?.extra_groups) ? card.extra_groups : [];
+  return extras.some((x) => String(x || '') === g);
+}
+
+/** Distinct costs among Members stacked under this card (BP08 Always). */
+function tcgClientDistinctStackedCosts(member) {
+  const costs = new Set();
+  (member?.stacked_members || []).forEach((sm) => {
+    if (!sm) return;
+    if (typeof isMemberCard === 'function' && !isMemberCard(sm)) return;
+    costs.add(Number(sm.cost || 0));
+  });
+  return costs.size;
+}
+
 function tcgClientCountOtherSubunitOnStage(p, subunit, excludeId = '', standingOnly = false) {
   if (!subunit) return 0;
   return Object.values(p?.stage || {}).filter((mbr) => {
@@ -32513,6 +32549,12 @@ function clientMemberContinuousHeartColors(member, state, pid, slot) {
     // PL!HS-bp5-002 Sayaka — Always: +blue heart while Stage has ≥3 distinct costs (#224).
     if (type === 'wild_heart_blade_if_distinct_costs' && (ab.hearts || []).length) {
       if (tcgClientCountDistinctCostsOnStage(p) >= Number(ab.min_count ?? 3)) {
+        appendClientHeartSpecColors(out, ab.hearts);
+      }
+    }
+    // PL!HS-pb1-022 Hime — Always: +hearts while a named Member is on Stage.
+    if (type === 'heart_bonus_if_named_on_stage' && (ab.hearts || []).length) {
+      if (tcgClientStageHasNamedMember(p, ab.names || [])) {
         appendClientHeartSpecColors(out, ab.hearts);
       }
     }
@@ -32944,6 +32986,36 @@ function clientMemberContinuousBladeBonus(member, state, pid, slot) {
       if (tcgClientCountDistinctCostsOnStage(p) >= Number(ab.min_count ?? 3)) {
         bonus += Number(ab.blade ?? 1);
       }
+    }
+    // PL!HS-pb1-022 Hime — Always: +Blade while a named Member is on Stage.
+    if (type === 'blade_bonus_if_named_on_stage') {
+      if (tcgClientStageHasNamedMember(p, ab.names || [])) {
+        bonus += Number(ab.amount ?? 0);
+      }
+    }
+    // BP08 Always Blade set (mirror bp8ApplyContinuousBlade).
+    if (type === 'bp8_bonus_per_distinct_stacked_cost') {
+      bonus += tcgClientDistinctStackedCosts(member) * Number(ab.blade_per ?? 1);
+    }
+    if (type === 'bp8_blade_per_other_group') {
+      const selfId = String(member.instance_id || '');
+      const group = ab.group || '';
+      let n = 0;
+      Object.values(p.stage || {}).forEach((other) => {
+        if (!other || (other.instance_id || '') === selfId) return;
+        if (tcgClientCardInGroup(other, group)) n += 1;
+      });
+      bonus += n * Number(ab.amount ?? 1);
+    }
+    if (type === 'bp8_blade_per_own_cost') {
+      const per = Math.max(1, Number(ab.per ?? 5));
+      const cost = Math.max(0, clientStageMemberCost(member));
+      bonus += Math.floor(cost / per);
+    }
+    if (type === 'bp8_blade_per_hand_below') {
+      // PL!HS-bp8-003 Rurino — Always: +1 Blade per card below hand threshold.
+      const diff = Number(ab.threshold ?? 7) - (p.hand || []).length;
+      bonus += Math.max(0, diff);
     }
   }
   return bonus;
