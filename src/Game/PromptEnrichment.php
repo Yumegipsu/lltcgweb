@@ -869,6 +869,18 @@ function forceDismissPendingPromptForPlayer(array $state, string $pid, string $l
         } catch (Throwable $ignored) {
         }
     }
+    // Success Live pick: bare dismiss left _live_judge_ctx + lives in storage forever.
+    if ($ptype === 'pick_judge_success_live') {
+        try {
+            $data = buildTimeoutPromptResolution($state, $pid, $prompt);
+            if (!empty($data['card_id'])) {
+                $state = addLog($state, ($state['players'][$pid]['name'] ?? $pid) .
+                    " — {$logPrefix} [{$src}]; auto-picking highest Live Score.", 'info');
+                return actionResolvePrompt($state, $pid, $data);
+            }
+        } catch (Throwable $ignored) {
+        }
+    }
     if ($ptype === 'optional_live_start'
         && ($state['phase'] ?? '') === 'live_start_effects') {
         $state = markLiveStartOptionalResolved(

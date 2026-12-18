@@ -1009,7 +1009,10 @@ function getStatePolling(): void {
                 && empty($state['pending_prompt'])
                 && (time() - intval($state['live_show']['started_at'] ?? time())
                     >= liveShowStallHealSeconds($state));
-            if ($agedLiveShow) {
+            $stuckJudge = ($state['phase'] ?? '') === 'live_judge'
+                && empty($state['pending_prompt'])
+                && !empty($state['_live_judge_ctx']['live_winners']);
+            if ($agedLiveShow || $stuckJudge) {
                 try {
                     $healed = withLock($roomId, static function () use ($roomId) {
                         $s = loadGame($roomId);
@@ -4445,6 +4448,32 @@ function advanceLiveJudgeWinners(array $state): array {
         }
 
         if (count($eligible) > 1) {
+            // CPU must not depend on the browser AI during Live spectacle — a 12s
+            // stuck-prompt dismiss used to clear the pick without placing Success
+            // and softlock phase=live_judge (ZonicALT CPU rooms after #397).
+            if (isCpuPlayer($state['players'][$winnerId] ?? null)) {
+                usort($eligible, static function ($a, $b) {
+                    return intval($b['score'] ?? 0) <=> intval($a['score'] ?? 0);
+                });
+                $state = liveJudgePlaceSuccessLive($state, $winnerId, $eligible[0]);
+                if (!empty($state['pending_prompt'])) {
+                    $state['phase'] = 'live_judge';
+                    $state['_live_judge_ctx'] = $ctx;
+                    $state['seq']++;
+                    return $state;
+                }
+                $ctx = $state['_live_judge_ctx'] ?? $ctx;
+                $leftInZone = count($state['players'][$winnerId]['live_zone'] ?? []);
+                if ($leftInZone > 0) {
+                    $state = addLog($state, $state['players'][$winnerId]['name'] .
+                        " — $leftInZone other successful Live(s) in storage cannot be placed (only 1 Success Live per Judge win); sent to Waiting Room.",
+                        'action');
+                }
+                $idx++;
+                $ctx['winner_index'] = $idx;
+                $state['_live_judge_ctx'] = $ctx;
+                continue;
+            }
             $winName = $state['players'][$winnerId]['name'];
             $state['pending_prompt'] = [
                 'type'        => 'pick_judge_success_live',
@@ -6330,12 +6359,68 @@ function applyPhaseTimeouts(array &$state): bool {
     }
 }
 
+/**
+ * Resume a Live Judge that lost its prompt / live_show cursor after a stuck-prompt
+ * dismiss (CPU multi-Live Success pick) without placing Success Lives.
+ */
+function healStuckLiveJudge(array &$state): bool {
+    if (($state['status'] ?? '') === 'finished') {
+        return false;
+    }
+    if (($state['phase'] ?? '') !== 'live_judge') {
+        return false;
+    }
+    if (!empty($state['pending_prompt'])) {
+        return false;
+    }
+    $ctx = $state['_live_judge_ctx'] ?? null;
+    if (!is_array($ctx) || empty($ctx['live_winners'])) {
+        return false;
+    }
+    $stage = $state['live_show']['stage'] ?? null;
+    // Presentation still in progress — leave it to live_show stall heal / acks.
+    if (is_string($stage) && !in_array($stage, ['judge', 'done'], true)) {
+        return false;
+    }
+    $beforeSeq = intval($state['seq'] ?? 0);
+    $beforeSig = json_encode([
+        $ctx['winner_index'] ?? null,
+        $ctx['success_placed_by'] ?? null,
+        array_map(
+            static fn($pid) => count($state['players'][$pid]['live_zone'] ?? []),
+            ['p1', 'p2']
+        ),
+        $state['phase'] ?? '',
+    ]);
+    $state = advanceLiveJudgeWinners($state);
+    $afterCtx = $state['_live_judge_ctx'] ?? null;
+    $afterSig = json_encode([
+        is_array($afterCtx) ? ($afterCtx['winner_index'] ?? null) : null,
+        is_array($afterCtx) ? ($afterCtx['success_placed_by'] ?? null) : null,
+        array_map(
+            static fn($pid) => count($state['players'][$pid]['live_zone'] ?? []),
+            ['p1', 'p2']
+        ),
+        $state['phase'] ?? '',
+    ]);
+    if ($afterSig !== $beforeSig || intval($state['seq'] ?? 0) !== $beforeSeq
+        || !empty($state['pending_prompt'])
+        || ($state['phase'] ?? '') !== 'live_judge') {
+        if (intval($state['seq'] ?? 0) === $beforeSeq) {
+            $state['seq'] = $beforeSeq + 1;
+        }
+        return true;
+    }
+    return false;
+}
+
 function applyPhaseTimeoutsUnguarded(array &$state): bool {
     if (($state['status'] ?? '') === 'finished') {
         return false;
     }
     $cpuLiveSetChanged = applyCpuStuckLiveSetTimeout($state);
     $cpuPromptChanged = applyCpuStuckPromptTimeout($state);
+    $judgeHealed = healStuckLiveJudge($state);
     if (!empty($state['live_show'])
         && ($state['live_show']['stage'] ?? '') !== 'done'
         && empty($state['pending_prompt'])
@@ -6356,7 +6441,7 @@ function applyPhaseTimeoutsUnguarded(array &$state): bool {
         return true;
     }
     if (!phaseTimerEnabled($state)) {
-        return $cpuLiveSetChanged || $cpuPromptChanged;
+        return $cpuLiveSetChanged || $cpuPromptChanged || $judgeHealed;
     }
     initPhaseTimer($state);
     $now = time();
@@ -6477,7 +6562,7 @@ function applyPhaseTimeoutsUnguarded(array &$state): bool {
         }
     }
 
-    return $changed || $cpuPromptChanged;
+    return $changed || $cpuPromptChanged || $cpuLiveSetChanged || $judgeHealed;
 }
 
 // ─────────────────────────────────────────────
