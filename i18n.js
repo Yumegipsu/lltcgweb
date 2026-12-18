@@ -1372,6 +1372,10 @@
       "liveJudgeYouWin": "You win on Live Score!",
       "liveJudgeOppWin": "Opponent wins on Live Score",
       "liveJudgeNamedWin": "{name} wins on Live Score",
+      "nobodyClearsLive": "Nobody clears a Live this turn",
+      "youLoseLive": "You lose the Live!",
+      "namedLosesLive": "{name} loses the Live!",
+      "liveScoreModifiersNote": " (includes Live Score modifiers)",
       "heartCheck": "Checking hearts…"
     },
     "mulligan": {
@@ -3877,7 +3881,11 @@
       "liveJudgeTieBothSucceed": "ライブスコア同点 — 両者成功！",
       "liveJudgeYouWin": "ライブスコアであなたの勝ち！",
       "liveJudgeOppWin": "ライブスコアで相手の勝ち",
-      "liveJudgeNamedWin": "ライブスコアで{name}の勝ち"
+      "liveJudgeNamedWin": "ライブスコアで{name}の勝ち",
+      "nobodyClearsLive": "このターンは誰もライブをクリアしません",
+      "youLoseLive": "ライブ敗北！",
+      "namedLosesLive": "{name}のライブ敗北！",
+      "liveScoreModifiersNote": "（ライブスコア修正を含む）"
     },
     "mulligan": {
       "title": "初期手札 🌸",
@@ -5894,6 +5902,10 @@
       "liveJudgeYouWin": "¡Ganas por puntuación Live!",
       "liveJudgeOppWin": "El oponente gana por puntuación Live",
       "liveJudgeNamedWin": "{name} gana por puntuación Live",
+      "nobodyClearsLive": "Nadie completa un Live este turno",
+      "youLoseLive": "¡Pierdes el Live!",
+      "namedLosesLive": "¡{name} pierde el Live!",
+      "liveScoreModifiersNote": " (incluye modificadores de puntuación Live)",
       "heartCheck": "Verificando corazones…"
     },
     "mulligan": {
@@ -8169,6 +8181,10 @@
       "liveJudgeYouWin": "Live 스코어로 승리!",
       "liveJudgeOppWin": "상대가 Live 스코어로 승리",
       "liveJudgeNamedWin": "{name}이(가) Live 스코어로 승리",
+      "nobodyClearsLive": "이번 턴에는 아무도 Live를 클리어하지 못했습니다",
+      "youLoseLive": "Live 패배!",
+      "namedLosesLive": "{name}의 Live 패배!",
+      "liveScoreModifiersNote": " (Live 스코어 수정치 포함)",
       "heartCheck": "하트 판정 중…"
     },
     "mulligan": {
@@ -10458,6 +10474,10 @@
       "liveJudgeYouWin": "您在实时比分上获胜！",
       "liveJudgeOppWin": "实时比分显示对手获胜",
       "liveJudgeNamedWin": "{name} 在实时比分中获胜",
+      "nobodyClearsLive": "本回合无人通过 Live",
+      "youLoseLive": "你输掉了这场 Live！",
+      "namedLosesLive": "{name} 输掉了这场 Live！",
+      "liveScoreModifiersNote": "（含 Live 分数修正）",
       "heartCheck": "正在判定爱心…"
     },
     "mulligan": {
@@ -12737,6 +12757,10 @@
       "liveJudgeYouWin": "คุณชนะด้วยคะแนน Live!",
       "liveJudgeOppWin": "คู่ต่อสู้ชนะด้วยคะแนน Live",
       "liveJudgeNamedWin": "{name} ชนะด้วยคะแนน Live",
+      "nobodyClearsLive": "ไม่มีใครเคลียร์ Live ในเทิร์นนี้",
+      "youLoseLive": "คุณแพ้ Live!",
+      "namedLosesLive": "{name} แพ้ Live!",
+      "liveScoreModifiersNote": " (รวมตัวปรับคะแนน Live)",
       "heartCheck": "กำลังตรวจหัวใจ…"
     },
     "mulligan": {
@@ -15181,6 +15205,10 @@
       "liveJudgeYouWin": "Você venceu na Pontuação de Live!",
       "liveJudgeOppWin": "O adversário venceu na Pontuação de Live",
       "liveJudgeNamedWin": "{name} venceu na Pontuação de Live",
+      "nobodyClearsLive": "Ninguém conclui um Live neste turno",
+      "youLoseLive": "Você perde o Live!",
+      "namedLosesLive": "{name} perde o Live!",
+      "liveScoreModifiersNote": " (inclui modificadores de Pontuação de Live)",
       "heartCheck": "Verificando corações…"
     },
     "mulligan": {
@@ -17388,6 +17416,10 @@
       "liveJudgeYouWin": "Vous gagnez au score Live !",
       "liveJudgeOppWin": "L'adversaire gagne au score Live",
       "liveJudgeNamedWin": "{name} gagne au score Live",
+      "nobodyClearsLive": "Personne ne réussit de Live ce tour",
+      "youLoseLive": "Vous perdez le Live !",
+      "namedLosesLive": "{name} perd le Live !",
+      "liveScoreModifiersNote": " (inclut les modificateurs de score Live)",
       "heartCheck": "Vérification des cœurs…"
     },
     "mulligan": {

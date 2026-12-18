@@ -6944,15 +6944,15 @@ function perfTieSuccessLiveVerdict(ctx) {
   const myCapped = myBefore >= 2;
   const oppCapped = oppBefore >= 2;
   if (myCapped && oppCapped) {
-    return { text: 'Tie — already at 2 Success Lives; neither adds another', cls: 'tie' };
+    return { text: t('splash.liveJudgeTieCappedBoth'), cls: 'tie' };
   }
   if (myCapped) {
-    return { text: 'Tie — you already have 2 Success Lives; opponent earns one', cls: 'tie' };
+    return { text: t('splash.liveJudgeTieOppEarns'), cls: 'tie' };
   }
   if (oppCapped) {
-    return { text: 'Tie — opponent already has 2 Success Lives; you earn one', cls: 'tie' };
+    return { text: t('splash.liveJudgeTieYouEarns'), cls: 'tie' };
   }
-  return { text: 'Tie — both earn a Success Live!', cls: 'tie' };
+  return { text: t('splash.liveJudgeTieBothSucceed'), cls: 'tie' };
 }
 
 function perfIsObserverView() {
@@ -6977,27 +6977,29 @@ function perfTopSeatName(ctx, fallback = 'Opponent') {
 function perfWinsLiveLine(ctx, bottomSeatWins) {
   if (bottomSeatWins) {
     if (perfIsObserverView()) {
-      return `${perfBottomSeatName(ctx, 'Player')} wins the Live!`;
+      return t('splash.liveJudgeNamedWin', { name: perfBottomSeatName(ctx, 'Player') });
     }
-    return 'You win the Live!';
+    return t('splash.liveJudgeYouWin');
   }
-  return `${perfTopSeatName(ctx)} wins the Live!`;
+  if (perfIsObserverView()) {
+    return t('splash.liveJudgeNamedWin', { name: perfTopSeatName(ctx) });
+  }
+  return t('splash.liveJudgeOppWin');
 }
 
 function perfLosesLiveLine(ctx) {
   if (perfIsObserverView()) {
-    return `${perfBottomSeatName(ctx, 'Player')} loses the Live!`;
+    return t('splash.namedLosesLive', { name: perfBottomSeatName(ctx, 'Player') });
   }
-  return 'You lose the Live!';
+  return t('splash.youLoseLive');
 }
 
 function perfJudgeVerdict(ctx) {
-  const { opp } = ctx;
   const mineOk = playerClearedLiveInCtx(ctx, ctx.myId);
   const oppOk = playerClearedLiveInCtx(ctx, ctx.oppId);
   const { my: myScore, opp: oppScore, bonusMy, bonusOpp } = perfJudgeTotals(ctx);
   const modifierNote = (bonusMy > 0 || bonusOpp > 0)
-    ? ' (includes Live Score modifiers)'
+    ? t('splash.liveScoreModifiersNote')
     : '';
   if (mineOk && oppOk) {
     if (myScore > oppScore) return { text: perfWinsLiveLine(ctx, true) + modifierNote, cls: 'win' };
@@ -7018,7 +7020,7 @@ function perfJudgeVerdict(ctx) {
     }
     return { text: perfLosesLiveLine(ctx), cls: 'lose' };
   }
-  return { text: 'Nobody clears a Live this turn', cls: 'tie' };
+  return { text: t('splash.nobodyClearsLive'), cls: 'tie' };
 }
 
 function perfMkCardScoreBadge(cardOrScore, opts = {}) {

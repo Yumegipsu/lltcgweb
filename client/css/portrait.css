@@ -2100,6 +2100,7 @@ html.tcg-portrait-play #screen-game .live-slot-wrap{
   display:flex!important;
   align-items:center!important;
   justify-content:center!important;
+  /* Keep visible so score badges can sit outside the card face. */
   overflow:visible!important;
 }
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card{
@@ -2109,12 +2110,31 @@ html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card{
   max-width:100%!important;
   max-height:100%!important;
   position:relative!important;
-  overflow:visible!important;
+  /* Clip to the rounded landscape outline — hard 3px corners looked detached from the slot. */
+  overflow:hidden!important;
+  border-radius: calc(var(--p-slot-r) - 2px)!important;
   flex:0 0 auto!important;
+  box-sizing:border-box!important;
+  inset:0;
+  margin:0!important;
+  transform:none!important;
+}
+/* Portrait: never shell-spin members — that turns a landscape-sized shell into a tall crop. */
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.storage-sideways-member{
+  transform:none!important;
+}
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-flip .live-flip-inner,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-flip .live-flip-face,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-facedown .live-facedown-shell{
+  width:100%!important;
+  height:100%!important;
+  border-radius: inherit;
+  overflow:hidden;
 }
 /* Member (portrait art) → landscape Live storage: rotate into the 88×63 frame. */
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape,
-html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape.storage-member-art{
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape.storage-member-art,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .live-flip-front .card-portrait-in-landscape{
   position:absolute!important;
   left:50%!important;
   top:50%!important;
@@ -2124,7 +2144,7 @@ html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portr
   transform:translate(-50%, -50%) rotate(90deg)!important;
   transform-origin:center center!important;
   overflow:hidden!important;
-  border-radius:3px;
+  border-radius: calc(var(--p-slot-r) - 2px);
 }
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > img,
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .card-portrait-in-landscape > .noimg,
@@ -2148,6 +2168,7 @@ html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storag
   height:100%!important;
   max-width:none!important;
   max-height:none!important;
+  border-radius: inherit;
 }
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storage-facedown .card-portrait-in-landscape{
   position:absolute!important;
@@ -2160,12 +2181,15 @@ html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card.live-storag
 }
 /* Live-type (landscape art) fills the slot directly — no extra rotate. */
 html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card > img.card-face-fill,
-html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card > .card-face-fill.noimg{
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card > .card-face-fill.noimg,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .live-flip-front > img.card-face-fill,
+html.tcg-portrait-play #screen-game .live-slot-wrap .lcard.live-card .live-flip-front > .card-face-fill.noimg{
   width:100%!important;
   height:100%!important;
   object-fit:cover!important;
   object-position:center!important;
-  border-radius:3px;
+  border-radius: inherit;
+  display:block!important;
 }
 /* Card art only — keep full face visible inside the 63×88 outline */
 html.tcg-portrait-play #screen-game .mslot > img,
