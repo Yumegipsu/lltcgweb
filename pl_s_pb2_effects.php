@@ -127,6 +127,115 @@ function plSPb2TakeWrLivesByIds(array &$p, array $ids): array {
     return $picked;
 }
 
+/** True when every Stage Member matches $subunit (empty Stage = false). */
+function plSPb2StageOnlySubunit(array $p, string $subunit): bool {
+    $any = false;
+    foreach ($p['stage'] ?? [] as $m) {
+        if (!is_array($m)) {
+            continue;
+        }
+        $any = true;
+        if (!cardMatchesSubunit($m, $subunit)) {
+            return false;
+        }
+    }
+    return $any;
+}
+
+/** Distinct Stage Member names matching $subunit. */
+function plSPb2StageSubunitDistinctNames(array $p, string $subunit): int {
+    $names = [];
+    foreach ($p['stage'] ?? [] as $m) {
+        if (!is_array($m) || !cardMatchesSubunit($m, $subunit)) {
+            continue;
+        }
+        $key = cardNameKey($m);
+        if ($key === '') {
+            continue;
+        }
+        $names[$key] = true;
+    }
+    return count($names);
+}
+
+/**
+ * Printed + bonus hearts of $color on Stage Members matching $subunit.
+ * Dia / Hanamaru PBLS02 gates count “hearts Members have” including grants.
+ */
+function plSPb2StageSubunitHeartColorTotal(array $p, string $subunit, string $color): int {
+    $n = 0;
+    foreach ($p['stage'] ?? [] as $m) {
+        if (!is_array($m) || !cardMatchesSubunit($m, $subunit)) {
+            continue;
+        }
+        $n += memberHeartColorCount($m, $color);
+        if (function_exists('memberBonusHeartCount')) {
+            $n += memberBonusHeartCount($m, $color);
+        }
+    }
+    return $n;
+}
+
+function plSPb2StageSubunitHeartColorOk(array $p, array $ab): bool {
+    $subunit = (string)($ab['subunit'] ?? '');
+    $color = (string)($ab['color'] ?? 'green');
+    $min = max(0, intval($ab['min'] ?? 0));
+    if ($subunit === '' || $min <= 0) {
+        return false;
+    }
+    return plSPb2StageSubunitHeartColorTotal($p, $subunit, $color) >= $min;
+}
+
+function plSPb2TakeWrMembersByIds(array &$p, array $ids, string $subunit = '', int $maxCost = 0): array {
+    $picked = [];
+    foreach ($ids as $id) {
+        $id = (string)$id;
+        if ($id === '') {
+            continue;
+        }
+        foreach ($p['waiting_room'] as $i => $c) {
+            if (!is_array($c) || (string)($c['instance_id'] ?? '') !== $id) {
+                continue;
+            }
+            mergeCardCatalogFields($c);
+            if (!isMemberCard($c)) {
+                throw new Exception('Choose a Member card from the Waiting Room');
+            }
+            if ($subunit !== '' && !cardMatchesSubunit($c, $subunit)) {
+                throw new Exception("Choose a $subunit Member from the Waiting Room");
+            }
+            if ($maxCost > 0 && intval($c['cost'] ?? 0) > $maxCost) {
+                throw new Exception("Choose a Member with cost ≤ $maxCost");
+            }
+            $picked[] = $c;
+            array_splice($p['waiting_room'], $i, 1);
+            break;
+        }
+    }
+    return $picked;
+}
+
+/** Continuous Dia discount — used by getEffectiveHandCost / client mirror. */
+function plSPb2ApplyHandCostReduction(array $state, string $pid, array $card, int $base): int {
+    if (!cardHasAbilities($card)) {
+        return $base;
+    }
+    $p = $state['players'][$pid] ?? [];
+    foreach ($card['abilities'] as $ab) {
+        if (($ab['trigger'] ?? '') !== 'continuous') {
+            continue;
+        }
+        if (($ab['type'] ?? '') !== 'hand_cost_reduce_if_stage_subunit_heart_color_min') {
+            continue;
+        }
+        if (!plSPb2StageSubunitHeartColorOk($p, $ab)) {
+            continue;
+        }
+        $base = max(0, $base - intval($ab['reduce'] ?? $ab['amount'] ?? 0));
+    }
+    return $base;
+}
+
 /** Resume chain: controller WR Live adds, then opponent. */
 function plSPb2ContinueWrLiveAdds(
     array $state,
@@ -357,6 +466,122 @@ function plSPb2ResolveEffect(array $state, string $pid, array $source, array $ab
             break;
         }
 
+        // Continuous cost — applied in getEffectiveHandCost / plSPb2ApplyHandCostReduction.
+        case 'hand_cost_reduce_if_stage_subunit_heart_color_min': {
+            break;
+        }
+
+        // PL!S-pb2-016 Hanamaru — On Enter: ≥N green on AZALEA Stage → Energy Wait from deck.
+        case 'energy_wait_from_deck_if_stage_subunit_heart_color_min': {
+            if (!plSPb2StageSubunitHeartColorOk($p, $ab)) {
+                break;
+            }
+            $n = max(1, intval($ab['count'] ?? 1));
+            $placed = 0;
+            for ($i = 0; $i < $n; $i++) {
+                if (putEnergyFromDeckInWait($p, $state, $pid)) {
+                    $placed++;
+                }
+            }
+            if ($placed > 0) {
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] put $placed Energy into Wait.");
+            }
+            break;
+        }
+
+        // PL!S-pb2-013 Dia — On Enter: ≥N green on AZALEA Stage → add AZALEA Live from WR.
+        case 'add_from_wr_if_stage_subunit_heart_color_min': {
+            if (!plSPb2StageSubunitHeartColorOk($p, $ab)) {
+                break;
+            }
+            if (!empty($state['pending_prompt'])) {
+                break;
+            }
+            $cfg = [
+                'filter' => (string)($ab['filter'] ?? 'live'),
+            ];
+            $groupOrSub = (string)($ab['group_or_subunit'] ?? $ab['subunit'] ?? '');
+            if ($groupOrSub !== '') {
+                // Prefer subunit match for AZALEA / CYaRon! style gates.
+                $cfg['subunit'] = $groupOrSub;
+            }
+            $count = max(1, intval($ab['count'] ?? 1));
+            $added = addFromWaitingRoomWithChoice($state, $pid, $source, $ab, $ctx, $cfg, $count);
+            if ($added === null) {
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] choose a Waiting Room card to add to hand.");
+            }
+            break;
+        }
+
+        // PL!S-pb2-012 Kanan — Live Success: 3 distinct AZALEA names → Energy Wait from deck.
+        case 'if_stage_subunit_distinct_names': {
+            $subunit = (string)($ab['subunit'] ?? '');
+            $need = max(1, intval($ab['count'] ?? 3));
+            if (plSPb2StageSubunitDistinctNames($p, $subunit) < $need) {
+                break;
+            }
+            if (!empty($ab['then']) && is_array($ab['then'])) {
+                $state = resolveAbilityEffect($state, $pid, $source, $ab['then'], $ctx);
+            }
+            break;
+        }
+
+        // PL!S-pb2-041 Amazing Travel DNA — Live Start: all AZALEA Stage → WR Member bottom, −green.
+        case 'wr_subunit_member_deck_bottom_reduce_green_hearts': {
+            $subunit = (string)($ab['subunit'] ?? 'AZALEA');
+            if (!plSPb2StageOnlySubunit($p, $subunit)) {
+                break;
+            }
+            if (!empty($state['pending_prompt'])) {
+                break;
+            }
+            $maxCost = max(0, intval($ab['max_cost'] ?? 20));
+            $cands = [];
+            foreach ($p['waiting_room'] ?? [] as $c) {
+                if (!is_array($c)) {
+                    continue;
+                }
+                mergeCardCatalogFields($c);
+                if (!isMemberCard($c)) {
+                    continue;
+                }
+                if ($subunit !== '' && !cardMatchesSubunit($c, $subunit)) {
+                    continue;
+                }
+                if ($maxCost > 0 && intval($c['cost'] ?? 0) > $maxCost) {
+                    continue;
+                }
+                $cands[] = $c;
+            }
+            if ($cands === []) {
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    " — [$name] no matching $subunit Member in Waiting Room.");
+                break;
+            }
+            $liveId = (string)($source['instance_id'] ?? $ctx['live_id'] ?? '');
+            $state['pending_prompt'] = [
+                'type'          => 'plspb2_wr_member_deck_bottom_green',
+                'owner'         => $pid,
+                'responder'     => $pid,
+                'source_id'     => $liveId,
+                'source_name'   => $name,
+                'ability'       => $ab,
+                'candidates'    => array_map('cardPromptSummary', $cands),
+                'pick_count'    => 1,
+                'up_to'         => true,
+                'allow_skip'    => true,
+                'live_id'       => $liveId,
+                'prompt'        => "You may put 1 $subunit Member (cost ≤ $maxCost) from your Waiting Room on the bottom of your deck: reduce this Live's Green hearts by that Member's Green hearts.",
+                'choices'       => ['pick', 'skip'],
+                'choice_labels' => ['Choose Member', 'Skip'],
+            ];
+            $state = addLog($state, $state['players'][$pid]['name'] .
+                " — [$name] Live Start: choose a Waiting Room Member for deck bottom.");
+            break;
+        }
+
         default: {
             $state = addLog($state, ($state['players'][$pid]['name'] ?? 'Player') .
                 " — [$name] effect \"$type\" (pending implementation).");
@@ -395,7 +620,13 @@ function plSPb2ResolvePrompt(array $state, string $owner, array $prompt, string 
     $pickIds = array_values(array_filter(array_map('strval', $pickIds), static fn($id) => $id !== ''));
     $max = max(1, intval($prompt['pick_count'] ?? 2));
     if (count($pickIds) > $max) {
-        throw new Exception("Select at most $max Live card(s)");
+        throw new Exception("Select at most $max card(s)");
+    }
+
+    // "Choose Live cards" / "Choose Member" without a picker payload must not
+    // silently finish the prompt (#395) — keep waiting for a real pick/skip.
+    if ($choice === 'pick' && $pickIds === []) {
+        throw new Exception('Select card(s) from the Waiting Room, or Skip');
     }
 
     if ($type === 'plspb2_wr_lives_deck_top') {
@@ -428,6 +659,46 @@ function plSPb2ResolvePrompt(array $state, string $owner, array $prompt, string 
         }
         unset($state['pending_prompt']);
         $state['seq']++;
+        return function_exists('finishPromptEffects') ? finishPromptEffects($state) : $state;
+    }
+
+    // Amazing Travel DNA: optional WR Member → deck bottom; −green on this Live.
+    if ($type === 'plspb2_wr_member_deck_bottom_green') {
+        $ab = is_array($prompt['ability'] ?? null) ? $prompt['ability'] : [];
+        $subunit = (string)($ab['subunit'] ?? 'AZALEA');
+        $maxCost = max(0, intval($ab['max_cost'] ?? 20));
+        if ($pickIds === []) {
+            // up_to Confirm with nothing selected = skip
+            unset($state['pending_prompt']);
+            $state['seq']++;
+            if (($state['phase'] ?? '') === 'live_start_effects' && function_exists('finishLiveStartEffects')) {
+                return finishLiveStartEffects($state);
+            }
+            return function_exists('finishPromptEffects') ? finishPromptEffects($state) : $state;
+        }
+        $picked = plSPb2TakeWrMembersByIds($ownerP, $pickIds, $subunit, $maxCost);
+        if ($picked === []) {
+            throw new Exception('Choose a Member from the Waiting Room');
+        }
+        $member = $picked[0];
+        $ownerP['main_deck'][] = $member;
+        $green = memberHeartColorCount($member, 'green');
+        if (function_exists('memberBonusHeartCount')) {
+            $green += memberBonusHeartCount($member, 'green');
+        }
+        $liveId = (string)($prompt['live_id'] ?? $prompt['source_id'] ?? '');
+        if ($green > 0 && $liveId !== '' && function_exists('bumpLiveCardColorReduction')) {
+            bumpLiveCardColorReduction($state, $owner, $liveId, 'green', $green);
+        }
+        $mName = $member['name_en'] ?? $member['name'] ?? 'Member';
+        $state = addLog($state, $state['players'][$owner]['name'] .
+            " — [$name] put $mName on the bottom of the deck" .
+            ($green > 0 ? " (-$green Green heart requirement)." : '.'));
+        unset($state['pending_prompt']);
+        $state['seq']++;
+        if (($state['phase'] ?? '') === 'live_start_effects' && function_exists('finishLiveStartEffects')) {
+            return finishLiveStartEffects($state);
+        }
         return function_exists('finishPromptEffects') ? finishPromptEffects($state) : $state;
     }
 

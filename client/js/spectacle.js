@@ -10133,6 +10133,25 @@ function effectiveCost(card, hand){
       const has = (me?.success_lives || []).some(c => c && typeof cardMatchesSubunit === 'function' && cardMatchesSubunit(c, sub));
       if (has) base = Math.max(0, base - Number(ab.amount ?? 0));
     }
+    // PL!S-pb2-013 Dia: −N while AZALEA Stage Members have ≥min green hearts (#393).
+    if (ab.type === 'hand_cost_reduce_if_stage_subunit_heart_color_min') {
+      const sub = ab.subunit || '';
+      const color = ab.color || 'green';
+      const min = Number(ab.min ?? 0);
+      let total = 0;
+      for (const m of Object.values(me?.stage || {})) {
+        if (!m || typeof cardMatchesSubunit !== 'function' || !cardMatchesSubunit(m, sub)) continue;
+        for (const hg of (m.hearts || [])) {
+          if ((hg.color || '') === color) total += Number(hg.count || 1);
+        }
+        for (const bh of (m.bonus_hearts || [])) {
+          const c = typeof bh === 'string' ? bh : (bh?.color || '');
+          const n = typeof bh === 'string' ? 1 : Number(bh?.count || 1);
+          if (c === color) total += n;
+        }
+      }
+      if (total >= min) base = Math.max(0, base - Number(ab.reduce ?? ab.amount ?? 0));
+    }
     // PL!N-bp8-005 Ai: +1 per card in the Energy deck while in hand.
     if (ab.type === 'bp8_hand_cost_plus_per_energy_deck') {
       const deckN = Array.isArray(me?.energy_deck) ? me.energy_deck.length : Number(me?.energy_deck_count || 0);

@@ -4905,6 +4905,9 @@ function getEffectiveHandCost(array $state, string $pid, array $card): int {
     if (function_exists('plMusePb2ApplyHandCostReduction')) {
         $base = plMusePb2ApplyHandCostReduction($state, $pid, $card, $base);
     }
+    if (function_exists('plSPb2ApplyHandCostReduction')) {
+        $base = plSPb2ApplyHandCostReduction($state, $pid, $card, $base);
+    }
     $base = bp8ApplyHandCost($state, $pid, $card, $base);
     return spBp5ApplyHandCostReduction($state, $pid, $card, $base);
 }

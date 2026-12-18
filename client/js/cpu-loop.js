@@ -1222,6 +1222,8 @@ const CPU_NO_GENERIC_YESNO = new Set([
   'optional_named_live_zone_from_hand', 'pick_group_member_blade_faceup',
   'sbp6_pick_members_live_score',
   'sbp5_pick_yell_members', 'sbp5_wr_lives_deck_top',
+  'plspb2_wr_lives_deck_top', 'plspb2_wr_lives_deck_bottom_energy',
+  'plspb2_wr_member_deck_bottom_green',
   'spbp5_wait_discard_surveil', 'bp5_wait_discard_look_reveal', 'bp5_discard_pay_wr_live_score',
   'optional_wait_self_look_reveal',
   'optional_wait_group_member_blade', 'optional_wait_up_to_group_live_score',
@@ -2182,6 +2184,21 @@ function cpuResolveHangRiskPrompts(pr, cpu, tier, read, s) {
       if (low?.instance_id) { cpuAct('resolve_prompt', { card_id: low.instance_id }); return true; }
     }
     cpuAct('resolve_prompt', { card_id: '' });
+    return true;
+  }
+  // PBLS02 Kanamari / Riko / Amazing Travel DNA WR picks (#391/#395).
+  if (pr.type === 'plspb2_wr_lives_deck_top'
+      || pr.type === 'plspb2_wr_lives_deck_bottom_energy'
+      || pr.type === 'plspb2_wr_member_deck_bottom_green') {
+    const max = Math.max(1, Number(pr.pick_count || pr.max_pick || 1));
+    const cands = (pr.candidates || []).filter(c => c?.instance_id);
+    if (!cands.length) {
+      cpuAct('resolve_prompt', { choice: 'skip' });
+      return true;
+    }
+    const take = Math.min(max, cands.length, tier === 'easy' ? 1 : max);
+    const ids = cands.slice(0, take).map(c => c.instance_id);
+    cpuAct('resolve_prompt', { choice: 'pick', card_ids: ids });
     return true;
   }
   if (pr.type === 'pick_looked_deck_hand') {

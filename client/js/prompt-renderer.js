@@ -928,13 +928,24 @@ global.openActivateWrMemberPick = function openActivateWrMemberPick(pr, opts = {
 global.openWrMembersDeckTopPick = function openWrMembersDeckTopPick(pr){
   const cards=pr.candidates||[];
   const need=pr.pick_count||2;
-  const upTo = !!pr.up_to || /up to/i.test(String(pr.prompt || ''));
+  const upTo = !!pr.up_to || /up to/i.test(String(pr.prompt || '')) || !!pr.allow_skip;
   const minPick = upTo ? 0 : need;
-  G.pickCtx={count:need, min:minPick, onConfirm:(ids)=>sendAct('resolve_prompt',{card_ids:ids})};
+  const isLivePick = pr.type==='plspb2_wr_lives_deck_top' || pr.type==='plspb2_wr_lives_deck_bottom_energy';
+  const isDnaMember = pr.type==='plspb2_wr_member_deck_bottom_green';
+  G.pickCtx={count:need, min:minPick, onConfirm:(ids)=>sendAct('resolve_prompt',{
+    choice: ids.length ? 'pick' : 'skip',
+    card_ids: ids,
+  })};
   G.pickMarked.clear();
-  el('pick-ttl').textContent=promptDisplayTitle(pr, pt('prompt.chooseMembersTitle'));
+  el('pick-ttl').textContent=promptDisplayTitle(pr, isLivePick
+    ? (pt('prompt.chooseLivesTitle') || 'Choose Live cards')
+    : pt('prompt.chooseMembersTitle'));
   el('pick-msg').textContent=promptDisplayText(pr, upTo
-    ? `Choose up to ${need} Member card(s) from your Waiting Room (order = deck top).`
+    ? (isLivePick
+      ? `Choose up to ${need} Live card(s) from your Waiting Room (order = deck top).`
+      : (isDnaMember
+        ? `You may choose 1 Member from your Waiting Room for the bottom of your deck.`
+        : `Choose up to ${need} Member card(s) from your Waiting Room (order = deck top).`))
     : `Choose ${need} Member card(s) from your Waiting Room (order = deck top).`);
   const g=el('pick-grid'); g.innerHTML='';
   // Prior single-tap pickers hide Confirm; multi-select needs it visible again (#78).
@@ -945,7 +956,7 @@ global.openWrMembersDeckTopPick = function openWrMembersDeckTopPick(pr){
   if(btnCancel && upTo){
     btnCancel.onclick=()=>{
       closeM('overlay-pick');
-      sendAct('resolve_prompt',{card_ids:[]});
+      sendAct('resolve_prompt',{choice:'skip'});
     };
   }
   cards.forEach(card=>{
@@ -2146,6 +2157,23 @@ global.renderBranchChoiceButtons = function renderBranchChoiceButtons(pr, s, myI
 global.handlePromptChoice = function handlePromptChoice(pr, choice, s, myId){
   if (isReplayPromptReadOnlyState(s)) return;
   if (choice === 'no' && pr?.type === 'optional_swap_area_on_enter') choice = 'skip';
+  // PBLS02 WR pick prompts: "Choose …" must open the picker, not resolve empty (#395/#391).
+  if ((pr?.type==='plspb2_wr_lives_deck_top'
+      || pr?.type==='plspb2_wr_lives_deck_bottom_energy'
+      || pr?.type==='plspb2_wr_member_deck_bottom_green')
+      && (choice==='pick' || choice==='yes')){
+    closeM('overlay-prompt');
+    openWrMembersDeckTopPick(pr);
+    return;
+  }
+  if ((pr?.type==='plspb2_wr_lives_deck_top'
+      || pr?.type==='plspb2_wr_lives_deck_bottom_energy'
+      || pr?.type==='plspb2_wr_member_deck_bottom_green')
+      && (choice==='skip' || choice==='no')){
+    closeM('overlay-prompt');
+    sendAct('resolve_prompt',{choice:'skip'});
+    return;
+  }
   const me=s.players[myId];
   const discardNeed=promptDiscardCount(pr,choice);
   const needsPay=(choice==='yes'&&!!pr.needs_pay)
@@ -3219,7 +3247,9 @@ global.renderPrompt = function renderPrompt(s, myId){
     return;
   }
   if(pr?.responder===myId
-      && (pr.type==='plspb2_wr_lives_deck_top' || pr.type==='plspb2_wr_lives_deck_bottom_energy')){
+      && (pr.type==='plspb2_wr_lives_deck_top'
+        || pr.type==='plspb2_wr_lives_deck_bottom_energy'
+        || pr.type==='plspb2_wr_member_deck_bottom_green')){
     ovl.classList.remove('open');
     openWrMembersDeckTopPick(pr);
     return;
