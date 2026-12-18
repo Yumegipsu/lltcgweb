@@ -748,7 +748,11 @@
     "liveJudgeYouWin": "您在实时比分上获胜！",
     "liveJudgeOppWin": "实时比分显示对手获胜",
     "liveJudgeNamedWin": "{name} 在实时比分中获胜",
-    "heartCheck": "正在判定爱心…"
+    "heartCheck": "正在判定爱心…",
+    "nobodyClearsLive": "本回合无人通过 Live",
+    "youLoseLive": "你输掉了这场 Live！",
+    "namedLosesLive": "{name} 输掉了这场 Live！",
+    "liveScoreModifiersNote": "（含 Live 分数修正）"
   },
   "mulligan": {
     "title": "张开双手🍃",
@@ -1795,9 +1799,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
-      "matchCount": "{match} 张匹配",
-      "noMatches": "没有符合筛选条件的卡牌。",
-      "empty": "尚未加载卡牌。",
+    "matchCount": "{match} 张匹配",
+    "noMatches": "没有符合筛选条件的卡牌。",
+    "empty": "尚未加载卡牌。",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"

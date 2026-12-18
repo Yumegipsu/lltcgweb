@@ -738,7 +738,11 @@
     "liveJudgeYouWin": "คุณชนะด้วยคะแนน Live!",
     "liveJudgeOppWin": "คู่ต่อสู้ชนะด้วยคะแนน Live",
     "liveJudgeNamedWin": "{name} ชนะด้วยคะแนน Live",
-    "heartCheck": "กำลังตรวจหัวใจ…"
+    "heartCheck": "กำลังตรวจหัวใจ…",
+    "nobodyClearsLive": "ไม่มีใครเคลียร์ Live ในเทิร์นนี้",
+    "youLoseLive": "คุณแพ้ Live!",
+    "namedLosesLive": "{name} แพ้ Live!",
+    "liveScoreModifiersNote": " (รวมตัวปรับคะแนน Live)"
   },
   "mulligan": {
     "title": "มือเปิด 🌸",
@@ -1771,9 +1775,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
-      "matchCount": "ตรงกัน {match} ใบ",
-      "noMatches": "ไม่มีการ์ดที่ตรงกับตัวกรองเหล่านี้",
-      "empty": "ยังไม่มีการ์ดที่โหลด",
+    "matchCount": "ตรงกัน {match} ใบ",
+    "noMatches": "ไม่มีการ์ดที่ตรงกับตัวกรองเหล่านี้",
+    "empty": "ยังไม่มีการ์ดที่โหลด",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"

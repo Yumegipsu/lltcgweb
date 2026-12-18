@@ -738,7 +738,11 @@
     "liveJudgeYouWin": "¡Ganas por puntuación Live!",
     "liveJudgeOppWin": "El oponente gana por puntuación Live",
     "liveJudgeNamedWin": "{name} gana por puntuación Live",
-    "heartCheck": "Verificando corazones…"
+    "heartCheck": "Verificando corazones…",
+    "nobodyClearsLive": "Nadie completa un Live este turno",
+    "youLoseLive": "¡Pierdes el Live!",
+    "namedLosesLive": "¡{name} pierde el Live!",
+    "liveScoreModifiersNote": " (incluye modificadores de puntuación Live)"
   },
   "mulligan": {
     "title": "Mano inicial 🌸",
@@ -1771,9 +1775,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
-      "matchCount": "{match} coincidencias",
-      "noMatches": "Ninguna carta coincide con esos filtros.",
-      "empty": "No hay cartas cargadas.",
+    "matchCount": "{match} coincidencias",
+    "noMatches": "Ninguna carta coincide con esos filtros.",
+    "empty": "No hay cartas cargadas.",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"

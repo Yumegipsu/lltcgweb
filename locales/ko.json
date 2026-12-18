@@ -748,7 +748,11 @@
     "liveJudgeYouWin": "Live 스코어로 승리!",
     "liveJudgeOppWin": "상대가 Live 스코어로 승리",
     "liveJudgeNamedWin": "{name}이(가) Live 스코어로 승리",
-    "heartCheck": "하트 판정 중…"
+    "heartCheck": "하트 판정 중…",
+    "nobodyClearsLive": "이번 턴에는 아무도 Live를 클리어하지 못했습니다",
+    "youLoseLive": "Live 패배!",
+    "namedLosesLive": "{name}의 Live 패배!",
+    "liveScoreModifiersNote": " (Live 스코어 수정치 포함)"
   },
   "mulligan": {
     "title": "시작 패 🌸",
@@ -1795,9 +1799,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
-      "matchCount": "{match}개 일치",
-      "noMatches": "필터에 맞는 카드가 없습니다.",
-      "empty": "불러온 카드가 없습니다.",
+    "matchCount": "{match}개 일치",
+    "noMatches": "필터에 맞는 카드가 없습니다.",
+    "empty": "불러온 카드가 없습니다.",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"

@@ -1004,7 +1004,11 @@
     "liveJudgeYouWin": "You win on Live Score!",
     "liveJudgeOppWin": "Opponent wins on Live Score",
     "liveJudgeNamedWin": "{name} wins on Live Score",
-    "heartCheck": "Checking hearts…"
+    "heartCheck": "Checking hearts…",
+    "nobodyClearsLive": "Nobody clears a Live this turn",
+    "youLoseLive": "You lose the Live!",
+    "namedLosesLive": "{name} loses the Live!",
+    "liveScoreModifiersNote": " (includes Live Score modifiers)"
   },
   "mulligan": {
     "title": "Opening Hand 🌸",
@@ -2057,9 +2061,9 @@
     "notOwned": "Not owned",
     "other": "Other",
     "ownedProgress": "{owned}/{total} owned",
-      "matchCount": "{match} matches",
-      "noMatches": "No cards match those filters.",
-      "empty": "No cards loaded.",
+    "matchCount": "{match} matches",
+    "noMatches": "No cards match those filters.",
+    "empty": "No cards loaded.",
     "prCards": "PR cards",
     "title": "Card List",
     "hubSub": "Browse all cards"
