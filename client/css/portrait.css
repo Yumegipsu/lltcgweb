@@ -1043,30 +1043,30 @@ html.tcg-portrait-play #screen-pack-results .pack-results-grid:not(.pack-results
 }
 /* 10+1 gacha portrait: keep 5+5+1, fit one screen */
 html.tcg-portrait-play #screen-pack-results.pack-results--gacha-multi.active{
-  overflow:hidden!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
   height:100%;
   max-height:100dvh;
 }
 html.tcg-portrait-play #screen-pack-results.pack-results--gacha-multi .pack-results-grid--gacha-multi{
-  display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  display:flex;
+  flex-wrap:wrap;
   gap:4px 4px;
   align-content:center;
-  justify-items:center;
+  justify-content:center;
   overflow:visible;
   width:100%;
   max-width:100%;
   padding:0;
+  --gacha-col-gap:4px;
 }
 html.tcg-portrait-play #screen-pack-results.pack-results--gacha-multi .pack-results-grid--gacha-multi .pack-results-item{
-  width:100%;
-  max-width:100%;
+  flex:0 0 calc((100% - 16px) / 5);
+  width:calc((100% - 16px) / 5);
+  max-width:calc((100% - 16px) / 5);
   min-width:0;
   gap:2px;
   grid-column:auto;
-}
-html.tcg-portrait-play #screen-pack-results.pack-results--gacha-multi .pack-results-grid--gacha-multi .pack-results-item:nth-child(11){
-  grid-column:3;
 }
 html.tcg-portrait-play #screen-pack-results.pack-results--gacha-multi .pack-results-name{
   font-size:9px;

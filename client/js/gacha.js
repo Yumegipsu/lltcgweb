@@ -1192,7 +1192,9 @@
       showScr('gacha');
       return;
     }
-    const isMulti = (res.mode || _lastMode) === 'multi' || cards.length >= 10;
+    // Ticket pulls can return 6–9 cards (or 12–20). Those must use the multi-row
+    // results grid; the single-pack row does not wrap and scrolls sideways.
+    const isMulti = (res.mode || _lastMode) === 'multi' || cards.length > 5;
     const title = simulated
       ? tt('gacha.simResultsTitle', 'Gacha (simulation)')
       : (String(res.banner || '').startsWith('birthday:')

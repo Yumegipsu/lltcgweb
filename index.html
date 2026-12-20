@@ -111,13 +111,13 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=210">
+<link rel="stylesheet" href="client/css/shell-all.css?v=211">
 <link rel="stylesheet" href="client/css/season-rank.css?v=21">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=136">
+<link rel="stylesheet" href="client/css/portrait.css?v=137">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
@@ -3427,7 +3427,7 @@ try {
 <script src="client/js/apk-asset-cache.js?v=8"></script>
 <script src="client/js/shop-new.js?v=2"></script>
 <script src="client/js/gacha-spotlight.js?v=17"></script>
-<script src="client/js/gacha.js?v=27"></script>
+<script src="client/js/gacha.js?v=28"></script>
 <script src="client/js/ranked-pr-reward.js?v=8"></script>
 <script src="client/js/missions.js?v=15"></script>
 <script src="client/js/event-keys.js?v=4"></script>
@@ -5466,7 +5466,8 @@ function showPackResults(cards, boxName, { godPack = false, faceSrcByIndex = nul
   const sub = el('pack-results-sub');
   const godEl = el('pack-results-god');
   const mode = boxMode ? 'box' : 'pack';
-  const useGachaMulti = !!gachaMulti && !boxMode;
+  // More than one pack row of cards (ticket pulls of 6–9, 12–20, …) wraps into rows.
+  const useGachaMulti = !boxMode && (!!gachaMulti || (cards || []).length > 5);
   title.textContent = boxName
     ? boxName + (boxMode ? ' — ' + t('pack.boxOpened') : ' — ' + t('pack.opened'))
     : (boxMode ? t('pack.boxOpened') : t('pack.opened'));

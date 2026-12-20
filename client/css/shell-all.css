@@ -6750,27 +6750,31 @@ body.tcg-debug-on .llc-menu-item.tcg-debug-only{display:flex}
   width:100%;
 }
 .pack-results-grid--gacha-multi{
-  display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  display:flex;
+  flex-wrap:wrap;
   gap:clamp(3px,.7vh,8px) clamp(4px,.9vw,10px);
   overflow:visible;
   width:100%;
   flex:0 1 auto;
   min-height:0;
   align-content:center;
-  justify-items:center;
+  justify-content:center;
   padding:0;
   margin:0;
+  --gacha-col-gap: clamp(4px,.9vw,10px);
 }
 .pack-results-grid--gacha-multi .pack-results-item{
-  width:100%;
-  /* Cap by column width and by row budget so 3 rows fit a 1080p viewport */
-  max-width:min(148px,100%,calc((var(--gacha-row-h) - 40px) * 63 / 88));
+  /* Fixed fifth of the row so exactly 5 cards share a row; the card inside is capped separately. */
+  flex:0 0 calc((100% - 4 * var(--gacha-col-gap)) / 5);
+  width:calc((100% - 4 * var(--gacha-col-gap)) / 5);
+  max-width:calc((100% - 4 * var(--gacha-col-gap)) / 5);
   min-width:0;
   gap:clamp(1px,.4vh,5px);
+  align-items:center;
 }
-.pack-results-grid--gacha-multi .pack-results-item:nth-child(11){
-  grid-column:3;
+.pack-results-grid--gacha-multi .pack-results-name,
+.pack-results-grid--gacha-multi .pack-results-rarity{
+  width:min(100%,148px,calc((var(--gacha-row-h) - 40px) * 63 / 88));
 }
 .pack-results-grid--gacha-multi .pack-results-name{
   font-size:clamp(8px,1vw,11px);
@@ -6783,6 +6787,8 @@ body.tcg-debug-on .llc-menu-item.tcg-debug-only{display:flex}
 }
 .pack-results-grid--gacha-multi .pack-results-card{
   box-shadow:0 4px 12px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.1);
+  width:min(100%,148px,calc((var(--gacha-row-h) - 40px) * 63 / 88));
+  margin-inline:auto;
 }
 #screen-pack-results.pack-results--gacha-multi .pack-results-actions{
   margin-top:4px;
@@ -6801,8 +6807,10 @@ body.tcg-debug-on .llc-menu-item.tcg-debug-only{display:flex}
     margin:2px auto 4px;
     padding:4px 8px;
   }
-  .pack-results-grid--gacha-multi .pack-results-item{
-    max-width:min(132px,100%,calc((var(--gacha-row-h) - 34px) * 63 / 88));
+  .pack-results-grid--gacha-multi .pack-results-card,
+  .pack-results-grid--gacha-multi .pack-results-name,
+  .pack-results-grid--gacha-multi .pack-results-rarity{
+    width:min(100%,132px,calc((var(--gacha-row-h) - 34px) * 63 / 88));
   }
 }
 @media (max-height:760px){
@@ -6812,8 +6820,10 @@ body.tcg-debug-on .llc-menu-item.tcg-debug-only{display:flex}
   .pack-results-grid--gacha-multi .pack-results-name{
     display:none;
   }
-  .pack-results-grid--gacha-multi .pack-results-item{
-    max-width:min(120px,100%,calc((var(--gacha-row-h) - 22px) * 63 / 88));
+  .pack-results-grid--gacha-multi .pack-results-card,
+  .pack-results-grid--gacha-multi .pack-results-name,
+  .pack-results-grid--gacha-multi .pack-results-rarity{
+    width:min(100%,120px,calc((var(--gacha-row-h) - 22px) * 63 / 88));
   }
 }
 .pack-results-item--converted .pack-results-card{filter:grayscale(.88) brightness(.72)}
