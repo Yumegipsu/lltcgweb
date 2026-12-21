@@ -1580,7 +1580,7 @@ function tcgMissionBackfillPeriodHistory(string $discordId): void {
             $t = $db->prepare('SELECT 1 FROM tcg_tournament_entrants e
                 JOIN tcg_tournaments tt ON tt.id = e.tournament_id
                 WHERE e.discord_id = ? AND tt.start_at >= ? AND tt.start_at < ?
-                  AND e.status NOT IN ("registered", "dq")
+                  AND e.status NOT IN ("registered", "dq", "no_show")
                   AND COALESCE(e.elim_reason, "") != "afk_forfeit" LIMIT 1');
             $t->execute([$discordId, $monthStart, $monthEnd]);
             if ($t->fetchColumn()) {
@@ -1611,9 +1611,134 @@ function tcgMissionBackfillPeriodHistory(string $discordId): void {
     }
 }
 
+/**
+ * True when this entrant actually took part in a played tournament game this month.
+ * Byes (no opponent), no-shows, disqualifications, and AFK forfeits do not count.
+ */
+function tcgMissionUserPlayedTournamentThisMonth(string $discordId): bool {
+    $discordId = trim($discordId);
+    if ($discordId === '') {
+        return false;
+    }
+    $now = tcgMissionNow();
+    $monthStart = gmmktime(0, 0, 0, (int)gmdate('n', $now), 1, (int)gmdate('Y', $now));
+    $monthEnd = tcgMissionMonthEndsAt($now);
+    $db = tcgDb();
+    $stmt = $db->prepare('SELECT m.meta_json, m.p1_discord_id, m.p2_discord_id, e.status AS entrant_status, e.elim_reason
+        FROM tcg_tournament_matches m
+        JOIN tcg_tournaments tt ON tt.id = m.tournament_id
+        JOIN tcg_tournament_entrants e ON e.tournament_id = m.tournament_id AND e.discord_id = ?
+        WHERE (m.p1_discord_id = ? OR m.p2_discord_id = ?)
+          AND tt.start_at >= ? AND tt.start_at < ?
+          AND tt.status != "cancelled"');
+    try {
+        $stmt->execute([$discordId, $discordId, $discordId, $monthStart, $monthEnd]);
+    } catch (Throwable $e) {
+        $stmt = $db->prepare('SELECT m.meta_json, m.p1_discord_id, m.p2_discord_id, e.status AS entrant_status, "" AS elim_reason
+            FROM tcg_tournament_matches m
+            JOIN tcg_tournaments tt ON tt.id = m.tournament_id
+            JOIN tcg_tournament_entrants e ON e.tournament_id = m.tournament_id AND e.discord_id = ?
+            WHERE (m.p1_discord_id = ? OR m.p2_discord_id = ?)
+              AND tt.start_at >= ? AND tt.start_at < ?
+              AND tt.status != "cancelled"');
+        $stmt->execute([$discordId, $discordId, $discordId, $monthStart, $monthEnd]);
+    }
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        if (trim((string)($row['p1_discord_id'] ?? '')) === '' || trim((string)($row['p2_discord_id'] ?? '')) === '') {
+            continue;
+        }
+        if (in_array((string)($row['entrant_status'] ?? ''), ['registered', 'dq', 'no_show'], true)) {
+            continue;
+        }
+        if ((string)($row['elim_reason'] ?? '') === 'afk_forfeit') {
+            continue;
+        }
+        $meta = json_decode((string)($row['meta_json'] ?? ''), true);
+        $games = is_array($meta) && is_array($meta['games'] ?? null) ? $meta['games'] : [];
+        foreach ($games as $g) {
+            if (!is_array($g)) {
+                continue;
+            }
+            if (trim((string)($g['room_id'] ?? '')) === '') {
+                continue;
+            }
+            $reason = (string)($g['reason'] ?? '');
+            if ($reason === 'afk_forfeit' && (string)($g['winner_discord_id'] ?? '') !== $discordId) {
+                continue;
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Credit the monthly tournament mission from recorded tournament games, every time missions are checked. */
+function tcgMissionSyncTournamentParticipation(string $discordId): void {
+    $month = tcgMissionMonthKey();
+    if (tcgMissionIsCompleted($discordId, 'monthly_tournament', $month)) {
+        return;
+    }
+    try {
+        if (tcgMissionUserPlayedTournamentThisMonth($discordId)) {
+            tcgMissionMarkCompleted($discordId, 'monthly_tournament');
+        }
+    } catch (Throwable $e) {
+        tcgMissionLogFailure('tournament participation sync', $e);
+    }
+}
+
+/**
+ * Credit both players of a tournament game that Hostinger just recorded.
+ * The match-finish mission hook can miss this when the bracket records the result itself.
+ */
+function tcgMissionCreditTournamentGame(string $tournamentId, string $p1, string $p2, string $roomId, string $reason, string $winnerDiscordId): void {
+    if (trim($roomId) === '' || trim($p1) === '' || trim($p2) === '') {
+        return;
+    }
+    if (!function_exists('tcgMissionMarkCompleted')) {
+        require_once __DIR__ . '/missions.php';
+    }
+    $startAt = 0;
+    try {
+        $st = tcgDb()->prepare('SELECT start_at, status FROM tcg_tournaments WHERE id = ?');
+        $st->execute([$tournamentId]);
+        $t = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$t || (string)($t['status'] ?? '') === 'cancelled') {
+            return;
+        }
+        $startAt = intval($t['start_at'] ?? 0);
+    } catch (Throwable $e) {
+        return;
+    }
+    if ($startAt > 0 && tcgMissionMonthKey($startAt) !== tcgMissionMonthKey()) {
+        return;
+    }
+    foreach ([$p1, $p2] as $did) {
+        if ($reason === 'afk_forfeit' && $did !== $winnerDiscordId) {
+            continue;
+        }
+        try {
+            $es = tcgDb()->prepare('SELECT status, elim_reason FROM tcg_tournament_entrants WHERE tournament_id = ? AND discord_id = ?');
+            $es->execute([$tournamentId, $did]);
+            $er = $es->fetch(PDO::FETCH_ASSOC);
+            if ($er && ((string)($er['elim_reason'] ?? '') === 'afk_forfeit' || in_array((string)($er['status'] ?? ''), ['dq', 'no_show'], true))) {
+                continue;
+            }
+        } catch (Throwable $e) {
+            // Column may be absent; still credit a player who was in the recorded game.
+        }
+        try {
+            tcgDbRetry(static fn() => tcgMissionMarkCompleted($did, 'monthly_tournament'));
+        } catch (Throwable $e) {
+            tcgMissionLogFailure('tournament game credit', $e);
+        }
+    }
+}
+
 /** Catch-up for anything that may have been earned outside a hooked action. */
 function tcgMissionCheckPeriodic(string $discordId): void {
     tcgMissionBackfillPeriodHistory($discordId);
+    tcgMissionSyncTournamentParticipation($discordId);
     try {
         tcgMissionCheckRankedPeriodic($discordId);
         tcgMissionCheckSeasonRank($discordId);

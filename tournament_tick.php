@@ -298,6 +298,25 @@ function tcgTournamentResolveMatch(string $matchId, string $winnerDiscordId, str
     tcgTournamentRecordGameResult($matchId, $winnerDiscordId, $reason);
 }
 
+/** Monthly "Participate in a tournament" credit for a game the bracket recorded. */
+function tcgTournamentCreditMissionForGame(array $m, string $roomId, string $reason, string $winnerDiscordId): void {
+    try {
+        if (!function_exists('tcgMissionCreditTournamentGame')) {
+            require_once __DIR__ . '/missions.php';
+        }
+        tcgMissionCreditTournamentGame(
+            (string)($m['tournament_id'] ?? ''),
+            (string)($m['p1_discord_id'] ?? ''),
+            (string)($m['p2_discord_id'] ?? ''),
+            $roomId,
+            $reason,
+            $winnerDiscordId
+        );
+    } catch (Throwable $e) {
+        // Mission credit must not block bracket progress.
+    }
+}
+
 /** Record one game result; Bo3 may keep the series open and reseed the next game. */
 function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId, string $reason): void {
     $stmt = tcgDb()->prepare('SELECT * FROM tcg_tournament_matches WHERE id = ?');
@@ -328,6 +347,7 @@ function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId,
         }
         // Already recorded — still heal a missing public archive while tokens remain
         // (natural-finish race used to leave games[] without replay_id forever).
+        tcgTournamentCreditMissionForGame($m, $roomId, (string)($g['reason'] ?? $reason), (string)($g['winner_discord_id'] ?? $winnerDiscordId));
         if (empty($g['replay_id']) && function_exists('tcgTournamentArchiveFinishedGameReplay')) {
             try {
                 $healId = tcgTournamentArchiveFinishedGameReplay(
@@ -362,6 +382,7 @@ function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId,
         'reason' => $reason,
         'at' => time(),
     ];
+    tcgTournamentCreditMissionForGame($m, $roomId, $reason, $winnerDiscordId);
 
     // Durable public + personal replays while room tokens are still on the match row.
     if ($roomId !== '' && function_exists('tcgTournamentArchiveFinishedGameReplay')) {
