@@ -1,0 +1,530 @@
+{
+ "ui": {
+  "title": "Tutorials",
+  "tagline": "Learn at your own pace with Kanon",
+  "back": "← Back",
+  "start": "Start",
+  "replay": "Play again",
+  "read": "Read",
+  "reread": "Read again",
+  "startHere": "Start here",
+  "done": "Complete",
+  "minutes": "{n} min",
+  "progress": "{done} / {total} complete",
+  "kindPlay": "Hands-on",
+  "kindRead": "Guide",
+  "exitLesson": "← Tutorials",
+  "retry": "Try again",
+  "failTitle": "Not quite!",
+  "passTitle": "Complete!",
+  "nextLesson": "Next: {title}",
+  "toList": "Back to Tutorials",
+  "guidePrev": "← Back",
+  "guideNext": "Next →",
+  "guideDone": "Got it!",
+  "page": "{n} / {total}",
+  "loading": "Setting the stage…",
+  "loadError": "Could not start this tutorial. Please try again.",
+  "speaker": "Shibuya Kanon"
+ },
+ "sections": {
+  "start": {
+   "title": "First steps",
+   "desc": "The rules, the board, and where everything lives."
+  },
+  "effects": {
+   "title": "Card skills",
+   "desc": "When skills trigger and how to use them."
+  },
+  "plays": {
+   "title": "Winning plays",
+   "desc": "Decisions that separate a good turn from a great one."
+  },
+  "collection": {
+   "title": "Decks and collection",
+   "desc": "Build a deck of your own and grow your collection."
+  }
+ },
+ "lessons": {
+  "basics": {
+   "title": "How to Play",
+   "desc": "Play a guided first match and learn every phase of a turn."
+  },
+  "ui_tour": {
+   "title": "Reading the Board",
+   "desc": "Find every panel and button on the match screen and try them out.",
+   "steps": {
+    "ui_welcome": "Welcome to the match screen! Everything a match needs is on this one board. Let me show you where it all is, so nothing surprises you mid-game.",
+    "ui_sides": "The board has two halves. **Your side** is at the bottom and your **opponent's side** is at the top, mirrored. Each side has three Stage areas — Left, Center and Right.",
+    "ui_status": "This panel tracks both players: **Energy**, cards in **hand**, cards left in the **deck**, and cards in the **Waiting Room**. The line below it shows the turn, the phase and whose turn it is.",
+    "ui_hearts": "This panel adds things up for you: the **Hearts** your Stage members have, the **Blades** that decide how many cards you Yell, and what your Live cards still need.",
+    "ui_log": "The **log** records everything that happens — every card played, every skill, every Yell. If something happened too fast, the answer is in here.",
+    "ui_inspect": "Now try it yourself. **Tap any member on the Stage** to take a closer look at the card.",
+    "ui_cardinfo": "This is the **card detail** view. It shows the cost, Hearts, Blades and the full skill text. You can look at any face-up card at any time, even on your opponent's turn.",
+    "ui_piles": "These are your piles: the **main deck**, the **Waiting Room** where used cards go, the **Energy deck**, and your **Success Live** area. Three successful Lives there win the match.",
+    "ui_wr": "Waiting Rooms are open information. **Tap your Waiting Room** to see every card in it.",
+    "ui_wrview": "Here is every card in your Waiting Room, newest first. Your opponent's Waiting Room opens the same way, so you can always check what they have already used.",
+    "ui_play": "Time to play a card. **Shizuku** is selected in your hand — **tap the Right area** of your Stage to bring her out.",
+    "ui_energy": "She cost **4 Energy**, so four of your Energy cards turned sideways. Upright Energy is what you can still spend this turn. It all stands back up at the start of your next turn.",
+    "ui_skills": "Members with an **Activated** skill are listed here during your Main Phase. Tap an entry to use the skill, or tap the member on the Stage and use the skill button on her card.",
+    "ui_phase": "The badge shows the current **phase**, and the button below it moves the turn along. Nothing advances until you press it, so take your time.",
+    "ui_end": "You're done with this Main Phase. Press **End Main Phase**.",
+    "ui_live": "This is the **Live Phase**. Live cards in your hand can be set face down in these three slots. You draw one card for each card you set, and you may also set nothing at all.",
+    "ui_menu": "Here you'll find the **music player** and the **Resign** button. Resigning ends the match as a loss, so the game always asks you to confirm.",
+    "ui_outro": "That's the whole board! When in doubt: tap a card to read it, check the Hearts panel for the math, and check the log for what just happened."
+   },
+   "fail": {},
+   "done": "You know your way around the board now. Next, let's see how card skills work!",
+   "steps_portrait": {
+    "ui_status": "This bar is the scoreboard. You are on the left and your opponent is on the right. Each side shows the **Energy** that can still be spent and the **successful Lives** out of 3.",
+    "ui_hearts": "Here the game adds things up for you: the **Hearts** your Stage members have, and the **Blades** that decide how many cards you Yell.",
+    "ui_piles": "Your **main deck** and **Waiting Room** are kept in the drawer on the right edge of your side. Your opponent's drawer is just above it. Three successful Lives win the match.",
+    "ui_wr": "Waiting Rooms are open information. Open the drawer on the right, then **tap your Waiting Room** to see every card in it.",
+    "ui_energy": "She cost **4 Energy**, so your Energy count dropped by four. What is left is what you can still spend this turn. It all comes back at the start of your next turn.",
+    "ui_end": "You're done with this Main Phase. Press **End Phase**.",
+    "ui_menu": "The **☰** button opens the menu, with the **log** of everything that has happened and the **Resign** button. Hold **Hide Hand** to lower your hand and see the whole board.",
+    "ui_outro": "That's the whole board! When in doubt: tap a card to read it, check the Hearts in the middle bar for the math, and open the log from the ☰ menu to see what just happened."
+   }
+  },
+  "site_guide": {
+   "title": "Around the Menu",
+   "desc": "What each part of the main menu is for.",
+   "pages": [
+    {
+     "title": "Playing matches",
+     "body": [
+      "There are three ways to play.",
+      {
+       "list": [
+        "**Unranked Play** — create a room for a friend, join the casual queue, or practice against the **CPU** on four difficulty levels.",
+        "**Ranked PvP** — matchmade games that move your rating up and down. Seasons reset the ladder and hand out rewards.",
+        "**Tournament Mode** — scheduled events and brackets. The menu shows a countdown when one is coming up."
+       ]
+      },
+      "CPU matches are the best place to try a new deck. Nothing is lost if it goes wrong."
+     ]
+    },
+    {
+     "title": "Your account",
+     "body": [
+      "You can play as a guest with a starter deck right away. **Signing in with Discord** saves your progress and unlocks the rest.",
+      {
+       "list": [
+        "**Deck Builder** — edit your decks and choose the one you take into ranked.",
+        "**Scout** — open booster packs to add cards to your collection.",
+        "**Sticker Exchange** — trade seals, made from spare cards, for the exact cards you want.",
+        "**Shop** — sleeves and playmats for your side of the board."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Daily rewards",
+     "body": [
+      "A little play every day adds up fast.",
+      {
+       "list": [
+        "**Login Bonus** — claim it once a day.",
+        "**Missions** — daily, weekly and monthly goals that pay out Star Gems and other rewards.",
+        "**Free packs** — a set number of booster packs are free every day."
+       ]
+      },
+      "The **Leaderboard** shows the current ranked standings, and your **Profile** tracks your record."
+     ]
+    },
+    {
+     "title": "Replays and settings",
+     "body": [
+      "After a match you can **save a replay** from the result screen and step through it later. Watching your own losses is one of the fastest ways to improve.",
+      "The **Options** menu has sound, text size and display settings. Every tutorial on this page can be replayed whenever you like."
+     ]
+    }
+   ],
+   "done": "Now you know where everything is. Let's get back to the cards!"
+  },
+  "fx_enter": {
+   "title": "On Enter Skills",
+   "desc": "Skills that trigger the moment a member steps onto the Stage.",
+   "steps": {
+    "en_intro": "Many members carry an **On Enter** skill. It triggers once, at the moment the member enters your Stage. Two members in your hand have one.",
+    "en_read": "Here's **Ayumu**. Her On Enter reads: draw 1 card, then put 1 card from your hand into the Waiting Room. Notice there's no \"you may\" in that text.",
+    "en_play1": "Bring **Ayumu** out to your **Left** area and watch what happens.",
+    "en_resolve1": "Her skill triggered! You drew a card, and now you must **choose one card from your hand** to send to the Waiting Room.",
+    "en_must": "Without \"you may\", the whole skill happens whether you want it or not. Read the skill before you play the card, so a forced discard never catches you out.",
+    "en_may": "Now **Nozomi**. Her On Enter says **you may** put 1 card from your hand into the Waiting Room. If you do, you look at the top 3 cards of your deck and add 1 to your hand.",
+    "en_play2": "Bring **Nozomi** out to your **Right** area.",
+    "en_resolve2": "This time the game asks first. The part before the colon is the **cost** and the part after is the **effect**. Pay it or decline — both are fine. Finish the skill either way.",
+    "en_once": "On Enter skills only trigger on entering. If you decline one, it doesn't come back later. Playing another copy of the member is the only way to see it again.",
+    "en_outro": "One more thing: a member put face down in the Live area during the Live Phase doesn't enter the Stage, so no On Enter skill triggers there."
+   },
+   "fail": {},
+   "done": "On Enter skills make even cheap members worth playing. Next up: skills you trigger whenever you choose."
+  },
+  "fx_activated": {
+   "title": "Activated Skills",
+   "desc": "Skills you choose to use during your Main Phase, and the costs they ask for.",
+   "steps": {
+    "ac_intro": "**Activated** skills don't trigger on their own. You decide when to use them, any time during your own Main Phase. **Rina** and **Kanata** both have one.",
+    "ac_panel": "Every Activated skill you can use right now is listed here, with a short summary of what it costs and what it does. Tap the member on the Stage to read the full text.",
+    "ac_use1": "You have Live cards in your Waiting Room. Use **Rina's** skill: pay 2 Energy and put 1 card from your hand into the Waiting Room, then take a Live card back. Tap her entry in the highlighted list.",
+    "ac_once": "Rina's skill is marked **Once per turn**, so it's done until your next turn. Skills without that mark can be used again as long as you can pay the cost.",
+    "ac_use2": "Now **Kanata**. Her cost is herself: she goes to the Waiting Room, and you take a member from the Waiting Room into your hand. Use her skill from the list, or tap her on the Stage and press the skill button on her card.",
+    "ac_after": "Kanata left the Stage, so her skill is gone with her. A skill like that is best saved for the turn you really need the card it fetches.",
+    "ac_outro": "Before using a skill, always check what the cost takes away. Energy spent on a skill is Energy you can't spend on members this turn."
+   },
+   "fail": {
+    "wrong_skill": "That was Kanata's skill. She left the Stage before Rina got to use hers. Let's use Rina's skill first this time."
+   },
+   "done": "You decide when Activated skills happen, and that makes them some of the strongest tools you have. Next: skills that trigger during a Live.",
+   "steps_portrait": {
+    "ac_use1": "You have Live cards in your Waiting Room. Use **Rina's** skill: pay 2 Energy and put 1 card from your hand into the Waiting Room, then take a Live card back. Tap Rina on the Stage, then press the skill button on her card.",
+    "ac_use2": "Now **Kanata**. Her cost is herself: she goes to the Waiting Room, and you take a member from the Waiting Room into your hand. Tap Kanata, then press her skill button."
+   }
+  },
+  "fx_live": {
+   "title": "Live Start and Live Success",
+   "desc": "Skills that trigger around your Performance, and how to use them to reach a big Live.",
+   "steps": {
+    "lv_intro": "Some skills only work around a Live. **Live Start** skills trigger when your Performance begins, and **Live Success** skills trigger after your Lives succeed. **Karin** and **Lanzhu** show both.",
+    "lv_live": "**Dream with You** is worth 4 points, but it needs 11 Hearts: 4 pink and 7 of any color. That's a lot to ask of two members.",
+    "lv_count": "Your Stage has **7 Hearts**, and 4 of them are pink. You need 4 more from Yells, but you only have **4 Blades**, and some cards in your deck have no Blade Heart at all.",
+    "lv_set": "Karin's **Live Start** can help: you may put 1 card from your hand into the Waiting Room to give her **2 more Blades**. Tap **Dream with You** in your hand, then confirm to set it.",
+    "lv_watch": "Live Start skills come first. When more than one triggers, you choose the order. **Use Karin's skill** when the game asks, then watch the Yells.",
+    "lv_success": "Six Yells found the four Hearts you needed! Then Lanzhu's **Live Success** skill drew you a card, because your Live succeeded.",
+    "lv_outro": "Remember two things. Live Start skills only trigger if you actually set a Live card, and Live Success skills only trigger when every Live you set succeeds."
+   },
+   "fail": {
+    "whiff": "The Live came up short on Hearts. Four Yells weren't enough. Karin's Live Start skill adds 2 Blades if you pay its cost — say yes to it this time."
+   },
+   "done": "Skills that add Blades, Hearts or score at Live Start let you reach Lives your Stage couldn't reach alone."
+  },
+  "keywords": {
+   "title": "Skill Glossary",
+   "desc": "A quick reference for the words that appear in skill text.",
+   "pages": [
+    {
+     "title": "When skills trigger",
+     "body": [
+      {
+       "list": [
+        "**On Enter** — when the member enters the Stage.",
+        "**Live Start** — when your Performance begins, only if you set at least one Live card.",
+        "**Live Success** — after your Performance, only if every Live you set succeeded.",
+        "**Activated** — when you choose, during your own Main Phase.",
+        "**Automatic** — by itself, whenever its condition is met, in any phase.",
+        "**Always** — a constant effect that applies for as long as the card is where the text says."
+       ]
+      },
+      "**Once per turn** next to a skill limits how often it can happen in a single turn."
+     ]
+    },
+    {
+     "title": "Costs and effects",
+     "body": [
+      "Skill text follows one pattern: **cost : effect**. Everything before the colon must be paid in full to get what comes after it.",
+      {
+       "list": [
+        "**You may** — the skill is optional. Without these words it always happens.",
+        "**Pay Energy** — turn that many upright Energy cards sideways.",
+        "**Put into the Waiting Room** — the card is discarded. Unlike the cards you Yell, nothing replaces it.",
+        "**Until this Live ends** — the bonus lasts through this turn's Performance, then disappears."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Finding cards",
+     "body": [
+      {
+       "list": [
+        "**Draw** — take the top card of your deck.",
+        "**Look at the top X cards** — choose from those cards only. The rest usually go to the Waiting Room.",
+        "**Add from your Waiting Room** — take back a card you already used. Skills that fetch a **Live card** are precious, because only 12 of your 60 cards are Lives."
+       ]
+      },
+      "When your deck runs out, your Waiting Room is shuffled to become your new deck. Cards sent there are never gone for good."
+     ]
+    },
+    {
+     "title": "Wait and Active",
+     "body": [
+      "A member in **Wait** is turned sideways. Her Hearts still count, but her **Blades do not**, so you Yell fewer cards.",
+      "Members stand back up to **Active** at the start of their owner's next turn. Some skills stand them up earlier.",
+      "Energy uses the same two words: spent Energy is in Wait, and skills that **activate Energy** stand it back up so you can spend it again."
+     ]
+    },
+    {
+     "title": "Stage and score changes",
+     "body": [
+      {
+       "list": [
+        "**+Blade** — more cards to Yell. Useless on a member in Wait.",
+        "**+Heart** — extra Hearts of the color shown.",
+        "**+Score** — raises your Live total, which decides who wins the round.",
+        "**Move** — a member changes Stage area and swaps places with anyone already there.",
+        "**Baton Touch** — play a member onto an occupied area and pay only the difference in cost."
+       ]
+      },
+      "Some skills put cards **under** a member or add Energy from your Energy deck. The card text always says where they go when the member leaves."
+     ]
+    }
+   ],
+   "done": "Come back to this page any time a card uses a word you're not sure about."
+  },
+  "baton": {
+   "title": "Baton Touch",
+   "desc": "Swap a member for a stronger one and pay only the difference.",
+   "steps": {
+    "bt_intro": "It's your second turn and you have **5 Energy**. The strongest member in your hand, **Lanzhu**, costs **9**. That looks out of reach, but it isn't.",
+    "bt_how": "**Baton Touch**: play a member onto an area that already has one. The old member goes to the Waiting Room and her cost is taken off the price. **Ai** costs 4, so Lanzhu costs 9 − 4 = **5**.",
+    "bt_play": "Bring out **Lanzhu** this turn. Select her, then tap the area where **Ai** is standing.",
+    "bt_done": "Lanzhu is on the Stage a full turn early! Ai went to the Waiting Room, and all 5 Energy were used.",
+    "bt_rules": "Two rules to remember. A member can't be Baton Touched on the turn she entered the Stage. And if the new member costs less, the difference is not refunded.",
+    "bt_outro": "This is how decks grow: a cheap member early becomes a discount on a strong member later. Plan your first turns around the big member you want to reach."
+   },
+   "fail": {
+    "ended": "The Main Phase ended and Lanzhu is still in your hand. Play her onto Ai's area — the Baton Touch brings her cost down to exactly 5.",
+    "spent": "That Energy was needed for Lanzhu. She costs 5 with a Baton Touch over Ai, and you have exactly 5. Play her first."
+   },
+   "done": "Baton Touch turns your early members into stepping stones. Use every point of Energy you can each turn!"
+  },
+  "mulligan": {
+   "title": "Opening Hand",
+   "desc": "Choose which cards to keep before the match begins.",
+   "steps": {
+    "mu_intro": "Before the first turn you may send back any cards from your opening hand and draw the same number again. This is the **mulligan**, and it happens only once.",
+    "mu_curve": "Think about your first two turns. You'll have **4 Energy** on turn one and **5** on turn two. A 4-cost member, then a Baton Touch into a 9-cost member, uses every point of it.",
+    "mulligan": "Keep what your first two turns need and send the rest back. **Tap the cards you want to replace**, then confirm.",
+    "mu_result": "**Ren** on turn one and **Margarete** on turn two — your opening is set. The cards you sent back became new draws, and you found Live cards for later.",
+    "mu_outro": "Expensive members are great later, but in an opening hand they only wait. Keep your first two turns and trade the rest for a chance at Lives."
+   },
+   "fail": {
+    "curve": "Your first two turns need **Ren** (cost 4) and **Margarete** (cost 9). Keep both of them and send back the others.",
+    "heavy": "Ren and Margarete cover turns one and two. The other four members cost 11 or more and can't be played for a long time. Send back at least three of them."
+   },
+   "done": "A good mulligan keeps a plan, not just good cards. Every deck has its own ideal opening — learn yours."
+  },
+  "yell_math": {
+   "title": "Picking the Right Live",
+   "desc": "Count your Hearts and Blades before you commit to a Live.",
+   "steps": {
+    "ym_intro": "You're holding three Live cards worth **4**, **3** and **2** points. Your opponent is about to perform a 2-point Live. Which one should you set?",
+    "ym_count": "Start with what's certain. Your Stage has **6 Hearts** — 3 pink, 2 yellow, 1 purple — and **4 Blades**, so you'll Yell 4 cards.",
+    "ym_ceiling": "Four Yells can add 4 Hearts at the very most, and members without a Blade Heart add nothing. Expect about **2 or 3**. Tap each Live card to read what it needs.",
+    "ym_set": "Choose the Live cards that give you the best chance to **win this round**. Tap each one you want to set, then confirm.",
+    "ym_watch": "Now the Yells decide it. Watch your Heart total climb.",
+    "ym_win": "**Korekara no Someday** needed 7 Hearts. You had 6 and the Yells brought the rest. 3 points beats 2, so the Live is yours!",
+    "ym_outro": "Ask three questions before every Live. Do I have enough Blades? Can my deck give the colors I need? And how many of my Yells are likely to miss?"
+   },
+   "fail": {
+    "whiff": "Too many Hearts were needed. With 6 Hearts and only 4 Yells, 12 was never possible — and when one Live fails, all of them fail. Pick a Live that needs 1 or 2 Hearts from Yells.",
+    "tied": "Your Live succeeded, but 2 points only tied the round, so your opponent scored as well. There was a Live worth more that your Hearts could still reach."
+   },
+   "done": "Playing the biggest Live you can reliably hit — not the biggest in your hand — wins rounds."
+  },
+  "wait_turn": {
+   "title": "Wait and Turn Order",
+   "desc": "Take away your opponent's Blades at the right moment.",
+   "steps": {
+    "wt_intro": "Your opponent has two cheap members with **2 Blades each**. They have only 2 Hearts on the Stage, so their Live depends on those four Yells.",
+    "wt_card": "Your **Setsuna** has a **Live Start** skill: put 1 opponent Stage member with cost 2 or less into **Wait**. A member in Wait keeps her Hearts but loses her Blades.",
+    "wt_order": "You're going **first** this round, so your Performance comes before theirs. Setsuna's skill will land before your opponent Yells.",
+    "wt_set": "Tap **Yume ga Bokura no Taiyou sa** in your hand, then confirm to set it. Remember, Live Start skills only trigger when you set a Live.",
+    "wt_watch": "Choose a member to put into Wait, then watch both Performances.",
+    "wt_result": "With one member in Wait your opponent Yelled 2 cards instead of 4, and their Live fell one Heart short. You scored and they didn't!",
+    "wt_reverse": "Turn order matters here. If you had gone second, their Yells would already be over when Setsuna's skill triggered. And Wait given during a Main Phase wears off when that member's owner starts their next turn.",
+    "wt_outro": "The winner of a round goes first in the next one. Check who performs first before you count on a skill like this."
+   },
+   "fail": {
+    "unexpected": "The round didn't go as planned. Set your Live so Setsuna's Live Start skill triggers, and put one of the opponent's members into Wait."
+   },
+   "done": "The best moment to use Wait is right before your opponent's Yells. Watch for opponents doing the same to you!"
+  },
+  "save_live": {
+   "title": "Holding Back",
+   "desc": "Sometimes the best Live is the one you keep in your hand.",
+   "steps": {
+    "sv_intro": "You have **2 successful Lives** and your opponent has 1. One more wins you the match. It's tempting to push for it right now.",
+    "sv_threat": "But look at their Stage: 17 Hearts across three strong members. They perform first this round, and whatever they set, they will succeed.",
+    "sv_math": "You hold a 3-point and a 2-point Live. With 6 Hearts and 4 Yells you can succeed at one of them, but not both. Let's see what your opponent sets.",
+    "sv_set": "They set a Live worth **5 points**. Only the higher total wins the round, and a Live that loses the round goes to the Waiting Room. Tap the cards you want to set and confirm, or end the Live Phase without setting anything.",
+    "sv_watch": "Watch how the round plays out.",
+    "sv_result": "Your opponent took the round, but both of your Lives are still in your hand. Next turn, with a stronger Stage, you can set both for 5 points and fight for the win.",
+    "sv_outro": "Setting a Live you can't win with gives it away for nothing. When you can't out-score your opponent this round, keep your Lives and build your Stage instead."
+   },
+   "fail": {
+    "wasted": "That Live could score 3 at most against their 5, so it lost the round and went to the Waiting Room. This time, set nothing and keep both Lives in your hand."
+   },
+   "done": "A lost round costs you nothing if you didn't spend a Live on it. Pick the fights you can win."
+  },
+  "curves": {
+   "title": "Planning Your Turns",
+   "desc": "Common opening lines, going first or second, and when to take a risk.",
+   "pages": [
+    {
+     "title": "Spend all your Energy",
+     "body": [
+      "You start with 3 Energy and gain 1 each turn, so your first three turns have **4, 5 and 6** Energy. Energy you leave unspent is wasted.",
+      "A **curve** is the order of members you plan to play to use all of it. Baton Touch makes the math work: each member you replace pays for part of the next one."
+     ]
+    },
+    {
+     "title": "Three common curves",
+     "body": [
+      {
+       "list": [
+        "**4 → 9 → 15** — one member, replaced every turn. Turn one: a 4-cost. Turn two: Baton Touch into a 9-cost. Turn three: Baton Touch into a 15-cost. The fastest road to your strongest member.",
+        "**2 + 2 → 7 → 13** — two cheap members first, then grow one of them. A wider Stage with more Hearts early.",
+        "**2 + 2 → 5 → 11** — three members by turn two. The most Hearts and Blades early, but the slowest to reach your big cards."
+       ]
+      },
+      "Decks built around one powerful member want the first curve. Decks that win early Lives want the wider ones."
+     ]
+    },
+    {
+     "title": "First or second?",
+     "body": [
+      "Both players get the same number of turns and Lives, so neither seat is clearly better.",
+      "Going **second** lets you see your opponent's first plays before you commit. Going **first** in a round means your Live Start skills land before your opponent Yells.",
+      "After the first round, the winner of each round goes first in the next."
+     ]
+    },
+    {
+     "title": "Trusting your Yells",
+     "body": [
+      "Your Stage rarely has every Heart a Live needs. Before you count on Yells, ask three questions.",
+      {
+       "list": [
+        "**Enough Blades?** If you need 8 more Hearts and Yell 6 cards, it can't happen.",
+        "**The right colors?** If most Blade Hearts in your deck are purple, a Live that needs red is the riskier pick.",
+        "**How many blanks?** Cards without a Blade Heart add nothing. Needing 7 Hearts from 10 Yells is a fair bet. Needing 9 from 10 is not."
+       ]
+      },
+      "When one Live you set fails, every Live you set fails. Reach for more only when the round is worth the risk."
+     ]
+    },
+    {
+     "title": "Count to three",
+     "body": [
+      "The match ends at **three successful Lives**. Keep both players' counts in mind every round.",
+      {
+       "list": [
+        "Ahead? You only need safe Lives. Let your opponent take the risks.",
+        "Behind? A round you can't win is a round to keep your Lives in hand.",
+        "Tied at two each? This round decides everything. Put everything into it."
+       ]
+      }
+     ]
+    }
+   ],
+   "done": "A plan for your first three turns will carry you through most matches. Try it against the CPU!"
+  },
+  "deckbuilding": {
+   "title": "Building a Deck",
+   "desc": "Deck rules, the point limit, and where to find ideas.",
+   "pages": [
+    {
+     "title": "The rules of a deck",
+     "body": [
+      {
+       "list": [
+        "**60 cards** in the main deck: **48 members** and **12 Lives**.",
+        "**12 Energy cards** in a separate Energy deck.",
+        "Up to **4 copies** of the same card."
+       ]
+      },
+      "The Deck Builder checks all of this for you and tells you what's missing before you save."
+     ]
+    },
+    {
+     "title": "Start from a theme",
+     "body": [
+      "Most skills ask for members of one **group** or **unit**, so strong decks stay inside one. Pick a group you like, or a member you love, and build around her.",
+      "Choose your **starter deck** from the group you expect to play most. Many starter cards stay useful in finished decks."
+     ]
+    },
+    {
+     "title": "The parts of a deck",
+     "body": [
+      {
+       "list": [
+        "**A win condition** — usually a member with cost 15 or more, and the Lives she makes possible.",
+        "**A curve** — cheap members that lead up to her with Baton Touch.",
+        "**Search** — skills that find Live cards and key members.",
+        "**Blade Hearts** — count how many of your cards have one, and in which colors. Your Yells are only as good as your deck."
+       ]
+      },
+      "Match your Lives to your Hearts. A Live your Stage can't pay for is a dead card in your hand."
+     ]
+    },
+    {
+     "title": "The point limit",
+     "body": [
+      "A few very strong cards carry **points**. A deck may hold at most **9 points** in total, so you can't run full sets of all of them.",
+      "If the Deck Builder won't save a list you found, check the point total first. The list may be from before a card gained points."
+     ]
+    },
+    {
+     "title": "Learn from other decks",
+     "body": [
+      "Editing a proven deck teaches you more than starting from nothing. Tournament-winning lists are published on the official card game site.",
+      "Copy a list, play it against the CPU, then change a few cards at a time and see what gets better.",
+      "**Autobuild** in the Deck Builder can fill a legal deck from the cards you own."
+     ]
+    }
+   ],
+   "done": "Start with a list that works, then make it yours a few cards at a time."
+  },
+  "collection": {
+   "title": "Growing Your Collection",
+   "desc": "Packs, Star Gems, seals and promo cards — and how to spend wisely.",
+   "pages": [
+    {
+     "title": "Free packs every day",
+     "body": [
+      "On your first day you can open **10 booster packs** for free. Every day after that, **5 packs** are free.",
+      "Choose the box before you open. Pick the booster that holds the most cards your deck needs, and stay with it."
+     ]
+    },
+    {
+     "title": "Star Gems",
+     "body": [
+      "**Star Gems** buy extra packs. You earn them from the login bonus and from daily, weekly and monthly missions.",
+      "A pack costs **20 Star Gems per card** in it, so smaller packs cost less. Spend free daily packs on the larger packs, and use Star Gems on the smaller premium packs when you need cards from them."
+     ]
+    },
+    {
+     "title": "Seals and the Sticker Exchange",
+     "body": [
+      "You'll never pull every card you need. In the Deck Builder, spare copies of a card can be converted into **seals** of the matching rarity. In the **Sticker Exchange**, seals are traded for the exact cards you want.",
+      "This is the surest way to finish a set of four, and to get Live cards, which are harder to pull.",
+      "When you open packs you can choose what copies beyond your card limit turn into: Star Gems or seals."
+     ]
+    },
+    {
+     "title": "Rarities and promo cards",
+     "body": [
+      "Many higher-rarity cards are **alternate art** of a more common card with the same skills. Read the text — the common version plays exactly the same.",
+      "**PR** cards are promos. Winning a ranked match awards a PR pack of 3 cards, up to **5 times a day**.",
+      "Most PR cards have a close substitute at a lower rarity, so a deck is rarely stuck waiting for one."
+     ]
+    },
+    {
+     "title": "Building efficiently",
+     "body": [
+      {
+       "list": [
+        "Decide on one deck before you spend anything.",
+        "Open free packs from the box with the most cards for it.",
+        "Clear your missions for Star Gems.",
+        "Convert cards you won't use into seals and trade them for the last few you're missing."
+       ]
+      },
+      "Most players finish their first full deck in one to two weeks."
+     ]
+    }
+   ],
+   "done": "Focus on one deck, and your collection will get there before you know it."
+  }
+ }
+}

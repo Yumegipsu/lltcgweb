@@ -41,9 +41,125 @@
     return !!(flip?.ready?.p1 && flip?.ready?.p2);
   }
 
+  /** Guided lesson in progress (prepared board from tutorial_lessons.json), or null. */
+  function lesson() {
+    return G()?.tutorialLesson || null;
+  }
+
+  function stageCards(pl) {
+    return ['left', 'center', 'right'].map(k => pl?.stage?.[k]).filter(Boolean);
+  }
+
+  function activeEnergy(pl) {
+    return (pl?.energy_zone || []).filter(e => e && e.active !== false).length;
+  }
+
+  function isLiveCard(c) {
+    return !!c && (c.card_type_en === 'Live' || c.card_type === 'ライブ');
+  }
+
+  function myMainPhase(s, myId) {
+    return (s.phase === 'main_first' || s.phase === 'main_second') && s.active_player === myId;
+  }
+
+  function roundFinished(s) {
+    const atJudge = s.phase === 'live_judge' || s.phase === 'main_first' || s.phase === 'main_second';
+    if (!atJudge) {
+      if (G()) G()._tutJudgeWaitSince = 0;
+      return false;
+    }
+    if (G()?.tutorialLive) {
+      // Wait out the Performance show — server may already be on live_judge
+      // while the client spectacle is still playing.
+      const busy = !!(G()._perfSpectacleActive || G()._liveRoundPlaybackActive
+          || G()._liveSpectacleGateRunning || G()._livePollHold);
+      if (busy) {
+        const now = Date.now();
+        if (!G()._tutJudgeWaitSince) G()._tutJudgeWaitSince = now;
+        if (now - G()._tutJudgeWaitSince < 12000) return false;
+      } else {
+        G()._tutJudgeWaitSince = 0;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Lesson conditions — used for step goals, fail checks and pass checks.
+   * Returns null when the type is not a lesson condition (legacy goal types).
+   */
+  function lessonPred(p, s, myId) {
+    const me = s.players?.[myId];
+    const opp = s.players?.[myId === 'p1' ? 'p2' : 'p1'];
+    const base = lesson()?.base || {};
+    switch (p.type) {
+      case 'all':
+        return (p.of || []).every(q => condMet(q, s, myId));
+      case 'any':
+        return (p.of || []).some(q => condMet(q, s, myId));
+      case 'not':
+        return !condMet(p.of, s, myId);
+      case 'on_stage':
+        return p.slot
+          ? me?.stage?.[p.slot]?.card_no === p.card_no
+          : stageCards(me).some(c => c.card_no === p.card_no);
+      case 'in_hand':
+        return (me?.hand || []).some(c => c.card_no === p.card_no);
+      case 'no_prompt':
+        return !s.pending_prompt;
+      case 'main_over':
+        return !myMainPhase(s, myId);
+      case 'energy_active_below':
+        return activeEnergy(me) < (p.n || 0);
+      case 'live_zone_has':
+        return (me?.live_zone || []).some(c => c && c.card_no === p.card_no);
+      case 'live_zone_lives': {
+        const n = (me?.live_zone || []).filter(isLiveCard).length;
+        return n >= (p.min ?? 0) && n <= (p.max ?? 99);
+      }
+      case 'live_locked':
+        return !!s.live_ready?.[myId] || (s.phase !== 'live_set' && !myMainPhase(s, myId)
+          && s.phase !== 'main_first' && s.phase !== 'main_second');
+      case 'success_gained':
+        return ((me?.success_lives || []).length - (base.mySuccess || 0)) >= (p.n ?? 1);
+      case 'opp_success_gained':
+        return ((opp?.success_lives || []).length - (base.oppSuccess || 0)) >= (p.n ?? 1);
+      case 'opp_member_waiting':
+        return stageCards(opp).some(c => !!c.in_wait);
+      case 'mulligan_done':
+        return !!me?.ready_mulligan;
+      case 'mulligan_kept': {
+        const ids = base.handIds || {};
+        const hand = new Set((me?.hand || []).map(c => c.instance_id));
+        return (p.cards || []).every(no => (ids[no] || []).some(id => hand.has(id)));
+      }
+      case 'mulligan_redrawn': {
+        // Opening-hand cards that are no longer in hand were sent back.
+        const hand = new Set((me?.hand || []).map(c => c.instance_id));
+        let gone = 0;
+        Object.values(base.handIds || {}).forEach(list => list.forEach((id) => { if (!hand.has(id)) gone++; }));
+        return gone >= (p.min ?? 0) && gone <= (p.max ?? 99);
+      }
+      case 'round_done':
+        return roundFinished(s);
+      case 'ui':
+        return !!lesson()?.ui?.[p.flag];
+      default:
+        return null;
+    }
+  }
+
+  function condMet(p, s, myId) {
+    if (!p || !s) return false;
+    const r = lessonPred(p, s, myId);
+    return r === null ? goalMet(p, s, myId, s) : r;
+  }
+
   function goalMet(goal, s, myId, prev) {
     if (!goal || !s) return false;
     const me = s.players?.[myId];
+    const viaLesson = lessonPred(goal, s, myId);
+    if (viaLesson !== null) return viaLesson;
     switch (goal.type) {
       case 'ack_coin_flip':
         if (G()?.tutorialLive) {
@@ -70,38 +186,39 @@
         return liveZoneHasCardNo(s, myId, goal.card_no);
       case 'end_live_set':
         return !!s.live_ready?.[myId] || s.phase === 'performance' || s.phase === 'live_judge';
-      case 'live_judge_reached': {
-        const atJudge = s.phase === 'live_judge' || s.phase === 'main_first' || s.phase === 'main_second';
-        if (!atJudge) {
-          if (G()) G()._tutJudgeWaitSince = 0;
-          return false;
-        }
-        if (G()?.tutorialLive) {
-          // Wait out the Performance show — server may already be on live_judge
-          // while the client spectacle is still playing.
-          const busy = !!(G()._perfSpectacleActive || G()._liveRoundPlaybackActive
-              || G()._liveSpectacleGateRunning || G()._livePollHold);
-          if (busy) {
-            const now = Date.now();
-            if (!G()._tutJudgeWaitSince) G()._tutJudgeWaitSince = now;
-            if (now - G()._tutJudgeWaitSince < 12000) return false;
-          } else {
-            G()._tutJudgeWaitSince = 0;
-          }
-        }
-        return true;
-      }
+      case 'live_judge_reached':
+        return roundFinished(s);
       default:
         return false;
     }
   }
+
+  /** Lesson steps list what the player may do as groups (`"allow": ["play", "end_main"]`). */
+  const LESSON_ALLOW = {
+    play: ['hand', 'play_member'],
+    ability: ['activate_ability'],
+    end_main: ['end_main'],
+    live: ['hand', 'set_live_cards', 'confirm_live_set', 'end_live_set'],
+    mulligan: ['mulligan'],
+  };
 
   function allows(action) {
     if (!isLive()) return false;
     const st = step();
     if (!st) return false;
     if (action === 'resolve_prompt' || action === 'anti_softlock_skip') return true;
-    if (st.kind === 'info' || st.kind === 'watch') return false;
+    if (lesson()) {
+      // Skill prompts and Performance acknowledgements always go through.
+      if (action === 'live_start_choice' || action === 'confirm_live' || action === 'live_show_ack') return true;
+      if (lesson().failed) return false;
+      // Set Live Cards sends two actions (place, then lock in). The step can advance on the
+      // optimistic lock between them, so the lock-in must still go through or the round hangs.
+      if (action === 'end_live_set' && G()._liveSetLockPid && G()._liveSetLockPid === (G().playerId || 'p1')) return true;
+    }
+    if (st.kind === 'info' || st.kind === 'watch' || st.kind === 'check') return false;
+    if (Array.isArray(st.allow)) {
+      return st.allow.some(group => (LESSON_ALLOW[group] || []).includes(action));
+    }
     const g = st.goal;
     if (!g) return true;
     switch (action) {
@@ -140,6 +257,8 @@
     if (!isLive()) return true;
     const st = step();
     const g = st?.goal;
+    if (Array.isArray(st?.hand_cards)) return st.hand_cards.includes(card?.card_no);
+    if (Array.isArray(st?.allow)) return true;
     if (!g) return st?.kind !== 'info';
     if (g.type === 'play_member' && g.card_no) {
       return card?.card_no === g.card_no;
@@ -164,7 +283,43 @@
    */
   function applyStepCpuHold() {
     if (!isLive() || G()._tutCpuScriptRunning) return;
-    G().tutorialHoldCpu = !!step()?.hold_cpu;
+    const st = step();
+    if (lesson()) {
+      // Lessons script the opponent: it only moves on its own while a Performance plays out.
+      G().tutorialHoldCpu = lesson().failed || lesson().done
+        ? true
+        : (st?.hold_cpu != null ? !!st.hold_cpu : (st?.kind !== 'watch' || lessonRoundOver()));
+      return;
+    }
+    G().tutorialHoldCpu = !!st?.hold_cpu;
+  }
+
+  /** The Performance a watch step is showing has resolved and the next turn has begun. */
+  function lessonRoundOver() {
+    const ph = G()?.gameState?.phase;
+    return ph === 'main_first' || ph === 'main_second';
+  }
+
+  let lessonWatchdog = null;
+  function stopLessonWatchdog() {
+    if (lessonWatchdog) clearInterval(lessonWatchdog);
+    lessonWatchdog = null;
+  }
+  /**
+   * Goals are normally checked when a state arrives. A goal that only becomes true once an
+   * animation ends (a Performance finishing, a pile viewer closing) has no state to ride on,
+   * so lessons re-check on a slow tick and can never wait forever.
+   */
+  function startLessonWatchdog() {
+    stopLessonWatchdog();
+    lessonWatchdog = setInterval(() => {
+      if (!lesson() || !isLive()) { stopLessonWatchdog(); return; }
+      const st = step();
+      if (!st || st.kind === 'info' || st.kind === 'check') return;
+      if (lesson().failed || lesson().done) return;
+      applyStepCpuHold();
+      checkGoalNow();
+    }, 1000);
   }
 
   function syncStepUi() {
@@ -174,10 +329,15 @@
     const backBtn = global.el?.('btn-tut-back');
     if (!nextBtn) return;
     const isInfo = !st || st.kind === 'info';
-    const isWatch = st?.kind === 'watch';
+    const isWatch = st?.kind === 'watch' || st?.kind === 'check';
+    if (global.TutorialLessons?.syncChrome) global.TutorialLessons.syncChrome();
     nextBtn.hidden = !isInfo;
     nextBtn.disabled = !!G()?.tutorialAdvancing;
-    if (backBtn) backBtn.disabled = (G()?.tutorialStep ?? 0) <= 0 || !!G()?.tutorialAdvancing;
+    if (backBtn) {
+      const idx = G()?.tutorialStep ?? 0;
+      const prevKind = steps()[idx - 1]?.kind;
+      backBtn.disabled = idx <= 0 || !!G()?.tutorialAdvancing || (!!lesson() && prevKind !== 'info');
+    }
     const liveAction = isLive() && !isInfo && !isWatch;
     document.body.classList.toggle('tutorial-live-action', liveAction);
     // Belt-and-suspenders: never let the dialogue layer eat hand/stage hits.
@@ -198,7 +358,9 @@
     const phaseBtn = global.el?.('btn-phase-primary');
     if (phaseBtn) {
       const g = st?.goal?.type;
-      const lock = isLive() && !isInfo && g !== 'end_main' && g !== 'end_live_set';
+      const lock = Array.isArray(st?.allow)
+        ? isLive() && !(allows('end_main') || allows('end_live_set'))
+        : isLive() && !isInfo && g !== 'end_main' && g !== 'end_live_set';
       phaseBtn.classList.toggle('tut-locked', lock);
     }
     if (liveAction && typeof global.reapplyTutorialHandGuide === 'function') {
@@ -282,21 +444,57 @@
     }
   }
 
-  async function advanceStep(dir) {
+  async function advanceStep(dir, freshState) {
     if (G()?.tutorialAdvancing) return;
     const list = steps();
     const nextIdx = (G().tutorialStep ?? 0) + dir;
     if (nextIdx < 0 || nextIdx >= list.length) {
-      if (dir > 0) exitTutorial();
+      if (dir > 0) {
+        if (lesson()) finishLesson();
+        else {
+          if (global.TutorialLessons?.onBasicsFinished) global.TutorialLessons.onBasicsFinished();
+          exitTutorial();
+        }
+      }
       return;
     }
+    // Back never crosses a step the player acted on — the board cannot be rewound.
+    if (dir < 0 && lesson() && list[nextIdx]?.kind !== 'info') return;
     G().tutorialAdvancing = true;
     try {
       const prevStep = list[G().tutorialStep];
       if (dir > 0 && prevStep?.cpu_after?.length) {
         await runCpuScript(prevStep.cpu_after);
       }
-      G().tutorialStep = nextIdx;
+      if (!isLive()) return;
+      let idx = nextIdx;
+      // Check steps judge the outcome on the spot: pass moves on, miss ends the attempt.
+      while (dir > 0 && list[idx]?.kind === 'check') {
+        // A goal can be met by a state the board has not finished applying yet; judge that one.
+        if (!condMet(list[idx].pass, freshState || G().gameState, G().playerId || 'p1')) {
+          G().tutorialStep = idx;
+          failLesson(list[idx].reason);
+          return;
+        }
+        idx++;
+        if (idx >= list.length) {
+          finishLesson();
+          return;
+        }
+      }
+      G().tutorialStep = idx;
+      // Card and pile viewers the player opened must not cover the next step.
+      if (lesson() && !list[idx]?.keep_overlay && typeof global.closeM === 'function') {
+        ['modal-card', 'overlay-zone'].forEach((id) => {
+          if (document.getElementById(id)?.classList.contains('open')) {
+            try { global.closeM(id); } catch (_) {}
+          }
+        });
+      }
+      // A "tap this" step only counts taps made while it is the current step.
+      if (lesson()?.ui && list[idx]?.goal?.type === 'ui' && list[idx].goal.flag) {
+        delete lesson().ui[list[idx].goal.flag];
+      }
       renderCurrentStep();
       checkGoalNow();
     } finally {
@@ -310,7 +508,12 @@
     const st = step();
     if (!st || st.kind === 'info') return;
     const myId = G().playerId || 'p1';
-    if (!goalMet(st.goal, s, myId, prev)) return;
+    if (lesson()?.failed || lesson()?.done) return;
+    if (!goalMet(st.goal, s, myId, prev)) {
+      const miss = (st.fail || []).find(f => condMet(f.when, s, myId));
+      if (miss) failLesson(miss.reason);
+      return;
+    }
     G()._tutGoalPending = true;
     try {
       if (G()._tutCoinGoalRetry) {
@@ -325,7 +528,7 @@
         if (!goalMet(st.goal, G().gameState || s, myId, prev)) return;
       }
       if (!isLive()) return;
-      await advanceStep(1);
+      await advanceStep(1, st.kind === 'watch' ? (G().gameState || s) : s);
     } finally {
       G()._tutGoalPending = false;
     }
@@ -334,11 +537,47 @@
   /** Peek incoming server state before presentation finishes — update guide text ASAP. */
   function onIncomingState(s, prev) {
     if (!isLive() || !s) return;
+    captureLessonBase(s);
     void onGoalMaybeMet(s, prev);
+  }
+
+  function captureLessonBase(s) {
+    const L = lesson();
+    if (!L || L.base || !s?.players) return;
+    const myId = G().playerId || 'p1';
+    const me = s.players[myId];
+    const opp = s.players[myId === 'p1' ? 'p2' : 'p1'];
+    const handIds = {};
+    (me?.hand || []).forEach((c) => {
+      (handIds[c.card_no] = handIds[c.card_no] || []).push(c.instance_id);
+    });
+    L.base = {
+      mySuccess: (me?.success_lives || []).length,
+      oppSuccess: (opp?.success_lives || []).length,
+      handIds,
+    };
+  }
+
+  function failLesson(reason) {
+    const L = lesson();
+    if (!L || L.failed || L.done) return;
+    L.failed = true;
+    G().tutorialHoldCpu = true;
+    syncStepUi();
+    if (global.TutorialLessons?.onFail) global.TutorialLessons.onFail(L.id, reason);
+  }
+
+  function finishLesson() {
+    const L = lesson();
+    if (!L || L.done) return;
+    L.done = true;
+    G().tutorialHoldCpu = true;
+    if (global.TutorialLessons?.onComplete) global.TutorialLessons.onComplete(L.id);
   }
 
   function onStateApplied(s, prev) {
     if (!isLive()) return;
+    captureLessonBase(s);
     syncStepUi();
     if (G()._tutNeedsStepChrome && !G()?.animating) {
       G()._tutNeedsStepChrome = false;
@@ -506,6 +745,82 @@
     }
   }
 
+  /**
+   * Start a lesson on its prepared board. `def.steps` already carry localized dialogue.
+   * `startAt` jumps straight to a step id (used by Try again to skip the opening talk).
+   */
+  async function bootLesson(def, startAt) {
+    if (G()._tutorialBooting) return false;
+    G()._tutorialBooting = true;
+    try {
+      if (typeof global.closeApiErrorPopup === 'function') global.closeApiErrorPopup();
+      if (typeof global.dismissAllGameplayOverlays === 'function') global.dismissAllGameplayOverlays();
+      if (typeof global.resetMatchTransientState === 'function') global.resetMatchTransientState();
+      const bootEpoch = G()._gameSessionEpoch;
+      let startIdx = 0;
+      if (startAt) {
+        const i = def.steps.findIndex(x => x.id === startAt);
+        if (i > 0) startIdx = i;
+      }
+      G().tutorialData = { steps: def.steps, config: {}, lesson: def.id };
+      G().tutorialLabels = typeof global.tutorialInitialLabels === 'function'
+        ? global.tutorialInitialLabels(null)
+        : { p1: 'You', p2: 'Player2' };
+      G().tutorialLesson = { id: def.id, base: null, ui: {}, failed: false, done: false };
+      G().tutorialFree = true;
+      G().isTutorial = true;
+      G().tutorialLive = true;
+      G().tutorialStep = startIdx;
+      G().tutorialAdvancing = false;
+      G().tutorialHoldCpu = true;
+      G()._tutCpuScriptRunning = false;
+      G()._tutChooseFirstDone = true;
+      G()._tutMulliganDone = false;
+      G()._tutGoalPending = false;
+      G()._tutNeedsStepChrome = false;
+      G().isCPU = true;
+      G().cpuDifficulty = 'easy';
+      G().playerId = 'p1';
+      G().polling = false;
+      document.body.classList.add('tutorial-mode', 'tutorial-live-mode', 'tutorial-lesson-mode');
+
+      const r = await global.apiPost('tutorial_lesson_start', { lesson: def.id, name: 'You' });
+      if (bootEpoch !== G()._gameSessionEpoch || !G().isTutorial) return false;
+      G().roomId = r.room_id;
+      G().token = r.player_token;
+      G().cpuToken = r.cpu_token;
+      G().cpuPlayerId = 'p2';
+      if (typeof global.captureSyncMeta === 'function') global.captureSyncMeta(r);
+
+      global.showScr('game');
+      if (bootEpoch !== G()._gameSessionEpoch || !G().isTutorial) return false;
+      global.el('overlay-tutorial')?.classList.add('open');
+      if (!G()._tutResizeBound) {
+        G()._tutResizeBound = true;
+        global.addEventListener('resize', () => {
+          if (!G().isTutorial) return;
+          const hl = step()?.highlights || [];
+          if (typeof global.renderTutorialSpotlight === 'function') global.renderTutorialSpotlight(hl);
+          if (typeof global.positionTutorialBubble === 'function') global.positionTutorialBubble(hl);
+        });
+      }
+      if (typeof global.startPoll === 'function') global.startPoll();
+      renderCurrentStep();
+      startLessonWatchdog();
+      return true;
+    } catch (e) {
+      stopLessonWatchdog();
+      G().isTutorial = false;
+      G().tutorialLive = false;
+      G().tutorialLesson = null;
+      G().tutorialFree = false;
+      document.body.classList.remove('tutorial-mode', 'tutorial-live-mode', 'tutorial-lesson-mode');
+      throw e;
+    } finally {
+      if (G()) G()._tutorialBooting = false;
+    }
+  }
+
   function exitTutorial() {
     if (G()._tutCoinGoalRetry) {
       clearTimeout(G()._tutCoinGoalRetry);
@@ -515,11 +830,14 @@
       global.exitTutorial();
       return;
     }
+    const wasLesson = !!lesson();
+    stopLessonWatchdog();
     G().tutorialLive = false;
-    document.body.classList.remove('tutorial-live-mode');
+    document.body.classList.remove('tutorial-live-mode', 'tutorial-lesson-mode');
     if (typeof global.stopPoll === 'function') global.stopPoll();
     if (typeof global.exitTutorial === 'function') global.exitTutorial();
     else if (typeof global.resetLobby === 'function') global.resetLobby();
+    if (global.TutorialLessons?.afterExit) global.TutorialLessons.afterExit(wasLesson);
   }
 
   function tutorialNav(dir) {
@@ -533,6 +851,9 @@
 
   global.TutorialInteractive = {
     boot,
+    bootLesson,
+    lesson,
+    condMet,
     allows,
     tutBlocks,
     handCardAllowed,

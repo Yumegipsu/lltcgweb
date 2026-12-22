@@ -1686,7 +1686,7 @@ function successPileRevealPendingMove(pid, iid, state, myId) {
 
 /** Left-panel card info when hovering face-up Waiting Room pile art (yours or opponent). */
 function bindWaitingRoomFaceHover(node, card, s, viewerId) {
-  if (!node || !card || G.isTutorial || node.dataset.wrHoverBound) return;
+  if (!node || !card || (G.isTutorial && !G.tutorialFree) || node.dataset.wrHoverBound) return;
   if (typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive()) return;
   node.dataset.wrHoverBound = '1';
   const enriched = enrichCard(card);
@@ -1703,7 +1703,7 @@ function bindWaitingRoomFaceHover(node, card, s, viewerId) {
 
 /** Left-panel card info when hovering Success Live Storage (yours or opponent). */
 function bindSuccessLiveHover(node, card, s, viewerId) {
-  if (!node || !card || G.isTutorial || node.dataset.sliveHoverBound) return;
+  if (!node || !card || (G.isTutorial && !G.tutorialFree) || node.dataset.sliveHoverBound) return;
   if (typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive()) return;
   node.dataset.sliveHoverBound = '1';
   const enriched = enrichCard(card);

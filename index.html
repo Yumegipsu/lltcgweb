@@ -121,6 +121,7 @@ try {
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
+<link rel="stylesheet" href="client/css/tutorial-lessons.css?v=1">
 
 </head>
 <body role="application" aria-label="Love Live! TCG web player">
@@ -601,6 +602,21 @@ try {
     </div>
   </div>
 </div>
+
+<!-- ══ TUTORIALS (lesson list + guide reader; rendered by client/js/tutorial-lessons.js) ══ -->
+<div id="screen-tutorials" class="screen llc-menu-screen" hidden aria-hidden="true">
+  <div class="account-shell">
+    <div class="logo">
+      <img class="logo-img" src="tcglogo.png" alt="">
+      <div class="logo-foot">
+        <span class="logo-version">v0.2.4</span>
+        <p class="logo-tagline" id="tl-tagline"></p>
+      </div>
+    </div>
+    <div class="panel account-panel tl-panel" id="tl-root"></div>
+  </div>
+</div>
+<div id="overlay-lesson-result" class="tl-result" hidden aria-live="polite"></div>
 
 <!-- ══ STARTER PICK ══ -->
 <div id="screen-starter" class="screen llc-menu-screen" hidden aria-hidden="true">
@@ -2081,7 +2097,7 @@ try {
         <div class="pmsg" id="pmsg">Starting…</div>
         <div class="pbtns" id="pbtns"></div>
       </div>
-      <div class="side-block players-stats-panel">
+      <div class="side-block players-stats-panel" id="players-stats-panel">
         <div class="player-stat-strip mine">
           <h3 id="my-name" data-i18n="game.you">You</h3>
           <div class="cpills cpills-inline">
@@ -3290,6 +3306,7 @@ try {
     </div>
     <div class="tut-nav">
       <button type="button" class="tut-btn-back" id="btn-tut-back" data-i18n="tut.back">← Back</button>
+      <button type="button" class="tut-btn-retry" id="btn-tut-retry" hidden></button>
       <span class="tut-step" id="tut-step">1 / 1</span>
       <button type="button" class="tut-btn-next" id="btn-tut-next" data-i18n="tut.next">Next →</button>
     </div>
@@ -3410,7 +3427,7 @@ try {
 <script src="client/js/season-rank.js?v=26"></script>
 <script src="client/js/friend-push.js?v=12"></script>
 <script src="client/js/runtime-flags.js?v=7"></script>
-<script src="client/js/api-client.js?v=49"></script>
+<script src="client/js/api-client.js?v=50"></script>
 <script>
 /* Local Docker fake Discord only — skipped on production (no 404 for missing file). */
 (function () {
@@ -3443,7 +3460,8 @@ try {
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
 <script src="client/js/prompt-renderer.js?v=129"></script>
-<script src="client/js/tutorial-interactive.js?v=26"></script>
+<script src="client/js/tutorial-interactive.js?v=28"></script>
+<script src="client/js/tutorial-lessons.js?v=1"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
 (function () {
@@ -19876,7 +19894,7 @@ async function bootApp() {
   on('btn-reset-account', 'click', resetAccount);
   on('btn-hub-unranked', 'click', openUnrankedLobby);
   on('btn-hub-replay', 'click', openDebugReplayScreen);
-  on('btn-hub-tutorial', 'click', startTutorial);
+  on('btn-hub-tutorial', 'click', openTutorialsOrBasics);
   on('btn-hub-bug-reports', 'click', openBugReportsScreen);
   on('btn-bug-reports-back', 'click', () => enterHub(A.profile));
   on('btn-bug-reports-refresh', 'click', renderBugReportsList);
@@ -19898,7 +19916,7 @@ async function bootApp() {
   on('btn-auth-deck-experiment', 'click', () => openDeckExperiment({ returnTo: 'auth' }));
   on('btn-auth-debug-card-test', 'click', openDebugCardTestScreen);
   on('btn-auth-debug-replay', 'click', openDebugReplayScreen);
-  on('btn-auth-tutorial', 'click', startTutorial);
+  on('btn-auth-tutorial', 'click', openTutorialsOrBasics);
   on('btn-debug-replay-back', 'click', () => {
     if (A.profile) enterHub(A.profile);
     else showGuestAuth(null, 'auth.guestPlayHint');
@@ -20313,7 +20331,10 @@ async function bootApp() {
   on('inp-phase-timer', 'change', syncLobbyPhaseTimerUI);
   on('inp-phase-timer-sec', 'input', syncLobbyPhaseTimerUI);
   syncLobbyPhaseTimerUI();
-  on('btn-tut-exit','click', exitTutorial);
+  on('btn-tut-exit','click', () => {
+    if (window.TutorialInteractive?.exitTutorial) window.TutorialInteractive.exitTutorial();
+    else exitTutorial();
+  });
   on('btn-tut-back','click', () => tutorialNav(-1));
   on('btn-tut-next','click', () => tutorialNav(1));
   document.addEventListener('keydown', e => {
@@ -31159,7 +31180,7 @@ function liveGameState(fallback) {
 }
 
 function bindMyStageCardInspect(mslot, card, s, myId) {
-  if (!mslot || !card || G.isSpectator || G.isTutorial) return;
+  if (!mslot || !card || G.isSpectator || (G.isTutorial && !G.tutorialFree)) return;
   mslot.addEventListener('pointerenter', () => {
     if (G.drag || tcgMobileViewportActive()) return;
     const pinned = pinnedHandPreviewIid();
@@ -31185,7 +31206,7 @@ function boardCardShowClickHandler(card, s, viewPid) {
 }
 
 function bindBoardCardLongPressInspect(node, card, s, viewPid) {
-  if (!node || !card || G.isSpectator || G.isTutorial) return;
+  if (!node || !card || G.isSpectator || (G.isTutorial && !G.tutorialFree)) return;
   if (node.classList?.contains('live-storage-facedown')) return;
   if (card.revealed === false || card.card_no === '?') return;
   if (node._boardLongPressBound) return;
@@ -31543,7 +31564,7 @@ function showCard(card, iid, s, myId, forceSlot) {
     showSpectatorCardDetail(card, s);
     return;
   }
-  if (G.isTutorial) return;
+  if ((G.isTutorial && !G.tutorialFree)) return;
   const state = s || G.gameState;
   const viewPid = myId || G.playerId;
   const stack = resolveStageMemberInspectStack(card, state);
@@ -33542,7 +33563,7 @@ function renderStageBoardPanel(s, myId) {
     } else if (wrBlock) {
       b.disabled = true;
       b.title = wrBlock;
-    } else if (G.isTutorial) {
+    } else if ((G.isTutorial && !G.tutorialFree)) {
       b.disabled = true;
       b.title = t('skill.tutorialDemo');
     } else if (G.isSpectator) {
@@ -33555,7 +33576,7 @@ function renderStageBoardPanel(s, myId) {
       b.addEventListener('focus', () => highlightStageForAbility(stageSlot));
       b.addEventListener('blur', clearStageAbilityHighlight);
     }
-    if (!G.isTutorial && !G.isSpectator) {
+    if (!(G.isTutorial && !G.tutorialFree) && !G.isSpectator) {
       b.onclick = () => activateAbilityFromCard(card, idx, ability, s, myId);
     }
     item.appendChild(b);
@@ -33699,7 +33720,7 @@ function handEligibleForLeavePlayNamed(hand, ability) {
 }
 
 function activateAbilityFromCard(card, idx, ability, s, myId){
-  if (G.isTutorial || G.isSpectator) return;
+  if ((G.isTutorial && !G.tutorialFree) || G.isSpectator) return;
   if (hasOpenSkillPrompt(s)) {
     toast('Resolve the pending skill before using another ability.', 2800);
     return;
@@ -33776,7 +33797,7 @@ function openRevealFilterPick(ability, onPick){
 }
 
 function showPickMenuCard(card) {
-  if (G.isTutorial || !card) return;
+  if ((G.isTutorial && !G.tutorialFree) || !card) return;
   const s = G.gameState;
   if (!s) return;
   const c = enrichCard(card);
@@ -33789,7 +33810,7 @@ const PICKER_OVERLAY_IDS = new Set([
 ]);
 
 function pickerCardHoverEnabled() {
-  return !G.isTutorial
+  return !(G.isTutorial && !G.tutorialFree)
     && !(typeof tcgMobileViewportActive === 'function' && tcgMobileViewportActive());
 }
 
@@ -33880,7 +33901,7 @@ function clearPickerCardHover() {
 }
 
 function bindPickerCardHover(node, card, s, myId) {
-  if (!node || !card || G.isTutorial || node.dataset.pickerHoverBound) return;
+  if (!node || !card || (G.isTutorial && !G.tutorialFree) || node.dataset.pickerHoverBound) return;
   node.dataset.pickerHoverBound = '1';
   const show = () => showPickerCardHover(card, s || G.gameState, myId || G.playerId);
   const hide = () => clearPickerCardHover();
@@ -33890,7 +33911,7 @@ function bindPickerCardHover(node, card, s, myId) {
 
 /** Long-press / right-click card detail in pick overlays (WR discard, deck look, etc.). */
 function bindMenuCardPress(node, card, onTap) {
-  if (!node || !card || G.isTutorial) return;
+  if (!node || !card || (G.isTutorial && !G.tutorialFree)) return;
   bindPickerCardHover(node, card, G.gameState, G.playerId);
   node.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
@@ -34875,7 +34896,7 @@ function liveSelCombinedRequiredHearts(s, myId) {
 }
 
 function liveSelMultiPreviewActive(s, myId) {
-  if (!s || myId !== G.playerId || G.isTutorial) return false;
+  if (!s || myId !== G.playerId || (G.isTutorial && !G.tutorialFree)) return false;
   if (!isLiveSetSelecting(s, myId)) return false;
   return liveSelSelectedLiveCards(s, myId).length >= 2;
 }
@@ -35016,7 +35037,7 @@ function updateLiveScoreHud(s, myId) {
   if (!hud) return;
   const breakdown = liveSelScoreBreakdown(s, myId);
   const show = myId === G.playerId
-    && !G.isTutorial
+    && !(G.isTutorial && !G.tutorialFree)
     && isLiveSetSelecting(s, myId)
     && breakdown.liveCount > 0;
   hud.hidden = !show;
@@ -35619,7 +35640,7 @@ async function confirmLiveSetFromHand(opts = {}) {
 
 // ── ZONE VIEWER ──────────────────────────────────────
 function viewZone(who, zoneKey, title){
-  if (G.isTutorial) return;
+  if ((G.isTutorial && !G.tutorialFree)) return;
   const s=G.gameState; if(!s) return;
   const myId=G.playerId, pid=who==='my'?myId:(myId==='p1'?'p2':'p1');
   if (who === 'opp' && (zoneKey === 'main_deck' || zoneKey === 'energy_deck')) {
@@ -37183,7 +37204,7 @@ function tutorialSpotlightHighlights(step) {
   if (!step || TUTORIAL_PROMPT_STEPS.has(step.id)) return [];
   if (step.id === 't2_play_shiki_skill') return [];
   if (G.tutorialLive) {
-    if (step.kind === 'action' && step.id !== 'coin' && step.id !== 'mulligan') {
+    if (step.kind === 'action' && step.id !== 'coin' && step.id !== 'mulligan' && !step.keep_highlights) {
       return [];
     }
     if (step.kind === 'info') {
@@ -37389,7 +37410,7 @@ function renderTutorialStep(idx, opts = {}) {
   const step = steps[idx];
   if (!step) return;
   G.tutorialStep = idx;
-  el('tut-text').innerHTML = formatTutorialDialogue(tutorialDialogue(step));
+  el('tut-text').innerHTML = formatTutorialDialogue(step.lesson_text != null ? step.lesson_text : tutorialDialogue(step));
   el('btn-tut-back').disabled = idx <= 0 || !!G.tutorialAnimating;
   el('btn-tut-next').disabled = !!G.tutorialAnimating;
   el('btn-tut-next').textContent = idx >= steps.length - 1 ? t('tut.finish') : t('tut.next');
@@ -37668,6 +37689,12 @@ async function tutorialNav(dir) {
   }
 }
 
+/** Menu entry: the Tutorials page lists every lesson; the beginner match is the fallback. */
+function openTutorialsOrBasics() {
+  if (window.TutorialLessons?.open) return window.TutorialLessons.open();
+  return startTutorial();
+}
+
 async function startTutorial() {
   if (G._tutorialBooting) return;
   endGameSession();
@@ -37737,6 +37764,7 @@ function closeTutorialChrome() {
   document.body.classList.remove(
     'tutorial-mode',
     'tutorial-live-mode',
+    'tutorial-lesson-mode',
     'tutorial-live-action',
     'tutorial-live-coin',
     'tutorial-live-choose-first',
@@ -39316,7 +39344,7 @@ function mkNoImg(card){
 </script>
 <script src="client/js/live-round-director.js?v=3"></script>
 <script src="client/js/spectacle.js?v=136"></script>
-<script src="client/js/board-render.js?v=53"></script>
+<script src="client/js/board-render.js?v=54"></script>
 <script src="client/js/components/board-zones.js?v=2"></script>
 <script src="client/js/cpu-policy-data.js?v=1"></script>
 <script src="client/js/cpu-action-net-data.js?v=1"></script>

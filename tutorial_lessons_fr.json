@@ -1,0 +1,530 @@
+{
+ "ui": {
+  "title": "Tutoriels",
+  "tagline": "Apprends à ton rythme avec Kanon",
+  "back": "← Retour",
+  "start": "Commencer",
+  "replay": "Rejouer",
+  "read": "Lire",
+  "reread": "Relire",
+  "startHere": "Commence ici",
+  "done": "Terminé",
+  "minutes": "{n} min",
+  "progress": "{done} / {total} terminés",
+  "kindPlay": "Pratique",
+  "kindRead": "Guide",
+  "exitLesson": "← Tutoriels",
+  "retry": "Réessayer",
+  "failTitle": "Presque !",
+  "passTitle": "Terminé !",
+  "nextLesson": "Suivant : {title}",
+  "toList": "Retour aux tutoriels",
+  "guidePrev": "← Retour",
+  "guideNext": "Suivant →",
+  "guideDone": "Compris !",
+  "page": "{n} / {total}",
+  "loading": "On prépare la Scène…",
+  "loadError": "Impossible de lancer ce tutoriel. Réessaie, s'il te plaît.",
+  "speaker": "Shibuya Kanon"
+ },
+ "sections": {
+  "start": {
+   "title": "Premiers pas",
+   "desc": "Les règles, le plateau et l'emplacement de chaque chose."
+  },
+  "effects": {
+   "title": "Compétences des cartes",
+   "desc": "Quand les compétences se déclenchent et comment s'en servir."
+  },
+  "plays": {
+   "title": "Coups gagnants",
+   "desc": "Les décisions qui font d'un bon tour un tour excellent."
+  },
+  "collection": {
+   "title": "Decks et collection",
+   "desc": "Construis ton propre deck et agrandis ta collection."
+  }
+ },
+ "lessons": {
+  "basics": {
+   "title": "Comment jouer",
+   "desc": "Joue une première partie guidée et découvre chaque phase d'un tour."
+  },
+  "ui_tour": {
+   "title": "Lire le plateau",
+   "desc": "Repère chaque panneau et chaque bouton de l'écran de partie, et essaie-les.",
+   "steps": {
+    "ui_welcome": "Bienvenue sur l'écran de partie ! Tout ce qu'il faut pour jouer se trouve sur ce plateau. Je te montre où est chaque chose, pour que rien ne te surprenne en pleine partie.",
+    "ui_sides": "Le plateau a deux moitiés. **Ton côté** est en bas, et le **côté de ton adversaire** est en haut, en miroir. Chaque côté a trois zones de Scène : Gauche, Centre et Droite.",
+    "ui_status": "Ce panneau suit les deux joueurs : l'**Énergie**, les cartes en **main**, les cartes restantes dans le **deck** et les cartes en **Salle d'attente**. La ligne juste en dessous indique le tour, la phase et le joueur dont c'est le tour.",
+    "ui_hearts": "Ce panneau fait les comptes pour toi : les **Cœurs** des Membres sur ta Scène, les **Blades** qui décident combien de cartes ton Yell révèle, et ce qu'il manque encore à tes cartes Live.",
+    "ui_log": "Le **journal** note tout ce qui se passe : chaque carte jouée, chaque compétence, chaque Yell. Si quelque chose est allé trop vite, la réponse est ici.",
+    "ui_inspect": "À toi d'essayer. **Touche un Membre sur la Scène** pour regarder la carte de plus près.",
+    "ui_cardinfo": "Voici la vue **détail de la carte**. Elle montre le coût, les Cœurs, les Blades et le texte complet de la compétence. Tu peux regarder n'importe quelle carte face visible à tout moment, même pendant le tour de ton adversaire.",
+    "ui_piles": "Voici tes piles : le **deck principal**, la **Salle d'attente** où vont les cartes utilisées, le **deck d'Énergie** et ta **zone de Live réussi**. Trois Lives réussis à cet endroit, et tu gagnes la partie.",
+    "ui_wr": "Les Salles d'attente sont visibles par tout le monde. **Touche ta Salle d'attente** pour voir toutes les cartes qu'elle contient.",
+    "ui_wrview": "Voici toutes les cartes de ta Salle d'attente, de la plus récente à la plus ancienne. Celle de ton adversaire s'ouvre de la même façon : tu peux toujours vérifier ce qu'il a déjà utilisé.",
+    "ui_play": "C'est le moment de jouer une carte. **Shizuku** est sélectionnée dans ta main : **touche la zone Droite** de ta Scène pour la faire entrer.",
+    "ui_energy": "Elle coûtait **4 Énergie**, alors quatre de tes cartes Énergie se sont couchées. L'Énergie encore droite est celle que tu peux dépenser ce tour-ci. Tout se redresse au début de ton prochain tour.",
+    "ui_skills": "Les Membres qui ont une compétence **Activé** apparaissent ici pendant ta Phase principale. Touche une ligne pour utiliser la compétence, ou touche le Membre sur la Scène et sers-toi du bouton de compétence sur sa carte.",
+    "ui_phase": "Le badge indique la **phase** en cours, et le bouton juste en dessous fait avancer le tour. Rien n'avance tant que tu n'appuies pas dessus, alors prends ton temps.",
+    "ui_end": "Tu as fini cette Phase principale. Appuie sur **Terminer la phase principale**.",
+    "ui_live": "Voici la **Phase Live**. Les cartes Live de ta main se placent face cachée dans ces trois emplacements. Tu pioches une carte pour chaque carte placée, et tu peux aussi ne rien placer du tout.",
+    "ui_menu": "Ici, tu trouveras le **lecteur de musique** et le bouton **Abandonner**. Abandonner termine la partie sur une défaite, alors le jeu te demande toujours de confirmer.",
+    "ui_outro": "Voilà tout le plateau ! En cas de doute : touche une carte pour la lire, regarde le panneau des Cœurs pour les comptes, et consulte le journal pour savoir ce qui vient de se passer."
+   },
+   "fail": {},
+   "done": "Tu connais maintenant le plateau sur le bout des doigts. Voyons ensuite comment marchent les compétences des cartes !",
+   "steps_portrait": {
+    "ui_status": "Cette barre est le tableau des scores. Tu es à gauche et ton adversaire à droite. Chaque côté montre l'**Énergie** encore disponible et les **Lives réussis** sur 3.",
+    "ui_hearts": "Ici, le jeu fait les comptes pour toi : les **Cœurs** des Membres sur ta Scène, et les **Blades** qui décident combien de cartes ton Yell révèle.",
+    "ui_piles": "Ton **deck principal** et ta **Salle d'attente** sont rangés dans le tiroir, sur le bord droit de ton côté. Le tiroir de ton adversaire est juste au-dessus. Trois Lives réussis, et la partie est gagnée.",
+    "ui_wr": "Les Salles d'attente sont visibles par tout le monde. Ouvre le tiroir à droite, puis **touche ta Salle d'attente** pour voir toutes les cartes qu'elle contient.",
+    "ui_energy": "Elle coûtait **4 Énergie**, alors ton compteur d'Énergie a baissé de quatre. Ce qui reste, c'est ce que tu peux encore dépenser ce tour-ci. Tout revient au début de ton prochain tour.",
+    "ui_end": "Tu as fini cette Phase principale. Appuie sur **Terminer la phase**.",
+    "ui_menu": "Le bouton **☰** ouvre le menu, avec le **journal** de tout ce qui s'est passé et le bouton **Abandonner**. Maintiens **Hide Hand** pour baisser ta main et voir tout le plateau.",
+    "ui_outro": "Voilà tout le plateau ! En cas de doute : touche une carte pour la lire, regarde les Cœurs dans la barre du milieu pour les comptes, et ouvre le journal depuis le menu ☰ pour savoir ce qui vient de se passer."
+   }
+  },
+  "site_guide": {
+   "title": "Le tour du menu",
+   "desc": "À quoi sert chaque partie du menu principal.",
+   "pages": [
+    {
+     "title": "Jouer des parties",
+     "body": [
+      "Il y a trois façons de jouer.",
+      {
+       "list": [
+        "**Partie libre** — crée un salon pour un ami, rejoins la file décontractée, ou entraîne-toi contre le **CPU** avec quatre niveaux de difficulté.",
+        "**PvP classé** — des parties contre des adversaires trouvés pour toi, qui font monter ou descendre ton classement. À chaque saison, le classement repart de zéro et des récompenses sont distribuées.",
+        "**Mode tournoi** — des événements programmés avec leurs tableaux. Le menu affiche un compte à rebours quand un tournoi approche."
+       ]
+      },
+      "Les parties contre le CPU sont le meilleur endroit pour essayer un nouveau deck. Si ça tourne mal, tu ne perds rien."
+     ]
+    },
+    {
+     "title": "Ton compte",
+     "body": [
+      "Tu peux jouer tout de suite en invité avec un deck initial. **Te connecter avec Discord** sauvegarde ta progression et débloque tout le reste.",
+      {
+       "list": [
+        "**Constructeur de decks** — modifie tes decks et choisis celui que tu emmènes en classé.",
+        "**Scout** — ouvre des boosters pour ajouter des cartes à ta collection.",
+        "**Échange de sceaux** — échange des sceaux, obtenus avec tes cartes en trop, contre les cartes précises que tu veux.",
+        "**Boutique** — des protège-cartes et des tapis de jeu pour ton côté du plateau."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Récompenses quotidiennes",
+     "body": [
+      "Jouer un peu chaque jour, ça paie vite.",
+      {
+       "list": [
+        "**Bonus de connexion** — à récupérer une fois par jour.",
+        "**Missions** — des objectifs quotidiens, hebdomadaires et mensuels qui rapportent des Star Gems et d'autres récompenses.",
+        "**Boosters gratuits** — un certain nombre de boosters sont gratuits chaque jour."
+       ]
+      },
+      "Le **Classement** affiche les positions actuelles en classé, et ton **Profil** garde la trace de tes résultats."
+     ]
+    },
+    {
+     "title": "Replays et réglages",
+     "body": [
+      "Après une partie, tu peux **enregistrer un replay** depuis l'écran de résultat et le revoir plus tard, action par action. Regarder ses propres défaites est l'un des moyens les plus rapides de progresser.",
+      "Le menu **Options** contient les réglages du son, de la taille du texte et de l'affichage. Tu peux rejouer chaque tutoriel de cette page quand tu veux."
+     ]
+    }
+   ],
+   "done": "Tu sais maintenant où tout se trouve. Revenons aux cartes !"
+  },
+  "fx_enter": {
+   "title": "Compétences À l'entrée",
+   "desc": "Les compétences qui se déclenchent à l'instant où un Membre arrive sur la Scène.",
+   "steps": {
+    "en_intro": "Beaucoup de Membres ont une compétence **À l'entrée**. Elle se déclenche une seule fois, au moment où le Membre entre sur ta Scène. Deux Membres de ta main en ont une.",
+    "en_read": "Voici **Ayumu**. Son À l'entrée dit : pioche 1 carte, puis place 1 carte de ta main dans la Salle d'attente. Remarque qu'il n'y a pas de « vous pouvez » dans ce texte.",
+    "en_play1": "Fais entrer **Ayumu** dans ta zone **Gauche** et regarde ce qui se passe.",
+    "en_resolve1": "Sa compétence s'est déclenchée ! Tu as pioché une carte, et maintenant tu dois **choisir une carte de ta main** à envoyer en Salle d'attente.",
+    "en_must": "Sans « vous pouvez », toute la compétence s'applique, que tu le veuilles ou non. Lis la compétence avant de jouer la carte, pour ne jamais te faire surprendre par une défausse obligatoire.",
+    "en_may": "Maintenant, **Nozomi**. Son À l'entrée dit que **vous pouvez** placer 1 carte de ta main dans la Salle d'attente. Si tu le fais, tu regardes les 3 cartes du dessus de ton deck et tu en ajoutes 1 à ta main.",
+    "en_play2": "Fais entrer **Nozomi** dans ta zone **Droite**.",
+    "en_resolve2": "Cette fois, le jeu te pose d'abord la question. Ce qui est avant les deux-points est le **coût**, et ce qui est après est l'**effet**. Tu peux payer ou refuser, les deux sont possibles. Dans les deux cas, va au bout de la compétence.",
+    "en_once": "Les compétences À l'entrée ne se déclenchent qu'à l'entrée. Si tu en refuses une, elle ne revient pas plus tard. Le seul moyen de la revoir est de jouer un autre exemplaire du Membre.",
+    "en_outro": "Encore une chose : un Membre placé face cachée dans la zone de cartes Live pendant la Phase Live n'entre pas sur la Scène. Aucune compétence À l'entrée ne se déclenche donc à ce moment-là."
+   },
+   "fail": {},
+   "done": "Grâce aux compétences À l'entrée, même les Membres peu coûteux valent la peine d'être joués. Ensuite : les compétences que tu déclenches quand tu le décides."
+  },
+  "fx_activated": {
+   "title": "Compétences Activé",
+   "desc": "Les compétences que tu choisis d'utiliser pendant ta Phase principale, et les coûts qu'elles demandent.",
+   "steps": {
+    "ac_intro": "Les compétences **Activé** ne se déclenchent pas toutes seules. C'est toi qui décides quand les utiliser, à tout moment de ta propre Phase principale. **Rina** et **Kanata** en ont une chacune.",
+    "ac_panel": "Toutes les compétences Activé que tu peux utiliser maintenant sont listées ici, avec un court résumé de leur coût et de leur effet. Touche le Membre sur la Scène pour lire le texte complet.",
+    "ac_use1": "Tu as des cartes Live dans ta Salle d'attente. Utilise la compétence de **Rina** : paie 2 Énergie et place 1 carte de ta main dans la Salle d'attente, puis récupère une carte Live. Touche sa ligne dans la liste mise en évidence.",
+    "ac_once": "La compétence de Rina porte la mention **Une fois par tour** : elle est donc épuisée jusqu'à ton prochain tour. Les compétences sans cette mention peuvent être réutilisées tant que tu peux payer le coût.",
+    "ac_use2": "Maintenant, **Kanata**. Son coût, c'est elle-même : elle part en Salle d'attente, et tu prends un Membre de la Salle d'attente dans ta main. Utilise sa compétence depuis la liste, ou touche-la sur la Scène et appuie sur le bouton de compétence de sa carte.",
+    "ac_after": "Kanata a quitté la Scène, et sa compétence est partie avec elle. Une compétence comme celle-ci, mieux vaut la garder pour le tour où tu as vraiment besoin de la carte qu'elle va chercher.",
+    "ac_outro": "Avant d'utiliser une compétence, regarde toujours ce que le coût t'enlève. L'Énergie dépensée pour une compétence, c'est de l'Énergie que tu ne pourras pas dépenser pour des Membres ce tour-ci."
+   },
+   "fail": {
+    "wrong_skill": "C'était la compétence de Kanata. Elle a quitté la Scène avant que Rina puisse utiliser la sienne. Cette fois, commençons par la compétence de Rina."
+   },
+   "done": "C'est toi qui décides du moment des compétences Activé, et c'est ce qui en fait certains de tes meilleurs outils. Ensuite : les compétences qui se déclenchent pendant un Live.",
+   "steps_portrait": {
+    "ac_use1": "Tu as des cartes Live dans ta Salle d'attente. Utilise la compétence de **Rina** : paie 2 Énergie et place 1 carte de ta main dans la Salle d'attente, puis récupère une carte Live. Touche Rina sur la Scène, puis appuie sur le bouton de compétence de sa carte.",
+    "ac_use2": "Maintenant, **Kanata**. Son coût, c'est elle-même : elle part en Salle d'attente, et tu prends un Membre de la Salle d'attente dans ta main. Touche Kanata, puis appuie sur son bouton de compétence."
+   }
+  },
+  "fx_live": {
+   "title": "Début de Live et Live réussi",
+   "desc": "Les compétences qui se déclenchent autour de ta Performance, et comment t'en servir pour atteindre un gros Live.",
+   "steps": {
+    "lv_intro": "Certaines compétences ne servent qu'autour d'un Live. Les compétences **Début de Live** se déclenchent quand ta Performance commence, et les compétences **Live réussi** se déclenchent après la réussite de tes Lives. **Karin** et **Lanzhu** te montrent les deux.",
+    "lv_live": "**Dream with You** vaut 4 points, mais il lui faut 11 Cœurs : 4 roses et 7 de n'importe quelle couleur. C'est beaucoup demander à deux Membres.",
+    "lv_count": "Ta Scène a **7 Cœurs**, dont 4 roses. Il t'en faut 4 de plus grâce au Yell, mais tu n'as que **4 Blades**, et certaines cartes de ton deck n'ont aucun cœur Blade.",
+    "lv_set": "Le **Début de Live** de Karin peut t'aider : tu peux placer 1 carte de ta main dans la Salle d'attente pour lui donner **2 Blades de plus**. Touche **Dream with You** dans ta main, puis confirme pour la placer.",
+    "lv_watch": "Les compétences Début de Live passent en premier. Quand plusieurs se déclenchent, c'est toi qui choisis l'ordre. **Utilise la compétence de Karin** quand le jeu te le demande, puis regarde le Yell.",
+    "lv_success": "Six cartes révélées au Yell, et les quatre Cœurs qu'il te fallait sont là ! Ensuite, la compétence **Live réussi** de Lanzhu t'a fait piocher une carte, parce que ton Live a réussi.",
+    "lv_outro": "Retiens deux choses. Les compétences Début de Live ne se déclenchent que si tu as vraiment placé une carte Live, et les compétences Live réussi ne se déclenchent que si tous les Lives que tu as placés réussissent."
+   },
+   "fail": {
+    "whiff": "Il a manqué des Cœurs au Live. Quatre cartes au Yell, ça ne suffisait pas. La compétence Début de Live de Karin ajoute 2 Blades si tu paies son coût : cette fois, accepte-la."
+   },
+   "done": "Les compétences qui ajoutent des Blades, des Cœurs ou du score au Début de Live te permettent d'atteindre des Lives que ta Scène n'aurait pas pu réussir seule."
+  },
+  "keywords": {
+   "title": "Glossaire des compétences",
+   "desc": "Un aide-mémoire pour les mots qui apparaissent dans le texte des compétences.",
+   "pages": [
+    {
+     "title": "Quand les compétences se déclenchent",
+     "body": [
+      {
+       "list": [
+        "**À l'entrée** — quand le Membre entre sur la Scène.",
+        "**Début de Live** — quand ta Performance commence, seulement si tu as placé au moins une carte Live.",
+        "**Live réussi** — après ta Performance, seulement si tous les Lives que tu as placés ont réussi.",
+        "**Activé** — quand tu le décides, pendant ta propre Phase principale.",
+        "**Automatique** — tout seul, dès que sa condition est remplie, dans n'importe quelle phase.",
+        "**Permanent** — un effet constant, qui s'applique tant que la carte se trouve là où le texte l'indique."
+       ]
+      },
+      "**Une fois par tour**, à côté d'une compétence, limite le nombre de fois où elle peut s'appliquer dans un même tour."
+     ]
+    },
+    {
+     "title": "Coûts et effets",
+     "body": [
+      "Le texte d'une compétence suit toujours le même schéma : **coût : effet**. Tout ce qui est avant les deux-points doit être payé en entier pour obtenir ce qui vient après.",
+      {
+       "list": [
+        "**Vous pouvez** — la compétence est facultative. Sans ces mots, elle s'applique toujours.",
+        "**Payer de l'Énergie** — couche autant de cartes Énergie encore droites.",
+        "**Placer dans la Salle d'attente** — la carte est défaussée. Contrairement aux cartes révélées par le Yell, rien ne la remplace.",
+        "**Jusqu'à la fin du Live** — le bonus dure pendant la Performance de ce tour, puis disparaît."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Trouver des cartes",
+     "body": [
+      {
+       "list": [
+        "**Piocher** — prends la carte du dessus de ton deck.",
+        "**Regarder les X cartes du dessus** — tu choisis uniquement parmi ces cartes. Le reste va en général en Salle d'attente.",
+        "**Ajouter depuis la Salle d'attente** — récupère une carte que tu as déjà utilisée. Les compétences qui vont chercher une **carte Live** sont précieuses, car seulement 12 de tes 60 cartes sont des Lives."
+       ]
+      },
+      "Quand ton deck est vide, ta Salle d'attente est mélangée et devient ton nouveau deck. Les cartes envoyées là-bas ne sont jamais perdues pour de bon."
+     ]
+    },
+    {
+     "title": "Wait et Actif",
+     "body": [
+      "Un Membre en **Wait** est couché. Ses Cœurs comptent toujours, mais **pas ses Blades** : ton Yell révèle donc moins de cartes.",
+      "Les Membres se redressent et redeviennent **Actifs** au début du prochain tour de leur propriétaire. Certaines compétences les redressent plus tôt.",
+      "L'Énergie utilise les deux mêmes mots : l'Énergie dépensée est en Wait, et les compétences qui **activent de l'Énergie** la redressent pour que tu puisses la dépenser à nouveau."
+     ]
+    },
+    {
+     "title": "Changements de Scène et de score",
+     "body": [
+      {
+       "list": [
+        "**+Blade** — plus de cartes révélées au Yell. Inutile sur un Membre en Wait.",
+        "**+Cœur** — des Cœurs supplémentaires de la couleur indiquée.",
+        "**+Score** — augmente le total de ton Live, celui qui décide qui gagne la manche.",
+        "**Déplacer** — un Membre change de zone de Scène et échange sa place avec celui qui s'y trouve déjà.",
+        "**Baton Touch** — joue un Membre sur une zone occupée et ne paie que la différence de coût."
+       ]
+      },
+      "Certaines compétences placent des cartes **sous** un Membre ou ajoutent de l'Énergie depuis ton deck d'Énergie. Le texte de la carte précise toujours où elles vont quand le Membre quitte la Scène."
+     ]
+    }
+   ],
+   "done": "Reviens sur cette page dès qu'une carte emploie un mot dont tu n'es pas sûr."
+  },
+  "baton": {
+   "title": "Baton Touch",
+   "desc": "Remplace un Membre par un plus fort et ne paie que la différence.",
+   "steps": {
+    "bt_intro": "C'est ton deuxième tour et tu as **5 Énergie**. Le Membre le plus fort de ta main, **Lanzhu**, coûte **9**. Elle a l'air hors de portée, mais ce n'est pas le cas.",
+    "bt_how": "**Baton Touch** : joue un Membre sur une zone qui en contient déjà un. L'ancien Membre part en Salle d'attente et son coût est déduit du prix. **Ai** coûte 4, donc Lanzhu coûte 9 − 4 = **5**.",
+    "bt_play": "Fais entrer **Lanzhu** ce tour-ci. Sélectionne-la, puis touche la zone où se trouve **Ai**.",
+    "bt_done": "Lanzhu est sur la Scène avec un tour d'avance ! Ai est partie en Salle d'attente, et les 5 Énergie ont toutes été utilisées.",
+    "bt_rules": "Deux règles à retenir. Un Membre ne peut pas être remplacé par Baton Touch le tour où il est entré sur la Scène. Et si le nouveau Membre coûte moins cher, la différence n'est pas remboursée.",
+    "bt_outro": "C'est comme ça qu'un deck monte en puissance : un Membre peu coûteux au début devient une réduction sur un Membre fort plus tard. Organise tes premiers tours autour du gros Membre que tu veux atteindre."
+   },
+   "fail": {
+    "ended": "La Phase principale est terminée et Lanzhu est toujours dans ta main. Joue-la sur la zone d'Ai : le Baton Touch ramène son coût à 5 exactement.",
+    "spent": "Cette Énergie était nécessaire pour Lanzhu. Elle coûte 5 avec un Baton Touch sur Ai, et tu en as exactement 5. Joue-la en premier."
+   },
+   "done": "Le Baton Touch fait de tes premiers Membres un tremplin. Utilise chaque point d'Énergie que tu peux à chaque tour !"
+  },
+  "mulligan": {
+   "title": "Main de départ",
+   "desc": "Choisis les cartes à garder avant que la partie commence.",
+   "steps": {
+    "mu_intro": "Avant le premier tour, tu peux renvoyer autant de cartes que tu veux de ta main de départ et en repiocher le même nombre. C'est le **mulligan**, et il n'a lieu qu'une seule fois.",
+    "mu_curve": "Pense à tes deux premiers tours. Tu auras **4 Énergie** au premier tour et **5** au deuxième. Un Membre de coût 4, puis un Baton Touch vers un Membre de coût 9, et chaque point est utilisé.",
+    "mulligan": "Garde ce dont tes deux premiers tours ont besoin et renvoie le reste. **Touche les cartes que tu veux remplacer**, puis confirme.",
+    "mu_result": "**Ren** au premier tour et **Margarete** au deuxième : ton ouverture est prête. Les cartes renvoyées sont devenues de nouvelles pioches, et tu as trouvé des cartes Live pour plus tard.",
+    "mu_outro": "Les Membres chers sont excellents plus tard, mais dans une main de départ, ils ne font qu'attendre. Garde tes deux premiers tours et échange le reste contre une chance de trouver des Lives."
+   },
+   "fail": {
+    "curve": "Tes deux premiers tours ont besoin de **Ren** (coût 4) et de **Margarete** (coût 9). Garde-les toutes les deux et renvoie les autres.",
+    "heavy": "Ren et Margarete couvrent les tours un et deux. Les quatre autres Membres coûtent 11 ou plus et ne pourront pas être joués avant longtemps. Renvoies-en au moins trois."
+   },
+   "done": "Un bon mulligan garde un plan, pas seulement de bonnes cartes. Chaque deck a son ouverture idéale : apprends la tienne."
+  },
+  "yell_math": {
+   "title": "Choisir le bon Live",
+   "desc": "Compte tes Cœurs et tes Blades avant de t'engager sur un Live.",
+   "steps": {
+    "ym_intro": "Tu as en main trois cartes Live qui valent **4**, **3** et **2** points. Ton adversaire s'apprête à présenter un Live à 2 points. Laquelle faut-il placer ?",
+    "ym_count": "Commence par ce qui est certain. Ta Scène a **6 Cœurs** (3 roses, 2 jaunes, 1 violet) et **4 Blades**, donc ton Yell révélera 4 cartes.",
+    "ym_ceiling": "Quatre cartes au Yell peuvent ajouter 4 Cœurs au grand maximum, et les Membres sans cœur Blade n'ajoutent rien. Compte plutôt sur **2 ou 3**. Touche chaque carte Live pour lire ce qu'elle demande.",
+    "ym_set": "Choisis les cartes Live qui te donnent la meilleure chance de **gagner cette manche**. Touche chacune de celles que tu veux placer, puis confirme.",
+    "ym_watch": "Maintenant, c'est le Yell qui décide. Regarde ton total de Cœurs grimper.",
+    "ym_win": "**Korekara no Someday** demandait 7 Cœurs. Tu en avais 6 et le Yell a apporté le reste. 3 points contre 2 : le Live est à toi !",
+    "ym_outro": "Pose-toi trois questions avant chaque Live. Est-ce que j'ai assez de Blades ? Mon deck peut-il donner les couleurs qu'il me faut ? Et combien de cartes de mon Yell risquent de ne rien apporter ?"
+   },
+   "fail": {
+    "whiff": "Il fallait trop de Cœurs. Avec 6 Cœurs et seulement 4 cartes au Yell, 12 était impossible. Et quand un Live échoue, tous échouent. Choisis un Live qui n'a besoin que de 1 ou 2 Cœurs du Yell.",
+    "tied": "Ton Live a réussi, mais avec 2 points la manche s'est finie à égalité, et ton adversaire a marqué lui aussi. Il y avait un Live qui valait plus et que tes Cœurs pouvaient encore atteindre."
+   },
+   "done": "Ce qui gagne les manches, c'est de jouer le plus gros Live que tu peux réussir à coup sûr, pas le plus gros de ta main."
+  },
+  "wait_turn": {
+   "title": "Wait et ordre des tours",
+   "desc": "Retire des Blades à ton adversaire au bon moment.",
+   "steps": {
+    "wt_intro": "Ton adversaire a deux Membres peu coûteux avec **2 Blades chacun**. Il n'a que 2 Cœurs sur la Scène, alors son Live dépend de ces quatre cartes de Yell.",
+    "wt_card": "Ta **Setsuna** a une compétence **Début de Live** : mets en **Wait** 1 Membre de coût 2 ou moins sur la Scène adverse. Un Membre en Wait garde ses Cœurs mais perd ses Blades.",
+    "wt_order": "Tu joues **en premier** cette manche, donc ta Performance passe avant la sienne. La compétence de Setsuna fera effet avant le Yell de ton adversaire.",
+    "wt_set": "Touche **Yume ga Bokura no Taiyou sa** dans ta main, puis confirme pour la placer. Souviens-toi : les compétences Début de Live ne se déclenchent que si tu places un Live.",
+    "wt_watch": "Choisis un Membre à mettre en Wait, puis regarde les deux Performances.",
+    "wt_result": "Avec un Membre en Wait, le Yell de ton adversaire n'a révélé que 2 cartes au lieu de 4, et il a manqué un Cœur à son Live. Tu as marqué, et pas lui !",
+    "wt_reverse": "Ici, l'ordre des tours compte. Si tu avais joué en second, son Yell aurait déjà été terminé quand la compétence de Setsuna se serait déclenchée. Et un Wait infligé pendant une Phase principale prend fin quand le propriétaire de ce Membre commence son prochain tour.",
+    "wt_outro": "Le gagnant d'une manche joue en premier à la suivante. Vérifie qui fait sa Performance en premier avant de compter sur une compétence comme celle-ci."
+   },
+   "fail": {
+    "unexpected": "La manche ne s'est pas passée comme prévu. Place ton Live pour que la compétence Début de Live de Setsuna se déclenche, et mets un des Membres adverses en Wait."
+   },
+   "done": "Le meilleur moment pour utiliser le Wait, c'est juste avant le Yell de ton adversaire. Méfie-toi : il peut te faire la même chose !"
+  },
+  "save_live": {
+   "title": "Savoir se retenir",
+   "desc": "Parfois, le meilleur Live est celui que tu gardes en main.",
+   "steps": {
+    "sv_intro": "Tu as **2 Lives réussis** et ton adversaire en a 1. Encore un, et tu gagnes la partie. C'est tentant de tout miser maintenant.",
+    "sv_threat": "Mais regarde sa Scène : 17 Cœurs répartis sur trois Membres solides. Il fait sa Performance en premier cette manche, et quoi qu'il place, il réussira.",
+    "sv_math": "Tu as en main un Live à 3 points et un Live à 2 points. Avec 6 Cœurs et 4 cartes au Yell, tu peux en réussir un, mais pas les deux. Voyons ce que ton adversaire place.",
+    "sv_set": "Il a placé un Live qui vaut **5 points**. Seul le total le plus élevé gagne la manche, et un Live qui perd la manche part en Salle d'attente. Touche les cartes que tu veux placer et confirme, ou termine la Phase Live sans rien placer.",
+    "sv_watch": "Regarde comment la manche se déroule.",
+    "sv_result": "Ton adversaire a pris la manche, mais tes deux Lives sont toujours dans ta main. Au prochain tour, avec une Scène plus forte, tu pourras placer les deux pour 5 points et te battre pour la victoire.",
+    "sv_outro": "Placer un Live qui ne peut pas gagner, c'est le donner pour rien. Quand tu ne peux pas dépasser le score de ton adversaire cette manche, garde tes Lives et renforce plutôt ta Scène."
+   },
+   "fail": {
+    "wasted": "Ce Live pouvait marquer 3 points au maximum contre ses 5 : il a donc perdu la manche et il est parti en Salle d'attente. Cette fois, ne place rien et garde tes deux Lives en main."
+   },
+   "done": "Une manche perdue ne te coûte rien si tu n'y as pas dépensé de Live. Choisis les combats que tu peux gagner."
+  },
+  "curves": {
+   "title": "Planifier tes tours",
+   "desc": "Les ouvertures courantes, jouer en premier ou en second, et quand prendre un risque.",
+   "pages": [
+    {
+     "title": "Dépense toute ton Énergie",
+     "body": [
+      "Tu commences avec 3 Énergie et tu en gagnes 1 à chaque tour : tes trois premiers tours ont donc **4, 5 et 6** Énergie. L'Énergie que tu ne dépenses pas est perdue.",
+      "Une **courbe**, c'est l'ordre des Membres que tu prévois de jouer pour tout utiliser. Le Baton Touch fait tomber les comptes juste : chaque Membre que tu remplaces paie une partie du suivant."
+     ]
+    },
+    {
+     "title": "Trois courbes courantes",
+     "body": [
+      {
+       "list": [
+        "**4 → 9 → 15** — un seul Membre, remplacé à chaque tour. Tour un : un coût 4. Tour deux : Baton Touch vers un coût 9. Tour trois : Baton Touch vers un coût 15. Le chemin le plus rapide vers ton Membre le plus fort.",
+        "**2 + 2 → 7 → 13** — deux Membres peu coûteux d'abord, puis tu fais grandir l'un des deux. Une Scène plus large, avec plus de Cœurs dès le début.",
+        "**2 + 2 → 5 → 11** — trois Membres dès le tour deux. Le plus de Cœurs et de Blades en début de partie, mais la courbe la plus lente pour atteindre tes grosses cartes."
+       ]
+      },
+      "Les decks construits autour d'un Membre puissant préfèrent la première courbe. Les decks qui gagnent des Lives tôt préfèrent les courbes plus larges."
+     ]
+    },
+    {
+     "title": "Premier ou second ?",
+     "body": [
+      "Les deux joueurs ont le même nombre de tours et de Lives, donc aucune des deux places n'est clairement meilleure.",
+      "Jouer **en second** te permet de voir les premières cartes de ton adversaire avant de t'engager. Jouer **en premier** dans une manche fait que tes compétences Début de Live prennent effet avant le Yell de ton adversaire.",
+      "Après la première manche, le gagnant de chaque manche joue en premier à la suivante."
+     ]
+    },
+    {
+     "title": "Faire confiance à ton Yell",
+     "body": [
+      "Ta Scène a rarement tous les Cœurs qu'un Live demande. Avant de compter sur ton Yell, pose-toi trois questions.",
+      {
+       "list": [
+        "**Assez de Blades ?** S'il te faut 8 Cœurs de plus et que ton Yell révèle 6 cartes, c'est impossible.",
+        "**Les bonnes couleurs ?** Si la plupart des cœurs Blade de ton deck sont violets, un Live qui demande du rouge est le choix le plus risqué.",
+        "**Combien de cartes vides ?** Les cartes sans cœur Blade n'ajoutent rien. Avoir besoin de 7 Cœurs sur 10 cartes de Yell est un pari raisonnable. En avoir besoin de 9 sur 10 ne l'est pas."
+       ]
+      },
+      "Quand un seul des Lives que tu as placés échoue, tous échouent. Ne vise plus haut que si la manche vaut le risque."
+     ]
+    },
+    {
+     "title": "Compte jusqu'à trois",
+     "body": [
+      "La partie se termine à **trois Lives réussis**. Garde en tête le compte des deux joueurs à chaque manche.",
+      {
+       "list": [
+        "En avance ? Des Lives sûrs te suffisent. Laisse ton adversaire prendre les risques.",
+        "En retard ? Une manche que tu ne peux pas gagner est une manche où tu gardes tes Lives en main.",
+        "Deux partout ? Cette manche décide de tout. Donne tout ce que tu as."
+       ]
+      }
+     ]
+    }
+   ],
+   "done": "Un plan pour tes trois premiers tours te portera dans la plupart des parties. Essaie-le contre le CPU !"
+  },
+  "deckbuilding": {
+   "title": "Construire un deck",
+   "desc": "Les règles d'un deck, la limite de points, et où trouver des idées.",
+   "pages": [
+    {
+     "title": "Les règles d'un deck",
+     "body": [
+      {
+       "list": [
+        "**60 cartes** dans le deck principal : **48 Membres** et **12 Lives**.",
+        "**12 cartes Énergie** dans un deck d'Énergie séparé.",
+        "Jusqu'à **4 exemplaires** de la même carte."
+       ]
+      },
+      "Le Constructeur de decks vérifie tout cela pour toi et te dit ce qui manque avant d'enregistrer."
+     ]
+    },
+    {
+     "title": "Pars d'un thème",
+     "body": [
+      "La plupart des compétences demandent des Membres d'un même **groupe** ou d'une même **unité**, alors les decks solides restent dans un seul. Choisis un groupe qui te plaît, ou un Membre que tu adores, et construis autour d'elle.",
+      "Choisis ton **deck initial** dans le groupe que tu penses jouer le plus. Beaucoup de cartes des decks initiaux restent utiles dans les decks aboutis."
+     ]
+    },
+    {
+     "title": "Les éléments d'un deck",
+     "body": [
+      {
+       "list": [
+        "**Une condition de victoire** — en général un Membre de coût 15 ou plus, et les Lives qu'elle rend possibles.",
+        "**Une courbe** — des Membres peu coûteux qui mènent jusqu'à elle grâce au Baton Touch.",
+        "**De la recherche** — des compétences qui trouvent des cartes Live et des Membres clés.",
+        "**Des cœurs Blade** — compte combien de tes cartes en ont un, et de quelles couleurs. Ton Yell ne vaut que ce que vaut ton deck."
+       ]
+      },
+      "Accorde tes Lives à tes Cœurs. Un Live que ta Scène ne peut pas payer est une carte morte dans ta main."
+     ]
+    },
+    {
+     "title": "La limite de points",
+     "body": [
+      "Quelques cartes très fortes portent des **points**. Un deck peut contenir au maximum **9 points** au total : tu ne peux donc pas jouer toutes ces cartes en quatre exemplaires.",
+      "Si le Constructeur de decks refuse d'enregistrer une liste que tu as trouvée, vérifie d'abord le total de points. La liste date peut-être d'avant qu'une carte reçoive des points."
+     ]
+    },
+    {
+     "title": "Apprends des autres decks",
+     "body": [
+      "Modifier un deck qui a fait ses preuves t'apprend plus que partir de zéro. Les listes gagnantes des tournois sont publiées sur le site officiel du jeu de cartes.",
+      "Copie une liste, joue-la contre le CPU, puis change quelques cartes à la fois et regarde ce qui s'améliore.",
+      "L'**Auto-construction** du Constructeur de decks peut remplir un deck valide avec les cartes que tu possèdes."
+     ]
+    }
+   ],
+   "done": "Pars d'une liste qui marche, puis fais-en la tienne, quelques cartes à la fois."
+  },
+  "collection": {
+   "title": "Agrandir ta collection",
+   "desc": "Boosters, Star Gems, sceaux et cartes promo : comment bien dépenser.",
+   "pages": [
+    {
+     "title": "Des boosters gratuits chaque jour",
+     "body": [
+      "Le premier jour, tu peux ouvrir **10 boosters** gratuitement. Chaque jour suivant, **5 boosters** sont gratuits.",
+      "Choisis la boîte avant d'ouvrir. Prends le booster qui contient le plus de cartes utiles à ton deck, et restes-y fidèle."
+     ]
+    },
+    {
+     "title": "Star Gems",
+     "body": [
+      "Les **Star Gems** servent à acheter des boosters en plus. Tu en gagnes avec le bonus de connexion et avec les missions quotidiennes, hebdomadaires et mensuelles.",
+      "Un booster coûte **20 Star Gems par carte** qu'il contient : les petits boosters coûtent donc moins cher. Utilise tes boosters gratuits du jour sur les gros boosters, et garde tes Star Gems pour les petits boosters premium quand tu as besoin de leurs cartes."
+     ]
+    },
+    {
+     "title": "Les sceaux et l'Échange de sceaux",
+     "body": [
+      "Tu ne tireras jamais toutes les cartes qu'il te faut. Dans le Constructeur de decks, les exemplaires en trop d'une carte peuvent être convertis en **sceaux** de la rareté correspondante. Dans l'**Échange de sceaux**, les sceaux s'échangent contre les cartes précises que tu veux.",
+      "C'est le moyen le plus sûr de compléter un jeu de quatre exemplaires, et d'obtenir des cartes Live, plus difficiles à tirer.",
+      "Quand tu ouvres des boosters, tu peux choisir en quoi se transforment les exemplaires au-delà de ta limite : Star Gems ou sceaux."
+     ]
+    },
+    {
+     "title": "Raretés et cartes promo",
+     "body": [
+      "Beaucoup de cartes de rareté élevée sont des **illustrations alternatives** d'une carte plus commune, avec les mêmes compétences. Lis le texte : la version commune se joue exactement de la même façon.",
+      "Les cartes **PR** sont des promos. Gagner une partie classée te donne un pack PR de 3 cartes, jusqu'à **5 fois par jour**.",
+      "La plupart des cartes PR ont un équivalent proche de rareté inférieure, donc un deck reste rarement bloqué à en attendre une."
+     ]
+    },
+    {
+     "title": "Construire efficacement",
+     "body": [
+      {
+       "list": [
+        "Décide-toi pour un seul deck avant de dépenser quoi que ce soit.",
+        "Ouvre tes boosters gratuits dans la boîte qui contient le plus de cartes pour ce deck.",
+        "Termine tes missions pour gagner des Star Gems.",
+        "Convertis en sceaux les cartes dont tu ne te serviras pas, et échange-les contre les dernières qui te manquent."
+       ]
+      },
+      "La plupart des joueurs terminent leur premier deck complet en une à deux semaines."
+     ]
+    }
+   ],
+   "done": "Concentre-toi sur un seul deck, et ta collection y arrivera plus vite que tu ne le crois."
+  }
+ }
+}

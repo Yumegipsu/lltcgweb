@@ -1,0 +1,530 @@
+{
+ "ui": {
+  "title": "Tutoriales",
+  "tagline": "Aprende a tu ritmo con Kanon",
+  "back": "← Volver",
+  "start": "Empezar",
+  "replay": "Jugar de nuevo",
+  "read": "Leer",
+  "reread": "Leer de nuevo",
+  "startHere": "Empieza aquí",
+  "done": "Completado",
+  "minutes": "{n} min",
+  "progress": "{done} / {total} completados",
+  "kindPlay": "Práctica",
+  "kindRead": "Guía",
+  "exitLesson": "← Tutoriales",
+  "retry": "Reintentar",
+  "failTitle": "¡Casi!",
+  "passTitle": "¡Completado!",
+  "nextLesson": "Siguiente: {title}",
+  "toList": "Volver a Tutoriales",
+  "guidePrev": "← Atrás",
+  "guideNext": "Siguiente →",
+  "guideDone": "¡Entendido!",
+  "page": "{n} / {total}",
+  "loading": "Preparando el escenario…",
+  "loadError": "No se pudo iniciar este tutorial. Inténtalo de nuevo.",
+  "speaker": "Shibuya Kanon"
+ },
+ "sections": {
+  "start": {
+   "title": "Primeros pasos",
+   "desc": "Las reglas, el tablero y dónde está cada cosa."
+  },
+  "effects": {
+   "title": "Habilidades de las cartas",
+   "desc": "Cuándo se activan las habilidades y cómo usarlas."
+  },
+  "plays": {
+   "title": "Jugadas ganadoras",
+   "desc": "Las decisiones que convierten un buen turno en uno excelente."
+  },
+  "collection": {
+   "title": "Mazos y colección",
+   "desc": "Arma tu propio mazo y haz crecer tu colección."
+  }
+ },
+ "lessons": {
+  "basics": {
+   "title": "Cómo jugar",
+   "desc": "Juega una primera partida guiada y aprende cada fase de un turno."
+  },
+  "ui_tour": {
+   "title": "Leer el tablero",
+   "desc": "Encuentra cada panel y botón de la pantalla de partida y pruébalos.",
+   "steps": {
+    "ui_welcome": "¡Te doy la bienvenida a la pantalla de partida! Todo lo que una partida necesita está en este tablero. Te enseño dónde está cada cosa, así nada te toma por sorpresa a mitad del juego.",
+    "ui_sides": "El tablero tiene dos mitades. **Tu lado** está abajo y el **lado de tu oponente** está arriba, en espejo. Cada lado tiene tres áreas de Escenario: Izquierda, Centro y Derecha.",
+    "ui_status": "Este panel lleva la cuenta de ambos jugadores: **Energía**, cartas en la **mano**, cartas que quedan en el **mazo** y cartas en la **Sala de espera**. La línea de abajo muestra el turno, la fase y a quién le toca.",
+    "ui_hearts": "Este panel hace las cuentas por ti: los **Corazones** que tienen tus Miembros en el Escenario, los **Blades** que deciden cuántas cartas volteas con Yell, y lo que aún les falta a tus cartas Live.",
+    "ui_log": "El **registro** anota todo lo que pasa: cada carta jugada, cada habilidad, cada Yell. Si algo pasó demasiado rápido, la respuesta está aquí.",
+    "ui_inspect": "Ahora inténtalo tú. **Toca cualquier Miembro del Escenario** para ver la carta de cerca.",
+    "ui_cardinfo": "Esta es la vista de **detalle de la carta**. Muestra el costo, los Corazones, los Blades y el texto completo de la habilidad. Puedes mirar cualquier carta boca arriba cuando quieras, incluso en el turno de tu oponente.",
+    "ui_piles": "Estas son tus pilas: el **mazo principal**, la **Sala de espera** adonde van las cartas usadas, el **mazo de Energía** y tu área de **Live exitoso**. Tres Lives exitosos ahí ganan la partida.",
+    "ui_wr": "Las Salas de espera son información pública. **Toca tu Sala de espera** para ver todas sus cartas.",
+    "ui_wrview": "Aquí están todas las cartas de tu Sala de espera, de la más reciente a la más antigua. La Sala de espera de tu oponente se abre igual, así que siempre puedes revisar lo que ya usó.",
+    "ui_play": "Hora de jugar una carta. **Shizuku** está seleccionada en tu mano: **toca el área Derecha** de tu Escenario para sacarla.",
+    "ui_energy": "Costó **4 de Energía**, así que cuatro de tus cartas de Energía se giraron de lado. La Energía vertical es la que aún puedes gastar este turno. Toda vuelve a levantarse al inicio de tu próximo turno.",
+    "ui_skills": "Los Miembros con una habilidad **Activada** aparecen aquí durante tu Fase principal. Toca una entrada para usar la habilidad, o toca al Miembro en el Escenario y usa el botón de habilidad de su carta.",
+    "ui_phase": "La insignia muestra la **fase** actual, y el botón de abajo hace avanzar el turno. Nada avanza hasta que lo pulses, así que tómate tu tiempo.",
+    "ui_end": "Ya terminaste con esta Fase principal. Pulsa **Terminar Fase principal**.",
+    "ui_live": "Esta es la **Fase Live**. Las cartas Live de tu mano se pueden colocar boca abajo en estos tres espacios. Robas una carta por cada carta que coloques, y también puedes no colocar ninguna.",
+    "ui_menu": "Aquí encontrarás el **reproductor de música** y el botón **Rendirse**. Rendirse termina la partida como derrota, así que el juego siempre te pide confirmar.",
+    "ui_outro": "¡Ese es todo el tablero! Si tienes dudas: toca una carta para leerla, mira el panel de Corazones para las cuentas y revisa el registro para ver qué acaba de pasar."
+   },
+   "fail": {},
+   "done": "Ya te mueves con soltura por el tablero. Ahora, ¡veamos cómo funcionan las habilidades de las cartas!",
+   "steps_portrait": {
+    "ui_status": "Esta barra es el marcador. Tú estás a la izquierda y tu oponente a la derecha. Cada lado muestra la **Energía** que aún se puede gastar y los **Lives exitosos** de 3.",
+    "ui_hearts": "Aquí el juego hace las cuentas por ti: los **Corazones** que tienen tus Miembros en el Escenario y los **Blades** que deciden cuántas cartas volteas con Yell.",
+    "ui_piles": "Tu **mazo principal** y tu **Sala de espera** están en el cajón del borde derecho de tu lado. El cajón de tu oponente está justo encima. Tres Lives exitosos ganan la partida.",
+    "ui_wr": "Las Salas de espera son información pública. Abre el cajón de la derecha y luego **toca tu Sala de espera** para ver todas sus cartas.",
+    "ui_energy": "Costó **4 de Energía**, así que tu contador de Energía bajó en cuatro. Lo que queda es lo que aún puedes gastar este turno. Toda vuelve al inicio de tu próximo turno.",
+    "ui_end": "Ya terminaste con esta Fase principal. Pulsa **Terminar fase**.",
+    "ui_menu": "El botón **☰** abre el menú, con el **registro** de todo lo que ha pasado y el botón **Rendirse**. Mantén pulsado **Hide Hand** para bajar tu mano y ver todo el tablero.",
+    "ui_outro": "¡Ese es todo el tablero! Si tienes dudas: toca una carta para leerla, mira los Corazones de la barra central para las cuentas y abre el registro desde el menú ☰ para ver qué acaba de pasar."
+   }
+  },
+  "site_guide": {
+   "title": "Un paseo por el menú",
+   "desc": "Para qué sirve cada parte del menú principal.",
+   "pages": [
+    {
+     "title": "Jugar partidas",
+     "body": [
+      "Hay tres formas de jugar.",
+      {
+       "list": [
+        "**Juego no clasificado** — crea una sala para jugar con alguien, únete a la cola casual o practica contra la **CPU** en cuatro niveles de dificultad.",
+        "**PvP clasificatorio** — partidas emparejadas que suben y bajan tu puntuación. Cada temporada reinicia la clasificación y reparte recompensas.",
+        "**Modo torneo** — eventos programados y brackets. El menú muestra una cuenta regresiva cuando se acerca uno."
+       ]
+      },
+      "Las partidas contra la CPU son el mejor lugar para probar un mazo nuevo. Si sale mal, no pierdes nada."
+     ]
+    },
+    {
+     "title": "Tu cuenta",
+     "body": [
+      "Puedes jugar sin cuenta con un mazo inicial desde el primer momento. **Iniciar sesión con Discord** guarda tu progreso y desbloquea todo lo demás.",
+      {
+       "list": [
+        "**Constructor de mazos** — edita tus mazos y elige el que llevas a las partidas clasificatorias.",
+        "**Scout** — abre sobres para añadir cartas a tu colección.",
+        "**Intercambio de stickers** — canjea sellos, hechos con cartas que te sobran, por las cartas exactas que quieres.",
+        "**Tienda** — fundas y tapetes para tu lado del tablero."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Recompensas diarias",
+     "body": [
+      "Jugar un poco cada día suma rápido.",
+      {
+       "list": [
+        "**Bonus de inicio de sesión** — reclámalo una vez al día.",
+        "**Misiones** — objetivos diarios, semanales y mensuales que dan Star Gems y otras recompensas.",
+        "**Sobres gratis** — cada día hay una cantidad fija de sobres gratis."
+       ]
+      },
+      "La **Clasificación** muestra las posiciones actuales de las partidas clasificatorias, y tu **Perfil** lleva tu historial."
+     ]
+    },
+    {
+     "title": "Repeticiones y ajustes",
+     "body": [
+      "Después de una partida puedes **guardar una repetición** desde la pantalla de resultado y repasarla paso a paso más tarde. Ver tus propias derrotas es una de las formas más rápidas de mejorar.",
+      "El menú **Opciones** tiene los ajustes de sonido, tamaño de texto y pantalla. Puedes repetir cualquier tutorial de esta página cuando quieras."
+     ]
+    }
+   ],
+   "done": "Ya sabes dónde está todo. ¡Volvamos a las cartas!"
+  },
+  "fx_enter": {
+   "title": "Habilidades Al entrar",
+   "desc": "Habilidades que se activan en el momento en que un Miembro sube al Escenario.",
+   "steps": {
+    "en_intro": "Muchos Miembros tienen una habilidad **Al entrar**. Se activa una sola vez, en el momento en que el Miembro entra a tu Escenario. Dos Miembros de tu mano tienen una.",
+    "en_read": "Esta es **Ayumu**. Su Al entrar dice: roba 1 carta y luego coloca 1 carta de tu mano en la Sala de espera. Fíjate en que ese texto no dice \"puedes\".",
+    "en_play1": "Saca a **Ayumu** a tu área **Izquierda** y mira lo que pasa.",
+    "en_resolve1": "¡Su habilidad se activó! Robaste una carta, y ahora debes **elegir una carta de tu mano** para enviarla a la Sala de espera.",
+    "en_must": "Sin \"puedes\", la habilidad ocurre completa, quieras o no. Lee la habilidad antes de jugar la carta, así un descarte obligatorio nunca te toma por sorpresa.",
+    "en_may": "Ahora **Nozomi**. Su Al entrar dice que **puedes** colocar 1 carta de tu mano en la Sala de espera. Si lo haces, miras las 3 cartas superiores de tu mazo y añades 1 a tu mano.",
+    "en_play2": "Saca a **Nozomi** a tu área **Derecha**.",
+    "en_resolve2": "Esta vez el juego pregunta primero. La parte antes de los dos puntos es el **costo** y la parte de después es el **efecto**. Págalo o recházalo: las dos opciones están bien. Termina la habilidad de cualquiera de las dos formas.",
+    "en_once": "Las habilidades Al entrar solo se activan al entrar. Si rechazas una, no vuelve más tarde. Jugar otra copia del Miembro es la única forma de verla otra vez.",
+    "en_outro": "Una cosa más: un Miembro colocado boca abajo en el área Live durante la Fase Live no entra al Escenario, así que ahí no se activa ninguna habilidad Al entrar."
+   },
+   "fail": {},
+   "done": "Las habilidades Al entrar hacen que valga la pena jugar hasta los Miembros baratos. Lo siguiente: habilidades que activas cuando tú decides."
+  },
+  "fx_activated": {
+   "title": "Habilidades Activadas",
+   "desc": "Habilidades que decides usar durante tu Fase principal, y los costos que piden.",
+   "steps": {
+    "ac_intro": "Las habilidades **Activadas** no se disparan solas. Tú decides cuándo usarlas, en cualquier momento de tu propia Fase principal. **Rina** y **Kanata** tienen una cada una.",
+    "ac_panel": "Aquí aparece cada habilidad Activada que puedes usar ahora mismo, con un breve resumen de lo que cuesta y lo que hace. Toca al Miembro en el Escenario para leer el texto completo.",
+    "ac_use1": "Tienes cartas Live en tu Sala de espera. Usa la habilidad de **Rina**: paga 2 de Energía y coloca 1 carta de tu mano en la Sala de espera, y luego recupera una carta Live. Toca su entrada en la lista resaltada.",
+    "ac_once": "La habilidad de Rina está marcada como **Una vez por turno**, así que ya no se puede usar hasta tu próximo turno. Las habilidades sin esa marca se pueden usar de nuevo mientras puedas pagar el costo.",
+    "ac_use2": "Ahora **Kanata**. Su costo es ella misma: va a la Sala de espera, y tú llevas un Miembro de la Sala de espera a tu mano. Usa su habilidad desde la lista, o tócala en el Escenario y pulsa el botón de habilidad de su carta.",
+    "ac_after": "Kanata dejó el Escenario, así que su habilidad se fue con ella. Una habilidad así conviene guardarla para el turno en que de verdad necesites la carta que recupera.",
+    "ac_outro": "Antes de usar una habilidad, revisa siempre qué te quita el costo. La Energía gastada en una habilidad es Energía que no puedes gastar en Miembros este turno."
+   },
+   "fail": {
+    "wrong_skill": "Esa era la habilidad de Kanata. Dejó el Escenario antes de que Rina pudiera usar la suya. Esta vez usemos primero la habilidad de Rina."
+   },
+   "done": "Tú decides cuándo ocurren las habilidades Activadas, y eso las convierte en algunas de tus herramientas más fuertes. Lo siguiente: habilidades que se activan durante un Live.",
+   "steps_portrait": {
+    "ac_use1": "Tienes cartas Live en tu Sala de espera. Usa la habilidad de **Rina**: paga 2 de Energía y coloca 1 carta de tu mano en la Sala de espera, y luego recupera una carta Live. Toca a Rina en el Escenario y luego pulsa el botón de habilidad de su carta.",
+    "ac_use2": "Ahora **Kanata**. Su costo es ella misma: va a la Sala de espera, y tú llevas un Miembro de la Sala de espera a tu mano. Toca a Kanata y luego pulsa su botón de habilidad."
+   }
+  },
+  "fx_live": {
+   "title": "Inicio de Live y Éxito de Live",
+   "desc": "Habilidades que se activan alrededor de tu Presentación, y cómo usarlas para alcanzar un Live grande.",
+   "steps": {
+    "lv_intro": "Algunas habilidades solo funcionan alrededor de un Live. Las de **Inicio de Live** se activan cuando empieza tu Presentación, y las de **Éxito de Live** se activan después de que tus Lives tienen éxito. **Karin** y **Lanzhu** muestran las dos.",
+    "lv_live": "**Dream with You** vale 4 puntos, pero necesita 11 Corazones: 4 rosas y 7 de cualquier color. Es mucho pedir para dos Miembros.",
+    "lv_count": "Tu Escenario tiene **7 Corazones**, y 4 de ellos son rosas. Necesitas 4 más de los Yells, pero solo tienes **4 Blades**, y algunas cartas de tu mazo no tienen ningún Corazón de Blade.",
+    "lv_set": "El **Inicio de Live** de Karin puede ayudar: puedes colocar 1 carta de tu mano en la Sala de espera para darle **2 Blades más**. Toca **Dream with You** en tu mano y luego confirma para colocarla.",
+    "lv_watch": "Las habilidades de Inicio de Live van primero. Cuando se activa más de una, tú eliges el orden. **Usa la habilidad de Karin** cuando el juego pregunte, y luego mira los Yells.",
+    "lv_success": "¡Seis Yells encontraron los cuatro Corazones que necesitabas! Después, la habilidad de **Éxito de Live** de Lanzhu te hizo robar una carta, porque tu Live tuvo éxito.",
+    "lv_outro": "Recuerda dos cosas. Las habilidades de Inicio de Live solo se activan si de verdad colocas una carta Live, y las de Éxito de Live solo se activan cuando todos los Lives que colocaste tienen éxito."
+   },
+   "fail": {
+    "whiff": "Al Live le faltaron Corazones. Cuatro Yells no alcanzaron. La habilidad de Inicio de Live de Karin añade 2 Blades si pagas su costo: esta vez dile que sí."
+   },
+   "done": "Las habilidades que añaden Blades, Corazones o puntuación en el Inicio de Live te permiten alcanzar Lives a los que tu Escenario no llegaría solo."
+  },
+  "keywords": {
+   "title": "Glosario de habilidades",
+   "desc": "Una referencia rápida de las palabras que aparecen en el texto de las habilidades.",
+   "pages": [
+    {
+     "title": "Cuándo se activan las habilidades",
+     "body": [
+      {
+       "list": [
+        "**Al entrar** — cuando el Miembro entra al Escenario.",
+        "**Inicio de Live** — cuando empieza tu Presentación, solo si colocaste al menos una carta Live.",
+        "**Éxito de Live** — después de tu Presentación, solo si todos los Lives que colocaste tuvieron éxito.",
+        "**Activada** — cuando tú decides, durante tu propia Fase principal.",
+        "**Automático** — por sí sola, cada vez que se cumple su condición, en cualquier fase.",
+        "**Siempre** — un efecto constante que se aplica mientras la carta esté donde dice el texto."
+       ]
+      },
+      "**Una vez por turno** junto a una habilidad limita cuántas veces puede ocurrir en un mismo turno."
+     ]
+    },
+    {
+     "title": "Costos y efectos",
+     "body": [
+      "El texto de las habilidades sigue un patrón: **costo : efecto**. Todo lo que está antes de los dos puntos debe pagarse por completo para obtener lo que viene después.",
+      {
+       "list": [
+        "**Puedes** — la habilidad es opcional. Sin esta palabra, ocurre siempre.",
+        "**Pagar Energía** — gira de lado esa cantidad de cartas de Energía verticales.",
+        "**Colocar en la Sala de espera** — la carta se descarta. A diferencia de las cartas que volteas con Yell, nada la reemplaza.",
+        "**Hasta que termine este Live** — la bonificación dura toda la Presentación de este turno y luego desaparece."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Encontrar cartas",
+     "body": [
+      {
+       "list": [
+        "**Robar** — toma la carta superior de tu mazo.",
+        "**Mirar las X cartas superiores** — eliges solo entre esas cartas. El resto normalmente va a la Sala de espera.",
+        "**Añadir desde tu Sala de espera** — recupera una carta que ya usaste. Las habilidades que recuperan una **carta Live** son muy valiosas, porque solo 12 de tus 60 cartas son Lives."
+       ]
+      },
+      "Cuando tu mazo se acaba, tu Sala de espera se baraja y se convierte en tu nuevo mazo. Las cartas que van ahí nunca se pierden para siempre."
+     ]
+    },
+    {
+     "title": "Wait y Activo",
+     "body": [
+      "Un Miembro en **Wait** está girado de lado. Sus Corazones siguen contando, pero sus **Blades no**, así que volteas menos cartas con Yell.",
+      "Los Miembros vuelven a levantarse en **Activo** al inicio del próximo turno de su dueño. Algunas habilidades los levantan antes.",
+      "La Energía usa las mismas dos palabras: la Energía gastada está en Wait, y las habilidades que **activan Energía** la vuelven a levantar para que puedas gastarla otra vez."
+     ]
+    },
+    {
+     "title": "Cambios en el Escenario y la puntuación",
+     "body": [
+      {
+       "list": [
+        "**+Blade** — más cartas de Yell. No sirve de nada en un Miembro en Wait.",
+        "**+Corazón** — Corazones extra del color indicado.",
+        "**+Puntuación** — sube tu total de Live, que decide quién gana la ronda.",
+        "**Mover** — un Miembro cambia de área del Escenario e intercambia lugar con quien ya esté ahí.",
+        "**Relevo (Baton Touch)** — juega un Miembro sobre un área ocupada y paga solo la diferencia de costo."
+       ]
+      },
+      "Algunas habilidades colocan cartas **debajo** de un Miembro o añaden Energía desde tu mazo de Energía. El texto de la carta siempre dice adónde van cuando el Miembro deja el Escenario."
+     ]
+    }
+   ],
+   "done": "Vuelve a esta página cada vez que una carta use una palabra que no tengas clara."
+  },
+  "baton": {
+   "title": "Relevo",
+   "desc": "Cambia un Miembro por uno más fuerte y paga solo la diferencia.",
+   "steps": {
+    "bt_intro": "Es tu segundo turno y tienes **5 de Energía**. El Miembro más fuerte de tu mano, **Lanzhu**, cuesta **9**. Parece fuera de tu alcance, pero no lo está.",
+    "bt_how": "**Relevo** (en las cartas, Baton Touch): juega un Miembro sobre un área que ya tiene uno. El Miembro anterior va a la Sala de espera y su costo se descuenta del precio. **Ai** cuesta 4, así que Lanzhu cuesta 9 − 4 = **5**.",
+    "bt_play": "Saca a **Lanzhu** este turno. Selecciónala y luego toca el área donde está **Ai**.",
+    "bt_done": "¡Lanzhu está en el Escenario un turno entero antes! Ai fue a la Sala de espera, y se usaron los 5 de Energía.",
+    "bt_rules": "Dos reglas para recordar. No se puede hacer relevo sobre un Miembro en el mismo turno en que entró al Escenario. Y si el Miembro nuevo cuesta menos, la diferencia no se devuelve.",
+    "bt_outro": "Así crecen los mazos: un Miembro barato al principio se convierte en un descuento para un Miembro fuerte más adelante. Planea tus primeros turnos pensando en el Miembro grande al que quieres llegar."
+   },
+   "fail": {
+    "ended": "La Fase principal terminó y Lanzhu sigue en tu mano. Juégala sobre el área de Ai: el relevo baja su costo a 5 exactos.",
+    "spent": "Esa Energía hacía falta para Lanzhu. Con un relevo sobre Ai cuesta 5, y tienes exactamente 5. Juégala primero."
+   },
+   "done": "El relevo convierte a tus primeros Miembros en escalones. ¡Usa cada punto de Energía que puedas en cada turno!"
+  },
+  "mulligan": {
+   "title": "Mano inicial",
+   "desc": "Elige qué cartas conservar antes de que empiece la partida.",
+   "steps": {
+    "mu_intro": "Antes del primer turno puedes devolver las cartas que quieras de tu mano inicial y robar esa misma cantidad otra vez. Esto es el **muligan**, y ocurre una sola vez.",
+    "mu_curve": "Piensa en tus dos primeros turnos. Tendrás **4 de Energía** en el turno uno y **5** en el turno dos. Un Miembro de costo 4, y luego un relevo a un Miembro de costo 9, la aprovecha hasta el último punto.",
+    "mulligan": "Conserva lo que necesitan tus dos primeros turnos y devuelve el resto. **Toca las cartas que quieres reemplazar** y luego confirma.",
+    "mu_result": "**Ren** en el turno uno y **Margarete** en el turno dos: tu apertura está lista. Las cartas que devolviste se convirtieron en robos nuevos, y encontraste cartas Live para más adelante.",
+    "mu_outro": "Los Miembros caros son geniales más adelante, pero en una mano inicial solo esperan. Conserva tus dos primeros turnos y cambia el resto por una oportunidad de encontrar Lives."
+   },
+   "fail": {
+    "curve": "Tus dos primeros turnos necesitan a **Ren** (costo 4) y a **Margarete** (costo 9). Conserva a las dos y devuelve las demás.",
+    "heavy": "Ren y Margarete cubren los turnos uno y dos. Los otros cuatro Miembros cuestan 11 o más y no se pueden jugar en mucho tiempo. Devuelve al menos tres de ellos."
+   },
+   "done": "Un buen muligan conserva un plan, no solo cartas buenas. Cada mazo tiene su apertura ideal: aprende la tuya."
+  },
+  "yell_math": {
+   "title": "Elegir el Live correcto",
+   "desc": "Cuenta tus Corazones y Blades antes de apostar por un Live.",
+   "steps": {
+    "ym_intro": "Tienes tres cartas Live que valen **4**, **3** y **2** puntos. Tu oponente está por presentar un Live de 2 puntos. ¿Cuál deberías colocar?",
+    "ym_count": "Empieza por lo seguro. Tu Escenario tiene **6 Corazones** — 3 rosas, 2 amarillos, 1 morado — y **4 Blades**, así que voltearás 4 cartas con Yell.",
+    "ym_ceiling": "Cuatro Yells pueden sumar 4 Corazones como máximo, y los Miembros sin Corazón de Blade no suman nada. Espera unos **2 o 3**. Toca cada carta Live para leer lo que necesita.",
+    "ym_set": "Elige las cartas Live que te den la mejor oportunidad de **ganar esta ronda**. Toca cada una que quieras colocar y luego confirma.",
+    "ym_watch": "Ahora deciden los Yells. Mira cómo sube tu total de Corazones.",
+    "ym_win": "**Korekara no Someday** necesitaba 7 Corazones. Tenías 6 y los Yells trajeron el resto. 3 puntos le ganan a 2, ¡así que el Live es tuyo!",
+    "ym_outro": "Hazte tres preguntas antes de cada Live. ¿Tengo suficientes Blades? ¿Puede mi mazo darme los colores que necesito? ¿Y cuántos de mis Yells es probable que fallen?"
+   },
+   "fail": {
+    "whiff": "Hacían falta demasiados Corazones. Con 6 Corazones y solo 4 Yells, llegar a 12 nunca fue posible. Y cuando un Live falla, fallan todos. Elige un Live que necesite 1 o 2 Corazones de los Yells.",
+    "tied": "Tu Live tuvo éxito, pero con 2 puntos solo empataste la ronda, así que tu oponente también anotó. Había un Live de más valor al que tus Corazones todavía podían llegar."
+   },
+   "done": "Las rondas se ganan jugando el Live más grande que puedas lograr con seguridad, no el más grande de tu mano."
+  },
+  "wait_turn": {
+   "title": "Wait y orden de turno",
+   "desc": "Quítale los Blades a tu oponente en el momento justo.",
+   "steps": {
+    "wt_intro": "Tu oponente tiene dos Miembros baratos con **2 Blades cada uno**. Solo tiene 2 Corazones en el Escenario, así que su Live depende de esos cuatro Yells.",
+    "wt_card": "Tu **Setsuna** tiene una habilidad de **Inicio de Live**: pon en **Wait** a 1 Miembro del Escenario de tu oponente con costo 2 o menos. Un Miembro en Wait conserva sus Corazones pero pierde sus Blades.",
+    "wt_order": "Esta ronda vas **primero**, así que tu Presentación va antes que la suya. La habilidad de Setsuna se aplicará antes de que tu oponente haga sus Yells.",
+    "wt_set": "Toca **Yume ga Bokura no Taiyou sa** en tu mano y luego confirma para colocarla. Recuerda: las habilidades de Inicio de Live solo se activan cuando colocas un Live.",
+    "wt_watch": "Elige un Miembro para ponerlo en Wait y luego mira las dos Presentaciones.",
+    "wt_result": "Con un Miembro en Wait, tu oponente volteó 2 cartas con Yell en lugar de 4, y a su Live le faltó un Corazón. ¡Tú anotaste y tu oponente no!",
+    "wt_reverse": "Aquí importa el orden de turno. Si hubieras ido en segundo lugar, sus Yells ya habrían terminado cuando se activara la habilidad de Setsuna. Y el Wait aplicado durante una Fase principal se pasa cuando el dueño de ese Miembro empieza su próximo turno.",
+    "wt_outro": "Quien gana una ronda va primero en la siguiente. Revisa quién presenta primero antes de contar con una habilidad como esta."
+   },
+   "fail": {
+    "unexpected": "La ronda no salió como estaba planeada. Coloca tu Live para que se active la habilidad de Inicio de Live de Setsuna, y pon en Wait a uno de los Miembros de tu oponente."
+   },
+   "done": "El mejor momento para usar Wait es justo antes de los Yells de tu oponente. ¡Ten cuidado con quienes te hagan lo mismo!"
+  },
+  "save_live": {
+   "title": "Saber guardar",
+   "desc": "A veces el mejor Live es el que te quedas en la mano.",
+   "steps": {
+    "sv_intro": "Tienes **2 Lives exitosos** y tu oponente tiene 1. Uno más y ganas la partida. Dan ganas de ir por él ahora mismo.",
+    "sv_threat": "Pero mira su Escenario: 17 Corazones entre tres Miembros fuertes. Esta ronda presenta primero, y coloque lo que coloque, tendrá éxito.",
+    "sv_math": "Tienes un Live de 3 puntos y uno de 2. Con 6 Corazones y 4 Yells puedes lograr uno de ellos, pero no los dos. Veamos qué coloca tu oponente.",
+    "sv_set": "Colocó un Live que vale **5 puntos**. Solo el total más alto gana la ronda, y un Live que pierde la ronda va a la Sala de espera. Toca las cartas que quieras colocar y confirma, o termina la Fase Live sin colocar nada.",
+    "sv_watch": "Mira cómo se desarrolla la ronda.",
+    "sv_result": "Tu oponente se llevó la ronda, pero tus dos Lives siguen en tu mano. El próximo turno, con un Escenario más fuerte, puedes colocar los dos por 5 puntos y pelear por la victoria.",
+    "sv_outro": "Colocar un Live con el que no puedes ganar es regalarlo a cambio de nada. Cuando no puedas superar la puntuación de tu oponente esta ronda, guarda tus Lives y fortalece tu Escenario."
+   },
+   "fail": {
+    "wasted": "Ese Live podía dar 3 puntos como máximo contra sus 5, así que perdió la ronda y fue a la Sala de espera. Esta vez no coloques nada y conserva los dos Lives en tu mano."
+   },
+   "done": "Una ronda perdida no te cuesta nada si no gastaste un Live en ella. Elige las batallas que puedes ganar."
+  },
+  "curves": {
+   "title": "Planear tus turnos",
+   "desc": "Aperturas comunes, ir primero o segundo, y cuándo arriesgarse.",
+   "pages": [
+    {
+     "title": "Gasta toda tu Energía",
+     "body": [
+      "Empiezas con 3 de Energía y ganas 1 cada turno, así que en tus tres primeros turnos tienes **4, 5 y 6** de Energía. La Energía que dejas sin gastar se desperdicia.",
+      "Una **curva** es el orden de Miembros que planeas jugar para usarla toda. El relevo hace que las cuentas salgan: cada Miembro que reemplazas paga parte del siguiente."
+     ]
+    },
+    {
+     "title": "Tres curvas comunes",
+     "body": [
+      {
+       "list": [
+        "**4 → 9 → 15** — un solo Miembro, reemplazado cada turno. Turno uno: uno de costo 4. Turno dos: relevo a uno de costo 9. Turno tres: relevo a uno de costo 15. El camino más rápido a tu Miembro más fuerte.",
+        "**2 + 2 → 7 → 13** — primero dos Miembros baratos, y luego haces crecer a uno de ellos. Un Escenario más ancho con más Corazones desde temprano.",
+        "**2 + 2 → 5 → 11** — tres Miembros para el turno dos. La mayor cantidad de Corazones y Blades al principio, pero la más lenta para llegar a tus cartas grandes."
+       ]
+      },
+      "A los mazos armados alrededor de un Miembro poderoso les conviene la primera curva. A los mazos que ganan Lives temprano les convienen las más anchas."
+     ]
+    },
+    {
+     "title": "¿Primero o segundo?",
+     "body": [
+      "Ambos jugadores tienen la misma cantidad de turnos y de Lives, así que ningún puesto es claramente mejor.",
+      "Ir **segundo** te deja ver las primeras jugadas de tu oponente antes de decidirte. Ir **primero** en una ronda significa que tus habilidades de Inicio de Live se aplican antes de que tu oponente haga sus Yells.",
+      "Después de la primera ronda, quien gana cada ronda va primero en la siguiente."
+     ]
+    },
+    {
+     "title": "Confiar en tus Yells",
+     "body": [
+      "Tu Escenario rara vez tiene todos los Corazones que un Live necesita. Antes de contar con los Yells, hazte tres preguntas.",
+      {
+       "list": [
+        "**¿Suficientes Blades?** Si necesitas 8 Corazones más y volteas 6 cartas con Yell, es imposible.",
+        "**¿Los colores correctos?** Si la mayoría de los Corazones de Blade de tu mazo son morados, un Live que pide rojo es la opción más arriesgada.",
+        "**¿Cuántas cartas en blanco?** Las cartas sin Corazón de Blade no suman nada. Necesitar 7 Corazones de 10 Yells es una apuesta razonable. Necesitar 9 de 10 no lo es."
+       ]
+      },
+      "Cuando un Live que colocaste falla, fallan todos los Lives que colocaste. Ve por más solo cuando la ronda valga el riesgo."
+     ]
+    },
+    {
+     "title": "Cuenta hasta tres",
+     "body": [
+      "La partida termina con **tres Lives exitosos**. Ten presente la cuenta de ambos jugadores en cada ronda.",
+      {
+       "list": [
+        "¿Vas ganando? Solo necesitas Lives seguros. Deja que tu oponente corra los riesgos.",
+        "¿Vas perdiendo? Una ronda que no puedes ganar es una ronda para guardar tus Lives en la mano.",
+        "¿Empate a dos? Esta ronda lo decide todo. Ponlo todo en ella."
+       ]
+      }
+     ]
+    }
+   ],
+   "done": "Un plan para tus tres primeros turnos te sacará adelante en la mayoría de las partidas. ¡Pruébalo contra la CPU!"
+  },
+  "deckbuilding": {
+   "title": "Armar un mazo",
+   "desc": "Las reglas del mazo, el límite de puntos y dónde encontrar ideas.",
+   "pages": [
+    {
+     "title": "Las reglas de un mazo",
+     "body": [
+      {
+       "list": [
+        "**60 cartas** en el mazo principal: **48 Miembros** y **12 Lives**.",
+        "**12 cartas de Energía** en un mazo de Energía aparte.",
+        "Hasta **4 copias** de la misma carta."
+       ]
+      },
+      "El Constructor de mazos revisa todo esto por ti y te dice qué falta antes de guardar."
+     ]
+    },
+    {
+     "title": "Empieza por un tema",
+     "body": [
+      "La mayoría de las habilidades piden Miembros de un mismo **grupo** o **unidad**, así que los mazos fuertes se quedan dentro de uno. Elige un grupo que te guste, o un Miembro que adores, y arma el mazo a su alrededor.",
+      "Elige tu **mazo inicial** del grupo que más piensas jugar. Muchas cartas de los mazos iniciales siguen siendo útiles en mazos terminados."
+     ]
+    },
+    {
+     "title": "Las partes de un mazo",
+     "body": [
+      {
+       "list": [
+        "**Una condición de victoria** — normalmente un Miembro de costo 15 o más, y los Lives que hace posibles.",
+        "**Una curva** — Miembros baratos que llevan hasta ella con relevos.",
+        "**Búsqueda** — habilidades que encuentran cartas Live y Miembros clave.",
+        "**Corazones de Blade** — cuenta cuántas de tus cartas tienen uno, y de qué colores. Tus Yells son tan buenos como lo sea tu mazo."
+       ]
+      },
+      "Ajusta tus Lives a tus Corazones. Un Live que tu Escenario no puede pagar es una carta muerta en tu mano."
+     ]
+    },
+    {
+     "title": "El límite de puntos",
+     "body": [
+      "Unas pocas cartas muy fuertes tienen **puntos**. Un mazo puede tener como máximo **9 puntos** en total, así que no puedes llevar el juego completo de todas ellas.",
+      "Si el Constructor de mazos no te deja guardar una lista que encontraste, revisa primero el total de puntos. Puede que la lista sea de antes de que una carta recibiera puntos."
+     ]
+    },
+    {
+     "title": "Aprende de otros mazos",
+     "body": [
+      "Editar un mazo probado te enseña más que empezar de cero. Las listas ganadoras de torneos se publican en el sitio oficial del juego de cartas.",
+      "Copia una lista, juégala contra la CPU, y luego cambia unas pocas cartas a la vez para ver qué mejora.",
+      "**Construir automáticamente**, en el Constructor de mazos, puede completar un mazo legal con las cartas que tienes."
+     ]
+    }
+   ],
+   "done": "Empieza con una lista que funcione y luego hazla tuya, unas pocas cartas a la vez."
+  },
+  "collection": {
+   "title": "Hacer crecer tu colección",
+   "desc": "Sobres, Star Gems, sellos y cartas promocionales, y cómo gastar con cabeza.",
+   "pages": [
+    {
+     "title": "Sobres gratis cada día",
+     "body": [
+      "En tu primer día puedes abrir **10 sobres** gratis. A partir de ahí, cada día hay **5 sobres** gratis.",
+      "Elige la caja antes de abrir. Escoge el booster que tenga más cartas de las que tu mazo necesita, y quédate con él."
+     ]
+    },
+    {
+     "title": "Star Gems",
+     "body": [
+      "Las **Star Gems** compran sobres extra. Las ganas con el bonus de inicio de sesión y con las misiones diarias, semanales y mensuales.",
+      "Un sobre cuesta **20 Star Gems por cada carta** que trae, así que los sobres más pequeños cuestan menos. Gasta los sobres diarios gratis en los sobres más grandes, y usa las Star Gems en los sobres premium más pequeños cuando necesites cartas de ellos."
+     ]
+    },
+    {
+     "title": "Sellos e Intercambio de stickers",
+     "body": [
+      "Nunca te saldrán todas las cartas que necesitas. En el Constructor de mazos, las copias que te sobran de una carta se pueden convertir en **sellos** de la rareza correspondiente. En el **Intercambio de stickers**, los sellos se canjean por las cartas exactas que quieres.",
+      "Es la forma más segura de completar un juego de cuatro, y de conseguir cartas Live, que son más difíciles de sacar.",
+      "Al abrir sobres puedes elegir en qué se convierten las copias que pasan de tu límite de cartas: Star Gems o sellos."
+     ]
+    },
+    {
+     "title": "Rarezas y cartas promocionales",
+     "body": [
+      "Muchas cartas de rareza alta son **arte alternativo** de una carta más común con las mismas habilidades. Lee el texto: la versión común se juega exactamente igual.",
+      "Las cartas **PR** son promocionales. Ganar una partida clasificatoria da un sobre PR de 3 cartas, hasta **5 veces al día**.",
+      "La mayoría de las cartas PR tienen un sustituto parecido de rareza más baja, así que un mazo rara vez se queda atascado esperando una."
+     ]
+    },
+    {
+     "title": "Armar con eficiencia",
+     "body": [
+      {
+       "list": [
+        "Decídete por un mazo antes de gastar nada.",
+        "Abre sobres gratis de la caja que tenga más cartas para ese mazo.",
+        "Completa tus misiones para ganar Star Gems.",
+        "Convierte en sellos las cartas que no vas a usar y canjéalos por las últimas que te faltan."
+       ]
+      },
+      "La mayoría de los jugadores completa su primer mazo entero en una o dos semanas."
+     ]
+    }
+   ],
+   "done": "Concéntrate en un solo mazo, y tu colección llegará antes de que te des cuenta."
+  }
+ }
+}

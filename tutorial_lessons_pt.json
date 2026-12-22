@@ -1,0 +1,530 @@
+{
+ "ui": {
+  "title": "Tutoriais",
+  "tagline": "Aprenda no seu ritmo com a Kanon",
+  "back": "← Voltar",
+  "start": "Começar",
+  "replay": "Jogar de novo",
+  "read": "Ler",
+  "reread": "Ler de novo",
+  "startHere": "Comece aqui",
+  "done": "Concluído",
+  "minutes": "{n} min",
+  "progress": "{done} / {total} concluídos",
+  "kindPlay": "Prática",
+  "kindRead": "Guia",
+  "exitLesson": "← Tutoriais",
+  "retry": "Tentar de novo",
+  "failTitle": "Quase lá!",
+  "passTitle": "Concluído!",
+  "nextLesson": "Próximo: {title}",
+  "toList": "Voltar aos Tutoriais",
+  "guidePrev": "← Voltar",
+  "guideNext": "Avançar →",
+  "guideDone": "Entendi!",
+  "page": "{n} / {total}",
+  "loading": "Preparando o palco…",
+  "loadError": "Não foi possível iniciar este tutorial. Tente de novo.",
+  "speaker": "Shibuya Kanon"
+ },
+ "sections": {
+  "start": {
+   "title": "Primeiros passos",
+   "desc": "As regras, o tabuleiro e onde fica cada coisa."
+  },
+  "effects": {
+   "title": "Habilidades das cartas",
+   "desc": "Quando as habilidades disparam e como usá-las."
+  },
+  "plays": {
+   "title": "Jogadas vencedoras",
+   "desc": "As decisões que separam um turno bom de um turno incrível."
+  },
+  "collection": {
+   "title": "Decks e coleção",
+   "desc": "Monte um deck só seu e faça sua coleção crescer."
+  }
+ },
+ "lessons": {
+  "basics": {
+   "title": "Como Jogar",
+   "desc": "Jogue uma primeira partida guiada e aprenda todas as fases de um turno."
+  },
+  "ui_tour": {
+   "title": "Lendo o Tabuleiro",
+   "desc": "Encontre cada painel e botão da tela de partida e experimente todos eles.",
+   "steps": {
+    "ui_welcome": "Esta é a tela de partida! Tudo o que uma partida precisa está neste tabuleiro. Vou te mostrar onde fica cada coisa, para nada te pegar de surpresa no meio do jogo.",
+    "ui_sides": "O tabuleiro tem duas metades. **O seu lado** fica embaixo e o **lado do adversário** fica em cima, espelhado. Cada lado tem três áreas de Palco — Esquerda, Centro e Direita.",
+    "ui_status": "Este painel acompanha os dois jogadores: **Energia**, cartas na **mão**, cartas restantes no **deck** e cartas na **Sala de Espera**. A linha logo abaixo mostra o turno, a fase e de quem é a vez.",
+    "ui_hearts": "Este painel faz as contas para você: os **Corações** dos seus Membros no Palco, os **Blades** que decidem quantas cartas você revela no Grito e o que ainda falta para as suas cartas Live.",
+    "ui_log": "O **histórico** registra tudo o que acontece — cada carta jogada, cada habilidade, cada Grito. Se algo passou rápido demais, a resposta está aqui.",
+    "ui_inspect": "Agora é a sua vez. **Toque em qualquer Membro no Palco** para ver a carta mais de perto.",
+    "ui_cardinfo": "Esta é a visão de **detalhes da carta**. Ela mostra o custo, os Corações, os Blades e o texto completo da habilidade. Você pode olhar qualquer carta virada para cima a qualquer momento, até no turno do adversário.",
+    "ui_piles": "Estas são as suas pilhas: o **Deck Principal**, a **Sala de Espera** para onde vão as cartas usadas, o **Deck de Energia** e a sua **Zona de Lives Bem-Sucedidas**. Três Lives bem-sucedidas ali vencem a partida.",
+    "ui_wr": "As Salas de Espera são informação aberta. **Toque na sua Sala de Espera** para ver todas as cartas que estão nela.",
+    "ui_wrview": "Aqui estão todas as cartas da sua Sala de Espera, das mais recentes para as mais antigas. A Sala de Espera do adversário abre do mesmo jeito, então você sempre pode conferir o que ele já usou.",
+    "ui_play": "Hora de jogar uma carta. A **Shizuku** está selecionada na sua mão — **toque na área da Direita** do seu Palco para colocá-la em cena.",
+    "ui_energy": "Ela custou **4 de Energia**, então quatro das suas cartas de Energia foram viradas de lado. A Energia que continua de pé é o que você ainda pode gastar neste turno. Todas voltam a ficar de pé no início do seu próximo turno.",
+    "ui_skills": "Os Membros com uma habilidade **Ativado** aparecem nesta lista durante a sua Fase Principal. Toque em um item para usar a habilidade, ou toque no Membro no Palco e use o botão de habilidade na carta.",
+    "ui_phase": "O indicador mostra a **fase** atual, e o botão logo abaixo faz o turno avançar. Nada avança até você apertar, então vá com calma.",
+    "ui_end": "Você terminou esta Fase Principal. Pressione **Encerrar Fase Principal**.",
+    "ui_live": "Esta é a **Fase de LIVE**. As cartas Live da sua mão podem ser colocadas viradas para baixo nestes três espaços. Você compra uma carta para cada carta colocada, e também pode não colocar nenhuma.",
+    "ui_menu": "Aqui ficam o **player de música** e o botão **Desistir**. Desistir encerra a partida como derrota, por isso o jogo sempre pede para você confirmar.",
+    "ui_outro": "Esse é o tabuleiro inteiro! Na dúvida: toque em uma carta para ler, confira as contas no painel de Corações e veja no histórico o que acabou de acontecer."
+   },
+   "fail": {},
+   "done": "Agora você já se vira bem pelo tabuleiro. A seguir, vamos ver como funcionam as habilidades das cartas!",
+   "steps_portrait": {
+    "ui_status": "Esta barra é o placar. Você fica à esquerda e o adversário à direita. Cada lado mostra a **Energia** que ainda pode ser gasta e as **Lives bem-sucedidas** de um total de 3.",
+    "ui_hearts": "Aqui o jogo faz as contas para você: os **Corações** dos seus Membros no Palco e os **Blades** que decidem quantas cartas você revela no Grito.",
+    "ui_piles": "O seu **Deck Principal** e a **Sala de Espera** ficam guardados na gaveta da borda direita do seu lado. A gaveta do adversário fica logo acima. Três Lives bem-sucedidas vencem a partida.",
+    "ui_wr": "As Salas de Espera são informação aberta. Abra a gaveta da direita e **toque na sua Sala de Espera** para ver todas as cartas que estão nela.",
+    "ui_energy": "Ela custou **4 de Energia**, então a sua contagem de Energia caiu em quatro. O que sobrou é o que você ainda pode gastar neste turno. Tudo volta no início do seu próximo turno.",
+    "ui_end": "Você terminou esta Fase Principal. Pressione **Encerrar fase**.",
+    "ui_menu": "O botão **☰** abre o menu, com o **histórico** de tudo o que aconteceu e o botão **Desistir**. Segure **Hide Hand** para abaixar a sua mão e ver o tabuleiro inteiro.",
+    "ui_outro": "Esse é o tabuleiro inteiro! Na dúvida: toque em uma carta para ler, confira as contas nos Corações da barra do meio e abra o histórico pelo menu ☰ para ver o que acabou de acontecer."
+   }
+  },
+  "site_guide": {
+   "title": "Conhecendo o Menu",
+   "desc": "Para que serve cada parte do menu principal.",
+   "pages": [
+    {
+     "title": "Jogando partidas",
+     "body": [
+      "Há três formas de jogar.",
+      {
+       "list": [
+        "**Modo Casual** — crie uma sala para jogar com um amigo, entre na fila casual ou treine contra a **CPU** em quatro níveis de dificuldade.",
+        "**PvP Ranqueado** — partidas com adversários escolhidos pelo jogo, que fazem a sua pontuação subir e descer. A cada temporada a classificação recomeça e há recompensas.",
+        "**Modo Torneio** — eventos com data marcada e chaves de torneio. O menu mostra uma contagem regressiva quando um está chegando."
+       ]
+      },
+      "As partidas contra a CPU são o melhor lugar para testar um deck novo. Se der errado, você não perde nada."
+     ]
+    },
+    {
+     "title": "Sua conta",
+     "body": [
+      "Você pode jogar como visitante com um deck inicial agora mesmo. **Entrar com o Discord** salva o seu progresso e libera todo o resto.",
+      {
+       "list": [
+        "**Montador de Decks** — edite os seus decks e escolha qual levar para as partidas ranqueadas.",
+        "**Scout** — abra pacotes booster para adicionar cartas à sua coleção.",
+        "**Loja de Selos** — troque selos, feitos com cartas sobressalentes, pelas cartas exatas que você quer.",
+        "**Loja** — sleeves e playmats para o seu lado do tabuleiro."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Recompensas diárias",
+     "body": [
+      "Jogar um pouquinho todo dia rende bastante.",
+      {
+       "list": [
+        "**Bônus de Login** — resgate uma vez por dia.",
+        "**Missões** — objetivos diários, semanais e mensais que dão Star Gems e outras recompensas.",
+        "**Pacotes grátis** — uma quantidade fixa de pacotes booster é grátis todos os dias."
+       ]
+      },
+      "O **Placar de Líderes** mostra a classificação ranqueada atual, e o seu **Perfil** guarda o seu histórico de partidas."
+     ]
+    },
+    {
+     "title": "Replays e configurações",
+     "body": [
+      "Depois de uma partida, você pode **salvar um replay** na tela de resultado e revê-lo passo a passo mais tarde. Assistir às próprias derrotas é um dos jeitos mais rápidos de melhorar.",
+      "O menu **Opções** tem as configurações de som, tamanho do texto e exibição. Todos os tutoriais desta página podem ser repetidos sempre que você quiser."
+     ]
+    }
+   ],
+   "done": "Agora você sabe onde fica cada coisa. Vamos voltar às cartas!"
+  },
+  "fx_enter": {
+   "title": "Habilidades Ao Entrar",
+   "desc": "Habilidades que disparam no instante em que um Membro pisa no Palco.",
+   "steps": {
+    "en_intro": "Muitos Membros têm uma habilidade **Ao Entrar**. Ela dispara uma única vez, no momento em que o Membro entra no seu Palco. Dois Membros da sua mão têm uma.",
+    "en_read": "Esta é a **Ayumu**. O Ao Entrar dela diz: compre 1 carta e depois coloque 1 carta da sua mão na Sala de Espera. Repare que não há \"você pode\" nesse texto.",
+    "en_play1": "Coloque a **Ayumu** na sua área da **Esquerda** e veja o que acontece.",
+    "en_resolve1": "A habilidade dela disparou! Você comprou uma carta, e agora precisa **escolher uma carta da sua mão** para enviar à Sala de Espera.",
+    "en_must": "Sem \"você pode\", a habilidade inteira acontece, queira você ou não. Leia a habilidade antes de jogar a carta, para um descarte obrigatório nunca te pegar de surpresa.",
+    "en_may": "Agora a **Nozomi**. O Ao Entrar dela diz que **você pode** colocar 1 carta da sua mão na Sala de Espera. Se fizer isso, você olha as 3 cartas do topo do seu deck e adiciona 1 à sua mão.",
+    "en_play2": "Coloque a **Nozomi** na sua área da **Direita**.",
+    "en_resolve2": "Desta vez o jogo pergunta antes. A parte antes dos dois-pontos é o **custo** e a parte depois é o **efeito**. Pague ou recuse — as duas opções são válidas. Conclua a habilidade do jeito que preferir.",
+    "en_once": "Habilidades Ao Entrar só disparam na entrada. Se você recusar uma, ela não volta depois. Jogar outra cópia do Membro é o único jeito de vê-la de novo.",
+    "en_outro": "Mais uma coisa: um Membro colocado virado para baixo na Zona de Lives durante a Fase de LIVE não entra no Palco, então nenhuma habilidade Ao Entrar dispara ali."
+   },
+   "fail": {},
+   "done": "As habilidades Ao Entrar fazem até os Membros baratos valerem a pena. A seguir: habilidades que você usa quando quiser."
+  },
+  "fx_activated": {
+   "title": "Habilidades Ativado",
+   "desc": "Habilidades que você escolhe usar durante a sua Fase Principal, e os custos que elas pedem.",
+   "steps": {
+    "ac_intro": "As habilidades **Ativado** não disparam sozinhas. Você decide quando usá-las, a qualquer momento da sua própria Fase Principal. A **Rina** e a **Kanata** têm uma cada.",
+    "ac_panel": "Todas as habilidades Ativado que você pode usar agora aparecem nesta lista, com um resumo do que custam e do que fazem. Toque no Membro no Palco para ler o texto completo.",
+    "ac_use1": "Você tem cartas Live na sua Sala de Espera. Use a habilidade da **Rina**: pague 2 de Energia e coloque 1 carta da sua mão na Sala de Espera, depois pegue uma carta Live de volta. Toque no item dela na lista destacada.",
+    "ac_once": "A habilidade da Rina está marcada como **Uma vez por turno**, então ela só volta no seu próximo turno. Habilidades sem essa marca podem ser usadas de novo enquanto você puder pagar o custo.",
+    "ac_use2": "Agora a **Kanata**. O custo dela é ela mesma: ela vai para a Sala de Espera, e você pega um Membro da Sala de Espera para a sua mão. Use a habilidade dela pela lista, ou toque nela no Palco e pressione o botão de habilidade na carta.",
+    "ac_after": "A Kanata saiu do Palco, então a habilidade dela foi embora junto. Uma habilidade assim é melhor guardar para o turno em que você realmente precisa da carta que ela busca.",
+    "ac_outro": "Antes de usar uma habilidade, sempre confira o que o custo tira de você. Energia gasta em uma habilidade é Energia que não dá para gastar em Membros neste turno."
+   },
+   "fail": {
+    "wrong_skill": "Essa foi a habilidade da Kanata. Ela saiu do Palco antes de a Rina usar a dela. Desta vez, vamos usar primeiro a habilidade da Rina."
+   },
+   "done": "É você quem decide quando as habilidades Ativado acontecem, e isso faz delas algumas das ferramentas mais fortes que você tem. A seguir: habilidades que disparam durante uma Live.",
+   "steps_portrait": {
+    "ac_use1": "Você tem cartas Live na sua Sala de Espera. Use a habilidade da **Rina**: pague 2 de Energia e coloque 1 carta da sua mão na Sala de Espera, depois pegue uma carta Live de volta. Toque na Rina no Palco e pressione o botão de habilidade na carta dela.",
+    "ac_use2": "Agora a **Kanata**. O custo dela é ela mesma: ela vai para a Sala de Espera, e você pega um Membro da Sala de Espera para a sua mão. Toque na Kanata e pressione o botão de habilidade dela."
+   }
+  },
+  "fx_live": {
+   "title": "Início de Live e Live Bem-Sucedida",
+   "desc": "Habilidades que disparam em torno da sua Performance, e como usá-las para alcançar uma Live grande.",
+   "steps": {
+    "lv_intro": "Algumas habilidades só funcionam em torno de uma Live. As habilidades **Início de Live** disparam quando a sua Performance começa, e as habilidades **Live Bem-Sucedida** disparam depois que as suas Lives têm sucesso. A **Karin** e a **Lanzhu** mostram as duas.",
+    "lv_live": "**Dream with You** vale 4 pontos, mas precisa de 11 Corações: 4 rosa e 7 de qualquer cor. É muita coisa para pedir de dois Membros.",
+    "lv_count": "O seu Palco tem **7 Corações**, e 4 deles são rosa. Você precisa de mais 4 vindos do Grito, mas só tem **4 Blades**, e algumas cartas do seu deck não têm nenhum Coração de Blade.",
+    "lv_set": "O **Início de Live** da Karin pode ajudar: você pode colocar 1 carta da sua mão na Sala de Espera para dar a ela **mais 2 Blades**. Toque em **Dream with You** na sua mão e depois confirme para colocá-la.",
+    "lv_watch": "As habilidades Início de Live vêm primeiro. Quando mais de uma dispara, você escolhe a ordem. **Use a habilidade da Karin** quando o jogo perguntar e depois acompanhe o Grito.",
+    "lv_success": "Seis cartas de Grito trouxeram os quatro Corações que faltavam! Depois, a habilidade **Live Bem-Sucedida** da Lanzhu fez você comprar uma carta, porque a sua Live teve sucesso.",
+    "lv_outro": "Lembre-se de duas coisas. Habilidades Início de Live só disparam se você realmente colocar uma carta Live, e habilidades Live Bem-Sucedida só disparam quando todas as Lives que você colocou têm sucesso."
+   },
+   "fail": {
+    "whiff": "Faltaram Corações para a Live. Quatro cartas de Grito não foram suficientes. A habilidade Início de Live da Karin dá 2 Blades se você pagar o custo — desta vez, aceite."
+   },
+   "done": "Habilidades que dão Blades, Corações ou pontuação no Início de Live permitem alcançar Lives que o seu Palco não alcançaria sozinho."
+  },
+  "keywords": {
+   "title": "Glossário de Habilidades",
+   "desc": "Uma consulta rápida das palavras que aparecem no texto das habilidades.",
+   "pages": [
+    {
+     "title": "Quando as habilidades disparam",
+     "body": [
+      {
+       "list": [
+        "**Ao Entrar** — quando o Membro entra no Palco.",
+        "**Início de Live** — quando a sua Performance começa, apenas se você colocou pelo menos uma carta Live.",
+        "**Live Bem-Sucedida** — depois da sua Performance, apenas se todas as Lives que você colocou tiveram sucesso.",
+        "**Ativado** — quando você escolher, durante a sua própria Fase Principal.",
+        "**Automático** — sozinha, sempre que a condição for cumprida, em qualquer fase.",
+        "**Sempre** — um efeito constante, que vale enquanto a carta estiver onde o texto diz."
+       ]
+      },
+      "**Uma vez por turno** ao lado de uma habilidade limita quantas vezes ela pode acontecer em um mesmo turno."
+     ]
+    },
+    {
+     "title": "Custos e efeitos",
+     "body": [
+      "O texto das habilidades segue um padrão: **custo : efeito**. Tudo o que vem antes dos dois-pontos precisa ser pago por inteiro para você receber o que vem depois.",
+      {
+       "list": [
+        "**Você pode** — a habilidade é opcional. Sem essas palavras, ela sempre acontece.",
+        "**Pagar Energia** — vire de lado essa quantidade de cartas de Energia que estão de pé.",
+        "**Colocar na Sala de Espera** — a carta é descartada. Diferente das cartas reveladas no Grito, nada entra no lugar dela.",
+        "**Até o fim desta Live** — o bônus dura até o fim da Performance deste turno e depois some."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Buscando cartas",
+     "body": [
+      {
+       "list": [
+        "**Comprar** — pegue a carta do topo do seu deck.",
+        "**Olhar as X cartas do topo** — escolha apenas entre essas cartas. As outras normalmente vão para a Sala de Espera.",
+        "**Adicionar da sua Sala de Espera** — pegue de volta uma carta que você já usou. Habilidades que buscam uma **carta Live** são preciosas, porque só 12 das suas 60 cartas são Lives."
+       ]
+      },
+      "Quando o seu deck acaba, a sua Sala de Espera é embaralhada e vira o seu novo deck. As cartas enviadas para lá nunca se perdem de vez."
+     ]
+    },
+    {
+     "title": "Repouso e Ativo",
+     "body": [
+      "Um Membro em **Repouso** fica virado de lado. Os Corações dele ainda contam, mas os **Blades não**, então você revela menos cartas no Grito.",
+      "Os Membros voltam a ficar de pé, em **Ativo**, no início do próximo turno do dono. Algumas habilidades os levantam antes disso.",
+      "A Energia usa as mesmas duas palavras: a Energia gasta fica em Repouso, e as habilidades que **ativam Energia** a colocam de pé de novo para você gastar outra vez."
+     ]
+    },
+    {
+     "title": "Mudanças no Palco e na pontuação",
+     "body": [
+      {
+       "list": [
+        "**+Blade** — mais cartas reveladas no Grito. Não serve de nada em um Membro em Repouso.",
+        "**+Coração** — Corações extras da cor indicada.",
+        "**+Pontuação** — aumenta o total da sua Live, que decide quem vence a rodada.",
+        "**Mover** — um Membro muda de área do Palco e troca de lugar com quem já estiver lá.",
+        "**Passe de Bastão** — jogue um Membro em uma área ocupada e pague só a diferença de custo."
+       ]
+      },
+      "Algumas habilidades colocam cartas **embaixo** de um Membro ou adicionam Energia do seu Deck de Energia. O texto da carta sempre diz para onde elas vão quando o Membro sai."
+     ]
+    }
+   ],
+   "done": "Volte a esta página sempre que uma carta usar uma palavra que você não conhece bem."
+  },
+  "baton": {
+   "title": "Passe de Bastão",
+   "desc": "Troque um Membro por outro mais forte e pague só a diferença.",
+   "steps": {
+    "bt_intro": "É o seu segundo turno e você tem **5 de Energia**. O Membro mais forte da sua mão, a **Lanzhu**, custa **9**. Parece fora de alcance, mas não é.",
+    "bt_how": "**Passe de Bastão**: jogue um Membro em uma área que já tem outro. O Membro antigo vai para a Sala de Espera e o custo dele é descontado do preço. A **Ai** custa 4, então a Lanzhu custa 9 − 4 = **5**.",
+    "bt_play": "Coloque a **Lanzhu** em cena neste turno. Selecione-a e depois toque na área onde a **Ai** está.",
+    "bt_done": "A Lanzhu está no Palco um turno inteiro mais cedo! A Ai foi para a Sala de Espera, e todos os 5 de Energia foram usados.",
+    "bt_rules": "Duas regras para lembrar. Um Membro não pode receber um Passe de Bastão no mesmo turno em que entrou no Palco. E se o novo Membro custar menos, a diferença não é devolvida.",
+    "bt_outro": "É assim que os decks crescem: um Membro barato no começo vira um desconto para um Membro forte mais tarde. Planeje os seus primeiros turnos pensando no Membro grande que você quer alcançar."
+   },
+   "fail": {
+    "ended": "A Fase Principal terminou e a Lanzhu ainda está na sua mão. Jogue-a na área da Ai — o Passe de Bastão reduz o custo dela para exatamente 5.",
+    "spent": "Essa Energia era necessária para a Lanzhu. Ela custa 5 com um Passe de Bastão sobre a Ai, e você tem exatamente 5. Jogue-a primeiro."
+   },
+   "done": "O Passe de Bastão transforma os seus primeiros Membros em degraus. Use toda a Energia que puder a cada turno!"
+  },
+  "mulligan": {
+   "title": "Mão Inicial",
+   "desc": "Escolha quais cartas manter antes de a partida começar.",
+   "steps": {
+    "mu_intro": "Antes do primeiro turno, você pode devolver quantas cartas quiser da sua mão inicial e comprar a mesma quantidade de novo. Isso é o **mulligan**, e acontece uma única vez.",
+    "mu_curve": "Pense nos seus dois primeiros turnos. Você terá **4 de Energia** no turno um e **5** no turno dois. Um Membro de custo 4 e depois um Passe de Bastão para um Membro de custo 9 usam toda essa Energia.",
+    "mulligan": "Fique com o que os seus dois primeiros turnos precisam e devolva o resto. **Toque nas cartas que você quer trocar** e depois confirme.",
+    "mu_result": "**Ren** no turno um e **Margarete** no turno dois — o seu começo está garantido. As cartas que você devolveu viraram novas compras, e você encontrou cartas Live para mais tarde.",
+    "mu_outro": "Membros caros são ótimos mais tarde, mas em uma mão inicial eles só ficam esperando. Garanta os seus dois primeiros turnos e troque o resto por uma chance de achar Lives."
+   },
+   "fail": {
+    "curve": "Os seus dois primeiros turnos precisam da **Ren** (custo 4) e da **Margarete** (custo 9). Fique com as duas e devolva as outras.",
+    "heavy": "A Ren e a Margarete cobrem os turnos um e dois. Os outros quatro Membros custam 11 ou mais e vão demorar muito para poder ser jogados. Devolva pelo menos três deles."
+   },
+   "done": "Um bom mulligan mantém um plano, não apenas cartas boas. Cada deck tem a sua mão inicial ideal — descubra a do seu."
+  },
+  "yell_math": {
+   "title": "Escolhendo a Live Certa",
+   "desc": "Conte os seus Corações e Blades antes de se comprometer com uma Live.",
+   "steps": {
+    "ym_intro": "Você está com três cartas Live que valem **4**, **3** e **2** pontos. O seu adversário está prestes a apresentar uma Live de 2 pontos. Qual delas você deve colocar?",
+    "ym_count": "Comece pelo que é certo. O seu Palco tem **6 Corações** — 3 rosa, 2 amarelos, 1 roxo — e **4 Blades**, então você vai revelar 4 cartas no Grito.",
+    "ym_ceiling": "Quatro cartas de Grito podem dar no máximo 4 Corações, e Membros sem Coração de Blade não dão nada. Espere uns **2 ou 3**. Toque em cada carta Live para ler o que ela pede.",
+    "ym_set": "Escolha as cartas Live que dão a melhor chance de **vencer esta rodada**. Toque em cada uma que você quer colocar e depois confirme.",
+    "ym_watch": "Agora o Grito decide. Veja o seu total de Corações subir.",
+    "ym_win": "**Korekara no Someday** precisava de 7 Corações. Você tinha 6 e o Grito trouxe o resto. 3 pontos ganham de 2, então a rodada é sua!",
+    "ym_outro": "Faça três perguntas antes de cada Live. Tenho Blades suficientes? O meu deck consegue dar as cores de que preciso? E quantas das minhas cartas de Grito devem vir sem nada?"
+   },
+   "fail": {
+    "whiff": "Eram Corações demais. Com 6 Corações e só 4 cartas de Grito, chegar a 12 nunca foi possível — e quando uma Live falha, todas falham. Escolha uma Live que precise de 1 ou 2 Corações vindos do Grito.",
+    "tied": "A sua Live teve sucesso, mas 2 pontos só empataram a rodada, então o seu adversário também pontuou. Havia uma Live que valia mais e que os seus Corações ainda alcançavam."
+   },
+   "done": "O que vence rodadas é jogar a maior Live que você consegue cumprir com segurança — não a maior da sua mão."
+  },
+  "wait_turn": {
+   "title": "Repouso e Ordem dos Turnos",
+   "desc": "Tire os Blades do seu adversário na hora certa.",
+   "steps": {
+    "wt_intro": "O seu adversário tem dois Membros baratos com **2 Blades cada**. Eles só têm 2 Corações no Palco, então a Live dele depende dessas quatro cartas de Grito.",
+    "wt_card": "A sua **Setsuna** tem uma habilidade **Início de Live**: coloque em **Repouso** 1 Membro do Palco do adversário com custo 2 ou menos. Um Membro em Repouso mantém os Corações, mas perde os Blades.",
+    "wt_order": "Você é o **primeiro** a jogar nesta rodada, então a sua Performance vem antes da dele. A habilidade da Setsuna vai fazer efeito antes do Grito do adversário.",
+    "wt_set": "Toque em **Yume ga Bokura no Taiyou sa** na sua mão e depois confirme para colocá-la. Lembre-se: habilidades Início de Live só disparam quando você coloca uma Live.",
+    "wt_watch": "Escolha um Membro para colocar em Repouso e depois acompanhe as duas Performances.",
+    "wt_result": "Com um Membro em Repouso, o seu adversário revelou 2 cartas no Grito em vez de 4, e faltou um Coração para a Live dele. Você pontuou e ele não!",
+    "wt_reverse": "A ordem dos turnos importa aqui. Se você fosse o segundo, o Grito dele já teria acabado quando a habilidade da Setsuna disparasse. E o Repouso aplicado durante uma Fase Principal acaba quando o dono daquele Membro começa o próximo turno dele.",
+    "wt_outro": "Quem vence uma rodada joga primeiro na seguinte. Confira quem se apresenta primeiro antes de contar com uma habilidade como esta."
+   },
+   "fail": {
+    "unexpected": "A rodada não saiu como planejado. Coloque a sua Live para a habilidade Início de Live da Setsuna disparar, e coloque um dos Membros do adversário em Repouso."
+   },
+   "done": "O melhor momento para usar o Repouso é logo antes do Grito do adversário. Fique de olho: ele pode fazer o mesmo com você!"
+  },
+  "save_live": {
+   "title": "Saber Esperar",
+   "desc": "Às vezes a melhor Live é a que fica na sua mão.",
+   "steps": {
+    "sv_intro": "Você tem **2 Lives bem-sucedidas** e o seu adversário tem 1. Mais uma e a partida é sua. Dá vontade de ir com tudo agora mesmo.",
+    "sv_threat": "Mas olhe o Palco dele: 17 Corações em três Membros fortes. Ele se apresenta primeiro nesta rodada e, seja o que for que colocar, vai ter sucesso.",
+    "sv_math": "Você tem uma Live de 3 pontos e uma de 2. Com 6 Corações e 4 cartas de Grito, dá para ter sucesso em uma delas, mas não nas duas. Vamos ver o que o seu adversário coloca.",
+    "sv_set": "Ele colocou uma Live que vale **5 pontos**. Só o total mais alto vence a rodada, e uma Live que perde a rodada vai para a Sala de Espera. Toque nas cartas que você quer colocar e confirme, ou encerre a Fase de LIVE sem colocar nada.",
+    "sv_watch": "Veja como a rodada se desenrola.",
+    "sv_result": "O seu adversário levou a rodada, mas as suas duas Lives continuam na sua mão. No próximo turno, com um Palco mais forte, você pode colocar as duas, somar 5 pontos e lutar pela vitória.",
+    "sv_outro": "Colocar uma Live que não tem como vencer é entregá-la de graça. Quando não der para superar a pontuação do adversário nesta rodada, guarde as suas Lives e fortaleça o seu Palco."
+   },
+   "fail": {
+    "wasted": "Essa Live podia marcar no máximo 3 contra os 5 dele, então ela perdeu a rodada e foi para a Sala de Espera. Desta vez, não coloque nada e fique com as duas Lives na mão."
+   },
+   "done": "Uma rodada perdida não custa nada se você não gastou uma Live nela. Escolha as disputas que você pode vencer."
+  },
+  "curves": {
+   "title": "Planejando Seus Turnos",
+   "desc": "Aberturas comuns, jogar primeiro ou em segundo, e quando vale a pena arriscar.",
+   "pages": [
+    {
+     "title": "Gaste toda a sua Energia",
+     "body": [
+      "Você começa com 3 de Energia e ganha 1 a cada turno, então os seus três primeiros turnos têm **4, 5 e 6** de Energia. Energia que sobra sem uso é desperdiçada.",
+      "Uma **curva** é a ordem de Membros que você planeja jogar para usar toda essa Energia. O Passe de Bastão faz a conta fechar: cada Membro que você substitui paga uma parte do próximo."
+     ]
+    },
+    {
+     "title": "Três curvas comuns",
+     "body": [
+      {
+       "list": [
+        "**4 → 9 → 15** — um Membro, substituído a cada turno. Turno um: um de custo 4. Turno dois: Passe de Bastão para um de custo 9. Turno três: Passe de Bastão para um de custo 15. O caminho mais rápido até o seu Membro mais forte.",
+        "**2 + 2 → 7 → 13** — dois Membros baratos primeiro, depois um deles cresce. Um Palco mais largo, com mais Corações logo no começo.",
+        "**2 + 2 → 5 → 11** — três Membros já no turno dois. O máximo de Corações e Blades no começo, mas o caminho mais lento até as suas cartas grandes."
+       ]
+      },
+      "Decks montados em torno de um Membro poderoso preferem a primeira curva. Decks que vencem Lives cedo preferem as mais largas."
+     ]
+    },
+    {
+     "title": "Primeiro ou segundo?",
+     "body": [
+      "Os dois jogadores têm o mesmo número de turnos e de Lives, então nenhuma das posições é claramente melhor.",
+      "Jogar em **segundo** deixa você ver as primeiras jogadas do adversário antes de se decidir. Jogar **primeiro** em uma rodada faz as suas habilidades Início de Live terem efeito antes do Grito do adversário.",
+      "Depois da primeira rodada, quem vence cada rodada joga primeiro na seguinte."
+     ]
+    },
+    {
+     "title": "Confiando no Grito",
+     "body": [
+      "O seu Palco raramente tem todos os Corações que uma Live pede. Antes de contar com o Grito, faça três perguntas.",
+      {
+       "list": [
+        "**Blades suficientes?** Se você precisa de mais 8 Corações e revela 6 cartas no Grito, não tem como dar certo.",
+        "**As cores certas?** Se a maioria dos Corações de Blade do seu deck é roxa, uma Live que pede vermelho é a escolha mais arriscada.",
+        "**Quantas cartas em branco?** Cartas sem Coração de Blade não dão nada. Precisar de 7 Corações em 10 cartas de Grito é uma aposta razoável. Precisar de 9 em 10, não."
+       ]
+      },
+      "Quando uma Live que você colocou falha, todas as Lives que você colocou falham. Só tente mais quando a rodada valer o risco."
+     ]
+    },
+    {
+     "title": "Conte até três",
+     "body": [
+      "A partida termina com **três Lives bem-sucedidas**. Tenha a contagem dos dois jogadores em mente a cada rodada.",
+      {
+       "list": [
+        "Na frente? Você só precisa de Lives seguras. Deixe os riscos para o adversário.",
+        "Atrás? Uma rodada que você não pode vencer é uma rodada para guardar as suas Lives na mão.",
+        "Empatados em dois a dois? Esta rodada decide tudo. Coloque tudo o que você tem nela."
+       ]
+      }
+     ]
+    }
+   ],
+   "done": "Um plano para os seus três primeiros turnos vai te levar longe na maioria das partidas. Teste contra a CPU!"
+  },
+  "deckbuilding": {
+   "title": "Montando um Deck",
+   "desc": "As regras de deck, o limite de pontos e onde encontrar ideias.",
+   "pages": [
+    {
+     "title": "As regras de um deck",
+     "body": [
+      {
+       "list": [
+        "**60 cartas** no Deck Principal: **48 Membros** e **12 Lives**.",
+        "**12 cartas de Energia** em um Deck de Energia separado.",
+        "Até **4 cópias** da mesma carta."
+       ]
+      },
+      "O Montador de Decks confere tudo isso para você e avisa o que está faltando antes de salvar."
+     ]
+    },
+    {
+     "title": "Comece por um tema",
+     "body": [
+      "A maioria das habilidades pede Membros de um mesmo **grupo** ou **unidade**, então os decks fortes ficam dentro de um só. Escolha um grupo de que você gosta, ou um Membro que você ama, e monte o deck em torno dele.",
+      "Escolha o seu **deck inicial** do grupo que você pretende jogar mais. Muitas cartas dos decks iniciais continuam úteis em decks prontos."
+     ]
+    },
+    {
+     "title": "As partes de um deck",
+     "body": [
+      {
+       "list": [
+        "**Uma condição de vitória** — normalmente um Membro de custo 15 ou mais, e as Lives que ele torna possíveis.",
+        "**Uma curva** — Membros baratos que levam até ele com o Passe de Bastão.",
+        "**Busca** — habilidades que encontram cartas Live e Membros importantes.",
+        "**Corações de Blade** — conte quantas das suas cartas têm um, e em quais cores. O seu Grito é tão bom quanto o seu deck."
+       ]
+      },
+      "Combine as suas Lives com os seus Corações. Uma Live que o seu Palco não consegue cumprir é uma carta morta na sua mão."
+     ]
+    },
+    {
+     "title": "O limite de pontos",
+     "body": [
+      "Algumas cartas muito fortes têm **pontos**. Um deck pode ter no máximo **9 pontos** no total, então não dá para usar o máximo de cópias de todas elas.",
+      "Se o Montador de Decks não salvar uma lista que você encontrou, confira primeiro o total de pontos. A lista pode ser de antes de uma carta ganhar pontos."
+     ]
+    },
+    {
+     "title": "Aprenda com outros decks",
+     "body": [
+      "Editar um deck que já deu certo ensina mais do que começar do zero. As listas vencedoras de torneios são publicadas no site oficial do jogo de cartas.",
+      "Copie uma lista, jogue com ela contra a CPU, depois troque poucas cartas por vez e veja o que melhora.",
+      "O **Auto-montar** do Montador de Decks consegue completar um deck válido com as cartas que você tem."
+     ]
+    }
+   ],
+   "done": "Comece com uma lista que funciona e vá deixando ela com a sua cara, poucas cartas por vez."
+  },
+  "collection": {
+   "title": "Aumentando Sua Coleção",
+   "desc": "Pacotes, Star Gems, selos e cartas promocionais — e como gastar bem.",
+   "pages": [
+    {
+     "title": "Pacotes grátis todo dia",
+     "body": [
+      "No seu primeiro dia, você pode abrir **10 pacotes booster** de graça. A partir daí, **5 pacotes** são grátis todos os dias.",
+      "Escolha a box antes de abrir. Fique com o booster que tem mais cartas de que o seu deck precisa e continue nele."
+     ]
+    },
+    {
+     "title": "Star Gems",
+     "body": [
+      "As **Star Gems** compram pacotes extras. Você as ganha no bônus de login e nas missões diárias, semanais e mensais.",
+      "Um pacote custa **20 Star Gems por carta** que ele contém, então pacotes menores custam menos. Gaste os pacotes diários grátis nos pacotes maiores, e use as Star Gems nos pacotes premium menores quando precisar de cartas deles."
+     ]
+    },
+    {
+     "title": "Selos e a Loja de Selos",
+     "body": [
+      "Você nunca vai tirar nos pacotes todas as cartas de que precisa. No Montador de Decks, as cópias sobressalentes de uma carta podem ser convertidas em **selos** da raridade correspondente. Na **Loja de Selos**, os selos são trocados pelas cartas exatas que você quer.",
+      "Esse é o jeito mais garantido de completar um conjunto de quatro cópias e de conseguir cartas Live, que são mais difíceis de tirar.",
+      "Ao abrir pacotes, você pode escolher no que as cópias acima do seu limite de cartas se transformam: Star Gems ou selos."
+     ]
+    },
+    {
+     "title": "Raridades e cartas promocionais",
+     "body": [
+      "Muitas cartas de raridade mais alta são uma **arte alternativa** de uma carta mais comum, com as mesmas habilidades. Leia o texto — a versão comum funciona exatamente igual.",
+      "As cartas **PR** são promocionais. Vencer uma partida ranqueada dá um Pacote PR de 3 cartas, até **5 vezes por dia**.",
+      "A maioria das cartas PR tem uma substituta parecida em uma raridade mais baixa, então um deck raramente fica parado esperando por uma."
+     ]
+    },
+    {
+     "title": "Montando com eficiência",
+     "body": [
+      {
+       "list": [
+        "Decida-se por um deck antes de gastar qualquer coisa.",
+        "Abra os pacotes grátis da box que tem mais cartas para ele.",
+        "Conclua as suas missões para ganhar Star Gems.",
+        "Converta em selos as cartas que você não vai usar e troque-os pelas últimas que faltam."
+       ]
+      },
+      "A maioria dos jogadores termina o primeiro deck completo em uma a duas semanas."
+     ]
+    }
+   ],
+   "done": "Concentre-se em um deck, e a sua coleção chega lá antes que você perceba."
+  }
+ }
+}

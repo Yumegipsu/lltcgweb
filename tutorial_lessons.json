@@ -1,0 +1,1805 @@
+{
+ "version": 1,
+ "sections": [
+  {
+   "id": "start",
+   "lessons": [
+    "basics",
+    "ui_tour",
+    "site_guide"
+   ]
+  },
+  {
+   "id": "effects",
+   "lessons": [
+    "fx_enter",
+    "fx_activated",
+    "fx_live",
+    "keywords"
+   ]
+  },
+  {
+   "id": "plays",
+   "lessons": [
+    "baton",
+    "mulligan",
+    "yell_math",
+    "wait_turn",
+    "save_live",
+    "curves"
+   ]
+  },
+  {
+   "id": "collection",
+   "lessons": [
+    "deckbuilding",
+    "collection"
+   ]
+  }
+ ],
+ "lessons": [
+  {
+   "id": "basics",
+   "kind": "basics",
+   "minutes": 8
+  },
+  {
+   "id": "ui_tour",
+   "kind": "match",
+   "minutes": 5,
+   "retry_from": "ui_inspect",
+   "scenario": {
+    "turn": 4,
+    "first_player": "p1",
+    "active": "p1",
+    "phase": "main",
+    "p1": {
+     "deck": "nijigasaki",
+     "energy": 6,
+     "stage": {
+      "center": "PL!N-sd1-014-SD",
+      "left": "PL!N-sd1-006-SD"
+     },
+     "hand": [
+      "PL!N-sd1-015-SD",
+      "PL!N-sd1-008-SD",
+      "PL!N-sd1-026-SD",
+      "PL!N-sd1-025-SD",
+      "PL!N-sd1-001-SD"
+     ],
+     "waiting_room": [
+      "PL!N-sd1-017-SD",
+      "PL!N-sd1-011-SD",
+      "PL!N-sd1-027-SD"
+     ],
+     "success_lives": [
+      "PL!N-sd1-025-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 6,
+     "stage": {
+      "center": "PL!SP-sd1-012-SD",
+      "right": "PL!SP-sd1-019-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-024-SD",
+      "PL!SP-sd1-021-SD"
+     ],
+     "waiting_room": [
+      "PL!SP-sd1-018-SD",
+      "PL!SP-sd1-006-SD"
+     ],
+     "success_lives": [
+      "PL!SP-sd1-023-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "ui_welcome",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "playmat-column",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8
+    },
+    {
+     "id": "ui_sides",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "opp-stage",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "game-stage",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 6
+    },
+    {
+     "id": "ui_status",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "players-stats-panel",
+       "shape": "rounded",
+       "padding": 6
+      },
+      {
+       "target": "sb-info",
+       "shape": "rounded",
+       "padding": 6
+      }
+     ],
+     "pad": 8,
+     "portrait": {
+      "highlights": [
+       {
+        "target": "portrait-my-nrg-host",
+        "shape": "rounded",
+        "padding": 6
+       },
+       {
+        "target": "portrait-my-wins",
+        "shape": "rounded",
+        "padding": 6
+       },
+       {
+        "target": "portrait-opp-wins",
+        "shape": "rounded",
+        "padding": 6
+       },
+       {
+        "target": "portrait-opp-nrg-host",
+        "shape": "rounded",
+        "padding": 6
+       }
+      ]
+     }
+    },
+    {
+     "id": "ui_hearts",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "stage-board-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "portrait": {
+      "highlights": [
+       {
+        "target": "sb-my-hearts",
+        "shape": "rounded",
+        "padding": 6
+       },
+       {
+        "target": "sb-my-yell",
+        "shape": "rounded",
+        "padding": 6
+       }
+      ]
+     }
+    },
+    {
+     "id": "ui_log",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "game-log",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 6,
+     "portrait": {
+      "skip": true
+     }
+    },
+    {
+     "id": "ui_inspect",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "ui",
+      "flag": "card_inspected"
+     },
+     "allow": [],
+     "bubblePlacement": "playmat-left"
+    },
+    {
+     "id": "ui_cardinfo",
+     "kind": "info",
+     "highlights": [],
+     "keep_overlay": true
+    },
+    {
+     "id": "ui_piles",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-deck-pile",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-wait-pile",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-nrg-deck-pile",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-pips",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "portrait": {
+      "highlights": []
+     }
+    },
+    {
+     "id": "ui_wr",
+     "kind": "action",
+     "highlights": [
+      {
+       "target": "my-wait-pile",
+       "shape": "rounded",
+       "padding": 8
+      }
+     ],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "ui",
+      "flag": "zone_viewed"
+     },
+     "allow": [],
+     "keep_highlights": true,
+     "bubblePlacement": "playmat-left"
+    },
+    {
+     "id": "ui_wrview",
+     "kind": "info",
+     "highlights": [],
+     "keep_overlay": true
+    },
+    {
+     "id": "ui_play",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "play_member",
+      "card_no": "PL!N-sd1-015-SD",
+      "slot": "right"
+     },
+     "select_hand": "PL!N-sd1-015-SD",
+     "bubblePlacement": "playmat-left"
+    },
+    {
+     "id": "ui_energy",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-energy",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10,
+     "portrait": {
+      "highlights": [
+       {
+        "target": "portrait-my-nrg-host",
+        "shape": "rounded",
+        "padding": 6
+       }
+      ]
+     }
+    },
+    {
+     "id": "ui_skills",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "sb-activatable-wrap",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "portrait": {
+      "skip": true
+     }
+    },
+    {
+     "id": "ui_phase",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "pbadge",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "phase-action-bar",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10
+    },
+    {
+     "id": "ui_end",
+     "kind": "action",
+     "highlights": [
+      {
+       "target": "phase-action-bar",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "end_main"
+     },
+     "allow": [
+      "end_main"
+     ],
+     "keep_highlights": true,
+     "cpu_after": [
+      {
+       "type": "end_main"
+      }
+     ]
+    },
+    {
+     "id": "ui_live",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-live-0",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-live-1",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-live-2",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10
+    },
+    {
+     "id": "ui_menu",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "btn-tcg-radio-toggle",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "btn-resign",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "portrait": {
+      "highlights": [
+       {
+        "target": "btn-portrait-menu",
+        "shape": "rounded",
+        "padding": 6
+       },
+       {
+        "target": "btn-portrait-hide-hand",
+        "shape": "rounded",
+        "padding": 6
+       }
+      ]
+     }
+    },
+    {
+     "id": "ui_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "site_guide",
+   "kind": "guide",
+   "minutes": 3
+  },
+  {
+   "id": "fx_enter",
+   "kind": "match",
+   "minutes": 4,
+   "retry_from": "en_play1",
+   "scenario": {
+    "turn": 5,
+    "first_player": "p1",
+    "active": "p1",
+    "phase": "main",
+    "p1": {
+     "deck": "nijigasaki",
+     "energy": 8,
+     "stage": {
+      "center": "PL!N-sd1-014-SD"
+     },
+     "hand": [
+      "PL!N-sd1-013-SD",
+      "PL!-sd1-016-SD",
+      "PL!N-sd1-026-SD",
+      "PL!N-sd1-018-SD",
+      "PL!N-sd1-023-SD"
+     ],
+     "deck_top": [
+      "PL!N-sd1-027-SD",
+      "PL!N-sd1-001-SD",
+      "PL!N-sd1-019-SD",
+      "PL!N-sd1-028-SD",
+      "PL!N-sd1-020-SD"
+     ],
+     "waiting_room": [
+      "PL!N-sd1-011-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 7,
+     "stage": {
+      "center": "PL!SP-sd1-012-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-024-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "en_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "en_read",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "card-hover-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "preview_card": "PL!N-sd1-013-SD"
+    },
+    {
+     "id": "en_play1",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "play_member",
+      "card_no": "PL!N-sd1-013-SD",
+      "slot": "left"
+     },
+     "select_hand": "PL!N-sd1-013-SD",
+     "bubblePlacement": "playmat-left"
+    },
+    {
+     "id": "en_resolve1",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "no_prompt"
+     },
+     "allow": []
+    },
+    {
+     "id": "en_must",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-wait-pile",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "en_may",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "card-hover-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "preview_card": "PL!-sd1-016-SD"
+    },
+    {
+     "id": "en_play2",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "play_member",
+      "card_no": "PL!-sd1-016-SD",
+      "slot": "right"
+     },
+     "select_hand": "PL!-sd1-016-SD",
+     "bubblePlacement": "playmat-left"
+    },
+    {
+     "id": "en_resolve2",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "no_prompt"
+     },
+     "allow": []
+    },
+    {
+     "id": "en_once",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "game-stage",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 6
+    },
+    {
+     "id": "en_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "fx_activated",
+   "kind": "match",
+   "minutes": 4,
+   "retry_from": "ac_use1",
+   "scenario": {
+    "turn": 4,
+    "first_player": "p1",
+    "active": "p1",
+    "phase": "main",
+    "p1": {
+     "deck": "nijigasaki",
+     "energy": 6,
+     "stage": {
+      "center": "PL!N-sd1-009-SD",
+      "left": "PL!N-sd1-006-SD"
+     },
+     "hand": [
+      "PL!N-sd1-023-SD",
+      "PL!N-sd1-020-SD",
+      "PL!N-sd1-014-SD"
+     ],
+     "waiting_room": [
+      "PL!N-sd1-027-SD",
+      "PL!N-sd1-007-SD",
+      "PL!N-sd1-017-SD",
+      "PL!N-sd1-026-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 6,
+     "stage": {
+      "center": "PL!SP-sd1-012-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-024-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "ac_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-stage-center",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-stage-left",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10
+    },
+    {
+     "id": "ac_panel",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "sb-activatable-wrap",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "portrait": {
+      "skip": true
+     }
+    },
+    {
+     "id": "ac_use1",
+     "kind": "action",
+     "highlights": [
+      {
+       "target": "sb-activatable-wrap",
+       "shape": "rounded",
+       "padding": 8
+      }
+     ],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "all",
+      "of": [
+       {
+        "type": "energy_active_below",
+        "n": 5
+       },
+       {
+        "type": "no_prompt"
+       },
+       {
+        "type": "on_stage",
+        "card_no": "PL!N-sd1-006-SD"
+       }
+      ]
+     },
+     "allow": [
+      "ability"
+     ],
+     "keep_highlights": true,
+     "fail": [
+      {
+       "when": {
+        "type": "all",
+        "of": [
+         {
+          "type": "not",
+          "of": {
+           "type": "on_stage",
+           "card_no": "PL!N-sd1-006-SD"
+          }
+         },
+         {
+          "type": "no_prompt"
+         }
+        ]
+       },
+       "reason": "wrong_skill"
+      }
+     ]
+    },
+    {
+     "id": "ac_once",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "sb-activatable-wrap",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8
+    },
+    {
+     "id": "ac_use2",
+     "kind": "action",
+     "highlights": [
+      {
+       "target": "my-stage-left",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "all",
+      "of": [
+       {
+        "type": "not",
+        "of": {
+         "type": "on_stage",
+         "card_no": "PL!N-sd1-006-SD"
+        }
+       },
+       {
+        "type": "no_prompt"
+       }
+      ]
+     },
+     "allow": [
+      "ability"
+     ],
+     "keep_highlights": true
+    },
+    {
+     "id": "ac_after",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-wait-pile",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "ac_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "fx_live",
+   "kind": "match",
+   "minutes": 5,
+   "retry_from": "lv_set",
+   "scenario": {
+    "turn": 6,
+    "first_player": "p1",
+    "phase": "live",
+    "p1": {
+     "deck": "nijigasaki",
+     "energy": 9,
+     "stage": {
+      "center": "PL!N-sd1-004-SD",
+      "left": "PL!N-bp8-012-P"
+     },
+     "hand": [
+      "PL!N-sd1-028-SD",
+      "PL!N-sd1-023-SD",
+      "PL!N-sd1-011-SD"
+     ],
+     "deck_top": [
+      "PL!N-sd1-018-SD",
+      "PL!N-sd1-019-SD",
+      "PL!N-sd1-014-SD",
+      "PL!N-sd1-017-SD",
+      "PL!N-sd1-016-SD",
+      "PL!N-sd1-020-SD",
+      "PL!N-sd1-024-SD",
+      "PL!N-sd1-001-SD",
+      "PL!N-sd1-027-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 9,
+     "stage": {
+      "center": "PL!SP-sd1-012-SD",
+      "left": "PL!SP-sd1-013-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-018-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "lv_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-stage-center",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-stage-left",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10
+    },
+    {
+     "id": "lv_live",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "card-hover-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "preview_card": "PL!N-sd1-028-SD"
+    },
+    {
+     "id": "lv_count",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "stage-board-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8
+    },
+    {
+     "id": "lv_set",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "end_live_set"
+     },
+     "select_hand": "PL!N-sd1-028-SD",
+     "hand_cards": [
+      "PL!N-sd1-028-SD"
+     ],
+     "bubblePlacement": "playmat-left",
+     "cpu_after": [
+      {
+       "type": "end_live_set"
+      }
+     ]
+    },
+    {
+     "id": "lv_watch",
+     "kind": "watch",
+     "highlights": [
+      {
+       "target": "perf-spectacle",
+       "shape": "rounded",
+       "padding": 12
+      }
+     ],
+     "spotlightDim": "light",
+     "goal": {
+      "type": "live_judge_reached"
+     }
+    },
+    {
+     "id": "lv_check",
+     "kind": "check",
+     "pass": {
+      "type": "success_gained",
+      "n": 1
+     },
+     "reason": "whiff"
+    },
+    {
+     "id": "lv_success",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-pips",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 12
+    },
+    {
+     "id": "lv_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "keywords",
+   "kind": "guide",
+   "minutes": 4
+  },
+  {
+   "id": "baton",
+   "kind": "match",
+   "minutes": 3,
+   "retry_from": "bt_play",
+   "scenario": {
+    "turn": 2,
+    "first_player": "p1",
+    "active": "p1",
+    "phase": "main",
+    "p1": {
+     "deck": "nijigasaki",
+     "energy": 5,
+     "stage": {
+      "center": "PL!N-sd1-017-SD"
+     },
+     "hand": [
+      "PL!N-sd1-012-SD",
+      "PL!N-sd1-008-SD",
+      "PL!N-sd1-011-SD",
+      "PL!N-sd1-026-SD",
+      "PL!N-sd1-001-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 4,
+     "stage": {
+      "center": "PL!SP-sd1-013-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-012-SD",
+      "PL!SP-sd1-024-SD",
+      "PL!SP-sd1-023-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "bt_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-energy",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "bt_how",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-stage-center",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 12,
+     "preview_card": "PL!N-sd1-012-SD"
+    },
+    {
+     "id": "bt_play",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "on_stage",
+      "card_no": "PL!N-sd1-012-SD"
+     },
+     "allow": [
+      "play",
+      "end_main"
+     ],
+     "bubblePlacement": "playmat-left",
+     "fail": [
+      {
+       "when": {
+        "type": "main_over"
+       },
+       "reason": "ended"
+      },
+      {
+       "when": {
+        "type": "energy_active_below",
+        "n": 5
+       },
+       "reason": "spent"
+      }
+     ]
+    },
+    {
+     "id": "bt_done",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-stage-center",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-wait-pile",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10
+    },
+    {
+     "id": "bt_rules",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "game-stage",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 6
+    },
+    {
+     "id": "bt_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "mulligan",
+   "kind": "match",
+   "minutes": 3,
+   "retry_from": "mulligan",
+   "scenario": {
+    "turn": 1,
+    "first_player": "p1",
+    "phase": "setup",
+    "p1": {
+     "deck": "liella",
+     "energy": 3,
+     "hand": [
+      "PL!SP-sd1-016-SD",
+      "PL!SP-sd1-003-SD",
+      "PL!SP-sd1-021-SD",
+      "PL!SP-sd1-001-SD",
+      "PL!SP-sd1-009-SD",
+      "PL!SP-sd1-004-SD"
+     ],
+     "deck_top": [
+      "PL!SP-sd1-023-SD",
+      "PL!SP-sd1-024-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-025-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-020-SD"
+     ]
+    },
+    "p2": {
+     "deck": "muse",
+     "energy": 3,
+     "hand": [
+      "PL!-sd1-013-SD",
+      "PL!-sd1-010-SD",
+      "PL!-sd1-019-SD",
+      "PL!-sd1-002-SD",
+      "PL!-sd1-014-SD",
+      "PL!-sd1-020-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "mu_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "mu_curve",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-energy",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "mulligan",
+     "kind": "action",
+     "highlights": [
+      {
+       "target": "mulligan-overlay",
+       "shape": "rounded",
+       "padding": 12
+      }
+     ],
+     "spotlightDim": "none",
+     "bubbleAnchor": "overlay-mull",
+     "goal": {
+      "type": "mulligan_done"
+     },
+     "allow": [
+      "mulligan"
+     ]
+    },
+    {
+     "id": "mu_check1",
+     "kind": "check",
+     "pass": {
+      "type": "mulligan_kept",
+      "cards": [
+       "PL!SP-sd1-016-SD",
+       "PL!SP-sd1-021-SD"
+      ]
+     },
+     "reason": "curve"
+    },
+    {
+     "id": "mu_check2",
+     "kind": "check",
+     "pass": {
+      "type": "mulligan_redrawn",
+      "min": 3,
+      "max": 4
+     },
+     "reason": "heavy"
+    },
+    {
+     "id": "mu_result",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "mu_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "yell_math",
+   "kind": "match",
+   "minutes": 5,
+   "retry_from": "ym_set",
+   "scenario": {
+    "turn": 3,
+    "first_player": "p1",
+    "phase": "live",
+    "p1": {
+     "deck": "muse",
+     "energy": 6,
+     "stage": {
+      "center": "PL!-sd1-014-SD",
+      "left": "PL!-sd1-010-SD"
+     },
+     "hand": [
+      "PL!-sd1-022-SD",
+      "PL!-sd1-021-SD",
+      "PL!-sd1-020-SD"
+     ],
+     "deck_top": [
+      "PL!-sd1-017-SD",
+      "PL!-sd1-018-SD",
+      "PL!-sd1-013-SD",
+      "PL!-sd1-017-SD",
+      "PL!-sd1-002-SD",
+      "PL!-sd1-005-SD",
+      "PL!-sd1-013-SD",
+      "PL!-sd1-010-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 6,
+     "stage": {
+      "center": "PL!SP-sd1-012-SD",
+      "left": "PL!SP-sd1-015-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-024-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-019-SD"
+     ],
+     "deck_top": [
+      "PL!SP-sd1-018-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-020-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-018-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "ym_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "ym_count",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "stage-board-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8
+    },
+    {
+     "id": "ym_ceiling",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-stage-center",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "my-stage-left",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "ym_set",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "end_live_set"
+     },
+     "allow": [
+      "live"
+     ],
+     "hand_cards": [
+      "PL!-sd1-022-SD",
+      "PL!-sd1-021-SD",
+      "PL!-sd1-020-SD"
+     ],
+     "bubblePlacement": "playmat-left",
+     "cpu_after": [
+      {
+       "type": "set_live_cards",
+       "card_no": "PL!SP-sd1-024-SD"
+      },
+      {
+       "type": "end_live_set"
+      }
+     ]
+    },
+    {
+     "id": "ym_watch",
+     "kind": "watch",
+     "highlights": [
+      {
+       "target": "perf-spectacle",
+       "shape": "rounded",
+       "padding": 12
+      }
+     ],
+     "spotlightDim": "light",
+     "goal": {
+      "type": "live_judge_reached"
+     }
+    },
+    {
+     "id": "ym_check1",
+     "kind": "check",
+     "pass": {
+      "type": "success_gained",
+      "n": 1
+     },
+     "reason": "whiff"
+    },
+    {
+     "id": "ym_check2",
+     "kind": "check",
+     "pass": {
+      "type": "not",
+      "of": {
+       "type": "opp_success_gained",
+       "n": 1
+      }
+     },
+     "reason": "tied"
+    },
+    {
+     "id": "ym_win",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-pips",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 12
+    },
+    {
+     "id": "ym_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "wait_turn",
+   "kind": "match",
+   "minutes": 5,
+   "retry_from": "wt_set",
+   "scenario": {
+    "turn": 3,
+    "first_player": "p1",
+    "phase": "live",
+    "p1": {
+     "deck": "nijigasaki",
+     "energy": 6,
+     "stage": {
+      "center": "PL!N-sd1-014-SD",
+      "left": "PL!N-sd2-019-SD2"
+     },
+     "hand": [
+      "PL!N-sd1-026-SD",
+      "PL!N-sd1-023-SD"
+     ],
+     "deck_top": [
+      "PL!N-sd1-001-SD",
+      "PL!N-sd1-019-SD",
+      "PL!N-sd1-017-SD",
+      "PL!N-sd1-020-SD",
+      "PL!N-sd1-024-SD",
+      "PL!N-sd1-023-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 6,
+     "stage": {
+      "center": "PL!SP-sd1-020-SD",
+      "left": "PL!SP-sd1-019-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-024-SD",
+      "PL!SP-sd1-012-SD",
+      "PL!SP-sd1-021-SD"
+     ],
+     "deck_top": [
+      "PL!SP-sd1-022-SD",
+      "PL!SP-sd1-018-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-020-SD",
+      "PL!SP-sd1-018-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "wt_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "opp-stage-center",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "opp-stage-left",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 10
+    },
+    {
+     "id": "wt_card",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "card-hover-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8,
+     "preview_card": "PL!N-sd2-019-SD2"
+    },
+    {
+     "id": "wt_order",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "pbadge",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 8
+    },
+    {
+     "id": "wt_set",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "end_live_set"
+     },
+     "select_hand": "PL!N-sd1-026-SD",
+     "hand_cards": [
+      "PL!N-sd1-026-SD"
+     ],
+     "bubblePlacement": "playmat-left",
+     "cpu_after": [
+      {
+       "type": "set_live_cards",
+       "card_no": "PL!SP-sd1-024-SD"
+      },
+      {
+       "type": "end_live_set"
+      }
+     ]
+    },
+    {
+     "id": "wt_watch",
+     "kind": "watch",
+     "highlights": [
+      {
+       "target": "perf-spectacle",
+       "shape": "rounded",
+       "padding": 12
+      }
+     ],
+     "spotlightDim": "light",
+     "goal": {
+      "type": "live_judge_reached"
+     }
+    },
+    {
+     "id": "wt_check",
+     "kind": "check",
+     "pass": {
+      "type": "all",
+      "of": [
+       {
+        "type": "success_gained",
+        "n": 1
+       },
+       {
+        "type": "not",
+        "of": {
+         "type": "opp_success_gained",
+         "n": 1
+        }
+       }
+      ]
+     },
+     "reason": "unexpected"
+    },
+    {
+     "id": "wt_result",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-pips",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "opp-pips",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 12
+    },
+    {
+     "id": "wt_reverse",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "opp-stage",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 6
+    },
+    {
+     "id": "wt_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "save_live",
+   "kind": "match",
+   "minutes": 5,
+   "retry_from": "sv_set",
+   "scenario": {
+    "turn": 6,
+    "first_player": "p2",
+    "phase": "live",
+    "p1": {
+     "deck": "muse",
+     "energy": 8,
+     "stage": {
+      "center": "PL!-sd1-014-SD",
+      "left": "PL!-sd1-010-SD"
+     },
+     "hand": [
+      "PL!-sd1-021-SD",
+      "PL!-sd1-020-SD",
+      "PL!-sd1-009-SD",
+      "PL!-sd1-003-SD"
+     ],
+     "success_lives": [
+      "PL!-sd1-019-SD",
+      "PL!-sd1-020-SD"
+     ],
+     "deck_top": [
+      "PL!-sd1-004-SD",
+      "PL!-sd1-001-SD",
+      "PL!-sd1-017-SD",
+      "PL!-sd1-013-SD",
+      "PL!-sd1-018-SD",
+      "PL!-sd1-002-SD",
+      "PL!-sd1-005-SD"
+     ]
+    },
+    "p2": {
+     "deck": "liella",
+     "energy": 9,
+     "stage": {
+      "center": "PL!SP-sd1-003-SD",
+      "left": "PL!SP-sd1-010-SD",
+      "right": "PL!SP-sd1-009-SD"
+     },
+     "hand": [
+      "PL!SP-sd1-026-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-019-SD"
+     ],
+     "success_lives": [
+      "PL!SP-sd1-024-SD"
+     ],
+     "deck_top": [
+      "PL!SP-sd1-018-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-020-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-018-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-020-SD",
+      "PL!SP-sd1-013-SD",
+      "PL!SP-sd1-015-SD",
+      "PL!SP-sd1-018-SD",
+      "PL!SP-sd1-019-SD",
+      "PL!SP-sd1-020-SD"
+     ]
+    }
+   },
+   "steps": [
+    {
+     "id": "sv_intro",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-pips",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "opp-pips",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 12
+    },
+    {
+     "id": "sv_threat",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "opp-stage",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 6
+    },
+    {
+     "id": "sv_math",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "stage-board-panel",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "cpu_after": [
+      {
+       "type": "set_live_cards",
+       "card_no": "PL!SP-sd1-026-SD"
+      },
+      {
+       "type": "end_live_set"
+      }
+     ]
+    },
+    {
+     "id": "sv_set",
+     "kind": "action",
+     "highlights": [],
+     "spotlightDim": "none",
+     "goal": {
+      "type": "end_live_set"
+     },
+     "allow": [
+      "live"
+     ],
+     "bubblePlacement": "playmat-left"
+    },
+    {
+     "id": "sv_watch",
+     "kind": "watch",
+     "highlights": [
+      {
+       "target": "perf-spectacle",
+       "shape": "rounded",
+       "padding": 12
+      }
+     ],
+     "spotlightDim": "light",
+     "goal": {
+      "type": "live_judge_reached"
+     }
+    },
+    {
+     "id": "sv_check",
+     "kind": "check",
+     "pass": {
+      "type": "all",
+      "of": [
+       {
+        "type": "in_hand",
+        "card_no": "PL!-sd1-021-SD"
+       },
+       {
+        "type": "in_hand",
+        "card_no": "PL!-sd1-020-SD"
+       }
+      ]
+     },
+     "reason": "wasted"
+    },
+    {
+     "id": "sv_result",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "hand-row",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ]
+    },
+    {
+     "id": "sv_outro",
+     "kind": "info",
+     "highlights": []
+    }
+   ]
+  },
+  {
+   "id": "curves",
+   "kind": "guide",
+   "minutes": 4
+  },
+  {
+   "id": "deckbuilding",
+   "kind": "guide",
+   "minutes": 4
+  },
+  {
+   "id": "collection",
+   "kind": "guide",
+   "minutes": 4
+  }
+ ]
+}

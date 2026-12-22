@@ -1,0 +1,196 @@
+/* Tutorials page, guide reader and lesson result card (client/js/tutorial-lessons.js). */
+
+#screen-tutorials .account-shell{max-width:min(860px,96vw)}
+.tl-panel{padding:18px 18px 20px;text-align:left;max-height:min(78vh,900px);overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+.tl-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.tl-title{flex:1 1 auto;margin:0 !important;text-align:center !important;font-family:'Fredoka One',cursive;
+  font-size:22px;color:var(--pink);min-width:0;overflow-wrap:anywhere}
+.tl-back{flex:0 0 auto;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(186,228,255,.35);
+  border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}
+.tl-back:hover{background:rgba(255,255,255,.16)}
+.tl-progress{flex:0 0 auto;font-size:12px;font-weight:700;color:rgba(255,255,255,.72);white-space:nowrap}
+
+.tl-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:16px}
+.tl-bar span{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--pink-l),var(--pink));transition:width .4s ease}
+
+.tl-section{margin-top:18px}
+.tl-section:first-child{margin-top:0}
+.tl-section-title{margin:0;font-size:16px;font-weight:800;color:#fff;letter-spacing:.01em}
+.tl-section-desc{margin:2px 0 10px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.66)}
+.tl-cards{display:flex;flex-direction:column;gap:8px}
+
+.tl-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid rgba(186,228,255,.22);border-radius:14px;
+  padding:12px 14px;color:#fff;font:inherit;transition:background .15s ease,border-color .15s ease,transform .1s ease}
+.tl-card:hover{background:rgba(255,255,255,.11);border-color:rgba(255,179,209,.7)}
+.tl-card:active{transform:scale(.995)}
+.tl-card:focus-visible{outline:3px solid var(--pink-l);outline-offset:2px}
+.tl-card.is-next{border-color:var(--pink);background:rgba(255,107,168,.14);
+  box-shadow:0 0 0 1px rgba(255,107,168,.35),0 6px 20px rgba(214,51,132,.22)}
+.tl-card-num{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:14px;background:rgba(255,255,255,.12);color:#fff}
+.tl-card.is-done .tl-card-num{background:#2F855A;color:#fff}
+.tl-card.is-next .tl-card-num{background:var(--pink);color:#fff}
+.tl-card-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tl-card-title{font-size:15px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.tl-card-desc{font-size:13px;line-height:1.45;color:rgba(255,255,255,.74)}
+.tl-card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tl-chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:rgba(255,255,255,.1);color:rgba(255,255,255,.82);white-space:nowrap}
+.tl-chip-play{background:rgba(255,107,168,.22);color:#FFD3E4}
+.tl-chip-read{background:rgba(120,190,255,.2);color:#CFE8FF}
+.tl-chip-done{background:rgba(72,187,120,.22);color:#C6F6D5}
+.tl-badge{display:inline-block;vertical-align:middle;margin-left:6px;font-size:11px;font-weight:800;
+  padding:2px 8px;border-radius:999px;background:var(--pink);color:#fff;white-space:nowrap}
+.tl-card-cta{flex:0 0 auto;font-size:13px;font-weight:800;padding:8px 14px;border-radius:999px;
+  background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff;white-space:nowrap}
+.tl-card.is-done .tl-card-cta{background:rgba(255,255,255,.12);color:#fff}
+
+/* Buttons shared by the guide reader and the result card */
+.tl-btn{font:inherit;font-size:14px;font-weight:800;border-radius:999px;padding:10px 18px;cursor:pointer;
+  min-height:42px;border:2px solid transparent;line-height:1.25}
+.tl-btn:focus-visible{outline:3px solid var(--pink-l);outline-offset:2px}
+.tl-btn-primary{background:linear-gradient(135deg,var(--pink),var(--pink-d));color:#fff}
+.tl-btn-primary:hover{filter:brightness(1.08)}
+.tl-btn-ghost{background:#fff;color:#494949;border-color:rgba(73,73,73,.22)}
+.tl-btn-ghost:hover{background:#f4f4f4}
+.tl-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* Guide reader */
+.tl-guide{display:flex;align-items:flex-start;gap:14px;margin-top:6px}
+.tl-guide-portrait{flex:0 0 96px;width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:top;
+  background:#fff;border:3px solid var(--pink-l)}
+.tl-guide-bubble{flex:1 1 auto;min-width:0;background:#fff;color:#494949;border-radius:18px;
+  padding:16px 18px;box-shadow:0 8px 28px rgba(0,0,0,.35);min-height:220px}
+.tl-guide-speaker{margin:0 0 2px;font-size:12px;font-weight:800;color:var(--pink-d)}
+.tl-guide-title{margin:0 0 8px;font-size:18px;font-weight:800;color:#1a1a1a;line-height:1.3}
+.tl-guide-body{font-size:15px;line-height:1.6}
+.tl-guide-body p{margin:0 0 10px}
+.tl-guide-body ul{margin:0 0 10px;padding-left:20px}
+.tl-guide-body li{margin-bottom:6px}
+.tl-guide-body strong{color:#1a1a1a;font-weight:800}
+.tl-guide-outro{margin-top:14px !important;padding-top:10px;border-top:1px dashed rgba(73,73,73,.25);
+  font-weight:700;color:var(--pink-dd)}
+.tl-guide-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.tl-dots{display:flex;gap:6px}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.28)}
+.tl-dot.on{background:var(--pink)}
+
+/* Pass / fail card over the match */
+.tl-result{position:fixed;inset:0;z-index:9400;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(8,4,10,.62);opacity:0;transition:opacity .25s ease}
+.tl-result[hidden]{display:none}
+.tl-result.show{opacity:1}
+.tl-result-card{display:flex;align-items:flex-start;gap:14px;width:min(480px,100%);background:#fff;color:#494949;
+  border-radius:20px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.55);border-top:6px solid var(--pink)}
+.tl-result-card.is-pass{border-top-color:#38A169}
+.tl-result-card.is-fail{border-top-color:#DD6B20}
+.tl-result-portrait{flex:0 0 76px;width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:top;
+  border:3px solid var(--pink-l);background:#fff}
+.tl-result-body{flex:1 1 auto;min-width:0}
+.tl-result-title{margin:0 0 6px;font-family:'Fredoka One',cursive;font-size:22px;line-height:1.2}
+.is-pass .tl-result-title{color:#2F855A}
+.is-fail .tl-result-title{color:#C05621}
+.tl-result-text{margin:0 0 14px;font-size:15px;line-height:1.55}
+.tl-result-text strong{color:#1a1a1a;font-weight:800}
+.tl-result-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+body.tl-result-open #overlay-tutorial,
+body.tl-result-open #tutorial-spotlight{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
+
+/* Retry sits in Kanon's bubble once an attempt has missed */
+.tut-btn-retry{background:linear-gradient(135deg,#ED8936,#C05621);color:#fff;border:none;border-radius:999px;
+  padding:8px 16px;font-size:13px;font-weight:800;cursor:pointer}
+.tut-btn-retry[hidden]{display:none}
+
+@media (max-width:560px){
+  .tl-panel{padding:14px 12px 16px;max-height:82vh}
+  .tl-title{font-size:19px}
+  .tl-card{flex-wrap:wrap;padding:11px 12px}
+  .tl-card-cta{margin-left:46px}
+  .tl-guide{flex-direction:column;align-items:center}
+  .tl-guide-portrait{flex-basis:72px;width:72px;height:72px}
+  .tl-guide-bubble{width:100%;min-height:0}
+  .tl-result-card{flex-direction:column;align-items:center;text-align:center}
+  .tl-result-actions{justify-content:center}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .tl-result,.tl-bar span,.tl-card{transition:none}
+}
+
+/* A skill prompt is open: keep Kanon readable above it, docked out of the way of the choices. */
+body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial{z-index:9300}
+html:not(.tcg-portrait-play) body.tutorial-lesson-mode:has(.overlay.open:not(#overlay-mull)) #overlay-tutorial{
+  left:12px !important;top:auto !important;bottom:12px !important;right:auto !important;transform:none !important;
+  width:min(360px,calc(100vw - 24px))}
+body.tutorial-lesson-mode:has(.overlay.open) #tutorial-spotlight{opacity:0 !important}
+
+/* During a Performance the bubble steps aside so the Yells and the score stay visible. */
+html:not(.tcg-portrait-play) body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial{
+  left:12px !important;top:auto !important;bottom:12px !important;right:auto !important;transform:none !important;
+  width:min(360px,calc(100vw - 24px))}
+
+/* Lessons with a free choice of hand cards: nothing is pre-selected, so nothing is muted. */
+body.tutorial-lesson-mode.tutorial-live-action #hand-row:not(:has(.tut-hand-sel)) .hcard{
+  opacity:1;filter:none;
+}
+
+/* Phone (portrait) lessons: while the player has to act, answer a prompt or watch the
+   Performance, Kanon moves to a compact strip at the top so the hand, the card panel's
+   Place button and prompt buttons stay reachable. */
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial,
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial,
+html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial{
+  top:calc(env(safe-area-inset-top, 0px) + 6px)!important;
+  left:8px!important;
+  width:calc(100vw - 16px)!important;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-bar,
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-bar,
+html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial .tut-bar{
+  max-height:34vh;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-body,
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-body,
+html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial .tut-body{
+  flex:1 1 auto;min-height:0;overflow-y:auto;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode #overlay-tutorial .tut-nav{flex:0 0 auto}
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-bar::before,
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-bar::after{
+  display:none;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-portrait,
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-portrait,
+html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial .tut-portrait{
+  width:40px;height:40px;
+}
+/* The lesson exit label is longer than the default one; keep it clear of the speaker name. */
+html.tcg-portrait-play body.tutorial-lesson-mode #overlay-tutorial .tut-exit{
+  font-size:11px;padding:4px 8px;
+}
+/* No prompt in the way: an action step can use more height so the instruction is not cut off. */
+html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action:not(:has(.overlay.open)) #overlay-tutorial .tut-bar{
+  max-height:44vh;
+}
+/* Phone, prompt or viewer open: Kanon shrinks to a short strip and the prompt moves below
+   her, so its title, cards and buttons are never underneath the bubble. */
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-bar{
+  max-height:24vh;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-portrait{
+  display:none;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-content{
+  font-size:12.5px;line-height:1.35;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result){
+  padding-top:25vh!important;box-sizing:border-box;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result) > *{
+  max-height:calc(75vh - 20px);overflow-y:auto;
+}

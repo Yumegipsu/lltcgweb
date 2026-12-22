@@ -260,6 +260,7 @@ function tcgIsHostingerMatchWriteAction(string $action): bool {
         'action' => true,
         'dry_run_actions' => true,
         'debug_card_test_start' => true,
+        'tutorial_lesson_start' => true,
     ];
     return isset($blocked[$action]);
 }
@@ -319,6 +320,7 @@ try {
         case 'experiment_decklog_import': echo json_encode(apiExperimentDecklogImport($body)); break;
         case 'experiment_random_deck': echo json_encode(apiExperimentRandomDeck($body)); break;
         case 'debug_card_test_start': echo json_encode(apiDebugCardTestStart($body)); break;
+        case 'tutorial_lesson_start': require_once __DIR__ . '/src/Game/TutorialLessonSetup.php'; echo json_encode(apiTutorialLessonStart($body)); break;
         case 'replay_export': echo json_encode(apiReplayExport($body)); break;
         case 'replay_start':  echo json_encode(apiReplayStart($body)); break;
         case 'replay_goto':   echo json_encode(apiReplayGoto($body)); break;
@@ -6253,6 +6255,10 @@ function clearCpuLiveSetWait(array &$state): void {
  * the human locks in, the room used to freeze until resign. Auto lock-in on polls.
  */
 function applyCpuStuckLiveSetTimeout(array &$state): bool {
+    // Guided lessons script the opponent's Live choice; it may wait while the learner reads.
+    if (!empty($state['tutorial_lesson'])) {
+        return false;
+    }
     if (!isCpuSoloMatch($state) || ($state['status'] ?? '') !== 'playing') {
         clearCpuLiveSetWait($state);
         return false;
