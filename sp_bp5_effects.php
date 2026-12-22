@@ -189,10 +189,8 @@ function spBp5OnEnergyPlaced(array $state, string $pid): array {
             $drawn = drawCardsForPlayer($state, $pid, intval($ab['draw'] ?? 1));
             $color = $ab['heart_color'] ?? 'purple';
             $cnt = intval($ab['heart_count'] ?? 1);
-            $state = initLiveModifiers($state);
-            for ($i = 0; $i < $cnt; $i++) {
-                $state['live_modifiers'][$pid]['bonus_hearts'][] = $color;
-            }
+            // "this card gains": the heart belongs to this Member, so it leaves with her (#400).
+            addBonusHeartsToMember($member, [['color' => $color, 'count' => $cnt]]);
             markAbilityUsed($member, $idx);
             $state['players'][$pid]['stage'][$slot] = $member;
             $mName = $member['name_en'] ?? $member['name'] ?? 'Member';
@@ -211,10 +209,8 @@ function spBp5OnAutoAreaMove(array $state, string $pid, array &$member, int $idx
     $drawn = drawCardsForPlayer($state, $pid, intval($ab['draw'] ?? 1));
     $color = $ab['heart_color'] ?? 'purple';
     $cnt = intval($ab['heart_count'] ?? 1);
-    $state = initLiveModifiers($state);
-    for ($i = 0; $i < $cnt; $i++) {
-        $state['live_modifiers'][$pid]['bonus_hearts'][] = $color;
-    }
+    // "this card gains": the heart belongs to this Member, so it leaves with her (#400).
+    addBonusHeartsToMember($member, [['color' => $color, 'count' => $cnt]]);
     markAbilityUsed($member, $idx);
     $mName = $member['name_en'] ?? $member['name'] ?? 'Member';
     $state = addLog($state, $state['players'][$pid]['name'] .

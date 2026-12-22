@@ -62018,7 +62018,7 @@
       ],
       "blade_hearts": [],
       "rarity": "P+",
-      "text": "[Live Start] Until this Live ends, this card gains 1<yellowH>, 1<blueH>, and 1<purpleH>.",
+      "text": "[Live Start] If a Member card without a Blade Heart was put from your Live storage into the Waiting Room this turn, draw 1 card, and until this Live ends, this card gains 1<yellowH>, 1<blueH>, and 1<purpleH>.",
       "text_jp": "[ライブ開始時] このターン、ブレードハートを持たないメンバーカードが自分のライブカード置き場から控え室に置かれている場合、カードを1枚引き、ライブ終了時まで、黄ハート、青ハート、紫ハートを得る。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PBnj/PL!N-pb1-009-P2.png",
       "subunit": "QU4RTZ",
@@ -62026,6 +62026,8 @@
         {
           "trigger": "live_start",
           "type": "grant_bonus_hearts",
+          "requires_live_storage_member_without_blade_heart": true,
+          "draw": 1,
           "hearts": [
             {
               "color": "yellow",
@@ -62042,12 +62044,12 @@
           ]
         }
       ],
-      "text_es": "[Inicio de Live] Hasta que termine este Live, obtienes 1 corazón amarillo, 1 corazón azul y 1 corazón morado.",
-      "text_ko": "[라이브 개시] 이 라이브가 끝날 때까지, 노란색 하트 1개, 파란색 하트 1개, 보라색 하트 1개를 얻는다.",
-      "text_zh": "[现场开始] 直到本场比赛结束，你获得 1 颗黄心、1 颗蓝心和 1 颗紫心。",
-      "text_th": "[เริ่ม Live] จนกว่าไลฟ์นี้จะจบลง คุณจะได้รับหัวใจสีเหลือง 1 อัน หัวใจสีฟ้า 1 อัน และหัวใจสีม่วง 1 อัน",
-      "text_pt": "[Início de Live] Até o fim desta Live, esta carta ganha 1<yellowH>, 1<blueH> e 1<purpleH>.",
-      "text_fr": "[Début de Live] Jusqu'à la fin de ce Live, vous gagnez 1 cœur amarillo, 1 cœur azul et 1 cœur morado."
+      "text_es": "[Inicio de Live] Si en este turno una carta de miembro sin corazón de Blade fue puesta desde tu zona de cartas de Live en la sala de espera, roba 1 carta y, hasta que termine este Live, esta carta obtiene 1 corazón amarillo, 1 corazón azul y 1 corazón morado.",
+      "text_ko": "[라이브 개시] 이 턴, 블레이드 하트를 가지지 않은 멤버 카드가 자신의 라이브 카드 두는 곳에서 대기실에 놓여 있는 경우, 카드를 1장 뽑고, 라이브 종료 시까지 노란색 하트, 파란색 하트, 보라색 하트를 얻는다.",
+      "text_zh": "[现场开始] 本回合，若有不具有应援心的成员卡从自己的现场卡放置区被放到休息室，抽1张卡，并且直到现场结束时，获得1颗黄心、1颗蓝心和1颗紫心。",
+      "text_th": "[เริ่ม Live] หากในเทิร์นนี้มีการ์ดสมาชิกที่ไม่มีเบลดฮาร์ตถูกวางจากพื้นที่วางการ์ด Live ของคุณไปยังห้องรอ ให้จั่วการ์ด 1 ใบ และจนกว่าไลฟ์นี้จะจบ การ์ดใบนี้จะได้รับหัวใจสีเหลือง 1 อัน หัวใจสีฟ้า 1 อัน และหัวใจสีม่วง 1 อัน",
+      "text_pt": "[Início de Live] Se, neste turno, uma carta de Membro sem Coração de Blade foi colocada da sua área de cartas de Live na Sala de Espera, compre 1 carta e, até o fim desta Live, esta carta ganha 1<yellowH>, 1<blueH> e 1<purpleH>.",
+      "text_fr": "[Début de Live] Si, ce tour-ci, une carte Membre sans Cœur de Blade a été placée depuis votre zone de cartes Live dans la salle d'attente, piochez 1 carte et, jusqu'à la fin de ce Live, cette carte gagne 1<yellowH>, 1<blueH> et 1<purpleH>."
     },
     {
       "card_no": "PL!N-pb1-009-R",
@@ -62075,7 +62077,7 @@
       ],
       "blade_hearts": [],
       "rarity": "R",
-      "text": "[Live Start] Until this Live ends, this card gains 1<yellowH>, 1<blueH>, and 1<purpleH>.",
+      "text": "[Live Start] If a Member card without a Blade Heart was put from your Live storage into the Waiting Room this turn, draw 1 card, and until this Live ends, this card gains 1<yellowH>, 1<blueH>, and 1<purpleH>.",
       "text_jp": "[ライブ開始時] このターン、ブレードハートを持たないメンバーカードが自分のライブカード置き場から控え室に置かれている場合、カードを1枚引き、ライブ終了時まで、黄ハート、青ハート、紫ハートを得る。",
       "image": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PBnj/PL!N-pb1-009-R.png",
       "subunit": "QU4RTZ",
@@ -62083,6 +62085,8 @@
         {
           "trigger": "live_start",
           "type": "grant_bonus_hearts",
+          "requires_live_storage_member_without_blade_heart": true,
+          "draw": 1,
           "hearts": [
             {
               "color": "yellow",
@@ -62099,12 +62103,12 @@
           ]
         }
       ],
-      "text_es": "[Inicio de Live] Hasta que termine este Live, obtienes 1 corazón amarillo, 1 corazón azul y 1 corazón morado.",
-      "text_ko": "[라이브 개시] 이 라이브가 끝날 때까지, 노란색 하트 1개, 파란색 하트 1개, 보라색 하트 1개를 얻는다.",
-      "text_zh": "[现场开始] 直到本场比赛结束，你获得 1 颗黄心、1 颗蓝心和 1 颗紫心。",
-      "text_th": "[เริ่ม Live] จนกว่าไลฟ์นี้จะจบลง คุณจะได้รับหัวใจสีเหลือง 1 อัน หัวใจสีฟ้า 1 อัน และหัวใจสีม่วง 1 อัน",
-      "text_pt": "[Início de Live] Até o fim desta Live, esta carta ganha 1<yellowH>, 1<blueH> e 1<purpleH>.",
-      "text_fr": "[Début de Live] Jusqu'à la fin de ce Live, vous gagnez 1 cœur amarillo, 1 cœur azul et 1 cœur morado."
+      "text_es": "[Inicio de Live] Si en este turno una carta de miembro sin corazón de Blade fue puesta desde tu zona de cartas de Live en la sala de espera, roba 1 carta y, hasta que termine este Live, esta carta obtiene 1 corazón amarillo, 1 corazón azul y 1 corazón morado.",
+      "text_ko": "[라이브 개시] 이 턴, 블레이드 하트를 가지지 않은 멤버 카드가 자신의 라이브 카드 두는 곳에서 대기실에 놓여 있는 경우, 카드를 1장 뽑고, 라이브 종료 시까지 노란색 하트, 파란색 하트, 보라색 하트를 얻는다.",
+      "text_zh": "[现场开始] 本回合，若有不具有应援心的成员卡从自己的现场卡放置区被放到休息室，抽1张卡，并且直到现场结束时，获得1颗黄心、1颗蓝心和1颗紫心。",
+      "text_th": "[เริ่ม Live] หากในเทิร์นนี้มีการ์ดสมาชิกที่ไม่มีเบลดฮาร์ตถูกวางจากพื้นที่วางการ์ด Live ของคุณไปยังห้องรอ ให้จั่วการ์ด 1 ใบ และจนกว่าไลฟ์นี้จะจบ การ์ดใบนี้จะได้รับหัวใจสีเหลือง 1 อัน หัวใจสีฟ้า 1 อัน และหัวใจสีม่วง 1 อัน",
+      "text_pt": "[Início de Live] Se, neste turno, uma carta de Membro sem Coração de Blade foi colocada da sua área de cartas de Live na Sala de Espera, compre 1 carta e, até o fim desta Live, esta carta ganha 1<yellowH>, 1<blueH> e 1<purpleH>.",
+      "text_fr": "[Début de Live] Si, ce tour-ci, une carte Membre sans Cœur de Blade a été placée depuis votre zone de cartes Live dans la salle d'attente, piochez 1 carte et, jusqu'à la fin de ce Live, cette carte gagne 1<yellowH>, 1<blueH> et 1<purpleH>."
     },
     {
       "card_no": "PL!N-pb1-010-P＋",

@@ -1963,6 +1963,7 @@ function promptDiscardCount(pr, choice){
   if(pr.type==='live_start_unless_discard_return_energy'&&choice==='discard') return pr.discard_count||1;
   if(pr.type==='mandatory_discard_group_branch') return pr.discard_count||pr.max_pick||1;
   if(pr.type==='optional_discard_prompt'){
+    if(pr.free_cost || pr.ability?.free_cost) return 0;
     if(pr.ability?.max_discard) return pr.ability.max_discard;
     return pr.ability?.discard||1;
   }
@@ -1975,8 +1976,16 @@ function promptDiscardCount(pr, choice){
     return 2;
   }
   if(pr.type==='wait_self_discard_add_wr_live') return pr.ability?.discard||1;
-  if(pr.type==='optional_discard_look_reveal_subunit') return pr.ability?.discard||1;
-  if(pr.type==='optional_discard_mill_add_wr_subunit_live') return pr.ability?.discard||1;
+  if(pr.type==='optional_discard_look_reveal_subunit'){
+    if(pr.free_cost || pr.ability?.free_cost) return 0;
+    return pr.ability?.discard||1;
+  }
+  // Copied On Enter (17c Ginko) waives this discard: ability.discard is 0 (#401).
+  if(pr.type==='optional_discard_mill_add_wr_subunit_live'){
+    if(pr.free_cost || pr.ability?.free_cost) return 0;
+    const d = pr.ability?.discard;
+    return (d === undefined || d === null) ? 1 : Number(d);
+  }
   if(pr.type==='optional_discard_add_cb_member_hs_live') return pr.discard||2;
   if(pr.type==='optional_wait_self_look_reveal') return pr.discard_count||pr.ability?.discard||0;
   if(pr.type==='optional_wait_self_discard_wait_opp') return pr.discard||pr.ability?.discard||1;

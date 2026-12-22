@@ -413,15 +413,25 @@ function tryResolveAbilityEffectSwitchOptional(
             if (!empty($state['pending_prompt'])) break;
             $look = max(1, intval($ab['look'] ?? 4));
             $subunit = trim((string)($ab['subunit'] ?? ''));
+            $freeCost = abilityTriggerIsFree($ab, $ctx);
+            if ($freeCost) {
+                // Copied On Enter (17c Ginko, #401): the discard before ":" is not paid.
+                $ab['free_cost'] = true;
+                $ab['discard'] = 0;
+            }
             $state['pending_prompt'] = [
                 'type'          => 'optional_discard_look_reveal_subunit',
                 'owner'         => $pid,
                 'responder'     => $pid,
                 'source_name'   => $name,
-                'prompt'        => 'Put 1 card from hand into the Waiting Room to look at the top ' . $look .
-                    ' cards of your deck and add 1 ' . ($subunit !== '' ? $subunit . ' ' : '') . 'card?',
+                'free_cost'     => $freeCost,
+                'prompt'        => $freeCost
+                    ? ('Look at the top ' . $look . ' cards of your deck and add 1 ' .
+                        ($subunit !== '' ? $subunit . ' ' : '') . 'card? (no cost)')
+                    : ('Put 1 card from hand into the Waiting Room to look at the top ' . $look .
+                        ' cards of your deck and add 1 ' . ($subunit !== '' ? $subunit . ' ' : '') . 'card?'),
                 'choices'       => ['yes', 'no'],
-                'choice_labels' => ['Yes', 'No — Skip'],
+                'choice_labels' => [$freeCost ? 'Yes — Resolve (no cost)' : 'Yes', 'No — Skip'],
                 'ability'       => $ab,
             ];
             $state = addLog($state, $state['players'][$pid]['name'] .
@@ -447,6 +457,27 @@ function tryResolveAbilityEffectSwitchOptional(
 
         case 'optional_pay_energy_if_baton':
             if (!empty($state['pending_prompt'])) break;
+            $freeCost = abilityTriggerIsFree($ab, $ctx);
+            if ($freeCost) {
+                // Copied On Enter (17c Ginko, #401): no Energy is paid.
+                $ab['free_cost'] = true;
+                $state['pending_prompt'] = [
+                    'type'          => 'optional_pay_energy_if_baton',
+                    'owner'         => $pid,
+                    'responder'     => $pid,
+                    'source_id'     => $source['instance_id'] ?? '',
+                    'source_name'   => $name,
+                    'free_cost'     => true,
+                    'prompt'        => 'If you entered via Baton Touch from a lower-cost ' .
+                        (string)($ab['baton_subunit'] ?? '') . ' Member, gain the bonus hearts until this Live ends? (no cost)',
+                    'choices'       => ['yes', 'no'],
+                    'choice_labels' => ['Yes — Resolve (no cost)', 'No — Skip'],
+                    'ability'       => $ab,
+                ];
+                $state = addLog($state, $state['players'][$pid]['name'] .
+                    ' — [' . $name . '] optional On Enter (choose, no cost).');
+                break;
+            }
             if (!optionalAbilityHasAffordableEnergy($p, $ab)) {
                 $need = optionalAbilityEnergyCost($ab);
                 $state = addLog($state, $state['players'][$pid]['name'] .
@@ -726,15 +757,23 @@ function tryResolveAbilityEffectSwitchOptional(
 
         case 'optional_wait_self_surveil':
             if (!empty($state['pending_prompt'])) break;
+            $freeCost = abilityTriggerIsFree($ab, $ctx);
+            if ($freeCost) {
+                // Copied On Enter (17c Ginko, #401): this Member is not put into Wait.
+                $ab['free_cost'] = true;
+            }
             $state['pending_prompt'] = [
                 'type'          => 'optional_wait_self_surveil',
                 'owner'         => $pid,
                 'responder'     => $pid,
                 'source_id'     => $source['instance_id'] ?? '',
                 'source_name'   => $name,
-                'prompt'        => 'Put this Member into Wait to look at the top ' . intval($ab['look'] ?? 2) . ' cards of your deck?',
+                'free_cost'     => $freeCost,
+                'prompt'        => $freeCost
+                    ? ('Look at the top ' . intval($ab['look'] ?? 2) . ' cards of your deck? (no cost)')
+                    : ('Put this Member into Wait to look at the top ' . intval($ab['look'] ?? 2) . ' cards of your deck?'),
                 'choices'       => ['yes', 'no'],
-                'choice_labels' => ['Yes', 'No — Skip'],
+                'choice_labels' => [$freeCost ? 'Yes — Resolve (no cost)' : 'Yes', 'No — Skip'],
                 'ability'       => $ab,
             ];
             $state = addLog($state, $state['players'][$pid]['name'] .
@@ -1117,24 +1156,34 @@ function tryResolveAbilityEffectSwitchOptional(
             if (!empty($state['pending_prompt'])) break;
             // Already in Wait (Nico PL!-pb1-018 puts the Member on Stage in Wait).
             // "Put this Member into Wait" cannot be paid (#293).
-            if (memberIsInWait($source)) {
+            $freeCost = abilityTriggerIsFree($ab, $ctx);
+            if (!$freeCost && memberIsInWait($source)) {
                 $state = addLog($state, $state['players'][$pid]['name'] .
                     ' — [' . $name . '] is already in Wait, so cannot put into Wait.');
                 break;
             }
             $discardNeed = intval($ab['discard'] ?? 0);
+            if ($freeCost) {
+                // Copied On Enter (17c Ginko, #401): neither the Wait nor the discard is paid.
+                $ab['free_cost'] = true;
+                $ab['discard'] = 0;
+                $discardNeed = 0;
+            }
             $state['pending_prompt'] = [
                 'type'          => 'optional_wait_self_look_reveal',
                 'owner'         => $pid,
                 'responder'     => $pid,
                 'source_id'     => $source['instance_id'] ?? '',
                 'source_name'   => $name,
-                'prompt'        => ($discardNeed > 0
-                    ? "Put this Member into Wait and discard $discardNeed card(s) from your hand to look at the top "
-                    : 'Put this Member into Wait to look at the top ') .
-                    intval($ab['look'] ?? 4) . ' cards of your deck?',
+                'free_cost'     => $freeCost,
+                'prompt'        => $freeCost
+                    ? ('Look at the top ' . intval($ab['look'] ?? 4) . ' cards of your deck? (no cost)')
+                    : (($discardNeed > 0
+                        ? "Put this Member into Wait and discard $discardNeed card(s) from your hand to look at the top "
+                        : 'Put this Member into Wait to look at the top ') .
+                        intval($ab['look'] ?? 4) . ' cards of your deck?'),
                 'choices'       => ['yes', 'no'],
-                'choice_labels' => ['Yes', 'No — Skip'],
+                'choice_labels' => [$freeCost ? 'Yes — Resolve (no cost)' : 'Yes', 'No — Skip'],
                 'ability'       => $ab,
                 'discard_count' => $discardNeed,
             ];

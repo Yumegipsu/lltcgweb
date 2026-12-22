@@ -95,6 +95,8 @@ final class Issue147SetsunaGrantBonusHeartsTest extends TestCase
             'score' => 1,
             'required_hearts' => [['color' => 'yellow', 'count' => 1]],
         ]];
+        // #402: Rina only gains the hearts after a Member without a Blade Heart left Live storage this turn.
+        $state['players']['p1']['_live_storage_no_blade_member_to_wr_turn'] = 2;
 
         $GLOBALS['TUT_PERF_MANUAL_PHASES'] = true;
         try {

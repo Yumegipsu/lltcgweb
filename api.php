@@ -2382,6 +2382,7 @@ function clearLiveStorageBeforeLiveSet(array $state): array {
             continue;
         }
         $keep = [];
+        $cleared = [];
         foreach ($zone as $li => $lc) {
             if (!$lc) {
                 continue;
@@ -2397,8 +2398,12 @@ function clearLiveStorageBeforeLiveSet(array $state): array {
             // Strip prior Live Start score/heart bumps (#155 / #174) before WR reuse.
             $state['players'][$pid]['waiting_room'][] = liveCardRestorePrintedScore($lc);
             $moved++;
+            $cleared[] = $lc;
         }
         $state['players'][$pid]['live_zone'] = $keep;
+        if (!empty($cleared) && function_exists('noteLiveStorageMembersToWaitingRoom')) {
+            noteLiveStorageMembersToWaitingRoom($state, $pid, $cleared);
+        }
     }
     if ($moved > 0) {
         $state = addLog(
@@ -3748,6 +3753,9 @@ function discardLiveZoneMembersToWaitingRoom(array $state, string $pid): array {
             bp8NoteLiveZoneDeparture($state, $pid);
         }
     }
+    if (function_exists('noteLiveStorageMembersToWaitingRoom')) {
+        noteLiveStorageMembersToWaitingRoom($state, $pid, $discarded);
+    }
     return addLog($state, $state['players'][$pid]['name'] .
         ' — ' . count($discarded) . ' non-Live card(s) from storage sent to Waiting Room.',
         null, $discardAnims);
@@ -4590,6 +4598,9 @@ function drainLiveStorageLeftovers(array $state, array &$leftoverAnims): array {
             $leftoverAnims = array_merge($leftoverAnims, liveZoneDiscardAnims([$lc], $pid));
             // Issue #155: strip Live Start score bumps before WR (reuse must use printed score).
             $state['players'][$pid]['waiting_room'][] = liveCardRestorePrintedScore($lc);
+            if (function_exists('noteLiveStorageMembersToWaitingRoom')) {
+                noteLiveStorageMembersToWaitingRoom($state, $pid, [$lc]);
+            }
         }
         $state['players'][$pid]['live_zone'] = $remaining;
     }

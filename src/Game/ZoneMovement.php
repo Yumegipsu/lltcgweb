@@ -59,6 +59,8 @@ function stripStageWaitState(array $card): array {
     // Rule 4.1.4: a card that leaves the Member area is a new card, so its [Once per turn]
     // usage does not follow it (#356: Ceras put into WR and replayed by Izumi bp8-008 triggers again).
     unset($card['abilities_used']);
+    // Hearts this Member gained until the Live ends do not follow it off the Stage (#400).
+    unset($card['bonus_hearts']);
     if (function_exists('clearMemberPerTurnAutoUses')) {
         clearMemberPerTurnAutoUses($card);
     }

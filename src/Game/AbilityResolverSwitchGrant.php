@@ -19,6 +19,20 @@ function tryResolveAbilityEffectSwitchGrant(
         case 'grant_bonus_hearts':
             // Until-this-Live hearts on the source Member (Setsuna N-sd2-019, Rina N-pb1-009).
             // Must not fall through the grant_* prefix as a silent no-op (#147).
+            if (!empty($ab['requires_live_storage_member_without_blade_heart'])) {
+                // Rina PL!N-pb1-009 (#402): only if a Member without a Blade Heart went from
+                // Live storage to the Waiting Room this turn; then draw, then gain the hearts.
+                if (!function_exists('liveStorageMemberWithoutBladeHeartToWrThisTurn')
+                    || !liveStorageMemberWithoutBladeHeartToWrThisTurn($state, $pid)) {
+                    $state = addLog($state, $state['players'][$pid]['name'] .
+                        ' — [' . $name . '] no Member without a Blade Heart was put from Live storage into the Waiting Room this turn; nothing happens.');
+                    break;
+                }
+                $draw = intval($ab['draw'] ?? 0);
+                if ($draw > 0) {
+                    drawCardsForPlayerWithEffectLog($state, $pid, $name, $draw);
+                }
+            }
             $state = applyModifierEffect($state, $pid, $ab, $source);
             if (!empty($ab['hearts'])) {
                 $state = addLog($state, $state['players'][$pid]['name'] .

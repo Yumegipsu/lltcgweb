@@ -902,6 +902,30 @@ function bp8NoteLiveZoneDeparture(array &$state, string $pid): void {
     $state['players'][$pid]['_bp8_live_zone_departed'] = $rec;
 }
 
+/**
+ * Rina PL!N-pb1-009: remember that a Member card without a Blade Heart moved from this
+ * player's Live storage to the Waiting Room this turn (#402).
+ */
+function noteLiveStorageMembersToWaitingRoom(array &$state, string $pid, array $cards): void {
+    foreach ($cards as $c) {
+        if (!is_array($c)) {
+            continue;
+        }
+        mergeCardCatalogFields($c);
+        if (!isMemberCard($c) || !empty($c['blade_hearts'])) {
+            continue;
+        }
+        $state['players'][$pid]['_live_storage_no_blade_member_to_wr_turn'] = intval($state['turn'] ?? 0);
+        return;
+    }
+}
+
+function liveStorageMemberWithoutBladeHeartToWrThisTurn(array $state, string $pid): bool {
+    $p = $state['players'][$pid] ?? [];
+    return array_key_exists('_live_storage_no_blade_member_to_wr_turn', $p)
+        && intval($p['_live_storage_no_blade_member_to_wr_turn']) === intval($state['turn'] ?? 0);
+}
+
 function bp8LiveZonePlacedThisTurn(array $state, string $pid): int {
     $p = $state['players'][$pid] ?? [];
     $n = count(array_filter($p['live_zone'] ?? [], 'is_array'));
@@ -1920,6 +1944,13 @@ function bp8ResolveEffect(array $state, string $pid, array $source, array $ab, a
             return bp8StartDiscard($state, $pid, $source, $ab, $ctx, 1, 'cost_then_copy_on_enter');
 
         case 'bp8_optional_discard_group_choose': {
+            if (abilityTriggerIsFree($ab, $ctx)) {
+                // Copied On Enter (17c Ginko, #401): skip the discard cost and choose the effect.
+                return bp7StartChoices($state, $pid, $source, $ab, $ctx, 'bp8:heart_or_surveil', ['heart', 'surveil'],
+                    ['Choose a heart color to gain until this Live ends.',
+                     'Look at the top ' . intval($ab['look'] ?? 3) . ' cards of your deck and arrange them.'],
+                    'Choose one:', bp8PromptMeta($source, $ab));
+            }
             $cands = bp8HandCandidates($p, ['group' => $ab['group'] ?? ''], $iid);
             if ($cands === []) {
                 return $state;

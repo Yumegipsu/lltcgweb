@@ -1773,8 +1773,9 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
             throw new Exception('Invalid choice');
         }
         if ($choice === 'yes') {
-            $need = intval($ability['discard'] ?? 1);
-            $ids = $data['discard_ids'] ?? [];
+            $freeCost = !empty($prompt['free_cost']) || !empty($ability['free_cost']);
+            $need = $freeCost ? 0 : intval($ability['discard'] ?? 1);
+            $ids = $freeCost ? [] : ($data['discard_ids'] ?? []);
             if ($need > 0 && count($ids) !== $need) {
                 throw new Exception("Must select exactly $need card(s) to discard");
             }
@@ -2548,10 +2549,12 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
             throw new Exception('Invalid choice');
         }
         if ($choice === 'yes') {
-            $cost = intval($ability['cost'] ?? 1);
-            if (!payEnergyCost($ownerP, $cost)) {
+            $freeCost = !empty($prompt['free_cost']) || !empty($ability['free_cost']);
+            $cost = $freeCost ? 0 : intval($ability['cost'] ?? 1);
+            if ($cost > 0 && !payEnergyCost($ownerP, $cost)) {
                 throw new Exception("Need $cost active Energy");
             }
+            $paidText = $freeCost ? 'resolved without paying Energy' : "paid $cost Energy";
             $sourceId = $prompt['source_id'] ?? '';
             $source = findSourceCard($state, $owner, $sourceId);
             if ($source && memberBatonFromLowerCostSubunit($source, $ability['baton_subunit'] ?? '')) {
@@ -2561,11 +2564,11 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
                 }
                 $state = addLog($state, $state['players'][$owner]['name'] .
                     ' — [' . ($prompt['source_name'] ?? 'Member') .
-                    '] paid ' . $cost . ' Energy; Baton Touch bonus applied.');
+                    '] ' . $paidText . '; Baton Touch bonus applied.');
             } else {
                 $state = addLog($state, $state['players'][$owner]['name'] .
                     ' — [' . ($prompt['source_name'] ?? 'Member') .
-                    "] paid $cost Energy but Baton Touch condition was not met.");
+                    '] ' . $paidText . ' but Baton Touch condition was not met.');
             }
         } else {
             $state = addLog($state, $state['players'][$owner]['name'] .
@@ -3701,14 +3704,18 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
             throw new Exception('Invalid choice');
         }
         if ($choice === 'yes') {
+            $freeCost = !empty($prompt['free_cost']) || !empty($ability['free_cost']);
             $sourceId = $prompt['source_id'] ?? '';
-            foreach ($ownerP['stage'] as &$mbr) {
-                if ($mbr && ($mbr['instance_id'] ?? '') === $sourceId) {
-                    waitMember($mbr, $state);
-                    break;
+            if (!$freeCost) {
+                foreach ($ownerP['stage'] as &$mbr) {
+                    if ($mbr && ($mbr['instance_id'] ?? '') === $sourceId) {
+                        waitMember($mbr, $state);
+                        break;
+                    }
                 }
+                unset($mbr);
             }
-            unset($mbr);
+            $waitText = $freeCost ? 'Resolved without putting into Wait' : 'Waited self';
             $look = intval($ability['look'] ?? 2);
             $top = array_splice($ownerP['main_deck'], 0, min($look, count($ownerP['main_deck'])));
             if (count($top) <= 1) {
@@ -3716,14 +3723,14 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
                     $ownerP['main_deck'] = array_merge($top, $ownerP['main_deck']);
                 }
                 $state = addLog($state, $state['players'][$owner]['name'] .
-                    ' — [' . ($prompt['source_name'] ?? 'Member') . "] Waited self; looked at top $look.");
+                    ' — [' . ($prompt['source_name'] ?? 'Member') . "] $waitText; looked at top $look.");
                 unset($state['pending_prompt']);
                 $state['seq']++;
                 return finishPromptEffects($state);
             }
             $state = startSurveilArrangePrompt($state, $owner, $prompt['source_name'] ?? 'Member', $top);
             $state = addLog($state, $state['players'][$owner]['name'] .
-                ' — [' . ($prompt['source_name'] ?? 'Member') . "] Waited self; arrange top $look.");
+                ' — [' . ($prompt['source_name'] ?? 'Member') . "] $waitText; arrange top $look.");
             $state['seq']++;
             return $state;
         } else {
@@ -3775,6 +3782,25 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         }
         if (!isset(['yes' => true, 'no' => true][$choice])) {
             throw new Exception('Invalid choice');
+        }
+        if ($choice === 'yes' && (!empty($prompt['free_cost']) || !empty($ability['free_cost']))) {
+            // Copied On Enter (17c Ginko, #401): look without waiting or discarding.
+            $cfg = $ability;
+            unset($state['pending_prompt']);
+            $state = beginLookRevealPick(
+                $state,
+                $owner,
+                $prompt['source_name'] ?? 'Member',
+                $ownerP,
+                $cfg
+            );
+            $state = addLog($state, $state['players'][$owner]['name'] .
+                ' — [' . ($prompt['source_name'] ?? 'Member') . '] looked at deck top (no cost).');
+            $state['seq']++;
+            if (empty($state['pending_prompt'])) {
+                $state = finishPromptEffects($state);
+            }
+            return $state;
         }
         if ($choice === 'yes') {
             $discardNeed = intval($prompt['discard_count'] ?? $ability['discard'] ?? 0);
