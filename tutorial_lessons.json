@@ -1602,7 +1602,7 @@
    "id": "save_live",
    "kind": "match",
    "minutes": 5,
-   "retry_from": "sv_set",
+   "retry_from": "sv_math",
    "scenario": {
     "turn": 6,
     "first_player": "p2",

@@ -9,7 +9,7 @@
 (function (global) {
   'use strict';
 
-  const DEFS_URL = './tutorial_lessons.json?v=1';
+  const DEFS_URL = './tutorial_lessons.json?v=2';
   const PACK_VERSION = 2;
   const PROGRESS_KEY = 'lltcg_tutorial_progress_v1';
 

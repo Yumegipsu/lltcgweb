@@ -71,12 +71,17 @@
     if (G()?.tutorialLive) {
       // Wait out the Performance show — server may already be on live_judge
       // while the client spectacle is still playing.
+      // While the show runs the board is a playback copy that lags the server (older seq,
+      // results not in yet). Judging that copy failed lessons the player had passed, so wait
+      // for the real board. A full show with skills and both players' Yells runs well past
+      // ten seconds; the cap is only a guard against a presentation that never lets go.
       const busy = !!(G()._perfSpectacleActive || G()._liveRoundPlaybackActive
-          || G()._liveSpectacleGateRunning || G()._livePollHold);
+          || G()._liveSpectacleGateRunning || G()._livePollHold)
+          || (s.seq ?? 0) < (G().lastSeq ?? 0);
       if (busy) {
         const now = Date.now();
         if (!G()._tutJudgeWaitSince) G()._tutJudgeWaitSince = now;
-        if (now - G()._tutJudgeWaitSince < 12000) return false;
+        if (now - G()._tutJudgeWaitSince < 90000) return false;
       } else {
         G()._tutJudgeWaitSince = 0;
       }

@@ -177,7 +177,9 @@
       G._perfSpectacleActive = false;
     }
     // Seal empty-LIVE / spectacle so applyStateUpdate cannot re-present the gap.
-    if (typeof markEmptyLiveRoundPresented === 'function' && G.gameState) {
+    // Not while the round is still being set (lock-in snapshots are live_set -> live_set):
+    // sealing there marked the turn as shown before its Performance ever ran.
+    if (typeof markEmptyLiveRoundPresented === 'function' && G.gameState && s.phase !== 'live_set') {
       try { markEmptyLiveRoundPresented(G.gameState, s); } catch (_) { /* ignore */ }
     }
     G.animating = false;
@@ -201,11 +203,30 @@
    * Dedupes by entry.id so overlapping deltas / mid-playback prev never
    * inflate the log and trigger a full historical re-flight (#182).
    */
+  function logMaxId(log) {
+    let max = 0;
+    for (let i = 0; i < log.length; i++) {
+      const id = Number(log[i]?.id);
+      if (Number.isFinite(id) && id > max) max = id;
+    }
+    return max;
+  }
+
   function hydrateIncomingLog(s) {
     if (!s || typeof s !== 'object' || s.unchanged || s.error) return s;
     const mode = s.log_mode || 'full';
     if (mode === 'delta') {
-      const prev = Array.isArray(G.gameState?.log) ? G.gameState.log : [];
+      const boardLog = Array.isArray(G.gameState?.log) ? G.gameState.log : [];
+      // G.gameState can briefly be an older playback board (Live reveal, deferred layout).
+      // A delta starts after G.lastLogId, so stitching it onto that shorter log leaves a hole
+      // (the Performance markers went missing and the show was skipped). Merge onto the last
+      // hydrated log for this room whenever it reaches further than the board's.
+      const kept = G._hydratedLog;
+      const keptLog = (kept && kept.room === G.roomId && Array.isArray(kept.log)) ? kept.log : null;
+      // lastLogId resets with each new match, so a kept log beyond it is from an earlier one.
+      const keptMax = keptLog ? logMaxId(keptLog) : 0;
+      const prev = (keptLog && keptMax > logMaxId(boardLog) && keptMax <= (Number(G.lastLogId) || 0))
+        ? keptLog : boardLog;
       const delta = Array.isArray(s.log) ? s.log : [];
       const seen = new Set();
       const merged = [];
@@ -223,6 +244,7 @@
       if (out.length > 500) out = out.slice(-500);
       s = { ...s, log: out, log_mode: 'full' };
     }
+    if (Array.isArray(s.log)) G._hydratedLog = { room: G.roomId, log: s.log };
     const lid = Number(s.log_id);
     if (Number.isFinite(lid) && lid > 0) {
       G.lastLogId = Math.max(Number(G.lastLogId) || 0, lid);
@@ -1319,7 +1341,10 @@
         && s.active_player && s.active_player !== G._liveSetLockPid) {
       G._liveSetLockPid = null;
     }
-    if (liveSetPlacementInProgress(s)
+    // A late copy of an older live_set snapshot (seq behind what the server already sent)
+    // must not cancel the show the newer state started.
+    const staleLiveSetSnapshot = (s.seq ?? 0) < (G.lastSeq ?? 0);
+    if (!staleLiveSetSnapshot && liveSetPlacementInProgress(s)
         && (G._liveRoundPlaybackActive || G._perfSpectacleActive || G._liveSpectacleGateRunning || G._livePollHold)) {
       TCG_DEBUG.warn('live', 'abort stuck presentation during live_set placement');
       abortGameplayPresentation({ skipAbortFlag: true });

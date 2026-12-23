@@ -2,7 +2,17 @@
 
 #screen-tutorials .account-shell{max-width:min(860px,96vw)}
 .tl-panel{padding:18px 18px 20px;text-align:left;max-height:min(78vh,900px);overflow-y:auto;
-  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  /* Room for the scrollbar, so it never sits on the progress count or the cards. */
+  scrollbar-gutter:stable;
+  scrollbar-width:thin;scrollbar-color:rgba(255,179,209,.75) rgba(255,255,255,.12)}
+#screen-tutorials .tl-panel{padding-right:10px}
+.tl-panel::-webkit-scrollbar{width:6px}
+.tl-panel::-webkit-scrollbar-track{background:rgba(255,255,255,.12);border-radius:999px;margin:14px 0}
+.tl-panel::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,var(--pink-l),var(--pink));border-radius:999px;
+  border:1px solid rgba(255,255,255,.28);box-shadow:0 0 8px rgba(255,107,168,.28)}
+.tl-panel::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#fff,var(--pink-l))}
 
 .tl-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .tl-title{flex:1 1 auto;margin:0 !important;text-align:center !important;font-family:'Fredoka One',cursive;
