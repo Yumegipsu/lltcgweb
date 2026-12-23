@@ -25,7 +25,8 @@
   "page": "{n} / {total}",
   "loading": "스테이지를 준비하는 중…",
   "loadError": "튜토리얼을 시작할 수 없습니다. 다시 시도해 주세요.",
-  "speaker": "시부야 카논"
+  "speaker": "시부야 카논",
+  "cardHint": "카드를 탭하면 스킬을 확인할 수 있어요."
  },
  "sections": {
   "start": {

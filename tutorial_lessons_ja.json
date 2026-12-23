@@ -25,7 +25,8 @@
   "page": "{n} / {total}",
   "loading": "ステージを準備中…",
   "loadError": "このチュートリアルを開始できませんでした。もう一度お試しください。",
-  "speaker": "渋谷かのん"
+  "speaker": "渋谷かのん",
+  "cardHint": "カードをタップするとスキルを確認できます。"
  },
  "sections": {
   "start": {

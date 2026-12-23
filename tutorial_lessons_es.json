@@ -25,7 +25,8 @@
   "page": "{n} / {total}",
   "loading": "Preparando el escenario…",
   "loadError": "No se pudo iniciar este tutorial. Inténtalo de nuevo.",
-  "speaker": "Shibuya Kanon"
+  "speaker": "Shibuya Kanon",
+  "cardHint": "Toca una carta para leer sus habilidades."
  },
  "sections": {
   "start": {

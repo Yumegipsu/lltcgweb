@@ -9,8 +9,8 @@
 (function (global) {
   'use strict';
 
-  const DEFS_URL = './tutorial_lessons.json?v=2';
-  const PACK_VERSION = 2;
+  const DEFS_URL = './tutorial_lessons.json?v=3';
+  const PACK_VERSION = 3;
   const PROGRESS_KEY = 'lltcg_tutorial_progress_v1';
 
   let defs = null;
@@ -182,6 +182,82 @@
     root.scrollTop = 0;
   }
 
+  // ── Guide pictures (tutorial_lessons.json "figures": cards, cost chips, icons) ──
+
+  function catalogCard(no) {
+    const all = G()?.allCards;
+    if (!all || !no) return null;
+    const ascii = String(no).replace(/＋/g, '+');
+    return all[no] || all[ascii] || all[ascii.replace(/\+/g, '＋')] || null;
+  }
+
+  function figCardName(no) {
+    const c = catalogCard(no);
+    if (!c) return '';
+    let name = '';
+    try { if (typeof global.cardLocaleName === 'function') name = global.cardLocaleName(c) || ''; } catch (e) { /* fall back */ }
+    return name || c.name_en || c.name || '';
+  }
+
+  function figCard(no, badge, withName) {
+    const src = typeof global.cachedCardImgUrl === 'function'
+      ? global.cachedCardImgUrl(no, 256)
+      : './cardimg.php?card_no=' + encodeURIComponent(no) + '&w=256';
+    const name = figCardName(no);
+    const c = catalogCard(no);
+    let badgeHtml = '';
+    if (badge === 'points' && c && Number(c.loveca_point) > 0) {
+      badgeHtml = '<span class="tl-fig-badge">' + esc(String(c.loveca_point)) + '</span>';
+    }
+    return '<button type="button" class="tl-fig-card" data-tl-act="card" data-tl-card="' + esc(no) + '"'
+      + (name ? ' aria-label="' + esc(name) + '"' : '') + '>'
+      + '<span class="tl-fig-card-face"><img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' + badgeHtml + '</span>'
+      + (withName ? '<span class="tl-fig-card-name">' + esc(name) + '</span>' : '')
+      + '</button>';
+  }
+
+  /** [[4],[9],[15]] reads "4 → 9 → 15"; [[2,2],[7]] reads "2 + 2 → 7". */
+  function figChips(blk) {
+    const icon = blk.icon ? '<img src="' + esc(blk.icon) + '" alt="">' : '';
+    return '<span class="tl-chips">' + blk.chips.map((grp) => (Array.isArray(grp) ? grp : [grp])
+      .map((n) => '<span class="tl-cost">' + icon + esc(String(n)) + '</span>').join('<span class="tl-chips-op">+</span>'))
+      .join('<span class="tl-chips-op">→</span>') + '</span>';
+  }
+
+  function figDeck(parts) {
+    const [members, lives, energy] = parts.map((n) => Number(n) || 0);
+    return '<div class="tl-fig tl-fig-deck" aria-hidden="true">'
+      + '<span class="tl-deck-main">'
+      + '<span class="tl-deck-seg tl-deck-m" style="flex:' + members + '">' + members + '</span>'
+      + '<span class="tl-deck-seg tl-deck-l" style="flex:' + lives + '">' + lives + '</span>'
+      + '</span>'
+      + '<span class="tl-deck-seg tl-deck-e"><img src="icons/icon_energy.png" alt="">' + energy + '</span>'
+      + '</div>';
+  }
+
+  let catalogWait = null;
+  /** Card names, point badges and the tap-to-read view need the catalog; load it once if the page opened first. */
+  function ensureCatalogForFigures() {
+    const all = G()?.allCards;
+    if (all && Object.keys(all).length) return;
+    if (catalogWait || typeof global.loadCards !== 'function') return;
+    catalogWait = Promise.resolve().then(() => global.loadCards()).catch(() => {}).then(() => {
+      catalogWait = null;
+      const loaded = G()?.allCards;
+      if (guideState && loaded && Object.keys(loaded).length && $('screen-tutorials')?.classList.contains('active')) {
+        const top = $('tl-root')?.scrollTop || 0;
+        renderGuide();
+        if ($('tl-root')) $('tl-root').scrollTop = top;
+      }
+    });
+  }
+
+  function openFigureCard(no) {
+    const c = catalogCard(no);
+    if (!c || typeof global.showCatalogCard !== 'function') return;
+    global.showCatalogCard(c);
+  }
+
   function renderGuide() {
     const root = $('tl-root');
     if (!root || !guideState) return;
@@ -191,11 +267,48 @@
     const pg = pages[page] || { title: '', body: [] };
     const last = page >= total - 1;
 
+    const fig = (lessonDef(id)?.figures || [])[page] || null;
+    let listFigs = fig && Array.isArray(fig.list) ? fig.list : null;
+    let hasCards = false;
     let body = '';
     (pg.body || []).forEach((b) => {
       if (typeof b === 'string') body += '<p>' + rich(b) + '</p>';
-      else if (b && Array.isArray(b.list)) body += '<ul>' + b.list.map((x) => '<li>' + rich(x) + '</li>').join('') + '</ul>';
+      else if (b && Array.isArray(b.list)) {
+        const figs = listFigs;
+        listFigs = null; // pictures belong to the page's first list
+        if (!figs) {
+          body += '<ul>' + b.list.map((x) => '<li>' + rich(x) + '</li>').join('') + '</ul>';
+          return;
+        }
+        body += '<ul class="tl-ul-fig">' + b.list.map((x, i) => {
+          const f = figs[i] || null;
+          if (f && f.card) {
+            hasCards = true;
+            return '<li class="tl-li-fig"><span class="tl-li-thumb">' + figCard(f.card, null, false) + '</span><span>' + rich(x) + '</span></li>';
+          }
+          if (f && f.chips) return '<li class="tl-li-chips"><span>' + rich(x) + '</span>' + figChips(f) + '</li>';
+          return '<li class="tl-li-fig"><span class="tl-li-thumb"></span><span>' + rich(x) + '</span></li>';
+        }).join('') + '</ul>';
+      }
     });
+    (fig && Array.isArray(fig.after) ? fig.after : []).forEach((blk) => {
+      if (!blk) return;
+      if (Array.isArray(blk.cards)) {
+        hasCards = true;
+        body += '<div class="tl-fig tl-fig-cards">' + blk.cards.map((no) => figCard(no, blk.badge, true)).join('') + '</div>';
+      } else if (Array.isArray(blk.chips)) {
+        body += '<div class="tl-fig">' + figChips(blk) + '</div>';
+      } else if (Array.isArray(blk.icons)) {
+        body += '<div class="tl-fig tl-fig-icons tl-fig-icons-' + esc(blk.size || 'md') + '">'
+          + blk.icons.map((src) => '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">').join('') + '</div>';
+      } else if (Array.isArray(blk.deck)) {
+        body += figDeck(blk.deck);
+      }
+    });
+    if (hasCards) {
+      body += '<p class="tl-fig-hint">' + esc(tx(['ui', 'cardHint'])) + '</p>';
+      ensureCatalogForFigures();
+    }
     if (last) {
       const outro = tx(['lessons', id, 'done']);
       if (outro) body += '<p class="tl-guide-outro">' + rich(outro) + '</p>';
@@ -480,6 +593,7 @@
       case 'leave': leavePage(); break;
       case 'list': guideState = null; renderList(); break;
       case 'start': void start(id); break;
+      case 'card': openFigureCard(btn.getAttribute('data-tl-card')); break;
       case 'guide-prev':
         if (guideState && guideState.page > 0) { guideState.page--; renderGuide(); }
         break;

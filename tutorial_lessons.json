@@ -441,7 +441,34 @@
   {
    "id": "site_guide",
    "kind": "guide",
-   "minutes": 3
+   "minutes": 3,
+   "figures": [
+    null,
+    {
+     "after": [
+      {
+       "icons": [
+        "assets/packs/bp_vol1-a.jpg",
+        "assets/seals/R.png",
+        "assets/seals/SEC.png"
+       ],
+       "size": "mix"
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "icons": [
+        "assets/Star_Gem.png",
+        "assets/Scout_Ticket.webp"
+       ],
+       "size": "lg"
+      }
+     ]
+    },
+    null
+   ]
   },
   {
    "id": "fx_enter",
@@ -962,7 +989,80 @@
   {
    "id": "keywords",
    "kind": "guide",
-   "minutes": 4
+   "minutes": 4,
+   "figures": [
+    {
+     "list": [
+      {
+       "card": "PL!-sd1-011-SD"
+      },
+      {
+       "card": "PL!-pb1-028-L"
+      },
+      {
+       "card": "PL!SP-bp4-027-L"
+      },
+      {
+       "card": "PL!N-sd1-005-SD"
+      },
+      {
+       "card": "PL!SP-sd2-011-SD2"
+      },
+      {
+       "card": "PL!SP-sd2-008-SD2"
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "cards": [
+        "PL!-sd1-012-SD",
+        "PL!SP-sd1-014-SD"
+       ]
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "cards": [
+        "PL!-sd1-011-SD",
+        "PL!-sd1-005-SD",
+        "PL!HS-sd1-015-SD"
+       ]
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "cards": [
+        "PL!-bp3-017-N",
+        "PL!N-sd1-008-SD",
+        "PL!-pb1-028-L"
+       ]
+      }
+     ]
+    },
+    {
+     "list": [
+      {
+       "card": "PL!N-sd1-004-SD"
+      },
+      {
+       "card": "PL!SP-sd2-011-SD2"
+      },
+      {
+       "card": "PL!-pb1-028-L"
+      },
+      {
+       "card": "PL!SP-bp4-027-L"
+      },
+      null
+     ]
+    }
+   ]
   },
   {
    "id": "baton",
@@ -1789,17 +1889,178 @@
   {
    "id": "curves",
    "kind": "guide",
-   "minutes": 4
+   "minutes": 4,
+   "figures": [
+    {
+     "after": [
+      {
+       "chips": [
+        [
+         4
+        ],
+        [
+         5
+        ],
+        [
+         6
+        ]
+       ],
+       "icon": "icons/icon_energy.png"
+      }
+     ]
+    },
+    {
+     "list": [
+      {
+       "chips": [
+        [
+         4
+        ],
+        [
+         9
+        ],
+        [
+         15
+        ]
+       ]
+      },
+      {
+       "chips": [
+        [
+         2,
+         2
+        ],
+        [
+         7
+        ],
+        [
+         13
+        ]
+       ]
+      },
+      {
+       "chips": [
+        [
+         2,
+         2
+        ],
+        [
+         5
+        ],
+        [
+         11
+        ]
+       ]
+      }
+     ]
+    },
+    null,
+    {
+     "after": [
+      {
+       "icons": [
+        "icons/icon_blade.png",
+        "icons/blade_heart01.png",
+        "icons/blade_heart02.png",
+        "icons/blade_heart03.png",
+        "icons/blade_heart04.png",
+        "icons/blade_heart05.png",
+        "icons/blade_heart06.png"
+       ],
+       "size": "sm"
+      }
+     ]
+    },
+    null
+   ]
   },
   {
    "id": "deckbuilding",
    "kind": "guide",
-   "minutes": 4
+   "minutes": 4,
+   "figures": [
+    {
+     "after": [
+      {
+       "deck": [
+        48,
+        12,
+        12
+       ]
+      }
+     ]
+    },
+    null,
+    null,
+    {
+     "after": [
+      {
+       "cards": [
+        "LL-bp2-001-R＋",
+        "PL!N-bp1-003-P",
+        "PL!N-bp1-012-P",
+        "PL!N-sd1-008-SD"
+       ],
+       "badge": "points"
+      }
+     ]
+    },
+    null
+   ]
   },
   {
    "id": "collection",
    "kind": "guide",
-   "minutes": 4
+   "minutes": 4,
+   "figures": [
+    {
+     "after": [
+      {
+       "icons": [
+        "assets/packs/bp_vol1-a.jpg",
+        "assets/packs/bp_sapphire-a.jpg",
+        "assets/packs/bp_royal-a.jpg"
+       ],
+       "size": "pack"
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "icons": [
+        "assets/Star_Gem.png"
+       ],
+       "size": "lg"
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "icons": [
+        "assets/seals/N.png",
+        "assets/seals/R.png",
+        "assets/seals/P.png",
+        "assets/seals/PR.png",
+        "assets/seals/SEC.png"
+       ],
+       "size": "md"
+      }
+     ]
+    },
+    {
+     "after": [
+      {
+       "cards": [
+        "PL!N-bp1-003-P",
+        "PL!N-bp1-003-SEC"
+       ]
+      }
+     ]
+    },
+    null
+   ]
   }
  ]
 }

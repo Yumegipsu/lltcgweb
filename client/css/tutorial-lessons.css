@@ -76,7 +76,7 @@
 .tl-guide-bubble{flex:1 1 auto;min-width:0;background:#fff;color:#494949;border-radius:18px;
   padding:16px 18px;box-shadow:0 8px 28px rgba(0,0,0,.35);min-height:220px}
 .tl-guide-speaker{margin:0 0 2px;font-size:12px;font-weight:800;color:var(--pink-d)}
-.tl-guide-title{margin:0 0 8px;font-size:18px;font-weight:800;color:#1a1a1a;line-height:1.3}
+#screen-tutorials .tl-guide-title{margin:0 0 8px;font-size:18px;font-weight:800;color:#1a1a1a;line-height:1.3;text-align:left;text-shadow:none}
 .tl-guide-body{font-size:15px;line-height:1.6}
 .tl-guide-body p{margin:0 0 10px}
 .tl-guide-body ul{margin:0 0 10px;padding-left:20px}
@@ -84,6 +84,50 @@
 .tl-guide-body strong{color:#1a1a1a;font-weight:800}
 .tl-guide-outro{margin-top:14px !important;padding-top:10px;border-top:1px dashed rgba(73,73,73,.25);
   font-weight:700;color:var(--pink-dd)}
+/* Guide pictures: example cards, cost chips, icons */
+.tl-ul-fig{list-style:none;padding-left:0 !important}
+.tl-li-fig{display:flex;align-items:center;gap:12px;margin-bottom:10px !important}
+.tl-li-thumb{flex:0 0 64px;display:flex;justify-content:center}
+.tl-li-thumb .tl-fig-card-face img{height:auto;width:auto;max-height:72px;max-width:64px}
+.tl-li-chips{margin-bottom:12px !important;list-style:disc;margin-left:20px}
+.tl-li-chips .tl-chips{display:flex;margin-top:6px}
+.tl-fig{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:12px;margin:12px 0 10px}
+.tl-fig-card{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;
+  font:inherit;color:inherit;cursor:pointer;max-width:200px;transition:transform .12s ease}
+.tl-fig-card:hover{transform:translateY(-2px)}
+.tl-fig-card:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:8px}
+.tl-fig-card-face{position:relative;display:block;line-height:0}
+.tl-fig-card-face img{height:auto;width:auto;max-height:150px;max-width:200px;border-radius:7px;
+  box-shadow:0 3px 10px rgba(0,0,0,.28);background:#f1e9ee}
+.tl-fig-cards .tl-fig-card-face img{min-width:72px;min-height:100px}
+.tl-fig-card-name{font-size:12px;font-weight:700;line-height:1.25;text-align:center;color:#494949;overflow-wrap:anywhere}
+.tl-fig-badge{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;padding:0 6px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;background:var(--pink);color:#fff;font-size:14px;
+  font-weight:800;line-height:1;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.tl-fig-hint{margin:0 0 10px !important;font-size:12px;text-align:center;color:#8a7a82}
+.tl-chips{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tl-cost{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:38px;height:34px;padding:0 10px;
+  border-radius:10px;background:linear-gradient(180deg,var(--pink-l),var(--pink));color:#fff;font-weight:800;font-size:16px;
+  box-shadow:0 2px 6px rgba(214,84,140,.35)}
+.tl-cost img{width:18px;height:18px;object-fit:contain}
+.tl-chips-op{font-weight:800;color:#b08a9b;font-size:16px}
+.tl-fig-icons img{object-fit:contain}
+.tl-fig-icons-sm img{height:30px}
+.tl-fig-icons-md img{height:52px}
+.tl-fig-icons-lg img{height:72px}
+.tl-fig-icons-pack img,.tl-fig-icons-mix img{height:120px;border-radius:6px}
+.tl-fig-icons-mix img{height:84px}
+.tl-fig-deck{align-items:stretch;gap:8px;flex-wrap:nowrap}
+.tl-deck-main{flex:1 1 auto;display:flex;border-radius:10px;overflow:hidden;min-width:0}
+.tl-deck-seg{display:flex;align-items:center;justify-content:center;gap:4px;height:36px;color:#fff;font-weight:800;font-size:15px}
+.tl-deck-m{background:linear-gradient(180deg,var(--pink-l),var(--pink))}
+.tl-deck-l{background:linear-gradient(180deg,#ffd27a,#f0a630)}
+.tl-deck-e{flex:0 0 auto;padding:0 14px;border-radius:10px;background:linear-gradient(180deg,#8fd0ff,#4a9be8)}
+.tl-deck-e img{width:18px;height:18px;object-fit:contain}
+@media (max-width:520px){
+  .tl-fig-card-face img{max-height:112px;max-width:150px}
+  .tl-fig-icons-pack img{height:96px}
+}
 .tl-guide-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
 .tl-dots{display:flex;gap:6px}
 .tl-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.28)}

@@ -25,7 +25,8 @@
   "page": "{n} / {total}",
   "loading": "正在布置舞台…",
   "loadError": "无法开始这个教程，请再试一次。",
-  "speaker": "涩谷花音"
+  "speaker": "涩谷花音",
+  "cardHint": "点击卡牌即可查看技能。"
  },
  "sections": {
   "start": {

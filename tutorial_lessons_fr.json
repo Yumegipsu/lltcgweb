@@ -25,7 +25,8 @@
   "page": "{n} / {total}",
   "loading": "On prépare la Scène…",
   "loadError": "Impossible de lancer ce tutoriel. Réessaie, s'il te plaît.",
-  "speaker": "Shibuya Kanon"
+  "speaker": "Shibuya Kanon",
+  "cardHint": "Touchez une carte pour lire ses compétences."
  },
  "sections": {
   "start": {

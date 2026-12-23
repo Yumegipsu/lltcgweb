@@ -25,7 +25,8 @@
   "page": "{n} / {total}",
   "loading": "Setting the stage…",
   "loadError": "Could not start this tutorial. Please try again.",
-  "speaker": "Shibuya Kanon"
+  "speaker": "Shibuya Kanon",
+  "cardHint": "Tap a card to read its skills."
  },
  "sections": {
   "start": {
