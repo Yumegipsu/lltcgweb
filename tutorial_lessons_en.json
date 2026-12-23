@@ -74,7 +74,7 @@
     "ui_outro": "That's the whole board! When in doubt: tap a card to read it, check the Hearts panel for the math, and check the log for what just happened."
    },
    "fail": {},
-   "done": "You know your way around the board now. Next, let's see how card skills work!",
+   "done": "You know your way around the board now.",
    "steps_portrait": {
     "ui_status": "This bar is the scoreboard. You are on the left and your opponent is on the right. Each side shows the **Energy** that can still be spent and the **successful Lives** out of 3.",
     "ui_hearts": "Here the game adds things up for you: the **Hearts** your Stage members have, and the **Blades** that decide how many cards you Yell.",

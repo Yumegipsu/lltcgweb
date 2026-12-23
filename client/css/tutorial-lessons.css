@@ -180,17 +180,69 @@ html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action:not(:has(.
 /* Phone, prompt or viewer open: Kanon shrinks to a short strip and the prompt moves below
    her, so its title, cards and buttons are never underneath the bubble. */
 html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-bar{
-  max-height:24vh;
+  max-height:30vh;padding:8px 12px 10px;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-speaker{
+  font-size:13px;margin:0 0 2px;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-sep{
+  margin:0 0 4px;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-nav{
+  margin-top:6px;padding-top:6px;
+}
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-nav button{
+  padding-top:7px;padding-bottom:7px;min-height:0;
 }
 html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-portrait{
   display:none;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-content{
-  font-size:12.5px;line-height:1.35;
+html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-text{
+  font-size:13px;line-height:1.42;
 }
 html.tcg-portrait-play body.tutorial-lesson-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result){
-  padding-top:25vh!important;box-sizing:border-box;
+  padding-top:var(--tl-bubble-bottom,31vh)!important;box-sizing:border-box;
 }
 html.tcg-portrait-play body.tutorial-lesson-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result) > *{
-  max-height:calc(75vh - 20px);overflow-y:auto;
+  max-height:calc(100vh - var(--tl-bubble-bottom,31vh) - 12px);max-height:calc(100dvh - var(--tl-bubble-bottom,31vh) - 12px);overflow-y:auto;
 }
+
+/* Side icons (profile, friends, gifts) sit outside the wider Tutorials column, never over it. */
+body:has(#screen-tutorials.active) #social-rail{right:max(10px,calc((100vw - min(860px,96vw)) / 2 - 76px))}
+@media (min-width:1024px) and (max-width:1100px){
+  body:has(#social-rail:not([hidden])) #screen-tutorials .account-shell{max-width:calc(100vw - 132px)}
+}
+
+/* Kanon's text scrolls whenever it is taller than her bubble; a soft fade and a visible
+   scrollbar show there is more to read. */
+body.tutorial-live-mode #overlay-tutorial .tut-body{
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:rgba(214,84,140,.7) transparent;
+}
+body.tutorial-live-mode #overlay-tutorial .tut-body.tut-more{
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent 100%);
+}
+body.tutorial-live-mode #overlay-tutorial .tut-bar.tut-more-below .tut-nav{position:relative}
+body.tutorial-live-mode #overlay-tutorial .tut-bar.tut-more-below .tut-nav::before{
+  content:'\25BE';position:absolute;left:50%;top:-15px;transform:translateX(-50%);
+  font-size:15px;line-height:1;color:#d6548c;pointer-events:none;
+  animation:tlMoreBob 1.1s ease-in-out infinite;
+}
+@keyframes tlMoreBob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,3px)}}
+@media (prefers-reduced-motion:reduce){
+  body.tutorial-live-mode #overlay-tutorial .tut-bar.tut-more-below .tut-nav::before{animation:none}
+}
+
+/* Phone: the hand fans out over the board. Only the cards themselves take taps, so the
+   Stage and piles underneath stay reachable on short screens, as in a normal match. */
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #screen-game .my-hand-strip,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #screen-game .my-hand-strip .hand-strip-label,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #screen-game .my-hand-strip ll-hand-zone,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #screen-game .my-hand-strip #hand-row{
+  pointer-events:none!important;
+}
+
+/* The floating Full screen pill sits over the pile drawer on short phones; it steps aside
+   while a tutorial match is running so the piles Kanon points at can be tapped. */
+html.tcg-portrait-play.tcg-phone-fs-web body.tutorial-live-mode #tcg-phone-fs-btn.show{display:none!important}

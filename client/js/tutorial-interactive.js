@@ -85,6 +85,29 @@
   }
 
   /**
+   * A skill's prompt reaches the client a moment after the play that caused it. "No prompt
+   * open" only counts once every action the player sent has been answered and applied, so a
+   * step never moves on while a choice is still on its way.
+   */
+  let actsInFlight = 0;
+  let actsSettledAt = 0;
+  function trackActions() {
+    const orig = global.sendAct;
+    if (typeof orig !== 'function' || orig.__tutTracked) return;
+    const wrapped = async function () {
+      actsInFlight++;
+      try { return await orig.apply(this, arguments); }
+      finally { actsInFlight = Math.max(0, actsInFlight - 1); actsSettledAt = Date.now(); }
+    };
+    wrapped.__tutTracked = true;
+    global.sendAct = wrapped;
+  }
+  function actionsSettled() {
+    if (actsInFlight > 0) return false;
+    return Date.now() - actsSettledAt >= 900;
+  }
+
+  /**
    * Lesson conditions — used for step goals, fail checks and pass checks.
    * Returns null when the type is not a lesson condition (legacy goal types).
    */
@@ -106,7 +129,7 @@
       case 'in_hand':
         return (me?.hand || []).some(c => c.card_no === p.card_no);
       case 'no_prompt':
-        return !s.pending_prompt;
+        return !s.pending_prompt && actionsSettled();
       case 'main_over':
         return !myMainPhase(s, myId);
       case 'energy_active_below':
@@ -312,9 +335,15 @@
    */
   function startLessonWatchdog() {
     stopLessonWatchdog();
+    trackActions();
     lessonWatchdog = setInterval(() => {
-      if (!lesson() || !isLive()) { stopLessonWatchdog(); return; }
+      if (!isLive()) { stopLessonWatchdog(); return; }
       const st = step();
+      if (!lesson()) {
+        // How to Play: only the "watch the Performance" step waits on an animation.
+        if (st?.kind === 'watch') checkGoalNow();
+        return;
+      }
       if (!st || st.kind === 'info' || st.kind === 'check') return;
       if (lesson().failed || lesson().done) return;
       applyStepCpuHold();
@@ -405,6 +434,18 @@
     const hand = s?.players?.[pid]?.hand || [];
     const c = hand.find(x => x.card_no === cardNo);
     return c?.instance_id || null;
+  }
+
+  /**
+   * Guided Live-set steps name the card to set (`select_hand`). If the player locks in with
+   * nothing raised, that card is set for them: locking in zero cards would skip the whole
+   * Performance the next steps explain.
+   */
+  function liveSetFallback(s, pid) {
+    if (!isLive()) return null;
+    const no = step()?.select_hand;
+    if (!no || s?.phase !== 'live_set') return null;
+    return resolveCardId(s, pid, no);
   }
 
   async function runCpuScript(actions) {
@@ -669,6 +710,7 @@
         : { p1: 'You', p2: 'Player2' };
       G().isTutorial = true;
       G().tutorialLive = true;
+      startLessonWatchdog();
       G().tutorialStep = 0;
       G().tutorialAdvancing = false;
       G().tutorialHoldCpu = false;
@@ -856,6 +898,7 @@
     condMet,
     allows,
     tutBlocks,
+    liveSetFallback,
     handCardAllowed,
     playSlotAllowed,
     onStateApplied,

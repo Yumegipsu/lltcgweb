@@ -74,7 +74,7 @@
     "ui_outro": "Voilà tout le plateau ! En cas de doute : touche une carte pour la lire, regarde le panneau des Cœurs pour les comptes, et consulte le journal pour savoir ce qui vient de se passer."
    },
    "fail": {},
-   "done": "Tu connais maintenant le plateau sur le bout des doigts. Voyons ensuite comment marchent les compétences des cartes !",
+   "done": "Tu connais maintenant le plateau sur le bout des doigts.",
    "steps_portrait": {
     "ui_status": "Cette barre est le tableau des scores. Tu es à gauche et ton adversaire à droite. Chaque côté montre l'**Énergie** encore disponible et les **Lives réussis** sur 3.",
     "ui_hearts": "Ici, le jeu fait les comptes pour toi : les **Cœurs** des Membres sur ta Scène, et les **Blades** qui décident combien de cartes ton Yell révèle.",

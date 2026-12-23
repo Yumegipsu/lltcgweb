@@ -74,7 +74,7 @@
     "ui_outro": "Esse é o tabuleiro inteiro! Na dúvida: toque em uma carta para ler, confira as contas no painel de Corações e veja no histórico o que acabou de acontecer."
    },
    "fail": {},
-   "done": "Agora você já se vira bem pelo tabuleiro. A seguir, vamos ver como funcionam as habilidades das cartas!",
+   "done": "Agora você já se vira bem pelo tabuleiro.",
    "steps_portrait": {
     "ui_status": "Esta barra é o placar. Você fica à esquerda e o adversário à direita. Cada lado mostra a **Energia** que ainda pode ser gasta e as **Lives bem-sucedidas** de um total de 3.",
     "ui_hearts": "Aqui o jogo faz as contas para você: os **Corações** dos seus Membros no Palco e os **Blades** que decidem quantas cartas você revela no Grito.",

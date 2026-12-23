@@ -132,6 +132,18 @@
     };
   }
 
+  /**
+   * Tutorial rooms resolve a whole Performance in one update. Force-applying that update
+   * over a running animation would skip the show the tutorial is about to explain.
+   */
+  function tutorialOwesLiveShow(next) {
+    if (!G.isTutorial || !G.tutorialLive) return false;
+    try {
+      return typeof liveSpectaclePendingForTransition === 'function'
+        && !!liveSpectaclePendingForTransition(G.gameState, next);
+    } catch (_) { return false; }
+  }
+
   function applyTurnAdvanceNow(s) {
     TCG_DEBUG.warn('state', 'apply turn-advance despite presentation hold', {
       seq: s.seq,
@@ -373,7 +385,7 @@
     // Only force-apply when presentation is actually holding AND the snapshot is a
     // permitted turn-advance / plain Main catch-up. Do not treat leftover chrome
     // flags alone as a reason to abort healthy skill animations.
-    if (guards && guards.mayForceApplyHeldSnapshot(G.gameState, s, holdFlags)
+    if (guards && !tutorialOwesLiveShow(s) && guards.mayForceApplyHeldSnapshot(G.gameState, s, holdFlags)
         && (G.animating || G._liveRoundPlaybackActive || G._logSyncInFlight
           || holdFlags.directorActive
           || shouldHoldStateForLocalPrompt(s))) {
@@ -1568,6 +1580,7 @@
     const holdFlags = presentationFlagsFromG();
     // Only End Main / phase handoffs abort presentation mid-flight — not board catch-up.
     const forceAdvance = !!(G._actionApplyEpoch
+      && !tutorialOwesLiveShow(next)
       && guards?.isTurnAdvanceSnapshot?.(G.gameState, next)
       && guards?.mayForceApplyHeldSnapshot?.(G.gameState, next, holdFlags));
     if (isPresentationSuperseded() && !forceAdvance) return;

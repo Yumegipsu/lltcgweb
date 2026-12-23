@@ -10,7 +10,7 @@
   'use strict';
 
   const DEFS_URL = './tutorial_lessons.json?v=1';
-  const PACK_VERSION = 1;
+  const PACK_VERSION = 2;
   const PROGRESS_KEY = 'lltcg_tutorial_progress_v1';
 
   let defs = null;
@@ -374,7 +374,52 @@
   }
 
   /** Called by the tutorial layer whenever the step chrome refreshes. */
+  /**
+   * Kanon's text can be taller than her bubble (phones, longer translations). Mark the
+   * bubble while there is more to scroll to, and start every new step from the top.
+   */
+  let hintBody = null;
+  let hintStep = null;
+  function syncScrollHint() {
+    const body = document.querySelector('#overlay-tutorial .tut-body');
+    if (!body) return;
+    const more = body.scrollHeight - body.clientHeight - body.scrollTop > 6;
+    body.classList.toggle('tut-more', more);
+    const bar = body.closest('.tut-bar');
+    bar?.classList.toggle('tut-more-below', more);
+    // Prompts and card views on a phone start right below the bubble, however tall it is.
+    if (bar) {
+      const bottom = Math.round(bar.getBoundingClientRect().bottom);
+      if (bottom > 0) document.body.style.setProperty('--tl-bubble-bottom', (bottom + 8) + 'px');
+    }
+  }
+  function watchScrollHint() {
+    const body = document.querySelector('#overlay-tutorial .tut-body');
+    if (!body) return;
+    if (hintBody !== body) {
+      hintBody = body;
+      body.addEventListener('scroll', syncScrollHint, { passive: true });
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(syncScrollHint);
+        ro.observe(body);
+        const text = body.querySelector('.tut-text');
+        if (text) ro.observe(text);
+        const bar = body.closest('.tut-bar');
+        if (bar) ro.observe(bar);
+      }
+      global.addEventListener('resize', syncScrollHint);
+    }
+    const stepKey = (G()?.tutorialLesson?.id || 'basics') + ':' + (G()?.tutorialStep ?? '');
+    if (hintStep !== stepKey) {
+      hintStep = stepKey;
+      body.scrollTop = 0;
+    }
+    syncScrollHint();
+    setTimeout(syncScrollHint, 350);
+  }
+
   function syncChrome() {
+    watchScrollHint();
     const exitBtn = $('btn-tut-exit');
     const L = G()?.tutorialLesson;
     if (exitBtn) {

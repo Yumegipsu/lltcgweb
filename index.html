@@ -121,7 +121,7 @@ try {
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
-<link rel="stylesheet" href="client/css/tutorial-lessons.css?v=1">
+<link rel="stylesheet" href="client/css/tutorial-lessons.css?v=5">
 
 </head>
 <body role="application" aria-label="Love Live! TCG web player">
@@ -3454,14 +3454,14 @@ try {
 <script src="client/js/presentation-guards.js?v=13"></script>
 <script src="client/js/spectate-pip.js?v=3"></script>
 <script src="client/js/resign-escape.js?v=1"></script>
-<script src="client/js/game-sync.js?v=76"></script>
-<script src="client/js/state-apply.js?v=89"></script>
+<script src="client/js/game-sync.js?v=77"></script>
+<script src="client/js/state-apply.js?v=90"></script>
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
 <script src="client/js/prompt-renderer.js?v=129"></script>
-<script src="client/js/tutorial-interactive.js?v=28"></script>
-<script src="client/js/tutorial-lessons.js?v=1"></script>
+<script src="client/js/tutorial-interactive.js?v=30"></script>
+<script src="client/js/tutorial-lessons.js?v=3"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
 (function () {
@@ -35529,6 +35529,10 @@ async function confirmLiveSetFromHand(opts = {}) {
   const myId = G.playerId;
   if (!isLiveSetSelecting(s, myId)) return;
   let ids = [...G.liveSel];
+  if (G.isTutorial && !ids.length && typeof TutorialInteractive?.liveSetFallback === 'function') {
+    const need = TutorialInteractive.liveSetFallback(s, myId);
+    if (need) ids = [need];
+  }
   if (!G.isTutorial) {
     // Raised hand cards are what the player believes they are locking in. If the selection
     // array was reset while the cards still look selected, recover them rather than locking

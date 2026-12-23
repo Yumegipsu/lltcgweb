@@ -74,7 +74,7 @@
     "ui_outro": "¡Ese es todo el tablero! Si tienes dudas: toca una carta para leerla, mira el panel de Corazones para las cuentas y revisa el registro para ver qué acaba de pasar."
    },
    "fail": {},
-   "done": "Ya te mueves con soltura por el tablero. Ahora, ¡veamos cómo funcionan las habilidades de las cartas!",
+   "done": "Ya te mueves con soltura por el tablero.",
    "steps_portrait": {
     "ui_status": "Esta barra es el marcador. Tú estás a la izquierda y tu oponente a la derecha. Cada lado muestra la **Energía** que aún se puede gastar y los **Lives exitosos** de 3.",
     "ui_hearts": "Aquí el juego hace las cuentas por ti: los **Corazones** que tienen tus Miembros en el Escenario y los **Blades** que deciden cuántas cartas volteas con Yell.",

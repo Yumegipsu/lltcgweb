@@ -169,6 +169,10 @@
       TCG_DEBUG.warn('poll', 'clear stuck LiveRoundDirector.active');
       LiveRoundDirector.end('poll-soft-heal');
     }
+    // The How to Play tutorial pauses the Performance on purpose while the player reads;
+    // that pause is not a stuck presentation.
+    const tutorialHoldsShow = typeof tutorialLiveSpectacleNeedsHold === 'function'
+      && tutorialLiveSpectacleNeedsHold();
     // End Main can succeed on the server while G.animating stays true (stuck On Enter
     // flight). Require hysteresis so healthy baton / log-sync gaps are not aborted.
     const flightCount = typeof document !== 'undefined'
@@ -185,7 +189,7 @@
       flags.zeroFlightMs = Math.max(flags.zeroFlightMs, Date.now() - G._logSyncStartedAt);
     }
     flags.hideIidsStuck = !!(G._animHideIids && G._animHideIids.size);
-    if (guards && guards.mayUnstickStuckMainPresentation(G.gameState, flags, flightCount)) {
+    if (!tutorialHoldsShow && guards && guards.mayUnstickStuckMainPresentation(G.gameState, flags, flightCount)) {
       TCG_DEBUG.warn('poll', 'clear stuck Main presentation (no flights)', {
         phase: ph,
         animating: !!G.animating,
@@ -219,7 +223,7 @@
     const postLiveBusy = !!(G.animating || G._perfSpectacleActive || G._liveSpectacleGateRunning
       || G._liveRoundPlaybackActive || G._liveShowRunnerActive || directorActive
       || G._perfHeartCheckHold || G._livePollHold);
-    if (postLiveBusy && !serverLiveShowInFlight
+    if (postLiveBusy && !serverLiveShowInFlight && !tutorialHoldsShow
         && guards?.isPostLiveSettledBoard?.(G.gameState)) {
       if (!G._postLivePresentStuckSince) G._postLivePresentStuckSince = Date.now();
     } else {
