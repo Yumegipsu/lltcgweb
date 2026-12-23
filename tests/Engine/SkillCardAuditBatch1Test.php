@@ -89,6 +89,13 @@ final class SkillCardAuditBatch1Test extends TestCase
         $this->assertNull($state['pending_prompt'] ?? null);
         $this->assertSame(1, \getBothStagesBladeBonus($state));
         $this->assertSame('live_start_effects', $state['phase'] ?? null);
+
+        $member = $this->cardByNo('PL!-PR-001-PR', 'audit_ai_member');
+        $state['players']['p1']['stage']['center'] = $member;
+        $this->assertSame(
+            intval($member['blade'] ?? 0) + 1,
+            \getMemberBlade($state['players']['p1']['stage']['center'], $state, 'p1', 'center')
+        );
     }
 
     public function testRinPlayerChoiceCanWaitAllOpponentLowCostMembers(): void

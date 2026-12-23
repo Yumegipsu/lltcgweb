@@ -32623,6 +32623,11 @@ function memberModifierBladeBonus(member, state, pid, slot) {
     if (!memberMatchesStageGroupAura(member, aura.group)) return;
     bonus += Number(aura.blade || 1);
   });
+  // Ai♡Scream! otherwise: every Stage Member gains Blade until this Live ends (#403).
+  bonus += Math.max(
+    Number(state?.live_modifiers?.p1?.both_stages_blade || 0),
+    Number(state?.live_modifiers?.p2?.both_stages_blade || 0)
+  );
   return bonus;
 }
 
@@ -33078,6 +33083,12 @@ function estimateYellBlade(s, pid) {
       if (!memberMatchesStageGroupAura(m, aura.group)) return;
       total += Number(aura.blade || 1);
     });
+    // Ai♡Scream! otherwise: each contributing Member gains Blade (#403).
+    const bothStages = Math.max(
+      s?.live_modifiers?.p1?.both_stages_blade || 0,
+      s?.live_modifiers?.p2?.both_stages_blade || 0
+    );
+    total += bothStages;
     if (m.hearts_as_blade_color) {
       (m.hearts || []).forEach(h => { total += h.count || 1; });
     }
@@ -33086,11 +33097,6 @@ function estimateYellBlade(s, pid) {
   total += lm.blade_bonus || 0;
   const perLive = lm.blade_per_live_zone || 0;
   if (perLive > 0) total += (p.live_zone || []).length * perLive;
-  const bothStages = Math.max(
-    s?.live_modifiers?.p1?.both_stages_blade || 0,
-    s?.live_modifiers?.p2?.both_stages_blade || 0
-  );
-  total += bothStages;
   // Yell reveal count = Blade − reductions + extras (Bokutachi #248).
   total -= Number(lm.yell_reveal_reduction || 0);
   total += Number(lm.extra_yell_reveal || 0);

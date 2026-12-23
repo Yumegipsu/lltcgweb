@@ -2586,9 +2586,10 @@ function computeYellBladeTotal(array $state, string $pid): int {
             $total += memberHeartCount($member);
         }
     }
-    // Player-wide Live modifiers apply once to Yell total, not per stage member.
+    // Player-wide Stage Blade (blade_bonus) applies once. Per-Member Live gains,
+    // including Ai♡Scream! both_stages_blade, are already in getMemberBlade.
     $state = initLiveModifiers($state);
-    $total += getBothStagesBladeBonus($state) + getStageBladeBonus($state, $pid);
+    $total += getStageBladeBonus($state, $pid);
     return $total;
 }
 
@@ -5263,6 +5264,8 @@ function getMemberBlade(array $member, array $state, string $pid, string $slot =
         }
         $blade += intval($aura['blade'] ?? 1);
     }
+    // Ai♡Scream! otherwise: every Member on both Stages gains Blade until Live ends.
+    $blade += getBothStagesBladeBonus($state);
     return $blade;
 }
 
