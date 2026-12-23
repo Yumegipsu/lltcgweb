@@ -1174,7 +1174,16 @@ global.openHandPick = function openHandPick({hand,count,title,msg,onConfirm,onCa
   const overflow = handList.length > 8;
   fan.classList.toggle('hand-pick-fan--dense', handList.length > 10);
   ov?.classList.toggle('hand-pick-overflow', overflow);
+  // Guided lessons: a card a later step needs cannot be given away here.
+  const tutKept = global.TutorialInteractive?.keptPickIds?.(handList, minPick) || null;
   handList.forEach(card=>{
+    if (tutKept?.has(card.instance_id)) {
+      const kept = mkPickCardEl(card,'hand-pick-card',()=>{});
+      kept.classList.add('tut-kept');
+      kept.setAttribute('aria-disabled','true');
+      fan.appendChild(kept);
+      return;
+    }
     fan.appendChild(mkPickCardEl(card,'hand-pick-card',()=>{
       const ctx=G.handPickCtx; if(!ctx) return;
       if(ctx.singleTap){

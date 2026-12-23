@@ -931,7 +931,7 @@
      "hand_cards": [
       "PL!N-sd1-028-SD"
      ],
-     "bubblePlacement": "playmat-left",
+     "bubblePlacement": "log",
      "cpu_after": [
       {
        "type": "end_live_set"
@@ -1442,7 +1442,7 @@
       "PL!-sd1-021-SD",
       "PL!-sd1-020-SD"
      ],
-     "bubblePlacement": "playmat-left",
+     "bubblePlacement": "log",
      "cpu_after": [
       {
        "type": "set_live_cards",
@@ -1615,7 +1615,7 @@
      "hand_cards": [
       "PL!N-sd1-026-SD"
      ],
-     "bubblePlacement": "playmat-left",
+     "bubblePlacement": "log",
      "cpu_after": [
       {
        "type": "set_live_cards",
@@ -1833,7 +1833,7 @@
      "allow": [
       "live"
      ],
-     "bubblePlacement": "playmat-left"
+     "bubblePlacement": "log"
     },
     {
      "id": "sv_watch",

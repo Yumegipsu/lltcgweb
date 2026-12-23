@@ -297,6 +297,35 @@
     return true;
   }
 
+  /**
+   * Hand cards a later step tells the player to use. A skill that asks for a discard must not
+   * take them, or that later step could never be completed. Returns null when holding them
+   * back would leave too few cards to choose from.
+   */
+  function keptPickIds(pool, minPick) {
+    if (!isLive() || !lesson() || !Array.isArray(pool)) return null;
+    const list = steps();
+    const needed = new Set();
+    for (let i = G().tutorialStep ?? 0; i < list.length; i++) {
+      const st = list[i];
+      if (st?.goal?.type === 'play_member' && st.goal.card_no) needed.add(st.goal.card_no);
+      if (st?.select_hand) needed.add(st.select_hand);
+    }
+    if (!needed.size) return null;
+    const myId = G().playerId || 'p1';
+    const inHand = new Set((G().gameState?.players?.[myId]?.hand || []).map(c => c.instance_id));
+    const kept = new Set();
+    const seen = new Set();
+    pool.forEach((c) => {
+      // One copy per needed card is enough; spare copies stay free to discard.
+      if (!c || !inHand.has(c.instance_id) || !needed.has(c.card_no) || seen.has(c.card_no)) return;
+      seen.add(c.card_no);
+      kept.add(c.instance_id);
+    });
+    if (!kept.size || pool.length - kept.size < Math.max(1, minPick || 1)) return null;
+    return kept;
+  }
+
   /** When the guide rails a specific stage slot, only that slot is a valid drop/tap target. */
   function playSlotAllowed(slot) {
     if (!isLive()) return true;
@@ -343,6 +372,7 @@
     trackActions();
     lessonWatchdog = setInterval(() => {
       if (!isLive()) { stopLessonWatchdog(); return; }
+      reviveStalledCpuLive();
       const st = step();
       if (!lesson()) {
         // How to Play: only the "watch the Performance" step waits on an animation.
@@ -453,34 +483,81 @@
     return resolveCardId(s, pid, no);
   }
 
-  async function runCpuScript(actions) {
+  /**
+   * The player's lock-in shows on the board before the server has answered it. A scripted
+   * opponent Live sent in that gap was refused as "not your turn", and the opponent then
+   * locked in with nothing. Wait until the server has really passed the Live Phase over.
+   */
+  async function waitCpuLiveTurn(cpuId) {
+    const t0 = Date.now();
+    while (isLive() && Date.now() - t0 < 20000) {
+      const s = G().gameState;
+      // No board yet (the lesson has only just started): keep waiting for it.
+      if (s && s.phase !== 'live_set') return;
+      if (s && s.active_player === cpuId && !G()._liveSetLockPid) return;
+      await sleep(300);
+      if (Date.now() - t0 > 2500 && typeof global.pullLatestState === 'function') {
+        try { await global.pullLatestState(); } catch (_) {}
+      }
+    }
+  }
+
+  /** The opponent's last scripted Live Phase, kept so a stalled one can be sent again. */
+  /** True from the moment a tutorial match starts loading until its board is ready (kept
+   *  here, not on G: starting a match resets G's transient fields). */
+  let bootingNow = false;
+  let lastCpuLiveScript = null;
+  let lastCpuLiveScriptStep = -1;
+  let cpuLiveStallSince = 0;
+
+  async function runCpuScript(actions, revive) {
     if (!actions?.length || !G().cpuToken) return;
+    if (!revive && actions.some(a => a.type === 'end_live_set')) {
+      lastCpuLiveScript = actions;
+      lastCpuLiveScriptStep = G().tutorialStep ?? 0;
+    }
     G().tutorialHoldCpu = true;
     G()._tutCpuScriptRunning = true;
     try {
       for (const act of actions) {
         await sleep(400);
-        const s = G().gameState;
         const cpuId = G().cpuPlayerId || 'p2';
-        let data = act.data ? { ...act.data } : {};
         const type = act.type;
-        if (type === 'play_member' && act.card_no) {
-          const cid = resolveCardId(s, cpuId, act.card_no);
-          if (!cid) continue;
-          data = { card_id: cid, slot: act.slot || 'center' };
-        } else if (type === 'set_live_cards' && act.card_no) {
-          const cid = resolveCardId(s, cpuId, act.card_no);
-          if (!cid) continue;
-          data = { card_ids: [cid] };
-        } else if (type === 'mulligan') {
-          data = { card_ids: act.card_ids || [] };
-        }
-        // The opponent may already have taken this action on its own; a rejected
-        // scripted action must not stop the guide from advancing.
-        try {
-          await tutorialCpuAct(type, data);
-        } catch (e) {
-          if (global.TCG_DEBUG?.warn) global.TCG_DEBUG.warn('tutorial', 'cpu script step failed', type, e);
+        const liveAct = type === 'set_live_cards' || type === 'end_live_set';
+        // A refused or unsendable move is tried again on a fresh board: a scripted opponent
+        // that silently skips its Live leaves the lesson with nothing to show, or stuck.
+        for (let attempt = 0; attempt < 4; attempt++) {
+          if (attempt) {
+            await sleep(900);
+            if (typeof global.pullLatestState === 'function') {
+              try { await global.pullLatestState(); } catch (_) {}
+            }
+          }
+          if (liveAct) await waitCpuLiveTurn(cpuId);
+          if (!isLive()) return;
+          const s = G().gameState;
+          let data = act.data ? { ...act.data } : {};
+          if (type === 'play_member' && act.card_no) {
+            const cid = resolveCardId(s, cpuId, act.card_no);
+            if (!cid) continue;
+            data = { card_id: cid, slot: act.slot || 'center' };
+          } else if (type === 'set_live_cards' && act.card_no) {
+            // Already past the Live Phase, or the card is already set: nothing left to send.
+            if (s && (s.phase !== 'live_set' || liveZoneHasCardNo(s, cpuId, act.card_no))) break;
+            const cid = resolveCardId(s, cpuId, act.card_no);
+            if (!cid) continue;
+            data = { card_ids: [cid] };
+          } else if (type === 'mulligan') {
+            data = { card_ids: act.card_ids || [] };
+          }
+          // The opponent may already have taken this action on its own; a rejected
+          // scripted action must not stop the guide from advancing.
+          try {
+            await tutorialCpuAct(type, data);
+            break;
+          } catch (e) {
+            if (global.TCG_DEBUG?.warn) global.TCG_DEBUG.warn('tutorial', 'cpu script step failed', type, e);
+          }
         }
         await sleep(350);
       }
@@ -490,8 +567,30 @@
     }
   }
 
+  /**
+   * Last line of defence against a stuck Live Phase: the opponent is held, it is its turn to
+   * set Live cards, and nothing is on its way. After a few seconds its script is sent again.
+   */
+  function reviveStalledCpuLive() {
+    const s = G()?.gameState;
+    const cpuId = G()?.cpuPlayerId || 'p2';
+    const stalled = !!s && isLive() && !!lastCpuLiveScript && s.phase === 'live_set'
+      && (G().tutorialStep ?? 0) > lastCpuLiveScriptStep && !bootingNow
+      && s.active_player === cpuId && !s.live_ready?.[cpuId]
+      && !!G().tutorialHoldCpu && !G()._tutCpuScriptRunning && !G().tutorialAdvancing
+      && !lesson()?.failed && !lesson()?.done;
+    if (!stalled) { cpuLiveStallSince = 0; return; }
+    const now = Date.now();
+    if (!cpuLiveStallSince) { cpuLiveStallSince = now; return; }
+    if (now - cpuLiveStallSince < 5000) return;
+    cpuLiveStallSince = 0;
+    void runCpuScript(lastCpuLiveScript, true).then(() => { applyStepCpuHold(); checkGoalNow(); });
+  }
+
   async function advanceStep(dir, freshState) {
-    if (G()?.tutorialAdvancing) return;
+    // While a lesson (or a Try again) is still loading, the old bubble's buttons do nothing:
+    // a step taken now would script the opponent against a board that is not there yet.
+    if (G()?.tutorialAdvancing || bootingNow) return;
     const list = steps();
     const nextIdx = (G().tutorialStep ?? 0) + dir;
     if (nextIdx < 0 || nextIdx >= list.length) {
@@ -550,7 +649,7 @@
   }
 
   async function onGoalMaybeMet(s, prev) {
-    if (!isLive() || G().tutorialAdvancing || G()._tutGoalPending) return;
+    if (!isLive() || G().tutorialAdvancing || G()._tutGoalPending || bootingNow) return;
     const st = step();
     if (!st || st.kind === 'info') return;
     const myId = G().playerId || 'p1';
@@ -701,6 +800,7 @@
       if (typeof global.dismissAllGameplayOverlays === 'function') global.dismissAllGameplayOverlays();
       if (typeof global.resetMatchTransientState === 'function') global.resetMatchTransientState();
       G()._tutorialBooting = true;
+      bootingNow = true;
       const bootEpoch = G()._gameSessionEpoch;
       const g = G();
       await loadTutorialLocalePacks();
@@ -713,6 +813,9 @@
       G().tutorialLabels = typeof global.tutorialInitialLabels === 'function'
         ? global.tutorialInitialLabels(data.initial_labels)
         : { p1: 'You', p2: 'Player2' };
+      lastCpuLiveScript = null;
+      lastCpuLiveScriptStep = -1;
+      cpuLiveStallSince = 0;
       G().isTutorial = true;
       G().tutorialLive = true;
       startLessonWatchdog();
@@ -788,6 +891,7 @@
       document.body.classList.remove('tutorial-mode', 'tutorial-live-mode');
       if (typeof global.toast === 'function') global.toast('Tutorial error: ' + e.message, 6000);
     } finally {
+      bootingNow = false;
       if (G()) G()._tutorialBooting = false;
     }
   }
@@ -799,6 +903,7 @@
   async function bootLesson(def, startAt) {
     if (G()._tutorialBooting) return false;
     G()._tutorialBooting = true;
+    bootingNow = true;
     try {
       if (typeof global.closeApiErrorPopup === 'function') global.closeApiErrorPopup();
       if (typeof global.dismissAllGameplayOverlays === 'function') global.dismissAllGameplayOverlays();
@@ -814,6 +919,9 @@
         ? global.tutorialInitialLabels(null)
         : { p1: 'You', p2: 'Player2' };
       G().tutorialLesson = { id: def.id, base: null, ui: {}, failed: false, done: false };
+      lastCpuLiveScript = null;
+      lastCpuLiveScriptStep = -1;
+      cpuLiveStallSince = 0;
       G().tutorialFree = true;
       G().isTutorial = true;
       G().tutorialLive = true;
@@ -864,6 +972,7 @@
       document.body.classList.remove('tutorial-mode', 'tutorial-live-mode', 'tutorial-lesson-mode');
       throw e;
     } finally {
+      bootingNow = false;
       if (G()) G()._tutorialBooting = false;
     }
   }
@@ -896,6 +1005,49 @@
     if (st?.kind === 'info') void advanceStep(dir);
   }
 
+  const MODAL_IDS = ['overlay-coin', 'overlay-mull', 'overlay-prompt', 'overlay-pick', 'overlay-hand-pick', 'overlay-live'];
+  const MODAL_CONTROLS = 'button, [role="button"], input, select, .hand-pick-card, .pickcard, .hcard, .mullcard';
+
+  function overlapArea(a, b) {
+    const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
+    const h = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+
+  /**
+   * On a small phone a choice window (first player, mulligan, a skill prompt) can leave no
+   * free space for the speech bubble. It then goes where it hides the least of what the
+   * player has to tap, instead of landing on the buttons.
+   */
+  function bubbleSpotClearOfControls(bubbleW, bubbleH, margin, vw, vh) {
+    const controls = [];
+    const boxes = [];
+    MODAL_IDS.forEach((id) => {
+      const ovl = document.getElementById(id);
+      if (!ovl || !ovl.classList.contains('open')) return;
+      const box = (ovl.querySelector('.mbox') || ovl).getBoundingClientRect();
+      if (box.width >= 2 && box.height >= 2) boxes.push({ left: box.left, top: box.top, width: box.width, height: box.height });
+      ovl.querySelectorAll(MODAL_CONTROLS).forEach((n) => {
+        if (n.disabled || n.hidden || getComputedStyle(n).pointerEvents === 'none') return;
+        const r = n.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return;
+        controls.push({ left: r.left - 6, top: r.top - 6, width: r.width + 12, height: r.height + 12 });
+      });
+    });
+    if (!boxes.length) return null;
+    const lefts = [Math.max(margin, (vw - bubbleW) / 2), margin, Math.max(margin, vw - bubbleW - margin)];
+    const tops = [margin, Math.max(margin, vh - bubbleH - margin)];
+    let best = null;
+    tops.forEach((top) => lefts.forEach((left) => {
+      const b = { left, top, width: bubbleW, height: bubbleH };
+      const hit = controls.reduce((sum, c) => sum + overlapArea(b, c), 0);
+      const cover = boxes.reduce((sum, c) => sum + overlapArea(b, c), 0);
+      if (!best || hit < best.hit || (hit === best.hit && cover < best.cover)) best = { left, top, hit, cover };
+    }));
+    return best;
+  }
+  global.tutorialBubbleSpotClearOfControls = bubbleSpotClearOfControls;
+
   global.TutorialInteractive = {
     boot,
     bootLesson,
@@ -905,6 +1057,7 @@
     tutBlocks,
     liveSetFallback,
     handCardAllowed,
+    keptPickIds,
     playSlotAllowed,
     onStateApplied,
     onIncomingState,

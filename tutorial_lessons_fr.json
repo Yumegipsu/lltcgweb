@@ -150,7 +150,7 @@
     "en_intro": "Beaucoup de Membres ont une compétence **À l'entrée**. Elle se déclenche une seule fois, au moment où le Membre entre sur ta Scène. Deux Membres de ta main en ont une.",
     "en_read": "Voici **Ayumu**. Son À l'entrée dit : pioche 1 carte, puis place 1 carte de ta main dans la Salle d'attente. Remarque qu'il n'y a pas de « vous pouvez » dans ce texte.",
     "en_play1": "Fais entrer **Ayumu** dans ta zone **Gauche** et regarde ce qui se passe.",
-    "en_resolve1": "Sa compétence s'est déclenchée ! Tu as pioché une carte, et maintenant tu dois **choisir une carte de ta main** à envoyer en Salle d'attente.",
+    "en_resolve1": "Sa compétence s'est déclenchée ! Tu as pioché une carte, et maintenant tu dois **choisir une carte de ta main** à envoyer en Salle d'attente. Nozomi est grisée, car tu vas la jouer juste après.",
     "en_must": "Sans « vous pouvez », toute la compétence s'applique, que tu le veuilles ou non. Lis la compétence avant de jouer la carte, pour ne jamais te faire surprendre par une défausse obligatoire.",
     "en_may": "Maintenant, **Nozomi**. Son À l'entrée dit que **vous pouvez** placer 1 carte de ta main dans la Salle d'attente. Si tu le fais, tu regardes les 3 cartes du dessus de ton deck et tu en ajoutes 1 à ta main.",
     "en_play2": "Fais entrer **Nozomi** dans ta zone **Droite**.",

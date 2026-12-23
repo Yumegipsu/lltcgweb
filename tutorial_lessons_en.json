@@ -150,7 +150,7 @@
     "en_intro": "Many members carry an **On Enter** skill. It triggers once, at the moment the member enters your Stage. Two members in your hand have one.",
     "en_read": "Here's **Ayumu**. Her On Enter reads: draw 1 card, then put 1 card from your hand into the Waiting Room. Notice there's no \"you may\" in that text.",
     "en_play1": "Bring **Ayumu** out to your **Left** area and watch what happens.",
-    "en_resolve1": "Her skill triggered! You drew a card, and now you must **choose one card from your hand** to send to the Waiting Room.",
+    "en_resolve1": "Her skill triggered! You drew a card, and now you must **choose one card from your hand** to send to the Waiting Room. Nozomi is greyed out because you'll play her next.",
     "en_must": "Without \"you may\", the whole skill happens whether you want it or not. Read the skill before you play the card, so a forced discard never catches you out.",
     "en_may": "Now **Nozomi**. Her On Enter says **you may** put 1 card from your hand into the Waiting Room. If you do, you look at the top 3 cards of your deck and add 1 to your hand.",
     "en_play2": "Bring **Nozomi** out to your **Right** area.",

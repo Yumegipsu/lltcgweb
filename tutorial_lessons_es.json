@@ -150,7 +150,7 @@
     "en_intro": "Muchos Miembros tienen una habilidad **Al entrar**. Se activa una sola vez, en el momento en que el Miembro entra a tu Escenario. Dos Miembros de tu mano tienen una.",
     "en_read": "Esta es **Ayumu**. Su Al entrar dice: roba 1 carta y luego coloca 1 carta de tu mano en la Sala de espera. Fíjate en que ese texto no dice \"puedes\".",
     "en_play1": "Saca a **Ayumu** a tu área **Izquierda** y mira lo que pasa.",
-    "en_resolve1": "¡Su habilidad se activó! Robaste una carta, y ahora debes **elegir una carta de tu mano** para enviarla a la Sala de espera.",
+    "en_resolve1": "¡Su habilidad se activó! Robaste una carta, y ahora debes **elegir una carta de tu mano** para enviarla a la Sala de espera. Nozomi aparece atenuada porque la jugarás a continuación.",
     "en_must": "Sin \"puedes\", la habilidad ocurre completa, quieras o no. Lee la habilidad antes de jugar la carta, así un descarte obligatorio nunca te toma por sorpresa.",
     "en_may": "Ahora **Nozomi**. Su Al entrar dice que **puedes** colocar 1 carta de tu mano en la Sala de espera. Si lo haces, miras las 3 cartas superiores de tu mazo y añades 1 a tu mano.",
     "en_play2": "Saca a **Nozomi** a tu área **Derecha**.",

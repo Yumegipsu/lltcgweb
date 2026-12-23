@@ -117,11 +117,11 @@ try {
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
-<link rel="stylesheet" href="client/css/portrait.css?v=137">
+<link rel="stylesheet" href="client/css/portrait.css?v=138">
 <link rel="stylesheet" href="client/css/social.css?v=32">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
-<link rel="stylesheet" href="client/css/tutorial-lessons.css?v=7">
+<link rel="stylesheet" href="client/css/tutorial-lessons.css?v=8">
 
 </head>
 <body role="application" aria-label="Love Live! TCG web player">
@@ -3459,9 +3459,9 @@ try {
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
-<script src="client/js/prompt-renderer.js?v=129"></script>
-<script src="client/js/tutorial-interactive.js?v=31"></script>
-<script src="client/js/tutorial-lessons.js?v=5"></script>
+<script src="client/js/prompt-renderer.js?v=130"></script>
+<script src="client/js/tutorial-interactive.js?v=32"></script>
+<script src="client/js/tutorial-lessons.js?v=6"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
 (function () {
@@ -36368,10 +36368,18 @@ function tutorialBubbleOverlapsAny(bubble, rects, gap = 10) {
   return (rects || []).some(r => tutorialBubbleOverlapsFocus(bubble, r, gap));
 }
 
-function positionTutorialBubbleAwayFromModals(overlay, bar, opts, modalRects) {
+function positionTutorialBubbleAwayFromModals(overlay, bar, opts, modalRects, lastResort) {
   const { bubbleW, bubbleH, margin, gap, vh, vw } = opts;
   const avoid = modalRects || tutorialOpenGameModalRects();
   if (!avoid.length) return false;
+  if (lastResort && typeof tutorialBubbleSpotClearOfControls === 'function') {
+    const spot = tutorialBubbleSpotClearOfControls(bubbleW, bubbleH, margin, vw, vh);
+    if (!spot) return false;
+    overlay.style.left = Math.round(spot.left) + 'px';
+    overlay.style.top = Math.round(spot.top) + 'px';
+    overlay.dataset.placement = 'none';
+    return true;
+  }
   const spots = [
     { left: margin, top: vh - bubbleH - margin, placement: 'none' },
     { left: margin, top: margin, placement: 'none' },
@@ -36696,7 +36704,8 @@ function positionTutorialBubbleOverlayAnchor(overlay, bar, anchorId, tutStep, op
     return true;
   }
   if (G.tutorialLive && tutorialOpenGameModalRects().length) {
-    return positionTutorialBubbleAwayFromModals(overlay, bar, opts);
+    if (positionTutorialBubbleAwayFromModals(overlay, bar, opts)) return true;
+    return positionTutorialBubbleAwayFromModals(overlay, bar, opts, null, true);
   }
   return positionTutorialBubblePlaymatLeft(overlay, bar, opts);
 }
@@ -36911,7 +36920,22 @@ function positionTutorialBubble(highlights) {
     }
   }
   const forceBubbleRight = tutStep?.bubblePlacement === 'right';
-  const forceBubblePlaymatLeft = tutStep?.bubblePlacement === 'playmat-left';
+  if (tutStep?.bubblePlacement === 'log' && !G._perfSpectacleActive) {
+    // Over the game log: both boards, the Stage Board counts and the hand all stay in view.
+    const logRect = tutorialTargetRect('game-log');
+    if (logRect && logRect.width >= 240 && logRect.left > vw * 0.5) {
+      const fitW = Math.round(logRect.width - 8);
+      if (fitW < bubbleW) {
+        overlay.style.width = fitW + 'px';
+        ({ bubbleW, bubbleH } = layoutBubble());
+      }
+      overlay.style.left = Math.round(logRect.left + (logRect.width - bubbleW) / 2) + 'px';
+      overlay.style.top = Math.round(Math.max(margin, Math.min(vh - bubbleH - margin, logRect.top + 28))) + 'px';
+      overlay.dataset.placement = 'none';
+      return;
+    }
+  }
+  const forceBubblePlaymatLeft = tutStep?.bubblePlacement === 'playmat-left' || tutStep?.bubblePlacement === 'log';
   const forceBubbleLeft = tutStep?.bubblePlacement === 'left';
   const forcePerfYellNames = tutStep?.bubblePlacement === 'perf-yell-names';
   if (forcePerfYellNames) {
@@ -37031,7 +37055,9 @@ function positionTutorialBubble(highlights) {
   if (G.tutorialLive && modalAvoid.length) {
     const bubble = { left, top, width: bubbleW, height: bubbleH };
     if (tutorialBubbleOverlapsAny(bubble, modalAvoid, 12)) {
-      positionTutorialBubbleAwayFromModals(overlay, bar, { bubbleW, bubbleH, margin, gap, vh, vw }, modalAvoid);
+      if (!positionTutorialBubbleAwayFromModals(overlay, bar, { bubbleW, bubbleH, margin, gap, vh, vw }, modalAvoid)) {
+        positionTutorialBubbleAwayFromModals(overlay, bar, { bubbleW, bubbleH, margin, gap, vh, vw }, modalAvoid, true);
+      }
     }
   }
 }

@@ -2628,6 +2628,25 @@ html.tcg-portrait-play .pb-hud .stage-board-hearts .hicon{
   width:var(--p-hud-icon, 24px)!important;
   height:var(--p-hud-icon, 24px)!important;
 }
+/* Five or more Heart colours wrapped onto a third line and ran into the Blade count below.
+   From five up they shrink a little so three fit per line and two lines stay enough. */
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)){
+  gap:3px 4px;
+}
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)) .heart-stat-row{
+  gap:2px;
+  font-size:calc(15px * var(--p-ui-scale, 1))!important;
+}
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)) .heart-stat-count,
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)) .stat-mod-bonus{
+  font-size:calc(15px * var(--p-ui-scale, 1))!important;
+}
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)) img,
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)) .ticon,
+html.tcg-portrait-play .pb-hud .stage-board-hearts:has(.heart-stat-row:nth-child(5)) .hicon{
+  width:calc(var(--p-hud-icon, 24px) * .8)!important;
+  height:calc(var(--p-hud-icon, 24px) * .8)!important;
+}
 html.tcg-portrait-play .pb-hud .stage-board-yell{
   display:flex;
   flex-wrap:wrap;

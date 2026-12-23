@@ -193,71 +193,71 @@ body.tutorial-lesson-mode.tutorial-live-action #hand-row:not(:has(.tut-hand-sel)
   opacity:1;filter:none;
 }
 
-/* Phone (portrait) lessons: while the player has to act, answer a prompt or watch the
+/* Phone (portrait), lessons and How to Play: while the player has to act, answer a prompt or watch the
    Performance, Kanon moves to a compact strip at the top so the hand, the card panel's
    Place button and prompt buttons stay reachable. */
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial,
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #overlay-tutorial,
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial,
 html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial{
   top:calc(env(safe-area-inset-top, 0px) + 6px)!important;
   left:8px!important;
   width:calc(100vw - 16px)!important;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-bar,
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-bar,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #overlay-tutorial .tut-bar,
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-bar,
 html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial .tut-bar{
   max-height:34vh;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-body,
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-body,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #overlay-tutorial .tut-body,
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-body,
 html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial .tut-body{
   flex:1 1 auto;min-height:0;overflow-y:auto;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode #overlay-tutorial .tut-nav{flex:0 0 auto}
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-bar::before,
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-bar::after{
+html.tcg-portrait-play body.tutorial-live-mode #overlay-tutorial .tut-nav{flex:0 0 auto}
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #overlay-tutorial .tut-bar::before,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #overlay-tutorial .tut-bar::after{
   display:none;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action #overlay-tutorial .tut-portrait,
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-portrait,
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #overlay-tutorial .tut-portrait,
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-portrait,
 html.tcg-portrait-play body.tutorial-lesson-mode.perf-spectacle-active #overlay-tutorial .tut-portrait{
   width:40px;height:40px;
 }
 /* The lesson exit label is longer than the default one; keep it clear of the speaker name. */
-html.tcg-portrait-play body.tutorial-lesson-mode #overlay-tutorial .tut-exit{
+html.tcg-portrait-play body.tutorial-live-mode #overlay-tutorial .tut-exit{
   font-size:11px;padding:4px 8px;
 }
 /* No prompt in the way: an action step can use more height so the instruction is not cut off. */
-html.tcg-portrait-play body.tutorial-lesson-mode.tutorial-live-action:not(:has(.overlay.open)) #overlay-tutorial .tut-bar{
+html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action:not(:has(.overlay.open)) #overlay-tutorial .tut-bar{
   max-height:44vh;
 }
 /* Phone, prompt or viewer open: Kanon shrinks to a short strip and the prompt moves below
    her, so its title, cards and buttons are never underneath the bubble. */
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-bar{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-bar{
   max-height:30vh;padding:8px 12px 10px;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-speaker{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-speaker{
   font-size:13px;margin:0 0 2px;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-sep{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-sep{
   margin:0 0 4px;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-nav{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-nav{
   margin-top:6px;padding-top:6px;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-nav button{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-nav button{
   padding-top:7px;padding-bottom:7px;min-height:0;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-portrait{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-portrait{
   display:none;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode:has(.overlay.open) #overlay-tutorial .tut-text{
+html.tcg-portrait-play body.tutorial-live-mode:has(.overlay.open) #overlay-tutorial .tut-text{
   font-size:13px;line-height:1.42;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result){
+html.tcg-portrait-play body.tutorial-live-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result){
   padding-top:var(--tl-bubble-bottom,31vh)!important;box-sizing:border-box;
 }
-html.tcg-portrait-play body.tutorial-lesson-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result) > *{
+html.tcg-portrait-play body.tutorial-live-mode .overlay.open:not(#overlay-tutorial):not(#overlay-lesson-result) > *{
   max-height:calc(100vh - var(--tl-bubble-bottom,31vh) - 12px);max-height:calc(100dvh - var(--tl-bubble-bottom,31vh) - 12px);overflow-y:auto;
 }
 
@@ -300,3 +300,8 @@ html.tcg-portrait-play body.tutorial-live-mode.tutorial-live-action #screen-game
 /* The floating Full screen pill sits over the pile drawer on short phones; it steps aside
    while a tutorial match is running so the piles Kanon points at can be tapped. */
 html.tcg-portrait-play.tcg-phone-fs-web body.tutorial-live-mode #tcg-phone-fs-btn.show{display:none!important}
+
+/* Lesson hand picks: a card a later step needs is shown but cannot be given away. */
+#overlay-hand-pick .hand-pick-card.tut-kept{opacity:.32;filter:grayscale(.7);pointer-events:none;cursor:default}
+/* How to Play on a narrow phone: the exit button sat on top of the speaker name. */
+html.tcg-portrait-play body.tutorial-live-mode:not(.tutorial-lesson-mode) #overlay-tutorial .tut-speaker{padding-right:64px;font-size:15px}
