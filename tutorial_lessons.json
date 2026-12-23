@@ -1353,10 +1353,14 @@
       "PL!-sd1-018-SD",
       "PL!-sd1-013-SD",
       "PL!-sd1-017-SD",
-      "PL!-sd1-002-SD",
+      "PL!-sd1-016-SD",
       "PL!-sd1-005-SD",
       "PL!-sd1-013-SD",
       "PL!-sd1-010-SD"
+     ],
+     "success_lives": [
+      "PL!-sd1-020-SD",
+      "PL!-sd1-019-SD"
      ]
     },
     "p2": {
@@ -1378,6 +1382,9 @@
       "PL!SP-sd1-013-SD",
       "PL!SP-sd1-015-SD",
       "PL!SP-sd1-018-SD"
+     ],
+     "success_lives": [
+      "PL!SP-sd1-023-SD"
      ]
     }
    },
@@ -1392,6 +1399,23 @@
        "padding": 10
       }
      ]
+    },
+    {
+     "id": "ym_tie",
+     "kind": "info",
+     "highlights": [
+      {
+       "target": "my-pips",
+       "shape": "rounded",
+       "padding": 10
+      },
+      {
+       "target": "opp-pips",
+       "shape": "rounded",
+       "padding": 10
+      }
+     ],
+     "pad": 12
     },
     {
      "id": "ym_count",
@@ -1469,6 +1493,20 @@
      }
     },
     {
+     "id": "ym_check_tie",
+     "kind": "check",
+     "pass": {
+      "type": "not",
+      "of": {
+       "type": "live_set_was",
+       "cards": [
+        "PL!-sd1-020-SD"
+       ]
+      }
+     },
+     "reason": "tied"
+    },
+    {
      "id": "ym_check1",
      "kind": "check",
      "pass": {
@@ -1476,18 +1514,6 @@
       "n": 1
      },
      "reason": "whiff"
-    },
-    {
-     "id": "ym_check2",
-     "kind": "check",
-     "pass": {
-      "type": "not",
-      "of": {
-       "type": "opp_success_gained",
-       "n": 1
-      }
-     },
-     "reason": "tied"
     },
     {
      "id": "ym_win",

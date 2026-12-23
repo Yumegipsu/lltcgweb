@@ -309,17 +309,18 @@
    "title": "Escolhendo a Live Certa",
    "desc": "Conte os seus Corações e Blades antes de se comprometer com uma Live.",
    "steps": {
-    "ym_intro": "Você está com três cartas Live que valem **4**, **3** e **2** pontos. O seu adversário está prestes a apresentar uma Live de 2 pontos. Qual delas você deve colocar?",
+    "ym_intro": "Você tem **2 Lives bem-sucedidas** e o seu adversário tem **1**. Mais uma e você vence a partida. Você está com cartas Live que valem **4**, **3** e **2** pontos, e o seu adversário está prestes a apresentar uma Live de 2 pontos.",
+    "ym_tie": "Um detalhe: quando os pontos empatam, normalmente os dois jogadores ganham uma Live bem-sucedida. Mas quem já tem 2 **não ganha nada** com um empate. Uma Live de 2 pontos daria uma ao seu adversário e nenhuma a você. Você precisa **superar** os 2.",
     "ym_count": "Comece pelo que é certo. O seu Palco tem **6 Corações** — 3 rosa, 2 amarelos, 1 roxo — e **4 Blades**, então você vai revelar 4 cartas no Grito.",
     "ym_ceiling": "Quatro cartas de Grito podem dar no máximo 4 Corações, e Membros sem Coração de Blade não dão nada. Espere uns **2 ou 3**. Toque em cada carta Live para ler o que ela pede.",
     "ym_set": "Escolha as cartas Live que dão a melhor chance de **vencer esta rodada**. Toque em cada uma que você quer colocar e depois confirme.",
     "ym_watch": "Agora o Grito decide. Veja o seu total de Corações subir.",
-    "ym_win": "**Korekara no Someday** precisava de 7 Corações. Você tinha 6 e o Grito trouxe o resto. 3 pontos ganham de 2, então a rodada é sua!",
+    "ym_win": "**Korekara no Someday** precisava de 7 Corações. Você tinha 6 e o Grito trouxe o resto. 3 pontos ganham de 2: essa é a sua terceira Live bem-sucedida e a partida é sua!",
     "ym_outro": "Faça três perguntas antes de cada Live. Tenho Blades suficientes? O meu deck consegue dar as cores de que preciso? E quantas das minhas cartas de Grito devem vir sem nada?"
    },
    "fail": {
-    "whiff": "Eram Corações demais. Com 6 Corações e só 4 cartas de Grito, chegar a 12 nunca foi possível — e quando uma Live falha, todas falham. Escolha uma Live que precise de 1 ou 2 Corações vindos do Grito.",
-    "tied": "A sua Live teve sucesso, mas 2 pontos só empataram a rodada, então o seu adversário também pontuou. Havia uma Live que valia mais e que os seus Corações ainda alcançavam."
+    "whiff": "A sua Live falhou, então o seu adversário levou a rodada. Você tinha 6 Corações, e quatro cartas de Grito raramente trazem mais de 1 ou 2. A Live de 4 pontos ainda precisa de 8, mesmo com as suas duas Lives bem-sucedidas deixando-a mais barata. E se você colocar duas Lives, precisa alcançar os dois totais, porque quando uma falha, todas falham. Escolha uma única Live que precise de 1 ou 2 Corações vindos do Grito.",
+    "tied": "A sua Live teve sucesso, mas 2 pontos só empataram a rodada. Com 2 Lives bem-sucedidas, um empate não dá nada a você, enquanto o seu adversário ganhou uma. Havia uma Live que valia mais e que os seus Corações ainda alcançavam."
    },
    "done": "O que vence rodadas é jogar a maior Live que você consegue cumprir com segurança — não a maior da sua mão."
   },

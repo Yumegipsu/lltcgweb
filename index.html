@@ -3460,8 +3460,8 @@ try {
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
 <script src="client/js/prompt-renderer.js?v=130"></script>
-<script src="client/js/tutorial-interactive.js?v=32"></script>
-<script src="client/js/tutorial-lessons.js?v=6"></script>
+<script src="client/js/tutorial-interactive.js?v=33"></script>
+<script src="client/js/tutorial-lessons.js?v=7"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
 (function () {
@@ -35878,6 +35878,8 @@ function resolveFinishedWinnerPid(s) {
 }
 
 function showWin(s, opts = {}){
+  // A tutorial lesson that ends the match shows its own result instead of this screen.
+  if (G.tutorialLive && window.TutorialInteractive?.onMatchFinished?.(s)) return;
   // Stale finish presentation can resume after hub / rematch / spectate boots.
   // Never reopen overlay-win for a room the client has already left.
   const expectRoom = opts.expectRoomId;

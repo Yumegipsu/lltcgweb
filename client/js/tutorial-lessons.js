@@ -9,8 +9,8 @@
 (function (global) {
   'use strict';
 
-  const DEFS_URL = './tutorial_lessons.json?v=4';
-  const PACK_VERSION = 4;
+  const DEFS_URL = './tutorial_lessons.json?v=5';
+  const PACK_VERSION = 5;
   const PROGRESS_KEY = 'lltcg_tutorial_progress_v1';
 
   let defs = null;

@@ -309,17 +309,18 @@
    "title": "Picking the Right Live",
    "desc": "Count your Hearts and Blades before you commit to a Live.",
    "steps": {
-    "ym_intro": "You're holding three Live cards worth **4**, **3** and **2** points. Your opponent is about to perform a 2-point Live. Which one should you set?",
+    "ym_intro": "You have **2 Success Lives** and your opponent has **1**. One more wins you the match. You're holding Live cards worth **4**, **3** and **2** points, and your opponent is about to perform a 2-point Live.",
+    "ym_tie": "One catch: when the scores tie, both players usually take a Success Live. But a player who already has 2 gets **nothing** from a tie. A 2-point Live would give your opponent one and you none. You have to **beat** 2.",
     "ym_count": "Start with what's certain. Your Stage has **6 Hearts** — 3 pink, 2 yellow, 1 purple — and **4 Blades**, so you'll Yell 4 cards.",
     "ym_ceiling": "Four Yells can add 4 Hearts at the very most, and members without a Blade Heart add nothing. Expect about **2 or 3**. Tap each Live card to read what it needs.",
     "ym_set": "Choose the Live cards that give you the best chance to **win this round**. Tap each one you want to set, then confirm.",
     "ym_watch": "Now the Yells decide it. Watch your Heart total climb.",
-    "ym_win": "**Korekara no Someday** needed 7 Hearts. You had 6 and the Yells brought the rest. 3 points beats 2, so the Live is yours!",
+    "ym_win": "**Korekara no Someday** needed 7 Hearts. You had 6 and the Yells brought the rest. 3 points beats 2, so that's your third Success Live and the match is yours!",
     "ym_outro": "Ask three questions before every Live. Do I have enough Blades? Can my deck give the colors I need? And how many of my Yells are likely to miss?"
    },
    "fail": {
-    "whiff": "Too many Hearts were needed. With 6 Hearts and only 4 Yells, 12 was never possible — and when one Live fails, all of them fail. Pick a Live that needs 1 or 2 Hearts from Yells.",
-    "tied": "Your Live succeeded, but 2 points only tied the round, so your opponent scored as well. There was a Live worth more that your Hearts could still reach."
+    "whiff": "Your Live failed, so your opponent took the round. You had 6 Hearts, and four Yells rarely add more than 1 or 2. The 4-point Live still needs 8 even with your two Success Lives making it cheaper. And if you set two Lives you must reach both totals, because when one fails, all of them fail. Pick one Live that needs only 1 or 2 Hearts from Yells.",
+    "tied": "Your Live succeeded, but 2 points only tied the round. With 2 Success Lives already, a tie gives you nothing, while your opponent took one. There was a Live worth more that your Hearts could still reach."
    },
    "done": "Playing the biggest Live you can reliably hit — not the biggest in your hand — wins rounds."
   },

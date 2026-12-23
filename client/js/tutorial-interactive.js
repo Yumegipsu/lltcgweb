@@ -63,7 +63,9 @@
   }
 
   function roundFinished(s) {
-    const atJudge = s.phase === 'live_judge' || s.phase === 'main_first' || s.phase === 'main_second';
+    // A Live that wins the match ends it: the round is over then, whatever the phase says.
+    const atJudge = s.status === 'finished'
+      || s.phase === 'live_judge' || s.phase === 'main_first' || s.phase === 'main_second';
     if (!atJudge) {
       if (G()) G()._tutJudgeWaitSince = 0;
       return false;
@@ -152,6 +154,11 @@
         return ((me?.success_lives || []).length - (base.mySuccess || 0)) >= (p.n ?? 1);
       case 'opp_success_gained':
         return ((opp?.success_lives || []).length - (base.oppSuccess || 0)) >= (p.n ?? 1);
+      case 'live_set_was': {
+        // Exactly these Live cards were set for the last Performance (order does not matter).
+        const want = (p.cards || []).slice().sort().join('|');
+        return (lesson()?.liveSet || []).join('|') === want;
+      }
       case 'opp_member_waiting':
         return stageCards(opp).some(c => !!c.in_wait);
       case 'mulligan_done':
@@ -683,7 +690,27 @@
   function onIncomingState(s, prev) {
     if (!isLive() || !s) return;
     captureLessonBase(s);
+    noteLiveSet(s);
     void onGoalMaybeMet(s, prev);
+  }
+
+  /** Remember which Live cards the player set; the zone is emptied once the round is judged. */
+  function noteLiveSet(s) {
+    const L = lesson();
+    if (!L || !s?.players) return;
+    const nos = (s.players[G().playerId || 'p1']?.live_zone || [])
+      .filter(isLiveCard).map(c => c.card_no).sort();
+    if (nos.length) L.liveSet = nos;
+  }
+
+  /**
+   * A lesson can end the match (third Success Live). The lesson shows its own result, so the
+   * normal win screen stays closed. Returns true when the lesson took the finish.
+   */
+  function onMatchFinished(s) {
+    if (!isLive() || !lesson()) return false;
+    if (s) void onGoalMaybeMet(s, s);
+    return true;
   }
 
   function captureLessonBase(s) {
@@ -721,6 +748,7 @@
   }
 
   function onStateApplied(s, prev) {
+    noteLiveSet(s);
     if (!isLive()) return;
     captureLessonBase(s);
     syncStepUi();
@@ -1058,6 +1086,7 @@
     liveSetFallback,
     handCardAllowed,
     keptPickIds,
+    onMatchFinished,
     playSlotAllowed,
     onStateApplied,
     onIncomingState,

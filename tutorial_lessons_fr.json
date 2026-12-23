@@ -309,17 +309,18 @@
    "title": "Choisir le bon Live",
    "desc": "Compte tes Cœurs et tes Blades avant de t'engager sur un Live.",
    "steps": {
-    "ym_intro": "Tu as en main trois cartes Live qui valent **4**, **3** et **2** points. Ton adversaire s'apprête à présenter un Live à 2 points. Laquelle faut-il placer ?",
+    "ym_intro": "Tu as **2 Lives réussis** et ton adversaire en a **1**. Encore un et tu gagnes la partie. Tu as en main des cartes Live qui valent **4**, **3** et **2** points, et ton adversaire s'apprête à présenter un Live à 2 points.",
+    "ym_tie": "Attention : en cas d'égalité de points, les deux joueurs gagnent normalement un Live réussi. Mais un joueur qui en a déjà 2 **ne gagne rien** sur une égalité. Un Live à 2 points en donnerait un à ton adversaire et aucun à toi. Il faut **dépasser** 2.",
     "ym_count": "Commence par ce qui est certain. Ta Scène a **6 Cœurs** (3 roses, 2 jaunes, 1 violet) et **4 Blades**, donc ton Yell révélera 4 cartes.",
     "ym_ceiling": "Quatre cartes au Yell peuvent ajouter 4 Cœurs au grand maximum, et les Membres sans cœur Blade n'ajoutent rien. Compte plutôt sur **2 ou 3**. Touche chaque carte Live pour lire ce qu'elle demande.",
     "ym_set": "Choisis les cartes Live qui te donnent la meilleure chance de **gagner cette manche**. Touche chacune de celles que tu veux placer, puis confirme.",
     "ym_watch": "Maintenant, c'est le Yell qui décide. Regarde ton total de Cœurs grimper.",
-    "ym_win": "**Korekara no Someday** demandait 7 Cœurs. Tu en avais 6 et le Yell a apporté le reste. 3 points contre 2 : le Live est à toi !",
+    "ym_win": "**Korekara no Someday** demandait 7 Cœurs. Tu en avais 6 et le Yell a apporté le reste. 3 points contre 2 : c'est ton troisième Live réussi, et la partie est à toi !",
     "ym_outro": "Pose-toi trois questions avant chaque Live. Est-ce que j'ai assez de Blades ? Mon deck peut-il donner les couleurs qu'il me faut ? Et combien de cartes de mon Yell risquent de ne rien apporter ?"
    },
    "fail": {
-    "whiff": "Il fallait trop de Cœurs. Avec 6 Cœurs et seulement 4 cartes au Yell, 12 était impossible. Et quand un Live échoue, tous échouent. Choisis un Live qui n'a besoin que de 1 ou 2 Cœurs du Yell.",
-    "tied": "Ton Live a réussi, mais avec 2 points la manche s'est finie à égalité, et ton adversaire a marqué lui aussi. Il y avait un Live qui valait plus et que tes Cœurs pouvaient encore atteindre."
+    "whiff": "Ton Live a échoué, et ton adversaire a pris la manche. Tu avais 6 Cœurs, et quatre cartes au Yell en ajoutent rarement plus de 1 ou 2. Le Live à 4 points en demande encore 8, même si tes deux Lives réussis le rendent moins cher. Et si tu places deux Lives, il faut atteindre les deux totaux, car quand un Live échoue, tous échouent. Choisis un seul Live qui n'a besoin que de 1 ou 2 Cœurs du Yell.",
+    "tied": "Ton Live a réussi, mais avec 2 points la manche s'est finie à égalité. Avec déjà 2 Lives réussis, une égalité ne te donne rien, alors que ton adversaire en a gagné un. Il y avait un Live qui valait plus et que tes Cœurs pouvaient encore atteindre."
    },
    "done": "Ce qui gagne les manches, c'est de jouer le plus gros Live que tu peux réussir à coup sûr, pas le plus gros de ta main."
   },

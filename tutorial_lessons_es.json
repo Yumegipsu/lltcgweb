@@ -309,17 +309,18 @@
    "title": "Elegir el Live correcto",
    "desc": "Cuenta tus Corazones y Blades antes de apostar por un Live.",
    "steps": {
-    "ym_intro": "Tienes tres cartas Live que valen **4**, **3** y **2** puntos. Tu oponente está por presentar un Live de 2 puntos. ¿Cuál deberías colocar?",
+    "ym_intro": "Tienes **2 Lives exitosos** y tu oponente tiene **1**. Uno más y ganas la partida. Tienes cartas Live que valen **4**, **3** y **2** puntos, y tu oponente está por presentar un Live de 2 puntos.",
+    "ym_tie": "Un detalle: cuando hay empate de puntos, normalmente ambos jugadores se llevan un Live exitoso. Pero quien ya tiene 2 **no recibe nada** en un empate. Un Live de 2 puntos le daría uno a tu oponente y ninguno a ti. Tienes que **superar** los 2.",
     "ym_count": "Empieza por lo seguro. Tu Escenario tiene **6 Corazones** — 3 rosas, 2 amarillos, 1 morado — y **4 Blades**, así que voltearás 4 cartas con Yell.",
     "ym_ceiling": "Cuatro Yells pueden sumar 4 Corazones como máximo, y los Miembros sin Corazón de Blade no suman nada. Espera unos **2 o 3**. Toca cada carta Live para leer lo que necesita.",
     "ym_set": "Elige las cartas Live que te den la mejor oportunidad de **ganar esta ronda**. Toca cada una que quieras colocar y luego confirma.",
     "ym_watch": "Ahora deciden los Yells. Mira cómo sube tu total de Corazones.",
-    "ym_win": "**Korekara no Someday** necesitaba 7 Corazones. Tenías 6 y los Yells trajeron el resto. 3 puntos le ganan a 2, ¡así que el Live es tuyo!",
+    "ym_win": "**Korekara no Someday** necesitaba 7 Corazones. Tenías 6 y los Yells trajeron el resto. 3 puntos le ganan a 2: ¡ese es tu tercer Live exitoso y la partida es tuya!",
     "ym_outro": "Hazte tres preguntas antes de cada Live. ¿Tengo suficientes Blades? ¿Puede mi mazo darme los colores que necesito? ¿Y cuántos de mis Yells es probable que fallen?"
    },
    "fail": {
-    "whiff": "Hacían falta demasiados Corazones. Con 6 Corazones y solo 4 Yells, llegar a 12 nunca fue posible. Y cuando un Live falla, fallan todos. Elige un Live que necesite 1 o 2 Corazones de los Yells.",
-    "tied": "Tu Live tuvo éxito, pero con 2 puntos solo empataste la ronda, así que tu oponente también anotó. Había un Live de más valor al que tus Corazones todavía podían llegar."
+    "whiff": "Tu Live falló, así que tu oponente se llevó la ronda. Tenías 6 Corazones, y cuatro Yells rara vez suman más de 1 o 2. El Live de 4 puntos sigue necesitando 8 aunque tus dos Lives exitosos lo abaraten. Y si colocas dos Lives tienes que alcanzar ambos totales, porque cuando uno falla, fallan todos. Elige un solo Live que necesite 1 o 2 Corazones de los Yells.",
+    "tied": "Tu Live tuvo éxito, pero con 2 puntos solo empataste la ronda. Con 2 Lives exitosos ya en tu poder, un empate no te da nada, mientras que tu oponente se llevó uno. Había un Live de más valor al que tus Corazones todavía podían llegar."
    },
    "done": "Las rondas se ganan jugando el Live más grande que puedas lograr con seguridad, no el más grande de tu mano."
   },
