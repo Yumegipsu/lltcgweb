@@ -74,7 +74,8 @@
   }
 
   function deckThinPenalty(p, pid) {
-    let n = p?.main_deck?.length;
+    // Solo CPU view sends an empty main_deck plus the real count.
+    let n = p?.main_deck?.length || p?.main_deck_count;
     if (n == null && typeof global.cpuOppDeckCount === 'function') {
       n = global.cpuOppDeckCount(p, pid);
     }

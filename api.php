@@ -6625,6 +6625,18 @@ function filterStateForPlayer(array $state, string $token): array {
         // Deck contents are secret — counts only (Waiting Room stays public, face-up in UI)
         $filtered['players'][$oppId]['main_deck_count'] = count($opp['main_deck'] ?? []);
         $filtered['players'][$oppId]['main_deck'] = [];
+        if ($cpuOpponent) {
+            // The client-side CPU knows what is left in its own deck, like any player: card numbers only,
+            // sorted, so the order stays secret.
+            $deckNos = [];
+            foreach (($opp['main_deck'] ?? []) as $deckCard) {
+                if (is_array($deckCard) && ($deckCard['card_no'] ?? '') !== '') {
+                    $deckNos[] = (string)$deckCard['card_no'];
+                }
+            }
+            sort($deckNos);
+            $filtered['players'][$oppId]['main_deck_cards'] = $deckNos;
+        }
         $filtered['players'][$oppId]['energy_deck_count'] = count($opp['energy_deck'] ?? []);
         $filtered['players'][$oppId]['energy_deck'] = [];
         $filtered['players'][$oppId]['token'] = '';

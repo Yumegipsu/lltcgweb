@@ -550,7 +550,11 @@ function cpuExpectedYellHeartPool(cpu, s, pid, tier) {
   if (tier === 'easy') return [];
   const blades = typeof estimateYellBlade === 'function' ? estimateYellBlade(s, pid) : 0;
   if (blades <= 0) return cpuLiveStartSkillHeartPool(cpu);
-  const deck = Array.isArray(cpu?.main_deck) ? cpu.main_deck.filter(Boolean) : [];
+  let deck = Array.isArray(cpu?.main_deck) ? cpu.main_deck.filter(Boolean) : [];
+  // Solo CPU view: the deck is hidden, the server sends the card numbers left (sorted).
+  if (!deck.length && Array.isArray(cpu?.main_deck_cards)) {
+    deck = cpu.main_deck_cards.filter(Boolean).map(no => ({ card_no: String(no) }));
+  }
   const mill = Math.min(blades, deck.length);
   const colors = {};
   deck.forEach((c) => {
@@ -1552,7 +1556,8 @@ function cpuScoreThenEffect(then, tier) {
 }
 
 function cpuDeckCount(cpu) {
-  return cpu?.main_deck?.length ?? cpu?.main_deck_count ?? 0;
+  // Solo CPU view sends an empty main_deck plus the real count.
+  return cpu?.main_deck?.length || cpu?.main_deck_count || 0;
 }
 
 /** Optional discard follow-ups that mill/look the deck are worthless when the deck is empty. */
@@ -3480,7 +3485,17 @@ function cpuLiveSet() {
   ctx.liveCtx = liveCtx;
 
   let desiredTotal = cpuDesiredLiveStorageTotal(ctx, hand, viableLives, alreadyStored);
-  if (tier !== 'easy' && viableLives.length && desiredTotal <= alreadyStored) {
+  // Hard/Expert: pick by real clear odds and the opponent's likely score (cpu-live-odds.js).
+  const oddsPick = typeof cpuPickLiveSetByOdds === 'function'
+    ? cpuPickLiveSetByOdds(ctx, liveInHand, storage, canAdd)
+    : null;
+  if (oddsPick) {
+    desiredTotal = Math.max(desiredTotal, alreadyStored + oddsPick.lives.length);
+    cpuTraceScore('live_set', 'odds', oddsPick.rows.slice(0, 6).map(r => ({
+      score: +r.value.toFixed(3), cardScore: r.score, pClear: +r.pClear.toFixed(2), ids: r.ids,
+    })), { oppDist: oddsPick.oppDist });
+  }
+  if (!oddsPick && tier !== 'easy' && viableLives.length && desiredTotal <= alreadyStored) {
     desiredTotal = Math.min(3, alreadyStored + Math.min(viableLives.length, cpuTierHardPlus(tier) ? 2 : 1));
   }
   if (alreadyStored >= desiredTotal) {
@@ -3498,7 +3513,9 @@ function cpuLiveSet() {
     pool, liveInHand, targetLives, tier, winPressure, read, hand.length, cpu, ctx
   );
   // Expert/Hard: after Main is locked, rank Live-set candidates locally (hearts + race).
-  if ((tier === 'expert' || tier === 'hard') && typeof cpuLiveRaceAdvice === 'function') {
+  if (oddsPick) {
+    chosenLives = oddsPick.lives;
+  } else if ((tier === 'expert' || tier === 'hard') && typeof cpuLiveRaceAdvice === 'function') {
     const stagePool = liveCtx.stagePool || stageHeartPool(cpu);
     const advice = cpuLiveRaceAdvice({
       tier,
@@ -3522,7 +3539,7 @@ function cpuLiveSet() {
         .slice(0, 1);
     }
   }
-  if (!chosenLives.length && viableLives.length && needToAdd > 0 && tier !== 'easy') {
+  if (!oddsPick && !chosenLives.length && viableLives.length && needToAdd > 0 && tier !== 'easy') {
     chosenLives = [...viableLives]
       .sort((a, b) => cpuScoreLiveForSet(b, tier, winPressure, read, cpu)
         - cpuScoreLiveForSet(a, tier, winPressure, read, cpu))
