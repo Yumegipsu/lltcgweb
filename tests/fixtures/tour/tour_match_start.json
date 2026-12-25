@@ -1,0 +1,171 @@
+{
+    "success": true,
+    "room_id": "8873B878",
+    "player_token": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+    "cpu_token": "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
+    "player_id": "p1",
+    "cpu_difficulty": "easy",
+    "run": {
+        "run_id": "C9278BF9A67D",
+        "status": "active",
+        "seed": "1C0044JD",
+        "seed_display": "1C00-44JD",
+        "gen": 1,
+        "signed_in": true,
+        "mine": true,
+        "starter": "liella",
+        "group": "Superstar",
+        "deck_label": "Liella! Start Deck",
+        "stamina": 3,
+        "stamina_max": 3,
+        "stop": 0,
+        "attempt": 0,
+        "stage": "match",
+        "total": 5,
+        "stops": [
+            {
+                "index": 0,
+                "kind": "sprint",
+                "venue": "street",
+                "state": "current",
+                "cpu_difficulty": "easy",
+                "head": {
+                    "p1": 2,
+                    "p2": 2
+                },
+                "opp": {
+                    "group": "Sunshine",
+                    "starter": "sunshine",
+                    "deck_label": "Sunshine!! Start Deck",
+                    "aces": [
+                        "PL!S-sd1-001-SD",
+                        "PL!S-sd1-002-SD",
+                        "PL!S-sd1-004-SD"
+                    ]
+                }
+            },
+            {
+                "index": 1,
+                "kind": "sprint",
+                "venue": "livehouse",
+                "state": "locked"
+            },
+            {
+                "index": 2,
+                "kind": "encore",
+                "venue": "encore",
+                "state": "locked"
+            },
+            {
+                "index": 3,
+                "kind": "head",
+                "venue": "arena",
+                "state": "locked"
+            },
+            {
+                "index": 4,
+                "kind": "boss",
+                "venue": "dome",
+                "state": "locked"
+            }
+        ],
+        "deck": {
+            "main": [
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-002-SD",
+                "PL!SP-sd1-002-SD",
+                "PL!SP-sd1-003-SD",
+                "PL!SP-sd1-003-SD",
+                "PL!SP-sd1-004-SD",
+                "PL!SP-sd1-004-SD",
+                "PL!SP-sd1-005-SD",
+                "PL!SP-sd1-005-SD",
+                "PL!SP-sd1-006-SD",
+                "PL!SP-sd1-006-SD",
+                "PL!SP-sd1-007-SD",
+                "PL!SP-sd1-007-SD",
+                "PL!SP-sd1-008-SD",
+                "PL!SP-sd1-008-SD",
+                "PL!SP-sd1-009-SD",
+                "PL!SP-sd1-009-SD",
+                "PL!SP-sd1-010-SD",
+                "PL!SP-sd1-010-SD",
+                "PL!SP-sd1-011-SD",
+                "PL!SP-sd1-011-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-013-SD",
+                "PL!SP-sd1-013-SD",
+                "PL!SP-sd1-014-SD",
+                "PL!SP-sd1-014-SD",
+                "PL!SP-sd1-015-SD",
+                "PL!SP-sd1-015-SD",
+                "PL!SP-sd1-016-SD",
+                "PL!SP-sd1-016-SD",
+                "PL!SP-sd1-017-SD",
+                "PL!SP-sd1-017-SD",
+                "PL!SP-sd1-018-SD",
+                "PL!SP-sd1-018-SD",
+                "PL!SP-sd1-019-SD",
+                "PL!SP-sd1-019-SD",
+                "PL!SP-sd1-020-SD",
+                "PL!SP-sd1-020-SD",
+                "PL!SP-sd1-021-SD",
+                "PL!SP-sd1-021-SD",
+                "PL!SP-sd1-022-SD",
+                "PL!SP-sd1-022-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-025-SD",
+                "PL!SP-sd1-025-SD",
+                "PL!SP-sd1-026-SD",
+                "PL!SP-sd1-026-SD"
+            ],
+            "energy": [
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD"
+            ]
+        },
+        "swaps": [],
+        "draft": null,
+        "room": {
+            "room_id": "8873B878",
+            "stop": 0,
+            "attempt": 0,
+            "status": "playing"
+        },
+        "last_result": null,
+        "coins": {
+            "earned": 0,
+            "state": "none",
+            "granted": 0,
+            "capped": false,
+            "balance": null,
+            "run_cap": 300
+        },
+        "created_at": 1798162162,
+        "updated_at": 1798162162
+    },
+    "sync_enabled": false
+}

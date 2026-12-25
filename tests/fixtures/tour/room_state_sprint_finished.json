@@ -1,0 +1,80 @@
+{
+    "room_id": "8873B878",
+    "status": "finished",
+    "turn": 1,
+    "phase": "live_judge",
+    "first_player": "p2",
+    "active_player": "p2",
+    "winner": "p1",
+    "end_reason": "game",
+    "tour": {
+        "run_id": "C9278BF9A67D",
+        "stop": 0,
+        "attempt": 0,
+        "kind": "sprint",
+        "venue": "street",
+        "total": 5,
+        "passive_cpu": false,
+        "goal_live": null
+    },
+    "cpu_solo": true,
+    "cpu_difficulty": "easy",
+    "game_mode": "standard",
+    "my_id": "p1",
+    "mode": null,
+    "players": {
+        "p1": {
+            "name": "Aki",
+            "deck_choice": "liella",
+            "success_lives": 3,
+            "hand": 7
+        },
+        "p2": {
+            "name": "CPU (Easy)",
+            "deck_choice": "cpu:easy",
+            "success_lives": 2,
+            "hand": 7
+        }
+    },
+    "_fixture": {
+        "top_keys": [
+            "room_id",
+            "status",
+            "seq",
+            "turn",
+            "phase",
+            "first_player",
+            "active_player",
+            "log",
+            "players",
+            "log_id",
+            "tour",
+            "_missions_applied",
+            "cpu_solo",
+            "cpu_difficulty",
+            "game_mode",
+            "_bp8_wr_snapshot",
+            "_bp7_selfmill_deck",
+            "mulligan_declare",
+            "live_ready",
+            "live_set_cpu_since",
+            "natural_win_locked",
+            "_live_perf_snapshot",
+            "_live_round_success_snapshot",
+            "_stage_hearts_snapshot",
+            "_yell_blade_snapshot",
+            "_prev_turn_live_result",
+            "winner",
+            "end_reason",
+            "my_id",
+            "pvp",
+            "mode",
+            "phase_timer_cfg",
+            "stage_board",
+            "spectator_count",
+            "log_mode",
+            "server_now"
+        ],
+        "rng_paths": []
+    }
+}

@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LLTCG\Tests\Engine;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Live Tour is owner-only for now: every Tour action answers tour_unavailable to a guest and
+ * to any other signed-in account. tests/bootstrap.php opens it for the rest of the suite.
+ */
+final class TourOwnerOnlyTest extends TestCase
+{
+    use TourTestKit;
+
+    protected function setUp(): void
+    {
+        self::tourBoot();
+        tcgRequireAuthLoader();
+        $this->tourFreshIp();
+        $this->tourSignedOut();
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('TCG_TOUR_ACCESS=all');
+        \tourViewerSet(null);
+        $this->tourSignedOut();
+        $this->tourRestoreIp();
+    }
+
+    public function testOnlyTheOwnerIdIsLetIn(): void
+    {
+        putenv('TCG_TOUR_ACCESS');
+        $this->assertTrue(\tourApiAccessAllowed(\TOUR_OWNER_ID));
+        $this->assertFalse(\tourApiAccessAllowed(''), 'a guest');
+        $this->assertFalse(\tourApiAccessAllowed('1'), 'another account');
+        $this->assertFalse(\tourApiAccessAllowed(\TOUR_OWNER_ID . '0'));
+        putenv('TCG_TOUR_ACCESS=owner');
+        $this->assertFalse(\tourApiAccessAllowed(''), 'any value but "all" keeps it closed');
+        putenv('TCG_TOUR_ACCESS=all');
+        $this->assertTrue(\tourApiAccessAllowed(''));
+        $social = (string)file_get_contents(dirname(__DIR__, 2) . '/social.php');
+        $this->assertStringContainsString("const TCG_SOCIAL_OWNER_ID = '" . \TOUR_OWNER_ID . "';", $social, 'the Tour owner is the account that sees the Admin menu');
+    }
+
+    public function testEveryActionIsRefusedForGuestsAndOtherAccounts(): void
+    {
+        [$cred] = $this->tourNew(['deck' => 'muse']);
+        putenv('TCG_TOUR_ACCESS');
+        $calls = [
+            'tour_new' => static fn(array $x) => \apiTourNew(['deck' => 'muse'] + $x),
+            'tour_state' => static fn(array $x) => \apiTourState($cred + $x),
+            'tour_match_start' => static fn(array $x) => \apiTourMatchStart($cred + ['name' => 'Aki'] + $x),
+            'tour_draft_pick' => static fn(array $x) => \apiTourDraftPick($cred + ['pick' => 0] + $x),
+            'tour_forfeit_stop' => static fn(array $x) => \apiTourForfeitStop($cred + $x),
+            'tour_abandon' => static fn(array $x) => \apiTourAbandon($cred + $x),
+        ];
+        foreach (['a guest', 'another account'] as $who) {
+            $this->tourSignedOut();
+            if ($who !== 'a guest') {
+                $this->tourLogin(1);
+            }
+            foreach ($calls as $name => $call) {
+                $resp = $call($this->tourActionExtra);
+                $this->assertSame(['success' => false, 'code' => 'tour_unavailable'], $resp, $name . ' as ' . $who);
+            }
+        }
+        // (The owner getting through is covered by testOnlyTheOwnerIdIsLetIn: local fake logins
+        // only exist for the two test accounts.)
+        $this->tourSignedOut();
+        // Nothing above touched the run: it is still there, untouched, once the Tour is open again.
+        putenv('TCG_TOUR_ACCESS=all');
+        $state = \apiTourState($cred + $this->tourActionExtra);
+        $this->assertTrue($state['success'] ?? false);
+        $this->assertSame('active', $state['run']['status'] ?? null);
+    }
+}

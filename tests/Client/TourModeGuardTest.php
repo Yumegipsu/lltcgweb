@@ -1,0 +1,272 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LLTCG\Tests\Client;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Text guards for the Live Tour client (client/js/tour-mode.js and its mounts): the things that
+ * break quietly when one side of a twin is edited without the other.
+ */
+final class TourModeGuardTest extends TestCase
+{
+    private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon'];
+    private const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
+    private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    private const WEIGHTS_RE = '/\[\s*3\s*,\s*5\s*,\s*7\s*,\s*11\s*,\s*13\s*,\s*17\s*,\s*19\s*\]/';
+    private const STARTERS_RE = '/\[\s*[\'"]muse[\'"]\s*,\s*[\'"]sunshine[\'"]\s*,\s*[\'"]nijigasaki[\'"]\s*,\s*[\'"]liella[\'"]\s*,'
+        . '\s*[\'"]hasunosora[\'"]\s*,\s*[\'"]nijigasaki_cheer[\'"]\s*,\s*[\'"]superstar_cheer[\'"]\s*\]/';
+
+    private function root(): string
+    {
+        return dirname(__DIR__, 2);
+    }
+
+    private function read(string $rel): string
+    {
+        $path = $this->root() . '/' . $rel;
+        $this->assertFileExists($path);
+
+        return (string) file_get_contents($path);
+    }
+
+    private function module(): string
+    {
+        return $this->read('client/js/tour-mode.js');
+    }
+
+    /** @return array<string, mixed> */
+    private function pack(string $locale): array
+    {
+        $data = json_decode($this->read('tour_' . $locale . '.json'), true);
+        $this->assertIsArray($data, 'tour_' . $locale . '.json must be a JSON object');
+
+        return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     * @return array<string, mixed> dotted path => leaf value
+     */
+    private function leaves(array $node, string $prefix = ''): array
+    {
+        $out = [];
+        foreach ($node as $key => $value) {
+            if (is_array($value)) {
+                $out += $this->leaves($value, $prefix . $key . '.');
+            } else {
+                $out[$prefix . $key] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /** The body of a top-level `function name(...) { ... }` in index.html, up to the next top-level function. */
+    private function functionBody(string $src, string $name): string
+    {
+        $start = strpos($src, "\nfunction " . $name . '(');
+        $this->assertNotFalse($start, $name . ' not found in index.html');
+        $next = preg_match('/\n(?:async )?function \w+\(/', $src, $m, PREG_OFFSET_CAPTURE, $start + 10) ? $m[0][1] : strlen($src);
+
+        return substr($src, $start, $next - $start);
+    }
+
+    public function testSeedAlphabetWeightsAndDeckOrderMatchTheServer(): void
+    {
+        $js = $this->module();
+        $this->assertStringContainsString("'" . self::ALPHABET . "'", $js, 'code alphabet');
+        $this->assertMatchesRegularExpression(self::WEIGHTS_RE, $js, 'checksum weights');
+        $this->assertMatchesRegularExpression(self::STARTERS_RE, $js, 'deck order');
+        // The helpers are evaluated on their own by scripts/test_tour_seed.mjs: the markers must stay.
+        $this->assertMatchesRegularExpression('~// <tour-seed-helpers>.*function seedNormalize\(.*function seedCheck\(.*function seedFormat\(.*// </tour-seed-helpers>~s', $js);
+
+        $php = $this->read('src/Game/Tour/TourSeed.php');
+        $this->assertStringContainsString("'" . self::ALPHABET . "'", $php, 'server alphabet differs from the client');
+        $this->assertMatchesRegularExpression(self::WEIGHTS_RE, $php, 'server weights differ from the client');
+        $this->assertMatchesRegularExpression(self::STARTERS_RE, $php, 'server deck order differs from the client');
+    }
+
+    public function testTheRunSecretIsNeverSentAsToken(): void
+    {
+        // apiPost fills an empty body key "token" with the login: a Tour call that used that name would
+        // send the login as the run secret (or the run secret as a login).
+        $js = $this->module();
+        $this->assertSame(0, preg_match('/(?<![\w.$])token\s*:/', $js), 'no object key named token');
+        $this->assertSame(0, preg_match('/[\'"]token[\'"]/', $js), 'no quoted key named token');
+        $this->assertSame(0, preg_match('/\b(?:payload|body|data|params)\.token\b/', $js), 'no body.token assignment');
+        $this->assertStringContainsString('payload.run_token = pointer.run_token', $js);
+        $this->assertStringContainsString('payload.run_id = pointer.run_id', $js);
+    }
+
+    public function testNoRunStateIsKeptOnTheMatchGlobals(): void
+    {
+        // G is wiped between matches; a run kept there would be lost at the first stop.
+        $js = $this->module();
+        $this->assertSame(0, preg_match('/\bg0?\.(?:tour\w*|run\w*)\s*=[^=]/i', $js), 'nothing Tour-related is written to G');
+        $this->assertSame(0, preg_match('/\bglobal\.G\.\w+\s*=[^=]/', $js));
+    }
+
+    public function testEveryTourActionIsRoutedToTheMatchHost(): void
+    {
+        $api = $this->read('client/js/api-client.js');
+        $this->assertSame(1, preg_match('/MATCHMAKE_GAME\s*=\s*\{(.*?)\};/s', $api, $m), 'MATCHMAKE_GAME map not found');
+        foreach (self::ACTIONS as $action) {
+            $this->assertMatchesRegularExpression('/\b' . $action . '\s*:\s*1\b/', $m[1], $action . ' missing from MATCHMAKE_GAME');
+        }
+        $js = $this->module();
+        foreach (self::ACTIONS as $action) {
+            $this->assertStringContainsString("'" . $action . "'", $js, 'the module never calls ' . $action);
+        }
+        // The server routes all six, and every one of them is rate limited (four buckets: giving up a
+        // stop and ending a run share the draft bucket).
+        $server = $this->read('api.php');
+        foreach (self::ACTIONS as $action) {
+            $this->assertStringContainsString("'" . $action . "'", $server, 'api.php does not know ' . $action);
+        }
+        $limits = $this->read('config/rate_limit.php');
+        foreach (['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick'] as $bucket) {
+            $this->assertStringContainsString("case '" . $bucket . "':", $limits, 'config/rate_limit.php has no bucket ' . $bucket);
+        }
+        $this->assertSame(6, preg_match_all('/tcgRateLimitForAction\(\'tour_\w+\', \$body\)/', $this->read('src/Game/Tour/TourApi.php')), 'every Tour action checks its rate limit');
+    }
+
+    public function testShowWinAsksTheTourAfterItsOwnStaleRoomGuards(): void
+    {
+        $body = $this->functionBody($this->read('index.html'), 'showWin');
+        $hook = strpos($body, 'window.TourMode?.onMatchFinished?.(s, opts)');
+        $this->assertNotFalse($hook, 'showWin must hand a finished Tour stop to TourMode');
+        $this->assertSame(1, substr_count($body, 'TourMode'), 'one hook only');
+        $this->assertStringContainsString('opts.expectRoomId', $body);
+        foreach (['session epoch changed', 'room changed', 'finished payload room mismatch', 'no active room session'] as $guard) {
+            $at = strpos($body, $guard);
+            $this->assertNotFalse($at, 'guard "' . $guard . '" not found in showWin');
+            $this->assertLessThan($hook, $at, 'the Tour hook must come after the "' . $guard . '" guard');
+        }
+        $first = strpos($body, 'dismissAllGameplayOverlays');
+        $this->assertNotFalse($first);
+        $this->assertLessThan($first, $hook, 'the Tour hook must come before showWin starts changing the screen');
+    }
+
+    public function testIndexMountsAreThinAndComplete(): void
+    {
+        $html = $this->read('index.html');
+        foreach (['id="screen-tour"', 'id="tour-root"', 'id="overlay-tour-result"', 'id="tour-match-pill"', 'id="btn-hub-tour"', 'id="btn-auth-tour"'] as $mount) {
+            $this->assertSame(1, substr_count($html, $mount), $mount . ' must appear exactly once');
+        }
+        $this->assertMatchesRegularExpression('~<link rel="stylesheet" href="client/css/tour-mode\.css\?v=\d+">~', $html);
+        $this->assertMatchesRegularExpression('~<script src="client/js/tutorial-lessons\.js\?v=\d+"></script>\s*<script src="client/js/tour-mode\.js\?v=\d+"></script>~', $html, 'tour-mode.js loads right after tutorial-lessons.js');
+        // Both menu tiles stay hidden for now (also under ?debug): the way in is the Admin screen.
+        foreach (['btn-hub-tour', 'btn-auth-tour'] as $id) {
+            $this->assertSame(1, preg_match('~<button class="([^"]*)" id="' . $id . '"([^>]*)>(.*?)</button>~s', $html, $m), $id . ' markup');
+            $this->assertStringNotContainsString('tcg-debug-only', $m[1], $id . ' must not show under ?debug');
+            $this->assertMatchesRegularExpression('/\\shidden\\b/', $m[2], $id . ' must stay hidden until the Tour opens to everyone');
+            $m[2] = $m[3];
+            $this->assertStringContainsString('data-i18n="hub.liveTour.title"', $m[2]);
+            $this->assertStringContainsString('data-i18n="hub.liveTour.sub"', $m[2]);
+        }
+        $this->assertSame(1, preg_match('~<div id="screen-admin".*?<button[^>]*id="btn-admin-tour"[^>]*>~s', $html), 'the Admin screen has the Tour entry');
+        $this->assertStringContainsString("$('btn-admin-tour')?.addEventListener('click', () => { void open(); });", $this->module());
+        $this->assertStringContainsString('#btn-hub-tour[hidden],#btn-auth-tour[hidden]{display:none!important}', $this->read('client/css/tour-mode.css'), 'the hidden attribute alone loses to .llc-menu-item{display:flex}');
+        // Nothing un-hides the tiles.
+        $this->assertSame(0, preg_match('/btn-(?:hub|auth)-tour[^\\n]*\\.hidden\\s*=|removeAttribute\\(\'hidden\'\\)/', $this->module()), 'tour-mode.js must not un-hide the menu tiles');
+        // No Tour logic inline: the page only names the module in the showWin hook.
+        $this->assertSame(1, substr_count($html, 'TourMode'), 'index.html may mention TourMode once (the showWin hook)');
+    }
+
+    public function testEnglishPackIsCompleteForTheModule(): void
+    {
+        $leaves = $this->leaves($this->pack('en'));
+        $this->assertNotEmpty($leaves);
+        foreach ($leaves as $path => $value) {
+            $this->assertIsString($value, $path . ' must be a string');
+            $this->assertNotSame('', trim($value), $path . ' must not be empty');
+        }
+
+        $js = $this->module();
+        $this->assertGreaterThan(50, preg_match_all('/\btx\(\[([^\]]*)\]/', $js, $calls));
+        $used = [];
+        $families = [];
+        foreach ($calls[1] as $args) {
+            $parts = array_map('trim', explode(',', $args));
+            $literal = [];
+            foreach ($parts as $part) {
+                if (preg_match('/^\'([A-Za-z0-9_]+)\'$/', $part, $pm)) {
+                    $literal[] = $pm[1];
+                } else {
+                    $literal = null;
+                    break;
+                }
+            }
+            if ($literal !== null) {
+                $used[implode('.', $literal)] = true;
+                continue;
+            }
+            // A looked-up member: only the last part may vary, and only in a known family.
+            $this->assertSame(1, preg_match('/^\'([A-Za-z0-9_]+)\'$/', $parts[0], $pm), 'unreadable key path: tx([' . $args . '])');
+            $this->assertCount(2, $parts, 'unreadable key path: tx([' . $args . '])');
+            $families[$pm[1]] = true;
+        }
+        foreach (array_keys($used) as $path) {
+            $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
+        }
+        ksort($families);
+        $this->assertSame(['difficulty', 'stakes', 'venue'], array_keys($families), 'key families looked up by a server value');
+
+        // Every member a server value can select must exist.
+        foreach (['street', 'livehouse', 'encore', 'arena', 'dome'] as $venue) {
+            $this->assertArrayHasKey('venue.' . $venue, $leaves);
+        }
+        foreach (['sprint', 'encore', 'head', 'boss'] as $kind) {
+            $this->assertArrayHasKey('stakes.' . $kind, $leaves);
+        }
+        foreach (['easy', 'normal', 'hard'] as $tier) {
+            $this->assertArrayHasKey('difficulty.' . $tier, $leaves);
+        }
+
+        // No key that nothing shows.
+        foreach (array_keys($leaves) as $path) {
+            $family = strstr($path, '.', true);
+            $this->assertTrue(isset($used[$path]) || isset($families[$family]), 'tour_en.json key "' . $path . '" is not used by tour-mode.js');
+        }
+    }
+
+    public function testEveryLocalePackHasTheEnglishKeySet(): void
+    {
+        $english = $this->leaves($this->pack('en'));
+        $this->assertCount(8, self::LOCALES);
+        foreach (self::LOCALES as $locale) {
+            if ($locale === 'en') {
+                continue;
+            }
+            // All eight packs are required: a missing file or key would show English in that language.
+            $leaves = $this->leaves($this->pack($locale));
+            $this->assertSame([], array_values(array_diff(array_keys($english), array_keys($leaves))), 'tour_' . $locale . '.json is missing keys');
+            $this->assertSame([], array_values(array_diff(array_keys($leaves), array_keys($english))), 'tour_' . $locale . '.json has keys English does not');
+            $this->assertSame(array_keys($english), array_keys($leaves), 'tour_' . $locale . '.json lists its keys in another order than English');
+            foreach ($leaves as $path => $value) {
+                $this->assertIsString($value, $locale . ':' . $path);
+                $this->assertNotSame('', trim($value), $locale . ':' . $path . ' must not be empty');
+                // The same {placeholders} as English, or the sentence loses a number or a name.
+                preg_match_all('/\{\w+\}/', (string) $english[$path], $want);
+                preg_match_all('/\{\w+\}/', $value, $got);
+                sort($want[0]);
+                sort($got[0]);
+                $this->assertSame($want[0], $got[0], $locale . ':' . $path . ' placeholders');
+            }
+        }
+    }
+
+    public function testTheClientContractCheckAndItsFixturesAreInPlace(): void
+    {
+        // scripts/test_tour_client_contract.mjs runs the module against real server answers.
+        $script = $this->read('scripts/test_tour_client_contract.mjs');
+        $this->assertStringContainsString('client/js/tour-mode.js', $script);
+        $fixtures = glob($this->root() . '/tests/fixtures/tour/*.json') ?: [];
+        $this->assertGreaterThanOrEqual(40, count($fixtures), 'write the fixtures with scripts/make_tour_fixtures.php');
+        // The module loads its text from tour_<locale>.json next to the page.
+        $this->assertMatchesRegularExpression('/tour_[\'"]\s*\+\s*\w+\s*\+\s*[\'"]\.json/', $this->module(), 'the pack file name the module asks for');
+    }
+}

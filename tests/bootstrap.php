@@ -65,6 +65,8 @@ putenv('TCG_DEBUG=1');
 // create_room() loads llr_auth via tcgRequireAuthLoader(); set local fake auth before api.php
 // so replay/account tests can mint tokens without a production llr_auth.php checkout.
 putenv('TCG_LOCAL_FAKE_AUTH=1');
+// The Live Tour is owner-only for now; the suite plays it as anyone (TourOwnerOnlyTest switches this off).
+putenv('TCG_TOUR_ACCESS=all');
 putenv('TCG_LLR_AUTH_FILE=' . $root . '/llr_auth_local.php');
 
 $_SERVER['REQUEST_METHOD'] = $_SERVER['REQUEST_METHOD'] ?? 'GET';

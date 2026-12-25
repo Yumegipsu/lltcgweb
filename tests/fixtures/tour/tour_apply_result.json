@@ -1,0 +1,17 @@
+{
+    "request": {
+        "run_id": "9F2C41A7B3D0",
+        "discord_id": "900000000000000002",
+        "amount": 260,
+        "seed": "1C0044JD",
+        "status": "cleared",
+        "stops_won": 5
+    },
+    "response": {
+        "success": true,
+        "granted": 260,
+        "already": false,
+        "capped": false,
+        "balance": 260
+    }
+}
