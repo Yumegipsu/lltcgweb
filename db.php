@@ -530,6 +530,12 @@ function tcgDbMigrate(PDO $db): void {
         tcgMissionMarkCompletedSilent($kyraDiscordId, 'ms_yell_score_20');
     });
 
+    // A Live Tour payout sums one account's grants of the last 24 hours while it holds the write
+    // lock; without this index that read every grant row ever written.
+    tcgDbRunMigrationOnce($db, 'coin_grants_user_time_index_20261224', function (PDO $db): void {
+        $db->exec('CREATE INDEX IF NOT EXISTS idx_tcg_coin_grants_user_time ON tcg_coin_grants (discord_id, created_at)');
+    });
+
     $done = true;
 }
 

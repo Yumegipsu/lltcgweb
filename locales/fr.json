@@ -116,6 +116,10 @@
       "subLive": "Live events",
       "title": "Tournaments"
     },
+    "liveTour": {
+      "sub": "Cinq étapes, un deck",
+      "title": "Tournée Live"
+    },
     "tutorial": {
       "officialVideo": "Official 8-min video ↗",
       "sub": "Learn the rules",
@@ -297,7 +301,9 @@
       "muse": "μ's Start Deck",
       "liella": "Liella! Start Deck",
       "hasunosora": "Hasunosora Start Deck",
-      "sunshine": "Sunshine ! ! Start Deck"
+      "sunshine": "Sunshine ! ! Start Deck",
+      "nijigasaki_cheer": "Deck initial Nijigasaki cheer",
+      "superstar_cheer": "Deck initial Superstar!! cheer"
     },
     "title": "Charpentier",
     "experimentTitle": "Expérience de pont",
@@ -1163,7 +1169,8 @@
     "disconnectedWin": "{loser} disconnected. {winner} wins!",
     "chooseSuccessLive": " — choose a Live card for Réussite Live.",
     "scoreTiedBlocked": " — score tied; Réussite Live blocked; Live cards sent to Salle d'attente.",
-    "scoreTiedCap": " — score tied, but already has 2 Réussite Lives; Live cards sent to Salle d'attente."
+    "scoreTiedCap": " — score tied, but already has 2 Réussite Lives; Live cards sent to Salle d'attente.",
+    "tourEncoreTimeUp": "Fin du tour. Le Live n'a pas été réussi."
   },
   "win": {
     "youWin": "You Win!",

@@ -3527,18 +3527,53 @@ async function waitForLivePresentationIdle(timeoutMs = 120000) {
   return false;
 }
 
-async function maybePlayFinalLiveRoundPresentation(prev, next, newEntries) {
+/**
+ * The show panel is up and nothing is running behind it: a beat this client already
+ * confirmed, left on screen while it waited for the other player (a spectator: for the
+ * players). Nothing is coming to close such a panel, so waiting for it to go away only
+ * runs into a cap. `callerHoldsAnimating`: the caller raised G.animating itself, so that
+ * flag says nothing about the panel.
+ */
+function liveShowPanelLeftOver(opts = {}) {
+  const directorActive = typeof LiveRoundDirector !== 'undefined' && LiveRoundDirector.active;
+  return !!G._perfSpectacleActive
+    && !G._liveSpectacleGateRunning && !G._liveRoundPlaybackActive
+    && !G._liveShowRunnerActive && !directorActive
+    && !(G.animating && !opts.callerHoldsAnimating);
+}
+
+async function maybePlayFinalLiveRoundPresentation(prev, next, newEntries, opts = {}) {
   if (!prev || !next) return false;
   // Drop premature Performance-only seals so match-end / cleared live_show still
   // plays outcomes + Win/Loss verdict (#398/#399).
   prepareLiveResultsRecovery(prev, next);
   // If a live round is already presenting, let it finish — do not start a second
   // spectacle (yell spam) or abort mid-animation into the win overlay.
+  const directorActive = typeof LiveRoundDirector !== 'undefined' && LiveRoundDirector.active;
   if (G._liveSpectacleGateRunning || G._liveRoundPlaybackActive || G._perfSpectacleActive
-      || (typeof LiveRoundDirector !== 'undefined' && LiveRoundDirector.active)) {
-    TCG_DEBUG.log('live', 'maybePlayFinalLiveRoundPresentation: wait for in-flight presentation');
+      || directorActive) {
     const showTurn = inferLiveShowTurn(prev, next);
-    const settled = await waitForLivePresentationIdle(15000);
+    // A leftover panel (see liveShowPanelLeftOver): the round, or the match, ended while
+    // this client waited on a beat it had confirmed. Waiting for that panel only ran into
+    // the 15 s cap below, or the match watchdog's 12 s soft abort.
+    const leftoverPanelOnly = liveShowPanelLeftOver({
+      callerHoldsAnimating: !!opts.callerHoldsAnimating,
+    });
+    let settled = true;
+    if (leftoverPanelOnly) {
+      TCG_DEBUG.log('live', 'maybePlayFinalLiveRoundPresentation: leftover show panel, not waiting');
+      // Win/Loss verdict on the panel that is already up, the way the Live show runner
+      // plays it for the client whose confirmation ended the match. Not for a show that
+      // was cut off with its stage still on the board (forfeit).
+      const endStage = next.live_show?.stage;
+      if ((!endStage || endStage === 'done')
+          && typeof ensureLiveRoundJudgeResultsPresented === 'function') {
+        await ensureLiveRoundJudgeResultsPresented(prev, next, G.playerId);
+      }
+    } else {
+      TCG_DEBUG.log('live', 'maybePlayFinalLiveRoundPresentation: wait for in-flight presentation');
+      settled = await waitForLivePresentationIdle(15000);
+    }
     const resultsStillOwed = liveRoundResultsPresentationOwed(prev, next);
     if (liveSpectacleDoneForTurn(showTurn) && !resultsStillOwed) {
       // Spectators seal on judge without closing — clear chrome so finish UI is not blocked.
@@ -3553,6 +3588,11 @@ async function maybePlayFinalLiveRoundPresentation(prev, next, newEntries) {
         }
       }
       return true;
+    }
+    // Leftover panel with the round still owed: clear it, so the steps below start from
+    // a closed panel as they do after the wait.
+    if (leftoverPanelOnly && G._perfSpectacleActive && typeof perfCloseSpectacle === 'function') {
+      perfCloseSpectacle();
     }
     if (!settled) {
       TCG_DEBUG.warn('live', 'final Live presentation still busy — recovering owed spectacle', {
@@ -9386,6 +9426,27 @@ async function presentServerLiveShowStage(prev, next, myId) {
   holdLivePolls();
   let board = next;
   let prior = prev;
+  // Set once this runner knows the match ended inside the show; see holdShowForFinish.
+  let finishHeld = false;
+  // From the moment the runner holds a finished board until applyFinishedState takes it
+  // over, the poll gate has to leave the show alone. For a finished G.gameState the gate
+  // closes the show panel, clears the presentation flags and lets a poll through unless
+  // this flag is up, and the verdict / storage steps below make the finished board
+  // current as they commit. Seen in a CPU match without the hold: the gate cut in mid
+  // verdict, the poll delivered the same finished board with a finished "previous"
+  // board, and the final Success celebration was skipped.
+  // The board is also registered with the match watchdog the way onState registers a
+  // finished state, so its "finished, no win screen" net covers this stretch too.
+  const holdShowForFinish = (finishedBoard) => {
+    finishHeld = true;
+    G._finishLivePresentationActive = true;
+    G._finishedSeenState = finishedBoard;
+    G._finishedSeenRoom = G.roomId;
+  };
+  // A replay follows recorded frames and opens its end screen by its own "last step" rule
+  // (finished-replay branch of applyStateUpdateInner). A finished frame is taken in like
+  // any other board there and never handed to applyFinishedState.
+  const replayViewing = () => typeof isReplayViewing === 'function' && isReplayViewing();
   try {
     for (let step = 0; step < 10; step++) {
       if (runnerEpoch !== G._liveShowRunnerEpoch) {
@@ -9396,20 +9457,16 @@ async function presentServerLiveShowStage(prev, next, myId) {
         if (G._perfSpectacleActive) perfCloseSpectacle();
         break;
       }
+      // A match-ending board is never presented, acked or made current in this loop.
+      // Its verdict is played after the loop and the finally block hands it to
+      // applyFinishedState (see both).
+      if (board?.status === 'finished') break;
       const show = board?.live_show;
       if (!show?.stage || show.stage === 'done') {
         // live_show cleared / done before this client painted judge (common on CPU
-        // when a single human ack advances the cursor). Play Win/Loss chrome first
-        // — soft-assigning finished/main + lastSeq here skips applyFinishedState.
+        // when a single human ack advances the cursor). Play Win/Loss chrome first.
         if (typeof ensureLiveRoundJudgeResultsPresented === 'function') {
           await ensureLiveRoundJudgeResultsPresented(prior || next, board, myId);
-        }
-        if (board?.status === 'finished'
-            && G.gameState?.status !== 'finished'
-            && typeof applyFinishedState === 'function') {
-          await applyFinishedState(board, prior || next);
-          board = G.gameState || board;
-          break;
         }
         if (G._perfSpectacleActive) perfCloseSpectacle();
         sealLiveShowSpectacleTurn(board, prior);
@@ -9491,6 +9548,7 @@ async function presentServerLiveShowStage(prev, next, myId) {
           const waitStart = performance.now();
           while (
             advanced
+            && advanced.status !== 'finished'
             && advanced.live_show?.stage === 'performance'
             && !liveShowHeartsResolvedFromBoard(advanced)
             && !G._perfSpectacleAborted
@@ -9503,6 +9561,12 @@ async function presentServerLiveShowStage(prev, next, myId) {
             if (again && (again.seq ?? 0) >= (advanced.seq ?? 0)) advanced = again;
           }
           if (advanced && (advanced.seq ?? 0) >= (board.seq ?? 0)) {
+            if (advanced.status === 'finished' && !replayViewing()) {
+              // Match over: keep it out of G.gameState / lastSeq; the finally block hands it on.
+              prior = board;
+              board = advanced;
+              break;
+            }
             const nextStage = advanced.live_show?.stage;
             const mainish = ['main_first', 'main_second', 'active_first', 'active_second']
               .includes(String(advanced.phase || ''));
@@ -9588,8 +9652,13 @@ async function presentServerLiveShowStage(prev, next, myId) {
           if (healed && (healed.seq ?? 0) >= (board.seq ?? 0)) {
             prior = board;
             board = healed;
-            G.gameState = board;
-            G.lastSeq = Math.max(G.lastSeq ?? 0, board.seq ?? 0);
+            // (Kept as a defence: the current server answers a stale ack without an
+            // error.) A finished board stays out of G.gameState / lastSeq; the finally
+            // block hands it on.
+            if (board.status !== 'finished') {
+              G.gameState = board;
+              G.lastSeq = Math.max(G.lastSeq ?? 0, board.seq ?? 0);
+            }
           }
           G._liveShowAckedKey = null;
           break;
@@ -9613,16 +9682,16 @@ async function presentServerLiveShowStage(prev, next, myId) {
         if (afterJudge && (afterJudge.seq ?? 0) >= (board.seq ?? 0)) {
           const nextStage = afterJudge.live_show?.stage;
           if (!nextStage || nextStage === 'done') {
+            // The storage exits commit afterJudge as the current board.
+            if (afterJudge.status === 'finished') holdShowForFinish(afterJudge);
             await playLiveShowPostJudgeStorageExits(board, afterJudge, myId);
             prior = board;
             board = afterJudge;
             // Match-ending 3rd Success: never soft-bump lastSeq on finished — that
-            // skips applyFinishedState (win triumph / owed result recovery).
-            if (board.status === 'finished'
-                && typeof applyFinishedState === 'function') {
-              await applyFinishedState(board, prior);
-              break;
-            }
+            // skips applyFinishedState (win triumph / owed result recovery). It is not
+            // called from here either: the finish path waits for the Live presentation
+            // to go idle, and this runner still holds "playback" until its finally block.
+            if (board.status === 'finished') break;
             G.gameState = board;
             G.lastSeq = Math.max(G.lastSeq ?? 0, board.seq ?? 0);
           }
@@ -9648,6 +9717,8 @@ async function presentServerLiveShowStage(prev, next, myId) {
         while (
           !G._perfSpectacleAborted
           && advanced
+          // A forfeit can finish the room and leave the stage on the board.
+          && advanced.status !== 'finished'
           && (advanced.live_show?.stage === 'performance')
           && (performance.now() - waitStart < 8000)
         ) {
@@ -9658,6 +9729,7 @@ async function presentServerLiveShowStage(prev, next, myId) {
             allowHeal: performance.now() - waitStart > 1000,
           });
           if (again && (again.seq ?? 0) >= (advanced.seq ?? 0)) advanced = again;
+          if (advanced?.status === 'finished') break;
           if (['outcomes', 'judge', 'done'].includes(advanced?.live_show?.stage)) break;
           if (liveShowHeartsResolvedFromBoard(advanced)) break;
           // Win/Loss Success pick parked on performance — stop waiting on hearts splash.
@@ -9682,6 +9754,11 @@ async function presentServerLiveShowStage(prev, next, myId) {
       if ((advanced.seq ?? 0) < (board.seq ?? 0)) break;
       prior = board;
       board = advanced;
+      // Match over (a third Success Live is finished by the server on this very fetch).
+      // Storing a finished board here and moving lastSeq past it hid it from the poll
+      // loop, so the win screen waited for the 30 s watchdog. The finally block hands
+      // it to applyFinishedState instead.
+      if (board.status === 'finished') break;
       G.gameState = board;
       G.lastSeq = Math.max(G.lastSeq ?? 0, board.seq ?? 0);
 
@@ -9694,7 +9771,31 @@ async function presentServerLiveShowStage(prev, next, myId) {
         });
       }
     }
+    // The match ended inside this show. Play the verdict this client still owes while
+    // the runner owns the show (flags up, polls held): a third Success Live is finished
+    // by the server on the fetch after the outcomes beat, so the judge beat is never
+    // served and this is the only place Win/Loss is painted for it (#398 / #399).
+    // A resigned match has no verdict, and a forfeit that left a stale stage on the
+    // board never reached one.
+    if (board?.status === 'finished'
+        && !replayViewing()
+        && runnerEpoch === G._liveShowRunnerEpoch
+        && !liveShowPresentationCancelled()) {
+      holdShowForFinish(board);
+      const endStage = board.live_show?.stage;
+      const resigned = typeof gameResignedBy === 'function' && !!gameResignedBy(board);
+      if (!resigned
+          && (!endStage || endStage === 'done')
+          && typeof ensureLiveRoundJudgeResultsPresented === 'function') {
+        await ensureLiveRoundJudgeResultsPresented(prior || next, board, myId);
+      }
+    }
   } finally {
+    // An applyFinishedState that is already running got the finished state some other
+    // way (push, forced pull); it is waiting for this runner and opens the win screen.
+    const finishApplyRunning = (G._finishApplyInFlight || 0) > 0;
+    // A finished board that belongs to applyFinishedState (never a replay frame).
+    const finishForApply = board?.status === 'finished' && !replayViewing();
     if (runnerEpoch === G._liveShowRunnerEpoch) {
       G._liveShowRunnerActive = false;
       G._liveRoundPlaybackActive = false;
@@ -9715,26 +9816,47 @@ async function presentServerLiveShowStage(prev, next, myId) {
       // Cursor gone / done without a painted verdict — recover before seal (CPU).
       if ((!stage || stage === 'done')
           && board
+          && !finishForApply
           && typeof ensureLiveRoundJudgeResultsPresented === 'function'
           && liveRoundResultsPresentationOwed(prior || next, board)) {
         await ensureLiveRoundJudgeResultsPresented(prior || next, board, myId);
       }
-      if (board?.status === 'finished'
-          && G.gameState?.status !== 'finished'
-          && typeof applyFinishedState === 'function') {
-        await applyFinishedState(board, prior || next);
-      } else {
-        if (!stage || stage === 'done' || stage === 'reveal' || stage === 'live_start'
-            || judgePresentedAndAcked) {
-          if (G._perfSpectacleActive) perfCloseSpectacle();
-        }
-        if (!stage || stage === 'done' || judgePresentedAndAcked) {
-          sealLiveShowSpectacleTurn(board || next, prior);
-        }
-        if ((!stage || stage === 'done') && board && prior) {
-          await playLiveShowPostJudgeStorageExits(prior, board, myId);
-        }
+      // The match ended inside this Live show. This is the one place the runner hands
+      // the finished board to applyFinishedState (win screen, final Success celebration):
+      //  - after the runner flags above are cleared. The finish path waits for the Live
+      //    presentation to go idle, and waited 12-15 s on this very runner when it was
+      //    called from inside the loop;
+      //  - never when applyFinishedState is already running (finishApplyRunning above).
+      // There is no await between here and the call, so the poll gate gets no turn
+      // between the runner letting go and applyFinishedState raising its own flag.
+      // G.gameState is deliberately not consulted: the verdict and the post-judge
+      // storage exits commit the finished board before this point, and the loop used
+      // to store it as well, which made this check skip the finish (#398 / #399 follow-up).
+      const finishOwed = finishForApply
+        && !finishApplyRunning
+        && typeof applyFinishedState === 'function';
+      // A finished match has no show left to wait for: leave the round the way a
+      // finished state from the poll loop finds it (chrome closed, turn sealed). Also when
+      // a finish is already being applied: it is waiting for this panel to go away.
+      if (finishForApply || !stage || stage === 'done' || stage === 'reveal' || stage === 'live_start'
+          || judgePresentedAndAcked) {
+        if (G._perfSpectacleActive) perfCloseSpectacle();
       }
+      if (!stage || stage === 'done' || judgePresentedAndAcked) {
+        sealLiveShowSpectacleTurn(board || next, prior);
+      }
+      if (finishOwed) {
+        await applyFinishedState(board, prior || next);
+      } else if ((!stage || stage === 'done') && board && prior && !finishForApply) {
+        // (A finished board is left to the applyFinishedState that is already running;
+        // it plays the storage exits it still owes.)
+        await playLiveShowPostJudgeStorageExits(prior, board, myId);
+      }
+    }
+    // Let go of the hold when nothing took the finish over (cancelled, superseded).
+    // applyFinishedState lowers the flag itself when it ends.
+    if (finishHeld && !((G._finishApplyInFlight || 0) > 0)) {
+      G._finishLivePresentationActive = false;
     }
     if (runnerEpoch === G._liveShowRunnerEpoch) {
       releaseLivePollsAndFlush();

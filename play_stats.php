@@ -383,6 +383,10 @@ function tcgMatchIsTutorial(array $state): bool {
     if (!empty($state['tutorial_guide']) || !empty($state['is_tutorial'])) {
         return true;
     }
+    // Live Tour rooms are played with a run deck on prepared boards: they do not feed play stats either.
+    if (!empty($state['tour'])) {
+        return true;
+    }
     $mode = strtolower(trim((string)($state['mode'] ?? '')));
     return $mode === 'tutorial';
 }

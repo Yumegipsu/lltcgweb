@@ -168,6 +168,7 @@
     '=== Live Show ===': 'log.dividerLiveShow',
     '=== Live Win/Loss Check Phase ===': 'log.dividerLiveJudge',
     '=== Live Win/Loss Check ===': 'log.dividerLiveJudge',
+    'The turn is over. The Live was not cleared.': 'log.tourEncoreTimeUp',
   };
 
   function tLog(key, vars) {

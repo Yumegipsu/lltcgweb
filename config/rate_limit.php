@@ -64,6 +64,23 @@ function tcgRateLimitForAction(string $action, array $body = [], ?string $authTo
         case 'create_room':
             tcgRateLimitCheck('create_room', $ip, 30, TCG_RATE_WINDOW_SEC);
             break;
+        // Live Tour. Own buckets, so a run never eats into the create_room budget.
+        case 'tour_new':
+            tcgRateLimitCheck('tour_new', $ip, 20, TCG_RATE_WINDOW_SEC);
+            break;
+        case 'tour_state':
+            $runId = is_scalar($body['run_id'] ?? null)
+                ? (string)preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string)$body['run_id'])))
+                : '';
+            tcgRateLimitCheck('tour_state', $ip . '_' . ($runId !== '' ? substr($runId, 0, 12) : 'none'), 600, TCG_RATE_WINDOW_SEC);
+            break;
+        case 'tour_match_start':
+            tcgRateLimitCheck('tour_match_start', $ip, 30, TCG_RATE_WINDOW_SEC);
+            break;
+        case 'tour_draft_pick':
+            // Also covers tour_forfeit_stop and tour_abandon.
+            tcgRateLimitCheck('tour_draft_pick', $ip, 60, TCG_RATE_WINDOW_SEC);
+            break;
         case 'cache_card_image':
             tcgRateLimitCheck('cache_card_image', $ip, 120, TCG_RATE_WINDOW_SEC);
             break;

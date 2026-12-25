@@ -116,6 +116,10 @@
       "subLive": "Live events",
       "title": "Tournaments"
     },
+    "liveTour": {
+      "sub": "五站巡演，一套牌组",
+      "title": "巡回演出"
+    },
     "tutorial": {
       "officialVideo": "Official 8-min video ↗",
       "sub": "Learn the rules",
@@ -329,7 +333,9 @@
       "muse": "μ's 入门牌组",
       "liella": "Liella! 入门牌组",
       "hasunosora": "莲之空入门牌组",
-      "sunshine": "Aqours 入门牌组"
+      "sunshine": "Aqours 入门牌组",
+      "nijigasaki_cheer": "虹咲学园 cheer 入门牌组",
+      "superstar_cheer": "Liella! cheer 入门牌组"
     },
     "groups": {
       "nijigasaki": "虹咲学园",
@@ -989,7 +995,8 @@
     "disconnectedWin": "{loser} 已断开连接。 {winner} 获胜！",
     "chooseSuccessLive": "— 为 Success Live 选择一张 Live 卡。",
     "scoreTiedBlocked": "——比分平局；成功直播被屏蔽；现场卡发送到等候室。",
-    "scoreTiedCap": "— 比分平局，但已经有 2 条成功命；现场卡发送到等候室。"
+    "scoreTiedCap": "— 比分平局，但已经有 2 条成功命；现场卡发送到等候室。",
+    "tourEncoreTimeUp": "回合结束。Live 未能成功。"
   },
   "win": {
     "youWin": "你赢了！",

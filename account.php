@@ -193,6 +193,7 @@ try {
         case 'tournament_report':    echo json_encode(tcgApiTournamentReport($body)); break;
         case 'tournament_join_match': echo json_encode(tcgApiTournamentJoinMatch($body)); break;
         case 'tournament_apply_result': echo json_encode(tcgApiTournamentApplyResult($body)); break;
+        case 'tour_apply_result': require_once __DIR__ . '/tour_payout.php'; echo json_encode(tcgApiTourApplyResult($body)); break;
         case 'tournament_eligible_decks': echo json_encode(tcgApiTournamentEligibleDecks($body)); break;
         case 'tournament_replay_get': echo json_encode(tcgApiTournamentReplayGet($body)); break;
         case 'tournament_replay_start': echo json_encode(tcgApiTournamentReplayStart($body)); break;

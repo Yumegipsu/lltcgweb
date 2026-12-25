@@ -157,6 +157,10 @@
         "title": "Admin",
         "sub": "Schedule events & rewards"
       },
+      "liveTour": {
+        "sub": "Five stops, one deck",
+        "title": "Live Tour"
+      },
       "tutorial": {
         "officialVideo": "Official 8-min video ↗",
         "sub": "Learn the rules",
@@ -437,7 +441,9 @@
         "muse": "μ's Start Deck",
         "liella": "Liella! Start Deck",
         "hasunosora": "Hasunosora Start Deck",
-        "sunshine": "Sunshine!! Start Deck"
+        "sunshine": "Sunshine!! Start Deck",
+        "nijigasaki_cheer": "Nijigasaki cheer Start Deck",
+        "superstar_cheer": "Superstar!! cheer Start Deck"
       },
       "title": "Deck Builder",
       "experimentTitle": "Deck Experiment",
@@ -1744,7 +1750,8 @@
       "disconnectedWin": "{loser} disconnected. {winner} wins!",
       "chooseSuccessLive": " — choose a Live card for Success Live.",
       "scoreTiedBlocked": " — score tied; Success Live blocked; Live cards sent to Waiting Room.",
-      "scoreTiedCap": " — score tied, but already has 2 Success Lives; Live cards sent to Waiting Room."
+      "scoreTiedCap": " — score tied, but already has 2 Success Lives; Live cards sent to Waiting Room.",
+      "tourEncoreTimeUp": "The turn is over. The Live was not cleared."
     },
     "win": {
       "youWin": "You Win!",
@@ -2697,6 +2704,10 @@
         "sub": "Convert spare cards",
         "title": "Stickers"
       },
+      "liveTour": {
+        "sub": "5つの公演、デッキはひとつ",
+        "title": "ライブツアー"
+      },
       "tutorial": {
         "officialVideo": "Official 8-min video ↗",
         "sub": "Learn the rules",
@@ -2900,7 +2911,9 @@
         "muse": "μ'sスタートデッキ",
         "liella": "スーパースター!!スタートデッキ",
         "hasunosora": "蓮ノ空女学院スクールアイドルクラブスタートデッキ",
-        "sunshine": "サンシャイン!!スタートデッキ"
+        "sunshine": "サンシャイン!!スタートデッキ",
+        "nijigasaki_cheer": "虹ヶ咲 cheerスタートデッキ",
+        "superstar_cheer": "スーパースター!! cheerスタートデッキ"
       },
       "title": "デッキビルダー",
       "experimentTitle": "デッキ実験",
@@ -4120,7 +4133,8 @@
       "disconnectedWin": "{loser}が切断。{winner}の勝利！",
       "chooseSuccessLive": " — 成功ライブにするライブカードを選択。",
       "scoreTiedBlocked": " — スコア同点のため成功ライブ不可、ライブカードを控え室へ。",
-      "scoreTiedCap": " — スコア同点だが成功ライブが2枚のため追加不可、ライブカードを控え室へ。"
+      "scoreTiedCap": " — スコア同点だが成功ライブが2枚のため追加不可、ライブカードを控え室へ。",
+      "tourEncoreTimeUp": "ターン終了。ライブをクリアできませんでした。"
     },
     "win": {
       "youWin": "勝利！",
@@ -4991,6 +5005,10 @@
         "sub": "Convert spare cards",
         "title": "Stickers"
       },
+      "liveTour": {
+        "sub": "Cinco paradas, un mazo",
+        "title": "Gira en vivo"
+      },
       "tutorial": {
         "officialVideo": "Official 8-min video ↗",
         "sub": "Learn the rules",
@@ -5228,7 +5246,9 @@
         "muse": "Mazo inicial μ's",
         "liella": "Mazo inicial Liella!",
         "hasunosora": "Mazo inicial Hasunosora",
-        "sunshine": "Mazo inicial Sunshine!!"
+        "sunshine": "Mazo inicial Sunshine!!",
+        "nijigasaki_cheer": "Mazo inicial Nijigasaki cheer",
+        "superstar_cheer": "Mazo inicial Superstar!! cheer"
       },
       "collectionMatchPlural": "Colección · {match} coincidencias",
       "collectionMatchAddable": "Colección · {match} coincidencias · {addable} añadibles",
@@ -6149,7 +6169,8 @@
       "disconnectedWin": "{loser} se desconectó. ¡{winner} gana!",
       "chooseSuccessLive": " — elige una carta Live para Live exitoso.",
       "scoreTiedBlocked": " — puntuación empatada; Live exitoso bloqueado; cartas Live enviadas a la Sala de espera.",
-      "scoreTiedCap": " — puntuación empatada, pero ya tiene 2 Lives exitosos; cartas Live enviadas a la Sala de espera."
+      "scoreTiedCap": " — puntuación empatada, pero ya tiene 2 Lives exitosos; cartas Live enviadas a la Sala de espera.",
+      "tourEncoreTimeUp": "El turno terminó. No se completó el Live."
     },
     "win": {
       "youWin": "¡Ganaste!",
@@ -7260,6 +7281,10 @@
         "sub": "Convert spare cards",
         "title": "Stickers"
       },
+      "liveTour": {
+        "sub": "다섯 번의 공연, 덱은 하나",
+        "title": "라이브 투어"
+      },
       "tutorial": {
         "officialVideo": "Official 8-min video ↗",
         "sub": "Learn the rules",
@@ -7497,7 +7522,9 @@
         "muse": "μ's 스타터 덱",
         "liella": "Liella! 스타터 덱",
         "hasunosora": "하스노소라 스타터 덱",
-        "sunshine": "Sunshine!! 스타터 덱"
+        "sunshine": "Sunshine!! 스타터 덱",
+        "nijigasaki_cheer": "니지가사키 cheer 스타터 덱",
+        "superstar_cheer": "Superstar!! cheer 스타터 덱"
       },
       "groups": {
         "nijigasaki": "니지가사키",
@@ -8428,7 +8455,8 @@
       "disconnectedWin": "{loser}의 연결이 끊겼습니다. {winner} 승리!",
       "chooseSuccessLive": " — 성공 Live에 놓을 Live 카드를 선택하세요.",
       "scoreTiedBlocked": " — 스코어 동점, 성공 Live 불가, Live 카드가 대기실로 보내짐.",
-      "scoreTiedCap": " — 스코어 동점이지만 이미 성공 Live 2개를 보유해 Live 카드가 대기실로 보내짐."
+      "scoreTiedCap": " — 스코어 동점이지만 이미 성공 Live 2개를 보유해 Live 카드가 대기실로 보내짐.",
+      "tourEncoreTimeUp": "턴이 끝났습니다. Live를 클리어하지 못했습니다."
     },
     "win": {
       "youWin": "승리!",
@@ -9553,6 +9581,10 @@
         "sub": "Convert spare cards",
         "title": "Stickers"
       },
+      "liveTour": {
+        "sub": "五站巡演，一套牌组",
+        "title": "巡回演出"
+      },
       "tutorial": {
         "officialVideo": "Official 8-min video ↗",
         "sub": "Learn the rules",
@@ -9790,7 +9822,9 @@
         "muse": "μ's 入门牌组",
         "liella": "Liella! 入门牌组",
         "hasunosora": "莲之空入门牌组",
-        "sunshine": "Aqours 入门牌组"
+        "sunshine": "Aqours 入门牌组",
+        "nijigasaki_cheer": "虹咲学园 cheer 入门牌组",
+        "superstar_cheer": "Liella! cheer 入门牌组"
       },
       "groups": {
         "nijigasaki": "虹咲学园",
@@ -10721,7 +10755,8 @@
       "disconnectedWin": "{loser} 已断开连接。 {winner} 获胜！",
       "chooseSuccessLive": "— 为 Success Live 选择一张 Live 卡。",
       "scoreTiedBlocked": "——比分平局；成功直播被屏蔽；现场卡发送到等候室。",
-      "scoreTiedCap": "— 比分平局，但已经有 2 条成功命；现场卡发送到等候室。"
+      "scoreTiedCap": "— 比分平局，但已经有 2 条成功命；现场卡发送到等候室。",
+      "tourEncoreTimeUp": "回合结束。Live 未能成功。"
     },
     "win": {
       "youWin": "你赢了！",
@@ -11846,6 +11881,10 @@
         "sub": "Convert spare cards",
         "title": "Stickers"
       },
+      "liveTour": {
+        "sub": "ห้าจุดแวะ เด็คเดียว",
+        "title": "ไลฟ์ทัวร์"
+      },
       "tutorial": {
         "officialVideo": "Official 8-min video ↗",
         "sub": "Learn the rules",
@@ -12091,7 +12130,9 @@
         "muse": "เด็คเริ่มต้น μ's",
         "liella": "เด็คเริ่มต้น Liella!",
         "hasunosora": "เด็คเริ่มต้นฮาซุโนะโซระ",
-        "sunshine": "เด็คเริ่มต้น Sunshine!!"
+        "sunshine": "เด็คเริ่มต้น Sunshine!!",
+        "nijigasaki_cheer": "เด็คเริ่มต้นนิจิกะซากิ cheer",
+        "superstar_cheer": "เด็คเริ่มต้น Superstar!! cheer"
       },
       "decklogAccountHint": "วางโค้ด Deck Log, ลิงก์ดู หรือรหัสผ่านทดลองเด็ค — จะโหลดเข้าพรีเซ็ตนี้ถ้าคุณมีการ์ดครบ",
       "decklogApplySubs": "แทนที่และเพิ่มเด็ค",
@@ -13004,7 +13045,8 @@
       "disconnectedWin": "{loser} ตัดการเชื่อมต่อ {winner} ชนะ!",
       "chooseSuccessLive": " — เลือกการ์ด Live สำหรับ Live สำเร็จ",
       "scoreTiedBlocked": " — คะแนนเสมอ; บล็อก Live สำเร็จ; การ์ด Live ถูกส่งไปห้องรอ",
-      "scoreTiedCap": " — คะแนนเสมอ แต่มี Live สำเร็จครบ 2 แล้ว; การ์ด Live ถูกส่งไปห้องรอ"
+      "scoreTiedCap": " — คะแนนเสมอ แต่มี Live สำเร็จครบ 2 แล้ว; การ์ด Live ถูกส่งไปห้องรอ",
+      "tourEncoreTimeUp": "จบเทิร์นแล้ว เคลียร์ Live ไม่สำเร็จ"
     },
     "win": {
       "youWin": "คุณชนะ!",
@@ -14110,6 +14152,10 @@
         "subLive": "Eventos ao vivo",
         "title": "Torneios"
       },
+      "liveTour": {
+        "sub": "Cinco paradas, um deck",
+        "title": "Turnê ao vivo"
+      },
       "tutorial": {
         "officialVideo": "Vídeo oficial de 8 min ↗",
         "sub": "Aprenda as regras",
@@ -14297,7 +14343,9 @@
         "muse": "Deck Inicial μ's",
         "liella": "Deck Inicial Liella!",
         "hasunosora": "Deck Inicial Hasunosora",
-        "sunshine": "Deck Inicial Sunshine!! "
+        "sunshine": "Deck Inicial Sunshine!!",
+        "nijigasaki_cheer": "Deck Inicial Nijigasaki cheer",
+        "superstar_cheer": "Deck Inicial Superstar!! cheer"
       },
       "title": "Montador de Decks",
       "experimentTitle": "Experimentador de Decks",
@@ -15444,7 +15492,8 @@
       "disconnectedWin": "{loser} desconectou. {winner} venceu!",
       "chooseSuccessLive": " — escolha uma carta Live para colocar na zona de Lives Bem-Sucedidas.",
       "scoreTiedBlocked": " — pontuação empatada; Lives Bem-Sucedidas bloqueadas; cartas Live enviadas para a Sala de Espera.",
-      "scoreTiedCap": " — pontuação empatada, mas já possui 2 Lives Bem-Sucedidas; cartas Live enviadas para a Sala de Espera."
+      "scoreTiedCap": " — pontuação empatada, mas já possui 2 Lives Bem-Sucedidas; cartas Live enviadas para a Sala de Espera.",
+      "tourEncoreTimeUp": "O turno acabou. A Live não foi concluída."
     },
     "win": {
       "youWin": "Vitória!",
@@ -16451,6 +16500,10 @@
         "promoSub": "{title} · prix {prix} · {n} inscrits",
         "joinedSub": "{title} · {n} inscrits"
       },
+      "liveTour": {
+        "sub": "Cinq étapes, un deck",
+        "title": "Tournée Live"
+      },
       "tutorial": {
         "officialVideo": "Vidéo officielle de 8 min ↗",
         "sub": "Apprendre les règles",
@@ -16642,7 +16695,9 @@
         "muse": "Deck initial μ's",
         "liella": "Deck initial Liella!",
         "hasunosora": "Deck initial Hasunosora",
-        "sunshine": "Deck initial Sunshine!!"
+        "sunshine": "Deck initial Sunshine!!",
+        "nijigasaki_cheer": "Deck initial Nijigasaki cheer",
+        "superstar_cheer": "Deck initial Superstar!! cheer"
       },
       "title": "Constructeur de decks",
       "experimentTitle": "Expérimentateur de decks",
@@ -17655,7 +17710,8 @@
       "disconnectedWin": "{loser} s'est déconnecté. {winner} gagne !",
       "chooseSuccessLive": " — choisissez une carte Live pour la Réussite.",
       "scoreTiedBlocked": " — score égal ; Réussite Live bloquée ; cartes Live envoyées en Salle d'attente.",
-      "scoreTiedCap": " — score égal, mais déjà 2 Réussites Live ; cartes Live envoyées en Salle d'attente."
+      "scoreTiedCap": " — score égal, mais déjà 2 Réussites Live ; cartes Live envoyées en Salle d'attente.",
+      "tourEncoreTimeUp": "Fin du tour. Le Live n'a pas été réussi."
     },
     "win": {
       "youWin": "Vous gagnez !",

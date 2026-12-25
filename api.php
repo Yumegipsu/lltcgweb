@@ -261,6 +261,13 @@ function tcgIsHostingerMatchWriteAction(string $action): bool {
         'dry_run_actions' => true,
         'debug_card_test_start' => true,
         'tutorial_lesson_start' => true,
+        // Live Tour: the run document lives beside the rooms, so every Tour action is match-host only.
+        'tour_new' => true,
+        'tour_state' => true,
+        'tour_match_start' => true,
+        'tour_draft_pick' => true,
+        'tour_forfeit_stop' => true,
+        'tour_abandon' => true,
     ];
     return isset($blocked[$action]);
 }
@@ -321,6 +328,12 @@ try {
         case 'experiment_random_deck': echo json_encode(apiExperimentRandomDeck($body)); break;
         case 'debug_card_test_start': echo json_encode(apiDebugCardTestStart($body)); break;
         case 'tutorial_lesson_start': require_once __DIR__ . '/src/Game/TutorialLessonSetup.php'; echo json_encode(apiTutorialLessonStart($body)); break;
+        case 'tour_new': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourNew($body)); break;
+        case 'tour_state': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourState($body)); break;
+        case 'tour_match_start': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourMatchStart($body)); break;
+        case 'tour_draft_pick': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourDraftPick($body)); break;
+        case 'tour_forfeit_stop': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourForfeitStop($body)); break;
+        case 'tour_abandon': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourAbandon($body)); break;
         case 'replay_export': echo json_encode(apiReplayExport($body)); break;
         case 'replay_start':  echo json_encode(apiReplayStart($body)); break;
         case 'replay_goto':   echo json_encode(apiReplayGoto($body)); break;
@@ -1270,6 +1283,8 @@ function handleAction(array $body): array {
         if ($justFinished && $isResign) {
             // Persist concede first so ranked/mission failures cannot block resign.
             saveGame($roomId, $state);
+            // Live Tour: settle the run from the finished room (room lock, then run lock).
+            tcgTourSettleFinishedRoom($state);
             try {
                 require_once __DIR__ . '/missions.php';
                 tcgMissionBackfillPlayerDiscordFromAuth($state, $playerId, $body);
@@ -1317,6 +1332,8 @@ function handleAction(array $body): array {
             // Otherwise tournament archive often races an unfinished Redis snapshot
             // and permanently misses meta.games[].replay_id for natural 3-Live wins.
             saveGame($roomId, $state);
+            // Live Tour: settle the run from the finished room (room lock, then run lock).
+            tcgTourSettleFinishedRoom($state);
             try {
                 require_once __DIR__ . '/missions.php';
                 tcgMissionBackfillPlayerDiscordFromAuth($state, $playerId, $body);
@@ -1858,6 +1875,12 @@ function applyActionCore(array $state, string $playerId, string $type, array $da
                 $state['_resolve_prompt_noop'] = true;
                 return $state;
             }
+            // Live Tour: the client holds the CPU seat's token so it can play that seat. A resign
+            // sent with it would hand the player the stop, so the CPU seat of a Tour room cannot resign.
+            if (!empty($state['tour']) && $playerId !== 'p1') {
+                $state['_resolve_prompt_noop'] = true;
+                return $state;
+            }
             unset(
                 $state['pending_prompt'],
                 $state['surveil_stash'],
@@ -1982,7 +2005,8 @@ function actionMulligan(array $state, string $pid, array $data): array {
         // Shuffling the remainder after mulligan would randomize Yell and can
         // softlock the Performance watch step when blade hearts never appear.
         if (empty($state['tutorial_guide'])) {
-            shuffle($p['main_deck']);
+            // Rooms with a seed ($state['rng'], Live Tour) reshuffle from it; every other room uses shuffle().
+            tcgStateShuffle($state, $p['main_deck'], 'mull:' . $pid);
         }
         $p['hand'] = array_merge($kept, $newCards);
     }
@@ -2346,6 +2370,11 @@ function actionEndMain(array $state, string $pid): array {
         markCpuLiveSetWait($state, $first);
         $state = addLog($state, '=== LIVE Phase ===');
         $state = addLog($state, 'LIVE Phase: place 0–3 cards (Live or Member) face-down in Live storage (draw 1 per card placed), then end LIVE Phase.');
+        // Live Tour Encore: the CPU went first with an empty hand and takes no part, so it is locked
+        // in here with nothing set and the player sets the Live straight away.
+        if (!empty($state['tour']['passive_cpu']) && isCpuPlayer($state['players'][$first] ?? null)) {
+            $state = actionEndLiveSet($state, $first);
+        }
     }
     refreshPvpPhaseTimers($state);
     $state['seq']++;
@@ -4696,6 +4725,19 @@ function completeLiveRoundTurnAdvance(array $state, array $meta): array {
         return $state;
     }
 
+    // Rooms with a turn limit (Live Tour Encore) end here when the limit turn is over and nobody won:
+    // the seat named by turn_limit_loser loses. Rooms without the field are not affected.
+    $turnLimit = intval($state['turn_limit'] ?? 0);
+    if ($turnLimit > 0 && intval($state['turn'] ?? 0) >= $turnLimit) {
+        $loser = (($state['turn_limit_loser'] ?? 'p1') === 'p2') ? 'p2' : 'p1';
+        $state['status'] = 'finished';
+        $state['winner'] = $loser === 'p1' ? 'p2' : 'p1';
+        $state['end_reason'] = 'turn_limit';
+        $state = addLog($state, 'The turn is over. The Live was not cleared.');
+        $state['seq']++;
+        return $state;
+    }
+
     if ($kind !== 'empty' && count($successPlacedBy) === 1) {
         $state['first_player'] = $successPlacedBy[0];
     }
@@ -6598,7 +6640,7 @@ function applyPhaseTimeoutsUnguarded(array &$state): bool {
  *  - replay_baseline: the room as it stood before the first action, kept for the replay export.
  *    It holds both seat tokens, both opening hands and both deck orders.
  *  - action_log: every action of both seats, including face-down choices.
- *  - rng: the seed and counters of a seeded room.
+ *  - rng: the seed and counters of a seeded room (Live Tour).
  * The replay export reads all three from the stored room, never from a client view.
  */
 function tcgStripServerOnlyState(array $state): array {
@@ -7329,6 +7371,23 @@ function applyDisconnectForfeits(array &$state, string $roomId): bool {
     return false;
 }
 
+/**
+ * Live Tour: a room that carries Tour fields has finished and been saved, so its run is settled from
+ * it (idempotent; the caller may hold the room lock, the run lock is taken inside). Rooms without
+ * Tour fields are not touched. Never throws: the next tour_state call settles a run that was missed.
+ */
+function tcgTourSettleFinishedRoom(array $state): void {
+    if (empty($state['tour']) || ($state['status'] ?? '') !== 'finished') {
+        return;
+    }
+    try {
+        require_once __DIR__ . '/src/Game/Tour/TourRun.php';
+        tourRunSettleByRoom($state);
+    } catch (Throwable $e) {
+        // Left for tour_state.
+    }
+}
+
 function maybeApplyRankedFinish(array &$state): void {
     if (($state['mode'] ?? '') !== 'ranked' || ($state['status'] ?? '') !== 'finished') {
         return;
@@ -7345,6 +7404,8 @@ function maybeCreditCasualFinishMissions(array &$state): void {
     if (($state['status'] ?? '') !== 'finished') {
         return;
     }
+    // Live Tour rooms that end outside an action's own finish branch (a timeout heal, a disconnect).
+    tcgTourSettleFinishedRoom($state);
     if (($state['mode'] ?? '') === 'ranked') {
         return;
     }

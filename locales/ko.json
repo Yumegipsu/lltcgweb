@@ -116,6 +116,10 @@
       "subLive": "Live events",
       "title": "Tournaments"
     },
+    "liveTour": {
+      "sub": "다섯 번의 공연, 덱은 하나",
+      "title": "라이브 투어"
+    },
     "tutorial": {
       "officialVideo": "Official 8-min video ↗",
       "sub": "Learn the rules",
@@ -329,7 +333,9 @@
       "muse": "μ's 스타터 덱",
       "liella": "Liella! 스타터 덱",
       "hasunosora": "하스노소라 스타터 덱",
-      "sunshine": "Sunshine!! 스타터 덱"
+      "sunshine": "Sunshine!! 스타터 덱",
+      "nijigasaki_cheer": "니지가사키 cheer 스타터 덱",
+      "superstar_cheer": "Superstar!! cheer 스타터 덱"
     },
     "groups": {
       "nijigasaki": "니지가사키",
@@ -989,7 +995,8 @@
     "disconnectedWin": "{loser}의 연결이 끊겼습니다. {winner} 승리!",
     "chooseSuccessLive": " — 성공 Live에 놓을 Live 카드를 선택하세요.",
     "scoreTiedBlocked": " — 스코어 동점, 성공 Live 불가, Live 카드가 대기실로 보내짐.",
-    "scoreTiedCap": " — 스코어 동점이지만 이미 성공 Live 2개를 보유해 Live 카드가 대기실로 보내짐."
+    "scoreTiedCap": " — 스코어 동점이지만 이미 성공 Live 2개를 보유해 Live 카드가 대기실로 보내짐.",
+    "tourEncoreTimeUp": "턴이 끝났습니다. Live를 클리어하지 못했습니다."
   },
   "win": {
     "youWin": "승리!",

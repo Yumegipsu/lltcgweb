@@ -125,6 +125,10 @@
       "promoSub": "{title} · prize {prize} · {n} entered",
       "joinedSub": "{title} · {n} entered"
     },
+    "liveTour": {
+      "sub": "Five stops, one deck",
+      "title": "Live Tour"
+    },
     "tutorial": {
       "officialVideo": "Official 8-min video ↗",
       "sub": "Learn the rules",
@@ -304,7 +308,9 @@
       "muse": "μ's Start Deck",
       "liella": "Liella! Start Deck",
       "hasunosora": "Hasunosora Start Deck",
-      "sunshine": "Sunshine!! Start Deck"
+      "sunshine": "Sunshine!! Start Deck",
+      "nijigasaki_cheer": "Nijigasaki cheer Start Deck",
+      "superstar_cheer": "Superstar!! cheer Start Deck"
     },
     "title": "Deck Builder",
     "experimentTitle": "Deck Experiment",
@@ -1370,7 +1376,8 @@
     "disconnectedWin": "{loser} disconnected. {winner} wins!",
     "chooseSuccessLive": " — choose a Live card for Success Live.",
     "scoreTiedBlocked": " — score tied; Success Live blocked; Live cards sent to Waiting Room.",
-    "scoreTiedCap": " — score tied, but already has 2 Success Lives; Live cards sent to Waiting Room."
+    "scoreTiedCap": " — score tied, but already has 2 Success Lives; Live cards sent to Waiting Room.",
+    "tourEncoreTimeUp": "The turn is over. The Live was not cleared."
   },
   "win": {
     "youWin": "You Win!",

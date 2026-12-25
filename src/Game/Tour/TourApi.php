@@ -1,0 +1,400 @@
+<?php
+/**
+ * Live Tour — the six API actions (POST api.php?action=tour_*; JSON body; match host only).
+ *
+ * Rules every action follows:
+ *  - The run secret is sent as "run_token", never "token" (the client writes the login into "token").
+ *  - A success answers {"success": true, ..., "run": <run view>}.
+ *  - An expected failure answers HTTP 200 {"success": false, "code": "<code>"} (with "run" when the
+ *    run is known), so the client can show its own text. Codes: seed_invalid, seed_checksum,
+ *    seed_version, deck_required, run_not_found (also a wrong run_token), run_over, stage_mismatch,
+ *    stop_in_progress, stop_settled, pick_invalid, replace_invalid. Only unexpected faults throw.
+ *  - No answer holds a key named "ok" or "token"; only tour_match_start holds "player_token".
+ *  - Lock order: a room lock is never taken while a run lock is held. tour_forfeit_stop and
+ *    tour_abandon therefore resign the room outside the run lock.
+ */
+
+require_once __DIR__ . '/TourRun.php';
+require_once __DIR__ . '/TourMatchSetup.php';
+
+/** {"success": false, "code": ...} with the run view when the run is known. */
+function tourApiFail(string $code, ?array $run = null): array {
+    $out = ['success' => false, 'code' => $code];
+    if ($run !== null) {
+        $out['run'] = tourRunView($run);
+    }
+    return $out;
+}
+
+/** The one account that may use the Tour while it is being tried out (same id as TCG_SOCIAL_OWNER_ID in social.php). */
+const TOUR_OWNER_ID = '213038604975472640';
+
+/**
+ * Who may use the Tour. For now only the site owner, signed in; everyone else gets
+ * tour_unavailable from every action. TCG_TOUR_ACCESS=all opens it (tests, local play).
+ */
+function tourApiAccessAllowed(string $uid): bool {
+    $mode = getenv('TCG_TOUR_ACCESS');
+    if (is_string($mode) && strtolower(trim($mode)) === 'all') {
+        return true;
+    }
+    return $uid !== '' && hash_equals(TOUR_OWNER_ID, $uid);
+}
+
+/** Note who is asking (the signed-in account, '' for a guest) for the run view's "mine" flag; returns that id. */
+function tourApiNoteViewer(array $body): string {
+    $uid = '';
+    try {
+        tcgRequireAuthLoader();
+        $uid = trim((string)(tcgOptionalAuthUserId($body) ?? ''));
+    } catch (Throwable $e) {
+        $uid = '';
+    }
+    tourViewerSet($uid);
+    return $uid;
+}
+
+/** Run an action body and turn the expected failures into their answer. */
+function tourApiGuard(callable $fn, array $body = []): array {
+    try {
+        if (!tourApiAccessAllowed(tourApiNoteViewer($body))) {
+            return tourApiFail('tour_unavailable');
+        }
+        return $fn();
+    } catch (TourSeedError $e) {
+        return tourApiFail($e->tourCode);
+    } catch (TourFail $e) {
+        return tourApiFail($e->tourCode, $e->run);
+    } catch (TourStoreError $e) {
+        // Nothing was changed, or the change was not kept: the player can simply try again.
+        return tourApiFail('tour_unavailable');
+    }
+}
+
+/** [run id, run secret] from a request body. */
+function tourApiCredentials(array $body): array {
+    $runId = is_scalar($body['run_id'] ?? null) ? strtoupper(trim((string)$body['run_id'])) : '';
+    $token = is_scalar($body['run_token'] ?? null) ? trim((string)$body['run_token']) : '';
+    return [$runId, $token];
+}
+
+/**
+ * Authenticate, then run $fn inside the run lock on a fresh copy of the run. $fn returns the answer
+ * array and sets $dirty when it changed the run; a changed run is saved (also when $fn fails with an
+ * expected failure) and the answer's "run" is rebuilt from what was saved.
+ *
+ * @param callable(array &$run, bool &$dirty): array $fn
+ */
+function tourApiWithRun(array $body, callable $fn): array {
+    [$runId, $token] = tourApiCredentials($body);
+    // First check without the lock: an unknown run or a wrong secret never creates a lock file.
+    tourRunAuth($runId, $token);
+    return tourRunWithLock($runId, static function () use ($runId, $token, $fn): array {
+        $run = tourRunAuth($runId, $token);
+        $dirty = false;
+        try {
+            $out = $fn($run, $dirty);
+        } catch (TourFail $e) {
+            // A failure raised after the run changed (a settle that came first) still saves it.
+            if ($dirty) {
+                tourRunSave($run);
+            }
+            throw new TourFail($e->tourCode, $e->run !== null ? $run : null);
+        }
+        if ($dirty) {
+            tourRunSave($run);
+            if (isset($out['run'])) {
+                $out['run'] = tourRunView($run);
+            }
+        }
+        return $out;
+    });
+}
+
+/**
+ * Last step of an answer, with no lock held: when the run in it has ended and its Coins are still
+ * owed, deliver them now and show the run as stored afterwards.
+ */
+function tourApiSettleCoins(array $body, array $out): array {
+    $view = $out['run'] ?? null;
+    if (!is_array($view) || ($view['status'] ?? 'active') === 'active'
+        || ($view['coins']['state'] ?? '') !== 'pending') {
+        return $out;
+    }
+    [$runId] = tourApiCredentials($body);
+    $run = tourRunDeliverPayout($runId);
+    if (is_array($run)) {
+        tourRunSyncOwed($run);
+        $out['run'] = tourRunView($run);
+    }
+    return $out;
+}
+
+/** With no lock held: pay what the account behind this run is still owed for its other runs. */
+function tourApiSettleOwed(string $runId): void {
+    $run = tourRunLoad($runId);
+    $uid = is_array($run) ? trim((string)($run['uid'] ?? '')) : '';
+    if ($uid !== '') {
+        tourRunDeliverOwed($uid, $runId);
+    }
+}
+
+/**
+ * Resign a run's open room as the player (outside any run lock). Best effort: a room that is gone
+ * or already finished is left to the settle step.
+ */
+function tourApiResignRoom(?array $roomRef): void {
+    if (!is_array($roomRef) || empty($roomRef['room_id']) || empty($roomRef['p1_token'])) {
+        return;
+    }
+    try {
+        $room = loadGame((string)$roomRef['room_id']);
+        if (!is_array($room) || ($room['status'] ?? '') === 'finished') {
+            return;
+        }
+        handleAction([
+            'room_id' => (string)$roomRef['room_id'],
+            'token' => (string)$roomRef['p1_token'],
+            'type' => 'resign',
+            'data' => [],
+        ]);
+    } catch (Throwable $e) {
+        // The run is settled from the room's stored state afterwards.
+    }
+}
+
+/**
+ * tour_new — start a run.
+ * Request:  {"seed": "1c15-nm77" (optional), "deck": "liella" (needed without a seed), "name": "Aki"}
+ * Response: {"success": true, "run_token": "<32 hex>", "run": {...}}
+ * Failures: seed_invalid, seed_checksum, seed_version, deck_required
+ */
+function apiTourNew(array $body): array {
+    tcgRateLimitForAction('tour_new', $body);
+    return tourApiGuard(static function () use ($body): array {
+        $run = tourRunNew($body);
+        // Coins a failed payout still owes this account are tried again whenever it starts a Tour.
+        tourApiSettleOwed((string)$run['run_id']);
+        return ['success' => true, 'run_token' => (string)$run['token'], 'run' => tourRunView($run)];
+    }, $body);
+}
+
+/**
+ * tour_state — where the run stands. Settles a finished stop and retries a pending payout first, so
+ * this is both the resume call and the "what happened in my match" call.
+ * Request:  {"run_id": "...", "run_token": "..."}
+ * Response: {"success": true, "run": {...}}
+ * Failure:  run_not_found
+ */
+function apiTourState(array $body): array {
+    tcgRateLimitForAction('tour_state', $body);
+    return tourApiGuard(static function () use ($body): array {
+        $out = tourApiWithRun($body, static function (array &$run, bool &$dirty): array {
+            if (tourRunSettle($run)) {
+                $dirty = true;
+            }
+            return ['success' => true, 'run' => tourRunView($run)];
+        });
+        $out = tourApiSettleCoins($body, $out);
+        tourApiSettleOwed(tourApiCredentials($body)[0]);
+        return $out;
+    }, $body);
+}
+
+/**
+ * tour_match_start — open (or return) the room of the current stop.
+ * Request:  {"run_id": "...", "run_token": "...", "name": "Aki"}
+ * Response: {"success": true, "room_id": "AB12CD34", "player_token": "<hex>", "cpu_token": "<hex>",
+ *            "player_id": "p1", "cpu_difficulty": "normal", "run": {...}, "sync_enabled": false}
+ * Failures: run_not_found, run_over, stage_mismatch (a draft pick is due), stop_settled (the open
+ *           room had finished: the run in the answer shows the result)
+ *
+ * A second call while the room is open returns the same room and tokens. When the room no longer
+ * exists the stop starts over with the same seeded opening and no Stamina is lost.
+ */
+function apiTourMatchStart(array $body): array {
+    tcgRateLimitForAction('tour_match_start', $body);
+    return tourApiGuard(static function () use ($body): array {
+        return tourApiWithRun($body, static function (array &$run, bool &$dirty) use ($body): array {
+            $hadRoom = !empty($run['room']);
+            $resultsBefore = count($run['results'] ?? []);
+            if (tourRunSettle($run)) {
+                $dirty = true;
+            }
+            if ($hadRoom && count($run['results'] ?? []) > $resultsBefore) {
+                throw new TourFail('stop_settled', $run);
+            }
+            if (!tourRunIsActive($run)) {
+                throw new TourFail('run_over', $run);
+            }
+            $stage = (string)($run['stage'] ?? '');
+            if ($stage === 'draft') {
+                throw new TourFail('stage_mismatch', $run);
+            }
+            if (is_scalar($body['name'] ?? null) && trim((string)$body['name']) !== '') {
+                $name = tourCleanName((string)$body['name']);
+                if ($name !== (string)($run['name'] ?? '') && $stage !== 'match') {
+                    $run['name'] = $name;
+                    $dirty = true;
+                }
+            }
+            $ps = tourCurrentStopPlan($run);
+            $diff = normalizeCpuDifficulty($ps['cpu_difficulty'] ?? 'easy');
+
+            if ($stage === 'match' && is_array($run['room'] ?? null)) {
+                $ref = $run['room'];
+            } else {
+                if ($stage !== 'ready') {
+                    throw new TourFail('stage_mismatch', $run);
+                }
+                $built = tourBuildRoom($run, tcgLoadCardsData());
+                // A brand-new room id: no room lock exists for it yet.
+                saveGame($built['room_id'], $built['state']);
+                $ref = [
+                    'room_id' => $built['room_id'],
+                    'p1_token' => $built['p1_token'],
+                    'cpu_token' => $built['cpu_token'],
+                    'stop' => intval($run['stop'] ?? 0),
+                    'attempt' => intval($run['attempt'] ?? 0),
+                    'started_at' => time(),
+                ];
+                $run['room'] = $ref;
+                $run['stage'] = 'match';
+                $dirty = true;
+            }
+
+            return tcgSyncAttachMeta([
+                'success' => true,
+                'room_id' => (string)$ref['room_id'],
+                'player_token' => (string)$ref['p1_token'],
+                'cpu_token' => (string)$ref['cpu_token'],
+                'player_id' => 'p1',
+                'cpu_difficulty' => $diff,
+                'run' => tourRunView($run),
+            ], (string)$ref['room_id'], (string)$ref['p1_token']);
+        });
+    }, $body);
+}
+
+/**
+ * tour_draft_pick — take one of the three offered cards (or keep the deck with pick -1).
+ * Request:  {"run_id": "...", "run_token": "...", "stop": 1, "pick": 0, "replace_index": 17}
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch, stop_in_progress (that stop is still being played),
+ *           pick_invalid, replace_invalid
+ *
+ * A repeat of a pick that was already applied (stop below the run's stop) answers success and
+ * changes nothing.
+ */
+function apiTourDraftPick(array $body): array {
+    tcgRateLimitForAction('tour_draft_pick', $body);
+    return tourApiGuard(static function () use ($body): array {
+        return tourApiWithRun($body, static function (array &$run, bool &$dirty) use ($body): array {
+            $int = static function ($v): ?int {
+                if (is_int($v)) {
+                    return $v;
+                }
+                if (is_float($v) && floor($v) === $v && abs($v) < 100000) {
+                    return (int)$v;
+                }
+                return (is_string($v) && preg_match('/^-?\d{1,6}$/', $v)) ? intval($v) : null;
+            };
+            // A stop that has just finished is settled first, so the pick that follows a win is accepted
+            // even when the finish hook could not reach the run.
+            if (tourRunSettle($run)) {
+                $dirty = true;
+            }
+            $stop = $int($body['stop'] ?? null);
+            if ($stop === null) {
+                throw new TourFail('stage_mismatch', $run);
+            }
+            if (tourRunIsActive($run) && ($run['stage'] ?? '') === 'match' && $stop === intval($run['stop'] ?? 0)) {
+                throw new TourFail('stop_in_progress', $run);
+            }
+            $before =[$run['stop'] ?? 0, $run['stage'] ?? '', count($run['swaps'] ?? [])];
+            try {
+                // An unreadable pick is passed on as an impossible one, so the stop is checked first.
+                tourRunDraftPick($run, $stop, $int($body['pick'] ?? null) ?? -99, $int($body['replace_index'] ?? null) ?? -1);
+            } catch (TourFail $e) {
+                throw new TourFail($e->tourCode, $run);
+            }
+            if ($before !== [$run['stop'] ?? 0, $run['stage'] ?? '', count($run['swaps'] ?? [])]) {
+                $dirty = true;
+            }
+            return ['success' => true, 'run' => tourRunView($run)];
+        });
+    }, $body);
+}
+
+/**
+ * tour_forfeit_stop — give up the stop that is being played. It counts as a loss (1 Stamina).
+ * Request:  {"run_id": "...", "run_token": "..."}   optional: "stop" and "attempt" (see below)
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, run_over, room_busy (the open room could not be given up just now)
+ *
+ * With an open room the room is resigned and the run settles from it; a repeated call finds no open
+ * room and changes nothing. Without an open room a stop that has not been started is given up only
+ * when the request names it ("stop" and "attempt" equal to the run's), so a repeated or stray call
+ * can never cost a second Stamina.
+ */
+function apiTourForfeitStop(array $body): array {
+    tcgRateLimitForAction('tour_draft_pick', $body);
+    return tourApiGuard(static function () use ($body): array {
+        [$runId, $token] = tourApiCredentials($body);
+        // Read without the run lock: the resign takes the room lock, whose finish hook takes the run lock.
+        $peek = tourRunAuth($runId, $token);
+        if (!tourRunIsActive($peek)) {
+            throw new TourFail('run_over', $peek);
+        }
+        tourApiResignRoom($peek['room'] ?? null);
+
+        $out = tourApiWithRun($body, static function (array &$run, bool &$dirty) use ($body): array {
+            if (tourRunSettle($run)) {
+                $dirty = true;
+            }
+            // The room could not be given up just now (it is busy with another request): say so,
+            // so the caller can try again, instead of "done" with nothing changed.
+            if (tourRunIsActive($run) && !empty($run['room'])) {
+                throw new TourFail('room_busy', $run);
+            }
+            $named = isset($body['stop'], $body['attempt'])
+                && is_numeric($body['stop']) && is_numeric($body['attempt'])
+                && intval($body['stop']) === intval($run['stop'] ?? 0)
+                && intval($body['attempt']) === intval($run['attempt'] ?? 0);
+            if ($named && tourRunForfeitCurrent($run)) {
+                $dirty = true;
+            }
+            return ['success' => true, 'run' => tourRunView($run)];
+        });
+        return tourApiSettleCoins($body, $out);
+    }, $body);
+}
+
+/**
+ * tour_abandon — end the run now. Coins earned so far are paid. An open room is resigned, but it is
+ * not counted as a lost stop.
+ * Request:  {"run_id": "...", "run_token": "..."}
+ * Response: {"success": true, "run": {...}}
+ * Failure:  run_not_found
+ */
+function apiTourAbandon(array $body): array {
+    tcgRateLimitForAction('tour_draft_pick', $body);
+    return tourApiGuard(static function () use ($body): array {
+        $roomRef = null;
+        $out = tourApiWithRun($body, static function (array &$run, bool &$dirty) use (&$roomRef): array {
+            // A stop that already finished keeps its real result.
+            if (tourRunSettle($run)) {
+                $dirty = true;
+            }
+            if (tourRunIsActive($run)) {
+                $roomRef = is_array($run['room'] ?? null) ? $run['room'] : null;
+                tourRunAbandon($run);
+                $dirty = true;
+            }
+            return ['success' => true, 'run' => tourRunView($run)];
+        });
+        // Outside the run lock: the run has already let go of this room.
+        tourApiResignRoom($roomRef);
+        return tourApiSettleCoins($body, $out);
+    }, $body);
+}

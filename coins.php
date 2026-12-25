@@ -99,6 +99,10 @@ function tcgCoinsNaturalFinish(array $state): bool {
  * Coins awarded to a human seat for a finished match (0 if ineligible).
  */
 function tcgCoinsForFinishedMatch(array $state, string $pid): int {
+    // Live Tour rooms never pay per match: a run pays once, when it ends (tour_payout.php).
+    if (!empty($state['tour'])) {
+        return 0;
+    }
     if (!tcgCoinsNaturalFinish($state)) {
         return 0;
     }

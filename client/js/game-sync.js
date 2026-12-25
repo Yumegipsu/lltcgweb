@@ -179,7 +179,12 @@
       ? document.querySelectorAll('#card-flight-layer .card-flight').length
       : 0;
     const mainBusy = !!(G.animating || G._liveRoundPlaybackActive || G._logSyncInFlight || directorActive);
-    if (mainStable && flightCount === 0 && mainBusy) {
+    // Time under the show panel does not count: the heal is refused there anyway, and a
+    // Win/Loss verdict played over a board that is already back in Main (the round was
+    // settled while this client waited on the results panel) would otherwise use up the
+    // whole wait, so the heal could fire the moment the panel closes, before the first
+    // card of the Live storage exits is in flight.
+    if (mainStable && flightCount === 0 && mainBusy && !G._perfSpectacleActive) {
       if (!G._mainZeroFlightSince) G._mainZeroFlightSince = Date.now();
     } else {
       G._mainZeroFlightSince = 0;
@@ -238,7 +243,11 @@
       }
       G._postLivePresentStuckSince = 0;
     }
-    if (guards && guards.shouldResumeLiveShowRunner(G.gameState, flags)
+    // Not while a finished match is being presented: the board on screen can still be the
+    // last live_show board for a moment, and a runner restarted on it would run under
+    // the final presentation.
+    if (guards && !G._finishLivePresentationActive
+        && guards.shouldResumeLiveShowRunner(G.gameState, flags)
         && typeof presentServerLiveShowStage === 'function') {
       const now = Date.now();
       if (!G._liveShowResumeAt || now - G._liveShowResumeAt > 900) {

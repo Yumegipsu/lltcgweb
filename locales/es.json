@@ -116,6 +116,10 @@
       "subLive": "Live events",
       "title": "Tournaments"
     },
+    "liveTour": {
+      "sub": "Cinco paradas, un mazo",
+      "title": "Gira en vivo"
+    },
     "tutorial": {
       "officialVideo": "Official 8-min video ↗",
       "sub": "Learn the rules",
@@ -329,7 +333,9 @@
       "muse": "Mazo inicial μ's",
       "liella": "Mazo inicial Liella!",
       "hasunosora": "Mazo inicial Hasunosora",
-      "sunshine": "Mazo inicial Sunshine!!"
+      "sunshine": "Mazo inicial Sunshine!!",
+      "nijigasaki_cheer": "Mazo inicial Nijigasaki cheer",
+      "superstar_cheer": "Mazo inicial Superstar!! cheer"
     },
     "collectionMatchPlural": "Colección · {match} coincidencias",
     "collectionMatchAddable": "Colección · {match} coincidencias · {addable} añadibles",
@@ -979,7 +985,8 @@
     "disconnectedWin": "{loser} se desconectó. ¡{winner} gana!",
     "chooseSuccessLive": " — elige una carta Live para Live exitoso.",
     "scoreTiedBlocked": " — puntuación empatada; Live exitoso bloqueado; cartas Live enviadas a la Sala de espera.",
-    "scoreTiedCap": " — puntuación empatada, pero ya tiene 2 Lives exitosos; cartas Live enviadas a la Sala de espera."
+    "scoreTiedCap": " — puntuación empatada, pero ya tiene 2 Lives exitosos; cartas Live enviadas a la Sala de espera.",
+    "tourEncoreTimeUp": "El turno terminó. No se completó el Live."
   },
   "win": {
     "youWin": "¡Ganaste!",

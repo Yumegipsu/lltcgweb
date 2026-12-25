@@ -324,6 +324,8 @@
    */
   global.autosaveFinishedReplay = async function autosaveFinishedReplay(opts = {}) {
     if (global.G?.isSpectator || global.G?.isTutorial || global.G?.replayMode) return null;
+    // A Live Tour stop is not kept in Recent Matches (its result lives in the Tour itself).
+    if (global.G?.gameState?.tour) return null;
     if (typeof global.isSignedInAccount !== 'function' || !global.isSignedInAccount()) return null;
     if (!global.replaySaveEnabled() && !opts.creds) return null;
     const creds = opts.creds || global.getReplayExportCredentials({ preferFinished: true });

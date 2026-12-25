@@ -385,12 +385,24 @@
       // Ranked post-finish recover polls (#181): refresh applied/PR without replaying win UI.
       if (G._rankedFinishRecovering && G.gameState?.status === 'finished') {
         if ((s.seq ?? 0) < (G.lastSeq ?? 0)) return;
+        const rankedWasApplied = !!G.gameState?.ranked?.applied;
         G.lastSeq = Math.max(G.lastSeq ?? 0, s.seq ?? 0);
         G.gameState = s;
         if (s.ranked?.applied) {
           G._rankedFinishRecovering = false;
           clearTimeout(G._rankedFinishRecoverTimer);
           if (typeof stopPoll === 'function') stopPoll();
+          // The win screen can be built from a board that has no ranked result yet: the
+          // Live show's own fetch finishes the room before the result is applied. Paint
+          // the rank change and the PR pack line now that they are here.
+          const winOpen = !!global.document?.getElementById('overlay-win')?.classList.contains('open');
+          if (!rankedWasApplied && winOpen && !G.isSpectator) {
+            const myId = s.my_id || G.playerId;
+            if (typeof global.syncWinRankedPrReward === 'function') {
+              global.syncWinRankedPrReward(s, !!(myId && s.winner && s.winner === myId));
+            }
+            if (typeof global.syncWinSeasonChange === 'function') global.syncWinSeasonChange(s);
+          }
         }
         return;
       }
@@ -460,6 +472,10 @@
   global.applyFinishedState = async function applyFinishedState(s, prev) {
     // Own chrome teardown for the final Live results → win path. Poll finishedUnblock
     // must not force-close spectacle while this is set (#398/#399).
+    // The count is how the Live show runner tells "a finish is being applied" from its
+    // own use of the flag (it raises the flag while it plays the last verdict, then
+    // hands the finished board over here unless a finish is already being applied).
+    G._finishApplyInFlight = (G._finishApplyInFlight || 0) + 1;
     G._finishLivePresentationActive = true;
     try {
     // Drop Success-Live pick / skill overlays immediately so a late resurface cannot
@@ -492,6 +508,25 @@
       }
       return true;
     };
+    // The final presentation usually commits the finished board itself, but not on every
+    // path (results already shown, nothing left in Live storage). Once the result is up the
+    // finished board must be the current one: the rematch / ranked follow-up polls in onState,
+    // the poll gate and the watchdogs all read G.gameState, and the Live show runner no longer
+    // stores a finished board on its own.
+    // A resigned match skips the final Live round step, which is what deals with a show
+    // panel left up on a confirmed beat. Nothing else would close that panel, and the wait
+    // below would sit on it for its full 12 s.
+    const closeLeftOverShowPanel = () => {
+      if (typeof liveShowPanelLeftOver === 'function' && liveShowPanelLeftOver()
+          && typeof perfCloseSpectacle === 'function') {
+        perfCloseSpectacle();
+      }
+    };
+    const makeFinishedBoardCurrent = () => {
+      if (G.gameState?.status === 'finished') return;
+      G.gameState = s;
+      G.lastSeq = Math.max(G.lastSeq ?? 0, s.seq ?? 0);
+    };
     const heldPostRevealBoard = G._livePostRevealBoard;
     G._liveStorageOutcomePending = false;
     G._liveStorageOutcomesPlayedKey = null;
@@ -520,6 +555,7 @@
         playedFinalLiveRound = await maybePlayFinalLiveRoundPresentation(prev, s, newEntries);
       }
       if (!finishStillCurrent()) return;
+      closeLeftOverShowPanel();
       if (typeof waitForLivePresentationIdle === 'function') {
         const idle = await waitForLivePresentationIdle(12000);
         if (!finishStillCurrent()) return;
@@ -562,6 +598,7 @@
       }
 
       if (!finishStillCurrent()) return;
+      makeFinishedBoardCurrent();
       if (typeof catchUpGameLog === 'function') catchUpGameLog(s, prev);
       if (prev && !resigned && typeof flushPostLiveLogBanners === 'function') {
         flushPostLiveLogBanners(prev, s, G.playerId);
@@ -585,6 +622,7 @@
       playedFinalLiveRound = await maybePlayFinalLiveRoundPresentation(prev, s, newEntries);
     }
     if (!finishStillCurrent()) return;
+    closeLeftOverShowPanel();
     // Cap wait so a stuck spectacle cannot delay the win/loss screen until refresh.
     if (typeof waitForLivePresentationIdle === 'function') {
       const idle = await waitForLivePresentationIdle(12000);
@@ -623,6 +661,9 @@
       G._rankedFinishRecovering = true;
       clearTimeout(G._rankedFinishRecoverTimer);
       G._rankedFinishRecoverTimer = setTimeout(() => {
+        // The player may be in another match by now (leaving resets G in place, which
+        // also loses this timer's id): never stop that match's polling.
+        if (!finishStillCurrent()) return;
         G._rankedFinishRecovering = false;
         if (!G.rematchWaiting && typeof stopPoll === 'function') stopPoll();
       }, 15000);
@@ -647,6 +688,7 @@
     }
 
     if (!finishStillCurrent()) return;
+    makeFinishedBoardCurrent();
     catchUpGameLog(s, prev);
     if (prev && !resigned) flushPostLiveLogBanners(prev, s, G.playerId);
     if (!showWinIfCurrent()) return;
@@ -654,7 +696,11 @@
       global.syncWinRematchUi(s);
     }
     } finally {
-      G._finishLivePresentationActive = false;
+      G._finishApplyInFlight = Math.max(0, (G._finishApplyInFlight || 0) - 1);
+      // Two overlapping runs: the flag stays up until the last one ends.
+      if (!G._finishApplyInFlight) {
+        G._finishLivePresentationActive = false;
+      }
     }
   };
 
@@ -873,6 +919,9 @@
       commitServerBoardToUi(s);
       await presentServerLiveShowStage(prev, s, G.playerId);
       const live = G.gameState || s;
+      // The match ended inside the show and the runner has handed the finished board to
+      // applyFinishedState: no prompt to surface, no CPU move to schedule.
+      if (live.status === 'finished') return;
       if (live.pending_prompt?.responder === G.playerId
           && typeof ensurePendingPromptSurfaced === 'function') {
         ensurePendingPromptSurfaced(live, G.playerId);
@@ -914,9 +963,13 @@
       const resultsOwed = typeof liveRoundResultsPresentationOwed === 'function'
         && liveRoundResultsPresentationOwed(prev, s);
       if (resultsOwed && typeof maybePlayFinalLiveRoundPresentation === 'function') {
+        // The flag raised here is this call's own. Say so, or a results panel left up on
+        // a confirmed beat looks busy and is waited on for 15 s (two players: the one who
+        // confirmed first, when the round was settled before the judge beat was served).
+        const callerHoldsAnimating = !G.animating;
         G.animating = true;
         try {
-          await maybePlayFinalLiveRoundPresentation(prev, s, newEntries);
+          await maybePlayFinalLiveRoundPresentation(prev, s, newEntries, { callerHoldsAnimating });
         } finally {
           G.animating = false;
         }
@@ -1700,6 +1753,16 @@
     mwFinishedAt = 0; mwFinishedRoom = null; mwForced = false; mwBusySince = 0; mwLastSig = '';
   }
 
+  /**
+   * The Live show runner raises the finish flag while it plays the last verdict. If that
+   * never comes back and a safety net has to open the win screen, the flag must not stay
+   * up: the poll gate would keep every later poll on this finished board out (rematch,
+   * ranked follow-up). An applyFinishedState that is still running keeps its flag.
+   */
+  function releaseOrphanFinishHold(G_) {
+    if (G_ && !((G_._finishApplyInFlight || 0) > 0)) G_._finishLivePresentationActive = false;
+  }
+
   function matchWatchForceWin(G_, fin) {
     TCG_DEBUG.warn('state', 'match watchdog — win overlay never opened, forcing it', { seq: fin?.seq });
     try {
@@ -1714,6 +1777,7 @@
     G_._liveShowRunnerActive = false;
     G_._livePostRevealBoard = null;
     G_._liveStorageOutcomePending = false;
+    releaseOrphanFinishHold(G_);
     try {
       if (G_.gameState !== fin) {
         G_.gameState = fin;
@@ -1751,6 +1815,7 @@
     G_._livePostRevealBoard = null;
     G_._liveStorageOutcomePending = false;
     G_._presentationAborted = false;
+    releaseOrphanFinishHold(G_);
     try {
       if (typeof global.LiveRoundDirector !== 'undefined' && global.LiveRoundDirector.active) {
         global.LiveRoundDirector.end(reason || 'post-Live soft abort');
@@ -1820,6 +1885,8 @@
     const sig = [
       board?.seq, board?.phase, board?.live_show?.stage, board?.live_show?.stage_seq,
       G_.lastSeq, G_._perfSpectaclePhase || '', (G_._pendingStateQueue || []).length, G_.roomId,
+      // A finished board the Live show runner holds before it is current: progress too.
+      G_._finishedSeenState?.seq ?? '',
     ].join('|');
     if (!busy || sig !== mwLastSig || document.hidden) mwBusySince = now;
     mwLastSig = sig;

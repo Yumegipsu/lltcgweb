@@ -116,6 +116,10 @@
       "subLive": "Eventos ao vivo",
       "title": "Torneios"
     },
+    "liveTour": {
+      "sub": "Cinco paradas, um deck",
+      "title": "Turnê ao vivo"
+    },
     "tutorial": {
       "officialVideo": "Vídeo oficial de 8 min ↗",
       "sub": "Aprenda as regras",
@@ -297,7 +301,9 @@
       "muse": "Deck Inicial μ's",
       "liella": "Deck Inicial Liella!",
       "hasunosora": "Deck Inicial Hasunosora",
-      "sunshine": "Deck Inicial Sunshine!! "
+      "sunshine": "Deck Inicial Sunshine!!",
+      "nijigasaki_cheer": "Deck Inicial Nijigasaki cheer",
+      "superstar_cheer": "Deck Inicial Superstar!! cheer"
     },
     "title": "Montador de Decks",
     "experimentTitle": "Experimentador de Decks",
@@ -1163,7 +1169,8 @@
     "disconnectedWin": "{loser} desconectou. {winner} venceu!",
     "chooseSuccessLive": " — escolha uma carta Live para colocar na zona de Lives Bem-Sucedidas.",
     "scoreTiedBlocked": " — pontuação empatada; Lives Bem-Sucedidas bloqueadas; cartas Live enviadas para a Sala de Espera.",
-    "scoreTiedCap": " — pontuação empatada, mas já possui 2 Lives Bem-Sucedidas; cartas Live enviadas para a Sala de Espera."
+    "scoreTiedCap": " — pontuação empatada, mas já possui 2 Lives Bem-Sucedidas; cartas Live enviadas para a Sala de Espera.",
+    "tourEncoreTimeUp": "O turno acabou. A Live não foi concluída."
   },
   "win": {
     "youWin": "Vitória!",

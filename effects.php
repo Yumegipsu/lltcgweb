@@ -18,6 +18,7 @@ require_once __DIR__ . '/subunits.php';
 require_once __DIR__ . '/src/Game/PromptLifecycle.php';
 require_once __DIR__ . '/src/Game/ZoneMovement.php';
 require_once __DIR__ . '/src/Game/LiveModifiers.php';
+require_once __DIR__ . '/src/Game/SeededRng.php';
 require_once __DIR__ . '/nijigasaki_effects.php';
 require_once __DIR__ . '/hs_bp6_effects.php';
 require_once __DIR__ . '/hs_pb1_effects.php';
