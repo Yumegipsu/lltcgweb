@@ -240,3 +240,25 @@
 .phys-qty-edit input::-webkit-inner-spin-button,
 .phys-step input::-webkit-outer-spin-button,
 .phys-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Card list: every card by set; cards not owned are greyed out. */
+.phys-bind-set { margin: 0 0 18px; }
+.phys-bind-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 15px;
+}
+.phys-bind-head.is-complete { background: rgba(34, 160, 90, 0.42); }
+.phys-bind-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phys-bind-count { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.phys-bind-head .phys-bar { grid-column: 1 / -1; }
+.phys-bind .phys-tile:not(.is-owned) .phys-card img { filter: grayscale(1) brightness(0.55); opacity: 0.55; }
+.phys-bind .phys-tile:not(.is-owned) .phys-cap { opacity: 0.6; }
+.phys-bind .phys-tile.is-owned .phys-card { outline: 2px solid #3ddc84; outline-offset: 1px; }
+.phys-qty[hidden] { display: none; }

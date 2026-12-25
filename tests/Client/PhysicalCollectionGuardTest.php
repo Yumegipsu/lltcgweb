@@ -72,6 +72,21 @@ final class PhysicalCollectionGuardTest extends TestCase
         $this->assertStringContainsString("if (!self && !(Number(physical.unique || 0) > 0)) return '';", $js);
     }
 
+    public function testCardListViewGreysOutCardsNotOwned(): void
+    {
+        $js = (string)file_get_contents(dirname(__DIR__, 2) . '/client/js/physical-collection.js');
+        $css = (string)file_get_contents(dirname(__DIR__, 2) . '/client/css/physical-collection.css');
+        // A tab of its own, open to visitors too, grouped by set with a count per set.
+        $this->assertStringContainsString("tabBtn('binder', tt('physical.tabBinder', 'Card list'))", $js);
+        $this->assertStringContainsString("else if (S.tab === 'binder') tab = binderTabHtml();", $js);
+        $this->assertStringContainsString('data-phys-set-head=', $js);
+        // Owned tiles are marked; everything else in that view is greyed out.
+        $this->assertStringContainsString("class=\"phys-tile\${qty > 0 ? ' is-owned' : ''}\" data-row=", $js);
+        $this->assertMatchesRegularExpression('/\.phys-bind \.phys-tile:not\(\.is-owned\) \.phys-card img \{[^}]*grayscale/', $css);
+        // Quantity controls there are for the owner in Edit mode only.
+        $this->assertStringContainsString('const controls = S.self && S.editing ?', $js);
+    }
+
     public function testEveryStringExistsInAllEightLocales(): void
     {
         $node = trim((string) @shell_exec('node -v 2>&1'));

@@ -19293,6 +19293,8 @@
   var I18N_PHYSICAL = {
     en: {
       tabChecklist: 'Checklist',
+      tabBinder: 'Card list',
+      binderHint: 'Every card, grouped by set. Owned cards are in full colour; the rest are greyed out.',
       checkHint: 'Tick the cards you own and set how many copies you have. Unticking a card removes every copy of it.',
       statsOwned: 'Owned {owned} / {total} ({pct}%)',
       allCards: 'All cards',
@@ -19346,6 +19348,8 @@
     },
     ja: {
       tabChecklist: 'チェックリスト',
+      tabBinder: 'カードリスト',
+      binderHint: 'すべてのカードをセットごとに表示します。持っているカードはカラー、それ以外はグレーで表示されます。',
       checkHint: '持っているカードにチェックを入れ、枚数を設定します。チェックを外すと、そのカードはすべて削除されます。',
       statsOwned: '所持 {owned} / {total}（{pct}%）',
       allCards: '全カード',
@@ -19399,6 +19403,8 @@
     },
     es: {
       tabChecklist: 'Lista',
+      tabBinder: 'Lista de cartas',
+      binderHint: 'Todas las cartas, agrupadas por set. Las que tienes se ven a color; el resto aparece en gris.',
       checkHint: 'Marca las cartas que tienes e indica cuántas copias tienes. Al desmarcar una carta se quitan todas sus copias.',
       statsOwned: 'Tienes {owned} / {total} ({pct}%)',
       allCards: 'Todas las cartas',
@@ -19452,6 +19458,8 @@
     },
     ko: {
       tabChecklist: '체크리스트',
+      tabBinder: '카드 목록',
+      binderHint: '모든 카드를 세트별로 표시합니다. 가지고 있는 카드는 컬러로, 나머지는 회색으로 표시됩니다.',
       checkHint: '가지고 있는 카드에 체크하고 장수를 설정하세요. 체크를 해제하면 그 카드는 모두 삭제됩니다.',
       statsOwned: '보유 {owned} / {total} ({pct}%)',
       allCards: '전체 카드',
@@ -19505,6 +19513,8 @@
     },
     zh: {
       tabChecklist: '清单',
+      tabBinder: '卡片列表',
+      binderHint: '按系列显示全部卡片。已拥有的卡片为彩色，其余为灰色。',
       checkHint: '勾选你拥有的卡片，并设置拥有的张数。取消勾选会移除该卡片的全部张数。',
       statsOwned: '已拥有 {owned} / {total}（{pct}%）',
       allCards: '全部卡片',
@@ -19558,6 +19568,8 @@
     },
     th: {
       tabChecklist: 'เช็กลิสต์',
+      tabBinder: 'รายการการ์ด',
+      binderHint: 'การ์ดทั้งหมดจัดกลุ่มตามชุด การ์ดที่คุณมีจะแสดงเป็นสี ส่วนที่เหลือจะเป็นสีเทา',
       checkHint: 'ติ๊กการ์ดที่คุณมีและกำหนดจำนวนใบที่มี หากเอาติ๊กออก การ์ดใบนั้นจะถูกลบออกทุกใบ',
       statsOwned: 'มีแล้ว {owned} / {total} ({pct}%)',
       allCards: 'การ์ดทั้งหมด',
@@ -19611,6 +19623,8 @@
     },
     pt: {
       tabChecklist: 'Checklist',
+      tabBinder: 'Lista de cartas',
+      binderHint: 'Todas as cartas, agrupadas por coleção. As que você tem aparecem coloridas; as demais ficam em cinza.',
       checkHint: 'Marque as cartas que você tem e defina quantas cópias possui. Desmarcar uma carta remove todas as cópias dela.',
       statsOwned: 'Você tem {owned} / {total} ({pct}%)',
       allCards: 'Todas as cartas',
@@ -19664,6 +19678,8 @@
     },
     fr: {
       tabChecklist: 'Liste à cocher',
+      tabBinder: 'Liste des cartes',
+      binderHint: 'Toutes les cartes, regroupées par set. Celles que vous possédez sont en couleur ; les autres sont grisées.',
       checkHint: 'Cochez les cartes que vous possédez et indiquez le nombre d\'exemplaires. Décocher une carte retire tous ses exemplaires.',
       statsOwned: 'Possédées : {owned} / {total} ({pct} %)',
       allCards: 'Toutes les cartes',

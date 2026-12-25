@@ -264,8 +264,8 @@
           next: (data.timeline && data.timeline.next_before) || null,
         },
         maxQty: Number((data.limits && data.limits.max_qty) || MAX_QTY),
-        tab: tab === 'add' && self ? 'add' : (['timeline', 'checklist'].includes(tab) ? tab : 'cards'),
-        check: { q: '', set: '', show: 'all', shown: SHEET_PAGE, setsOpen: false },
+        tab: tab === 'add' && self ? 'add' : (['timeline', 'checklist', 'binder'].includes(tab) ? tab : 'cards'),
+        check: { q: '', set: '', show: 'all', shown: SHEET_PAGE, bindShown: GRID_PAGE, setsOpen: false },
         pend: new Map(),
         stash: new Map(),
         saveTimer: null,
@@ -543,6 +543,117 @@
       <div id="physical-sheet-area">${sheetHtml()}</div>`;
   }
 
+  /* ── Card list: every card as art, grouped by set; cards not owned are greyed out ─── */
+
+  function bindTileHtml(no) {
+    const qty = S.cards.get(no) || 0;
+    const live = isLive(no) ? ' is-live' : '';
+    const name = cardName(no);
+    const controls = S.self && S.editing ? `<div class="phys-step">
+        <button type="button" class="btn-ghost" data-phys-sheet-step="-1" data-no="${esc(no)}" ${qty > 0 ? '' : 'disabled'} aria-label="${esc(tt('physical.less', 'One fewer'))}">−</button>
+        <input type="number" inputmode="numeric" min="0" max="${S.maxQty}" step="1" value="${qty}" data-phys-sheet-qty="${esc(no)}" aria-label="${esc(tt('physical.colQty', 'Qty') + ' ' + no)}">
+        <button type="button" class="btn-ghost" data-phys-sheet-step="1" data-no="${esc(no)}" ${qty >= S.maxQty ? 'disabled' : ''} aria-label="${esc(tt('physical.more', 'One more'))}">+</button>
+      </div>` : '';
+    return `<div class="phys-tile${qty > 0 ? ' is-owned' : ''}" data-row="${esc(no)}">
+      <button type="button" class="phys-card${live}" data-phys-inspect="${esc(no)}" title="${esc(name)}">${faceHtml(no)}<span class="phys-qty" data-phys-badge${qty > 0 ? '' : ' hidden'}>×${qty}</span></button>
+      <div class="phys-cap" title="${esc(name)}"><span class="phys-cap-name">${esc(name)}</span><span class="phys-cap-no">${esc(no)}</span></div>
+      ${controls}
+    </div>`;
+  }
+
+  function bindSetCount(st) {
+    return tt('physical.statsOwned', 'Owned {owned} / {total} ({pct}%)', { owned: st.owned, total: st.total, pct: pct(st.owned, st.total) });
+  }
+
+  function binderGridHtml() {
+    const rows = checklistRows();
+    if (!rows.length) return `<p class="social-picker-empty">${esc(tt('physical.noResults', 'No cards match.'))}</p>`;
+    const shown = rows.slice(0, S.check.bindShown);
+    const stats = new Map(checklistStats().sets.map((x) => [x.pack, x]));
+    const groups = [];
+    shown.forEach((row) => {
+      const last = groups[groups.length - 1];
+      if (last && last.pack === row.pack) last.rows.push(row);
+      else groups.push({ pack: row.pack, name: row.packName, rows: [row] });
+    });
+    return `<p class="social-vis-hint">${esc(tt('physical.rowsShown', 'Showing {shown} of {total}', { shown: shown.length, total: rows.length }))}</p>
+      ${groups.map((g) => {
+        const st = stats.get(g.pack) || { owned: 0, total: 0 };
+        return `<section class="phys-bind-set">
+          <h3 class="phys-bind-head${st.total && st.owned >= st.total ? ' is-complete' : ''}" data-phys-set-head="${esc(g.pack)}">
+            <span class="phys-bind-name">${esc(g.name || '—')}</span>
+            <span class="phys-bind-count">${esc(bindSetCount(st))}</span>
+            ${barHtml(st.owned, st.total)}
+          </h3>
+          <div class="phys-grid">${g.rows.map((r) => bindTileHtml(r.no)).join('')}</div>
+        </section>`;
+      }).join('')}
+      ${rows.length > shown.length ? `<button type="button" class="btn-ghost" data-phys-bind-more>${esc(tt('physical.showMore', 'Show more'))}</button>` : ''}`;
+  }
+
+  function binderStatsHtml() {
+    const st = checklistStats();
+    const saving = S.saveState === 'saving'
+      ? tt('physical.saving', 'Saving…')
+      : (S.saveState === 'saved' ? tt('physical.saved', 'All changes saved') : '');
+    return `<div class="phys-stat">
+        <span class="phys-stat-label">${esc(tt('physical.allCards', 'All cards'))}</span>
+        <span class="phys-stat-num">${esc(bindSetCount(st))}</span>
+        ${barHtml(st.owned, st.total)}
+      </div>
+      <p class="phys-save-state" aria-live="polite">${esc(saving)}</p>`;
+  }
+
+  function binderTabHtml() {
+    const st = checklistStats();
+    const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
+    return `
+      <p class="social-vis-hint">${esc(tt('physical.binderHint', 'Every card, grouped by set. Owned cards are in full colour; the rest are greyed out.'))}</p>
+      <div class="phys-stats" id="physical-bind-stats">${binderStatsHtml()}</div>
+      <div class="phys-toolbar">
+        <div class="field"><label for="physical-bind-q">${esc(tt('physical.searchChecklist', 'Search by name, card number, set or rarity'))}</label>
+          <input id="physical-bind-q" type="search" autocomplete="off" value="${esc(S.check.q)}"></div>
+        <div class="field phys-field-sm"><label for="physical-bind-set">${esc(tt('physical.colSet', 'Set'))}</label>
+          <span class="llc-select-wrap"><select id="physical-bind-set">
+            ${opt('', tt('physical.allSets', 'All sets'), S.check.set)}
+            ${st.sets.map((x) => opt(x.pack, x.name, S.check.set)).join('')}
+          </select></span></div>
+        <div class="field phys-field-sm"><label for="physical-bind-show">${esc(tt('physical.owned', 'Owned'))}</label>
+          <span class="llc-select-wrap"><select id="physical-bind-show">
+            ${opt('all', tt('physical.all', 'All'), S.check.show)}
+            ${opt('owned', tt('physical.owned', 'Owned'), S.check.show)}
+            ${opt('missing', tt('physical.missing', 'Missing'), S.check.show)}
+          </select></span></div>
+        ${S.self ? `<button type="button" class="btn-ghost" data-phys-edit>${esc(S.editing ? tt('physical.done', 'Done') : tt('profile.edit', 'Edit'))}</button>` : ''}
+      </div>
+      <div class="phys-bind" id="physical-bind-area">${binderGridHtml()}</div>`;
+  }
+
+  function renderBinderGrid() {
+    const area = document.getElementById('physical-bind-area');
+    if (area) area.innerHTML = binderGridHtml();
+  }
+
+  /** Refresh the card-list totals and the one set heading a quantity change touched. */
+  function renderBinderStats(no) {
+    const box = document.getElementById('physical-bind-stats');
+    if (!box) return;
+    box.innerHTML = binderStatsHtml();
+    const sum = document.querySelector('#physical-body > .phys-summary');
+    if (sum) sum.textContent = summaryText(S.summary);
+    if (!no) return;
+    const row = (_catalog || []).find((r) => r.no === no);
+    if (!row) return;
+    const st = checklistStats().sets.find((x) => x.pack === row.pack);
+    const head = Array.from(document.querySelectorAll('#physical-bind-area [data-phys-set-head]'))
+      .find((h) => h.getAttribute('data-phys-set-head') === row.pack);
+    if (!st || !head) return;
+    head.classList.toggle('is-complete', st.owned >= st.total);
+    head.querySelector('.phys-bind-count').textContent = bindSetCount(st);
+    const fill = head.querySelector('.phys-bar-fill');
+    if (fill) fill.style.width = `${(st.total ? (st.owned / st.total) * 100 : 0).toFixed(2)}%`;
+  }
+
   function renderStats() {
     const box = document.getElementById('physical-stats');
     if (!box) return;
@@ -589,6 +700,7 @@
     }
     syncSheetRow(no);
     renderStats();
+    renderBinderStats(no);
     refreshProfileSection();
     if (S.pend.size) {
       clearTimeout(S.saveTimer);
@@ -603,7 +715,7 @@
   }
 
   function syncSheetRow(no) {
-    const tr = Array.from(document.querySelectorAll('#physical-sheet-area tr[data-row]')).find((r) => r.getAttribute('data-row') === no);
+    const tr = Array.from(document.querySelectorAll('#physical-body [data-row]')).find((r) => r.getAttribute('data-row') === no);
     if (!tr) return;
     const qty = S.cards.get(no) || 0;
     tr.classList.toggle('is-owned', qty > 0);
@@ -615,6 +727,8 @@
     const more = tr.querySelector('[data-phys-sheet-step="1"]');
     if (less) less.disabled = qty <= 0;
     if (more) more.disabled = qty >= S.maxQty;
+    const badge = tr.querySelector('[data-phys-badge]');
+    if (badge) { badge.textContent = `×${qty}`; badge.hidden = qty <= 0; }
   }
 
   /** Send queued quantity changes, at most SAVE_BATCH cards per request. */
@@ -638,13 +752,14 @@
       } else if (S === st) {
         st.saveState = 'saved';
         renderStats();
+        renderBinderStats();
       }
     } catch (e) {
       _busy = false;
       // The view may now be ahead of the server: reload what is really saved.
       const msg = (e && e.message) || tt('social.error', 'Something went wrong');
       if (S === st) {
-        await openCollection(st.ownerId, 'checklist');
+        await openCollection(st.ownerId, st.tab === 'binder' ? 'binder' : 'checklist');
         if (S) { S.error = msg; render(); }
       }
     }
@@ -660,6 +775,7 @@
     if (S.tab === 'timeline') tab = timelineTabHtml();
     else if (S.tab === 'add' && S.self) tab = addTabHtml();
     else if (S.tab === 'checklist') tab = checklistTabHtml();
+    else if (S.tab === 'binder') tab = binderTabHtml();
     else tab = cardsTabHtml();
     body.innerHTML = `
       ${owner}
@@ -667,6 +783,7 @@
       <p class="social-vis-hint">${esc(tt('physical.note', 'Real-life cards only. These cannot be used in decks or matches.'))}</p>
       <div class="social-tabs phys-tabs" role="tablist">
         ${tabBtn('cards', tt('physical.tabCards', 'Cards'))}
+        ${tabBtn('binder', tt('physical.tabBinder', 'Card list'))}
         ${tabBtn('checklist', tt('physical.tabChecklist', 'Checklist'))}
         ${tabBtn('timeline', tt('physical.tabTimeline', 'Timeline'))}
         ${S.self ? tabBtn('add', tt('physical.addCards', 'Add cards')) : ''}
@@ -764,6 +881,8 @@
       S.error = '';
       S.notice = '';
       S.shown = GRID_PAGE;
+      S.check.shown = SHEET_PAGE;
+      S.check.bindShown = GRID_PAGE;
       render();
       return;
     }
@@ -797,6 +916,7 @@
       setSheetQty(no, (S.cards.get(no) || 0) + Number(step.getAttribute('data-phys-sheet-step')));
       return;
     }
+    if (t.closest('[data-phys-bind-more]')) { S.check.bindShown += GRID_PAGE; renderBinderGrid(); return; }
     if (t.closest('[data-phys-sheet-more]')) { S.check.shown += SHEET_PAGE; renderSheet(); return; }
     const pick = t.closest('[data-phys-pick-set]');
     if (pick) {
@@ -820,6 +940,10 @@
       S.check.q = ev.target.value;
       S.check.shown = SHEET_PAGE;
       renderSheet();
+    } else if (ev.target.id === 'physical-bind-q') {
+      S.check.q = ev.target.value;
+      S.check.bindShown = GRID_PAGE;
+      renderBinderGrid();
     } else if (ev.target.id === 'physical-filter') {
       S.filter = ev.target.value;
       S.shown = GRID_PAGE;
@@ -852,6 +976,13 @@
       const n = Math.max(0, Math.min(room, Math.round(Number(el.value) || 0)));
       if (n > 0) S.staged.set(stageNo, n); else S.staged.delete(stageNo);
       renderAddParts();
+      return;
+    }
+    if (el.id === 'physical-bind-set' || el.id === 'physical-bind-show') {
+      if (el.id === 'physical-bind-set') S.check.set = el.value;
+      else S.check.show = el.value;
+      S.check.bindShown = GRID_PAGE;
+      renderBinderGrid();
       return;
     }
     if (el.id === 'physical-check-set' || el.id === 'physical-check-show') {
