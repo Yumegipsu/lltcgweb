@@ -624,6 +624,7 @@
           </div>
           <div class="social-picker-grid" id="profile-card-grid"></div>
         </div>` : ''}
+      ${global.TCGPhysical ? global.TCGPhysical.profileSectionHtml(p, self) : ''}
       <p>${tt('profile.rankedWl', 'Ranked')}: ${ranked.wins || 0}–${ranked.losses || 0}
          · ${tt('profile.unranked', 'Unranked games')}: ${p.unranked_games || 0}</p>
       ${seasonHistoryHtml(p)}
@@ -811,6 +812,7 @@
       }
     });
     renderDeckComp(deck, deckDesc);
+    if (global.TCGPhysical) global.TCGPhysical.bindProfileSection(root, p);
     applyI18n(root);
   }
 

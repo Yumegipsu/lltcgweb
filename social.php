@@ -1103,8 +1103,21 @@ function tcgApiSocialGetProfile(array $body): array {
             'showcase' => tcgSocialShowcase($target),
             'featured_deck' => tcgSocialFeaturedDeckPayload($user, $viewer, $friends),
             'tournament' => $tournamentSummary,
+            'physical' => tcgSocialPhysicalSummary($target),
         ],
     ];
+}
+
+/** Real-life card counts for the profile, or null when that feature is not loaded / fails. */
+function tcgSocialPhysicalSummary(string $discordId): ?array {
+    if (!function_exists('tcgPhysicalProfileSummary')) {
+        return null;
+    }
+    try {
+        return tcgPhysicalProfileSummary($discordId);
+    } catch (Throwable $e) {
+        return null;
+    }
 }
 
 function tcgApiSocialGetStats(array $body): array {

@@ -536,7 +536,33 @@ function tcgDbMigrate(PDO $db): void {
         $db->exec('CREATE INDEX IF NOT EXISTS idx_tcg_coin_grants_user_time ON tcg_coin_grants (discord_id, created_at)');
     });
 
+    // Physical collection (real-life cards on the profile). Mirrors migrations/026_physical_collection.sql.
+    tcgDbRunMigrationOnce($db, 'physical_collection_20261225', function (PDO $db): void {
+        tcgDbEnsurePhysicalCollectionSchema($db);
+    });
+
     $done = true;
+}
+
+/** Tables for the profile's physical collection. Separate from tcg_collection on purpose. */
+function tcgDbEnsurePhysicalCollectionSchema(PDO $db): void {
+    $db->exec('CREATE TABLE IF NOT EXISTS tcg_physical_collection (
+        discord_id TEXT NOT NULL,
+        card_no TEXT NOT NULL,
+        qty INTEGER NOT NULL DEFAULT 1,
+        added_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (discord_id, card_no)
+    )');
+    $db->exec('CREATE INDEX IF NOT EXISTS idx_tcg_physical_collection_recent ON tcg_physical_collection (discord_id, updated_at)');
+    $db->exec('CREATE TABLE IF NOT EXISTS tcg_physical_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        discord_id TEXT NOT NULL,
+        card_no TEXT NOT NULL,
+        qty INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    )');
+    $db->exec('CREATE INDEX IF NOT EXISTS idx_tcg_physical_log_user ON tcg_physical_log (discord_id, id)');
 }
 
 /** Stable fingerprint used to avoid running the schema migrator per request. */

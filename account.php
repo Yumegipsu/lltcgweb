@@ -63,6 +63,10 @@ require_once __DIR__ . '/gifts.php';
 require_once __DIR__ . '/presence_actions.php';
 require_once __DIR__ . '/tournament.php';
 require_once __DIR__ . '/social.php';
+// Real-life card tracking for profiles. Optional include so a partial upload cannot take the API down.
+if (is_file(__DIR__ . '/physical_collection.php')) {
+    require_once __DIR__ . '/physical_collection.php';
+}
 require_once __DIR__ . '/push.php';
 if (is_file(__DIR__ . '/local_dev_auth.php')) {
     require_once __DIR__ . '/local_dev_auth.php';
@@ -213,6 +217,22 @@ try {
         case 'social_ban_list':       echo json_encode(tcgApiSocialBanList($body)); break;
         case 'social_ban_unban':      echo json_encode(tcgApiSocialBanUnban($body)); break;
         case 'social_notice_ack':     echo json_encode(tcgApiSocialNoticeAck($body)); break;
+        case 'physical_get':
+        case 'physical_timeline':
+        case 'physical_add':
+        case 'physical_set':
+        case 'physical_remove':
+            if (!function_exists('tcgApiPhysicalGet')) {
+                throw new Exception('Physical collection unavailable', 503);
+            }
+            echo json_encode(match ($action) {
+                'physical_get' => tcgApiPhysicalGet($body),
+                'physical_timeline' => tcgApiPhysicalTimeline($body),
+                'physical_add' => tcgApiPhysicalAdd($body),
+                'physical_set' => tcgApiPhysicalSet($body),
+                'physical_remove' => tcgApiPhysicalRemove($body),
+            });
+            break;
         case 'push_register':         echo json_encode(tcgApiPushRegister($body)); break;
         case 'push_unregister':       echo json_encode(tcgApiPushUnregister($body)); break;
         case 'push_test':             echo json_encode(tcgApiPushTest($body)); break;

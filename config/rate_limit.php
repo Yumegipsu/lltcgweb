@@ -139,6 +139,13 @@ function tcgRateLimitForAction(string $action, array $body = [], ?string $authTo
         case 'experiment_decklog_import':
             tcgRateLimitCheck('experiment_decklog_import', $ip, 20, TCG_RATE_WINDOW_SEC);
             break;
+        // Physical collection (profile). Reads cover opening a collection and paging its timeline.
+        case 'physical_read':
+            tcgRateLimitCheck('physical_read', tcgRateLimitAuthKey($body, $authToken), 240, TCG_RATE_WINDOW_SEC);
+            break;
+        case 'physical_write':
+            tcgRateLimitCheck('physical_write', tcgRateLimitAuthKey($body, $authToken), 90, TCG_RATE_WINDOW_SEC);
+            break;
         case 'deck_import_decklog':
             tcgRateLimitCheck('deck_import_decklog', tcgRateLimitAuthKey($body, $authToken), 20, TCG_RATE_WINDOW_SEC);
             break;
