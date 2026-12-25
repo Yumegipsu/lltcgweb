@@ -96,6 +96,11 @@ body:has(#screen-tour.active) #social-rail{display:none!important}
 .tour-bar-row{display:flex;gap:8px}
 .tour-bar-row .tour-btn{flex:1 1 0;width:auto}
 .tour-more{position:relative;flex:0 0 44px}
+/* Home: the way to the permanent upgrades */
+.tour-home-up{display:flex;align-items:center;gap:12px}
+.tour-home-up .tour-note{flex:1 1 auto;min-width:0;margin:0}
+.tour-home-up .tour-btn{flex:0 0 auto;min-height:40px;padding:0 18px}
+.tour-medal.tour-medal--lg{width:36px;height:36px;margin:0}
 .tour-more-btn{width:44px;height:100%;min-height:44px;border-radius:999px;background:rgba(255,255,255,.1);
   border:1px solid rgba(186,228,255,.35);color:#fff;font-size:22px;line-height:1;padding:0}
 .tour-menu{position:absolute;left:0;bottom:calc(100% + 8px);min-width:220px;max-width:80vw;display:flex;flex-direction:column;
@@ -249,11 +254,22 @@ button.tour-node{cursor:pointer}
 .tour-shop-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(6,14,28,.5);
   border:1px solid var(--ui-panel-border)}
 .tour-shop-item.is-sold{opacity:.7}
+.tour-item-icon{flex:0 0 auto;width:48px;height:48px;border-radius:10px;object-fit:contain}
+.tour-upgrade-head .tour-item-icon{width:40px;height:40px}
+.tour-upgrade-head .tour-h3{flex:1 1 auto;min-width:0}
 .tour-shop-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tour-shop-name{font-size:15px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .tour-shop-buy{flex:0 0 auto;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   min-width:84px;padding:6px 12px;line-height:1.2}
-.tour-shop-buy:disabled,.tour-shop-buycard:disabled{opacity:.45}
+.tour-shop-buy:disabled,.tour-shop-buycard:disabled{opacity:1;background:rgba(255,255,255,.12);color:rgba(255,255,255,.62);box-shadow:none;cursor:default}
+.tour-shop-buy:disabled .tour-medals,.tour-shop-buycard:disabled .tour-medals{color:rgba(255,255,255,.62)}
+.tour-shop-buy:disabled .tour-medal,.tour-shop-buycard:disabled .tour-medal{opacity:.6}
+#tour-root .tour-upgrade-head .tour-h3{margin:0}
+/* Upgrades: the balance reads as one line, label left and amount right */
+.tour-view--meta .tour-wallet{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.tour-view--meta .tour-wallet .tour-label{margin:0;font-size:12px}
+.tour-view--meta .tour-wallet .tour-medals{font-size:20px;gap:7px}
+.tour-view--meta .tour-wallet .tour-medal{width:26px;height:26px}
 .tour-shop-buy .tour-medals,.tour-shop-buycard .tour-medals{color:#fff}
 .tour-upgrade{display:flex;flex-direction:column;gap:6px}
 .tour-upgrade-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -380,6 +396,8 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 }
 @media (min-width:600px){
   .tour-view{padding-top:20px}
+  /* Wide screens: the action bar is a floating panel, not a slab cut off at the column's edges. */
+  .tour-bar{margin:auto 0 14px;bottom:14px;padding:10px;border:1px solid var(--ui-panel-border);border-radius:20px;box-shadow:0 10px 28px rgba(4,12,28,.35)}
   .tour-faces .tour-face{height:112px}
 }
 @media (prefers-reduced-motion:reduce){

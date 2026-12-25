@@ -1028,9 +1028,11 @@
       + '<li>' + esc(tx(['home', 'how5'])) + '</li>'
       + '</ol></section>'
       + (signedIn() ? '' : '<p class="tour-note">' + esc(tx(['home', 'guestNote'])) + '</p>')
-      + '<div class="tour-bar">'
       // Permanent upgrades belong to an account: a guest has none to look at.
-      + (signedIn() ? btnHtml(tx(['home', 'upgrades']), 'to-meta', 'ghost') : '')
+      + (signedIn() ? '<section class="tour-card tour-home-up"><span class="tour-medal tour-medal--lg" aria-hidden="true"></span>'
+        + '<p class="tour-note">' + esc(tx(['meta', 'sub'])) + '</p>'
+        + btnHtml(tx(['home', 'upgrades']), 'to-meta', 'ghost') + '</section>' : '')
+      + '<div class="tour-bar">'
       + btnHtml(tx(['home', 'start']), 'to-setup', 'primary') + '</div>'
       + '</div>';
   }
@@ -1359,10 +1361,20 @@
     return '<span class="tour-price">' + medalHtml(price) + '</span>';
   }
 
-  function shopRowHtml(item, name, desc) {
+  // Item art for the Stamina refill ("refill") and for each run or permanent upgrade, by id.
+  const ITEM_ICONS = { refill: 1, opening_act: 1, extra_energy: 1, big_hand: 1, rehearsal: 1, stamina: 1, advance: 1 };
+
+  function itemIconHtml(id) {
+    const key = String(id || '');
+    if (!Object.prototype.hasOwnProperty.call(ITEM_ICONS, key)) return '';
+    return '<img class="tour-item-icon" src="assets/ui/tour/item-' + key + '.png" alt="" aria-hidden="true" width="48" height="48" loading="lazy">';
+  }
+
+  function shopRowHtml(item, name, desc, icon) {
     const block = shopBlock(item);
     const price = Number(item.price) || 0;
     return '<li class="tour-shop-item' + (item.sold ? ' is-sold' : '') + '">'
+      + itemIconHtml(icon)
       + '<div class="tour-shop-text">'
       + '<span class="tour-shop-name">' + esc(name) + '</span>'
       + '<span class="tour-note">' + esc(desc) + '</span>'
@@ -1414,9 +1426,9 @@
         + '</section>';
     }
     let extras = '';
-    if (shop.stamina) extras += shopRowHtml(shop.stamina, tx(['shop', 'staminaName']), tx(['shop', 'staminaDesc']));
+    if (shop.stamina) extras += shopRowHtml(shop.stamina, tx(['shop', 'staminaName']), tx(['shop', 'staminaDesc']), 'refill');
     (Array.isArray(shop.perks) ? shop.perks : []).forEach((it) => {
-      if (it) extras += shopRowHtml(it, upgradeName(it.id), tx(['upgradeDesc', String(it.id || '')]));
+      if (it) extras += shopRowHtml(it, upgradeName(it.id), tx(['upgradeDesc', String(it.id || '')]), it.id);
     });
     return '<div class="tour-view tour-view--shop">'
       + headHtml(tx(['venue', 'shop']), 'leave', tx(['route', 'back']))
@@ -1475,7 +1487,7 @@
         const cost = Number(u.cost) || 0;
         const short = !top && cost > balance;
         rows += '<li class="tour-card tour-upgrade">'
-          + '<div class="tour-upgrade-head"><h3 class="tour-h3">' + esc(name) + '</h3>' + pips + '</div>'
+          + '<div class="tour-upgrade-head">' + itemIconHtml(id) + '<h3 class="tour-h3">' + esc(name) + '</h3>' + pips + '</div>'
           + '<p class="tour-note">' + esc(tx(['upgradeDesc', id])) + '</p>'
           + '<p class="tour-upgrade-line"><span class="tour-label">' + esc(tx(['meta', 'now'])) + '</span>'
           + '<span>' + esc(level > 0 ? metaEffect(id, u.now) : tx(['meta', 'notOwned'])) + '</span></p>'
