@@ -266,8 +266,7 @@
         maxQty: Number((data.limits && data.limits.max_qty) || MAX_QTY),
         tab: tab === 'add' && self ? 'add' : (['timeline', 'checklist'].includes(tab) ? tab : 'cards'),
         check: { q: '', set: '', show: 'all', shown: SHEET_PAGE, setsOpen: false },
-        pendAdd: new Set(),
-        pendRemove: new Set(),
+        pend: new Map(),
         stash: new Map(),
         saveTimer: null,
         saveState: '',
@@ -302,13 +301,14 @@
     if (o.edit) {
       controls = `<div class="phys-step">
         <button type="button" class="btn-ghost" data-phys-set="${esc(no)}" data-qty="${qty - 1}" aria-label="${esc(tt('physical.less', 'One fewer'))}">−</button>
-        <span>${qty}</span>
+        <input type="number" inputmode="numeric" min="0" max="${S.maxQty}" step="1" value="${qty}" data-phys-qty-input="${esc(no)}" aria-label="${esc(tt('physical.colQty', 'Qty') + ' ' + no)}">
         <button type="button" class="btn-ghost" data-phys-set="${esc(no)}" data-qty="${qty + 1}" ${qty >= S.maxQty ? 'disabled' : ''} aria-label="${esc(tt('physical.more', 'One more'))}">+</button>
       </div>`;
     } else if (o.add && staged > 0) {
       controls = `<div class="phys-step">
         <button type="button" class="btn-ghost" data-phys-unstage="${esc(no)}" aria-label="${esc(tt('physical.less', 'One fewer'))}">−</button>
-        <span>+${staged}</span>
+        <input type="number" inputmode="numeric" min="0" max="${S.maxQty - qty}" step="1" value="${staged}" data-phys-stage-qty="${esc(no)}" aria-label="${esc(tt('physical.colQty', 'Qty') + ' ' + no)}">
+        <button type="button" class="btn-ghost" data-phys-stage="${esc(no)}" ${staged >= S.maxQty - qty ? 'disabled' : ''} aria-label="${esc(tt('physical.more', 'One more'))}">+</button>
       </div>`;
     }
     const action = o.add ? `data-phys-stage="${esc(no)}"` : `data-phys-inspect="${esc(no)}"`;
@@ -404,7 +404,7 @@
 
   function addTabHtml() {
     return `
-      <p class="social-vis-hint">${esc(tt('physical.addHint', 'Tap a card once for each copy you own, then add them all together.'))}</p>
+      <p class="social-vis-hint">${esc(tt('physical.addHint', 'Tap a card once for each copy you own, or type the number, then add them all together.'))}</p>
       <div class="field"><label for="physical-search">${esc(tt('physical.searchCatalog', 'Search all cards by name or card number'))}</label>
         <input id="physical-search" type="search" autocomplete="off" value="${esc(S.query)}"></div>
       <div class="phys-tray" id="physical-tray">${addTrayHtml()}</div>
@@ -482,13 +482,19 @@
     const name = cardName(row.no);
     return `<tr class="${qty > 0 ? 'is-owned' : ''}" data-row="${esc(row.no)}">
       <td class="phys-check-cell"><input type="checkbox" data-phys-check="${esc(row.no)}" ${qty > 0 ? 'checked' : ''} ${S.self ? '' : 'disabled'} aria-label="${esc(name + ' ' + row.no)}"></td>
+      ${S.self
+        ? `<td class="phys-qty-cell"><span class="phys-qty-edit">
+            <button type="button" class="btn-ghost" data-phys-sheet-step="-1" data-no="${esc(row.no)}" ${qty > 0 ? '' : 'disabled'} aria-label="${esc(tt('physical.less', 'One fewer'))}">−</button>
+            <input type="number" inputmode="numeric" min="0" max="${S.maxQty}" step="1" value="${qty}" data-phys-sheet-qty="${esc(row.no)}" aria-label="${esc(tt('physical.colQty', 'Qty') + ' ' + row.no)}">
+            <button type="button" class="btn-ghost" data-phys-sheet-step="1" data-no="${esc(row.no)}" ${qty >= S.maxQty ? 'disabled' : ''} aria-label="${esc(tt('physical.more', 'One more'))}">+</button>
+          </span></td>`
+        : `<td class="phys-num">${qty > 0 ? qty : ''}</td>`}
       <td class="phys-mono">${esc(row.no)}</td>
       <td><button type="button" class="phys-link" data-phys-inspect="${esc(row.no)}">${esc(name)}</button></td>
       <td>${esc(row.packName)}</td>
       <td>${esc(c.group || '—')}</td>
       <td>${esc(typeName(c))}</td>
       <td>${esc(c.rarity || '')}</td>
-      <td class="phys-num" data-qty>${qty > 0 ? qty : ''}</td>
     </tr>`;
   }
 
@@ -500,13 +506,13 @@
       <div class="phys-sheet-wrap"><table class="phys-sheet">
         <thead><tr>
           <th>${esc(tt('physical.owned', 'Owned'))}</th>
+          <th>${esc(tt('physical.colQty', 'Qty'))}</th>
           <th>${esc(tt('physical.colId', 'Card ID'))}</th>
           <th>${esc(tt('physical.colName', 'Name'))}</th>
           <th>${esc(tt('physical.colSet', 'Set'))}</th>
           <th>${esc(tt('physical.colGroup', 'Group'))}</th>
           <th>${esc(tt('physical.colType', 'Type'))}</th>
           <th>${esc(tt('physical.colRarity', 'Rarity'))}</th>
-          <th>${esc(tt('physical.colQty', 'Qty'))}</th>
         </tr></thead>
         <tbody>${shown.map(sheetRowHtml).join('')}</tbody>
       </table></div>
@@ -517,7 +523,7 @@
     const st = checklistStats();
     const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
     return `
-      ${S.self ? `<p class="social-vis-hint">${esc(tt('physical.checkHint', 'Tick the cards you own. Unticking a card removes every copy of it.'))}</p>` : ''}
+      ${S.self ? `<p class="social-vis-hint">${esc(tt('physical.checkHint', 'Tick the cards you own and set how many copies you have. Unticking a card removes every copy of it.'))}</p>` : ''}
       <div class="phys-stats" id="physical-stats">${statsHtml()}</div>
       <div class="phys-toolbar">
         <div class="field"><label for="physical-check-q">${esc(tt('physical.searchChecklist', 'Search by name, card number, set or rarity'))}</label>
@@ -557,65 +563,77 @@
     S.summary = { unique: S.cards.size, total };
   }
 
-  /** Tick or untick one card: update the view now, save shortly after with the other changes. */
-  function toggleCheck(no, on) {
+  /**
+   * Change how many copies of one card are held (0 = none): update the view now, save shortly
+   * after together with the other changes. Ticking a box is "1 copy"; the stepper and the number
+   * box set any amount up to the per-card maximum.
+   */
+  function setSheetQty(no, qty) {
     if (!S || !S.self) return;
-    if (on) {
-      if (S.pendRemove.has(no)) {
-        // Unticked and ticked again before saving: nothing to send, the copies are still held.
-        S.pendRemove.delete(no);
-        S.cards.set(no, S.stash.get(no) || 1);
-      } else if (!S.cards.has(no)) {
-        S.pendAdd.add(no);
-        S.cards.set(no, 1);
+    let next = Math.round(Number(qty));
+    if (!Number.isFinite(next)) next = 0;
+    next = Math.max(0, Math.min(S.maxQty, next));
+    const cur = S.cards.get(no) || 0;
+    if (next !== cur) {
+      if (next > 0) {
+        S.cards.set(no, next);
+        S.order = [no].concat(S.order.filter((x) => x !== no));
+      } else {
+        S.stash.set(no, cur);
+        S.cards.delete(no);
+        S.order = S.order.filter((x) => x !== no);
       }
-      S.order = [no].concat(S.order.filter((x) => x !== no));
-    } else {
-      if (S.pendAdd.has(no)) {
-        S.pendAdd.delete(no);
-      } else if (S.cards.has(no)) {
-        S.stash.set(no, S.cards.get(no));
-        S.pendRemove.add(no);
-      }
-      S.cards.delete(no);
-      S.order = S.order.filter((x) => x !== no);
+      S.pend.set(no, next);
+      S.saveState = 'saving';
+      recountSummary();
     }
-    recountSummary();
-    const tr = Array.from(document.querySelectorAll('#physical-sheet-area tr[data-row]')).find((r) => r.getAttribute('data-row') === no);
-    if (tr) {
-      const qty = S.cards.get(no) || 0;
-      tr.classList.toggle('is-owned', qty > 0);
-      const cell = tr.querySelector('[data-qty]');
-      if (cell) cell.textContent = qty > 0 ? String(qty) : '';
-    }
-    if (S.pendAdd.size || S.pendRemove.size) S.saveState = 'saving';
+    syncSheetRow(no);
     renderStats();
     refreshProfileSection();
-    clearTimeout(S.saveTimer);
-    S.saveTimer = setTimeout(flushChecklist, SAVE_DELAY_MS);
+    if (S.pend.size) {
+      clearTimeout(S.saveTimer);
+      S.saveTimer = setTimeout(flushChecklist, SAVE_DELAY_MS);
+    }
   }
 
-  /** Send queued ticks / unticks, at most SAVE_BATCH cards per request. */
+  /** Ticking gives one copy (or the amount held before an untick that is not saved yet). */
+  function toggleCheck(no, on) {
+    if (!S || !S.self) return;
+    setSheetQty(no, on ? (S.stash.get(no) || 1) : 0);
+  }
+
+  function syncSheetRow(no) {
+    const tr = Array.from(document.querySelectorAll('#physical-sheet-area tr[data-row]')).find((r) => r.getAttribute('data-row') === no);
+    if (!tr) return;
+    const qty = S.cards.get(no) || 0;
+    tr.classList.toggle('is-owned', qty > 0);
+    const box = tr.querySelector('[data-phys-check]');
+    if (box) box.checked = qty > 0;
+    const input = tr.querySelector('[data-phys-sheet-qty]');
+    if (input) input.value = String(qty);
+    const less = tr.querySelector('[data-phys-sheet-step="-1"]');
+    const more = tr.querySelector('[data-phys-sheet-step="1"]');
+    if (less) less.disabled = qty <= 0;
+    if (more) more.disabled = qty >= S.maxQty;
+  }
+
+  /** Send queued quantity changes, at most SAVE_BATCH cards per request. */
   async function flushChecklist() {
     const st = S;
-    if (!st || !st.self || !(st.pendAdd.size || st.pendRemove.size)) return;
+    if (!st || !st.self || !st.pend.size) return;
     clearTimeout(st.saveTimer);
     if (_busy) { st.saveTimer = setTimeout(flushChecklist, 300); return; }
     _busy = true;
-    const adds = Array.from(st.pendAdd).slice(0, SAVE_BATCH);
-    const removes = Array.from(st.pendRemove).slice(0, SAVE_BATCH);
-    adds.forEach((no) => st.pendAdd.delete(no));
-    removes.forEach((no) => st.pendRemove.delete(no));
+    const batch = Array.from(st.pend.entries()).slice(0, SAVE_BATCH);
+    batch.forEach(([no]) => st.pend.delete(no));
     try {
-      let last = null;
-      if (removes.length) last = await accountPost('physical_remove', { cards: removes });
-      if (adds.length) last = await accountPost('physical_add', { cards: adds.map((no) => ({ card_no: no, qty: 1 })) });
-      removes.forEach((no) => st.stash.delete(no));
-      if (last && last.timeline) {
-        st.timeline = { entries: last.timeline.entries || [], next: last.timeline.next_before || null };
+      const res = await accountPost('physical_set_many', { cards: batch.map(([no, qty]) => ({ card_no: no, qty })) });
+      batch.forEach(([no]) => st.stash.delete(no));
+      if (res && res.timeline) {
+        st.timeline = { entries: res.timeline.entries || [], next: res.timeline.next_before || null };
       }
       _busy = false;
-      if (st.pendAdd.size || st.pendRemove.size) {
+      if (st.pend.size) {
         flushChecklist();
       } else if (S === st) {
         st.saveState = 'saved';
@@ -773,6 +791,12 @@
     if (t.closest('[data-phys-edit]')) { S.editing = !S.editing; render(); return; }
     if (t.closest('[data-phys-more]')) { S.shown += GRID_PAGE; render(); return; }
     if (t.closest('[data-phys-tl-more]')) { loadMoreTimeline(); return; }
+    const step = t.closest('[data-phys-sheet-step]');
+    if (step) {
+      const no = step.getAttribute('data-no');
+      setSheetQty(no, (S.cards.get(no) || 0) + Number(step.getAttribute('data-phys-sheet-step')));
+      return;
+    }
     if (t.closest('[data-phys-sheet-more]')) { S.check.shown += SHEET_PAGE; renderSheet(); return; }
     const pick = t.closest('[data-phys-pick-set]');
     if (pick) {
@@ -814,6 +838,22 @@
     const el = ev.target;
     const no = el.getAttribute && el.getAttribute('data-phys-check');
     if (no) { toggleCheck(no, !!el.checked); return; }
+    const sheetNo = el.getAttribute && el.getAttribute('data-phys-sheet-qty');
+    if (sheetNo) {
+      setSheetQty(sheetNo, el.value === '' ? 0 : el.value);
+      el.value = String(S.cards.get(sheetNo) || 0);
+      return;
+    }
+    const cardNo = el.getAttribute && el.getAttribute('data-phys-qty-input');
+    if (cardNo) { setQty(cardNo, el.value === '' ? 0 : Math.round(Number(el.value) || 0)); return; }
+    const stageNo = el.getAttribute && el.getAttribute('data-phys-stage-qty');
+    if (stageNo) {
+      const room = S.maxQty - (S.cards.get(stageNo) || 0);
+      const n = Math.max(0, Math.min(room, Math.round(Number(el.value) || 0)));
+      if (n > 0) S.staged.set(stageNo, n); else S.staged.delete(stageNo);
+      renderAddParts();
+      return;
+    }
     if (el.id === 'physical-check-set' || el.id === 'physical-check-show') {
       if (el.id === 'physical-check-set') S.check.set = el.value;
       else S.check.show = el.value;

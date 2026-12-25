@@ -222,6 +222,7 @@ try {
         case 'physical_add':
         case 'physical_set':
         case 'physical_remove':
+        case 'physical_set_many':
             if (!function_exists('tcgApiPhysicalGet')) {
                 throw new Exception('Physical collection unavailable', 503);
             }
@@ -231,6 +232,7 @@ try {
                 'physical_add' => tcgApiPhysicalAdd($body),
                 'physical_set' => tcgApiPhysicalSet($body),
                 'physical_remove' => tcgApiPhysicalRemove($body),
+                'physical_set_many' => tcgApiPhysicalSetMany($body),
             });
             break;
         case 'push_register':         echo json_encode(tcgApiPushRegister($body)); break;

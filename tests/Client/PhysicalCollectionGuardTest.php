@@ -42,7 +42,7 @@ final class PhysicalCollectionGuardTest extends TestCase
         preg_match_all("/accountPost\('([a-z_]+)'/", $js, $m);
         $actions = array_values(array_unique($m[1]));
         sort($actions);
-        $this->assertSame(['physical_add', 'physical_get', 'physical_remove', 'physical_set', 'physical_timeline'], $actions);
+        $this->assertSame(['physical_add', 'physical_get', 'physical_set', 'physical_set_many', 'physical_timeline'], $actions);
         $account = $this->read('account.php');
         foreach ($actions as $action) {
             $this->assertStringContainsString("case '" . $action . "':", $account, $action);
@@ -58,8 +58,13 @@ final class PhysicalCollectionGuardTest extends TestCase
         $this->assertMatchesRegularExpression('/async function commitStaged\(\) \{\s*if \(_busy \|\| !S \|\| !S\.self/', $js);
         // Checklist: a visitor's boxes are disabled and ticks never save for them.
         $this->assertStringContainsString("\${S.self ? '' : 'disabled'}", $js);
-        $this->assertMatchesRegularExpression('/function toggleCheck\(no, on\) \{\s*if \(!S \|\| !S\.self\) return;/', $js);
-        $this->assertStringContainsString("if (!st || !st.self || !(st.pendAdd.size || st.pendRemove.size)) return;", $js);
+        $this->assertMatchesRegularExpression('/function setSheetQty\(no, qty\) \{\s*if \(!S \|\| !S\.self\) return;/', $js);
+        $this->assertStringContainsString("if (!st || !st.self || !st.pend.size) return;", $js);
+        // Several copies of one card: a stepper and a number box on the checklist, in Cards edit mode and when adding.
+        foreach (['data-phys-sheet-step="1"', 'data-phys-sheet-qty=', 'data-phys-qty-input=', 'data-phys-stage-qty='] as $control) {
+            $this->assertStringContainsString($control, $js, $control);
+        }
+        $this->assertStringContainsString('next = Math.max(0, Math.min(S.maxQty, next));', $js);
         // Ticks are saved in batches the server accepts.
         $this->assertStringContainsString('const SAVE_BATCH = 100;', $js);
         $this->assertStringContainsString('const TCG_PHYSICAL_MAX_BATCH = 100;', $this->read('physical_collection.php'));

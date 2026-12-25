@@ -209,3 +209,34 @@
 .phys-bar-cell { width: 30%; min-width: 60px; }
 /* The sheet needs room for its columns; the other tabs just get a roomier grid. */
 .social-overlay.phys-overlay .social-shell { max-width: min(1080px, 96vw); }
+
+/* Quantity editing: stepper + number box (checklist rows, Cards edit mode, Add tab). */
+.phys-qty-cell { padding: 3px 6px !important; }
+.phys-qty-edit { display: inline-flex; align-items: center; gap: 4px; }
+.phys-qty-edit .btn-ghost {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+.phys-qty-edit input,
+.phys-step input {
+  width: 46px;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.phys-step input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.phys-qty-edit input::-webkit-outer-spin-button,
+.phys-qty-edit input::-webkit-inner-spin-button,
+.phys-step input::-webkit-outer-spin-button,
+.phys-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

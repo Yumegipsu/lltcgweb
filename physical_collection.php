@@ -273,6 +273,72 @@ function tcgPhysicalRemoveMany(string $uid, mixed $cardNos): array {
     return ['removed' => $removed, 'card_nos' => $gone];
 }
 
+/**
+ * Set several cards to exact quantities in one request (0 removes). The checklist saves its
+ * ticks and quantity edits through this. The whole list is checked before anything is written.
+ *
+ * @param mixed $items list of {card_no, qty}
+ * @return array{added:int,removed:int,rows:list<array{card_no:string,qty:int,added_at:int}>,gone:list<string>}
+ */
+function tcgPhysicalSetMany(string $uid, mixed $items, ?int $now = null, ?int $maxEntries = null): array {
+    if (!is_array($items) || !$items) {
+        throw new Exception('Choose at least one card', 400);
+    }
+    if (count($items) > TCG_PHYSICAL_MAX_BATCH) {
+        throw new Exception('Change up to ' . TCG_PHYSICAL_MAX_BATCH . ' different cards at a time', 400);
+    }
+    $want = [];
+    foreach ($items as $item) {
+        if (!is_array($item) || !is_scalar($item['card_no'] ?? null) || !is_numeric($item['qty'] ?? null)) {
+            throw new Exception('card_no and qty required', 400);
+        }
+        $qty = intval($item['qty']);
+        if ($qty < 0 || $qty > TCG_PHYSICAL_MAX_QTY) {
+            throw new Exception('Quantity must be 0 to ' . TCG_PHYSICAL_MAX_QTY, 400);
+        }
+        $raw = trim((string)$item['card_no']);
+        $no = tcgPhysicalResolveCardNo($raw);
+        if ($no === null) {
+            if ($qty !== 0 || $raw === '' || strlen($raw) > 64) {
+                throw new Exception('Unknown card: ' . mb_substr($raw, 0, 40), 400);
+            }
+            $no = $raw;
+        }
+        $want[$no] = $qty;
+    }
+    $maxEntries = $maxEntries ?? TCG_PHYSICAL_MAX_ENTRIES;
+    $have = tcgPhysicalMap($uid);
+    $after = count($have);
+    foreach ($want as $no => $qty) {
+        $held = isset($have[$no]);
+        if ($qty > 0 && !$held) {
+            $after++;
+        } elseif ($qty === 0 && $held) {
+            $after--;
+        }
+    }
+    if ($after > $maxEntries && $after > count($have)) {
+        throw new Exception('Physical collection is full (' . $maxEntries . ' different cards)', 400);
+    }
+    $added = 0;
+    $removed = 0;
+    $changed = [];
+    $gone = [];
+    // Removals first, so a full collection can swap cards in one save.
+    asort($want);
+    foreach ($want as $no => $qty) {
+        $res = tcgPhysicalSetQty($uid, (string)$no, $qty, $now, $maxEntries);
+        $added += $res['added'];
+        $removed += $res['removed'];
+        if ($qty === 0) {
+            $gone[] = (string)$no;
+        } else {
+            $changed[] = (string)$no;
+        }
+    }
+    return ['added' => $added, 'removed' => $removed, 'rows' => tcgPhysicalRowsFor($uid, $changed), 'gone' => $gone];
+}
+
 /** Drop the newest log quantity for a card until its log sums to $keep. */
 function tcgPhysicalTrimLog(PDO $db, string $uid, string $cardNo, int $keep): void {
     $stmt = $db->prepare('SELECT id, qty FROM tcg_physical_log WHERE discord_id = ? AND card_no = ? ORDER BY id DESC');
@@ -507,6 +573,23 @@ function tcgApiPhysicalRemove(array $body): array {
         'success' => true,
         'removed' => $res['removed'],
         'card_nos' => $res['card_nos'],
+        'summary' => tcgPhysicalSummary($uid),
+        'timeline' => tcgPhysicalTimeline($uid),
+    ];
+}
+
+function tcgApiPhysicalSetMany(array $body): array {
+    $uid = tcgRequireAuthUser($body);
+    tcgPhysicalAssertRequestSize();
+    tcgRateLimitForAction('physical_write', $body);
+    tcgEnsureUser($uid, tcgAuthUserProfile($uid));
+    $res = tcgPhysicalSetMany($uid, $body['cards'] ?? null);
+    return [
+        'success' => true,
+        'added' => $res['added'],
+        'removed' => $res['removed'],
+        'rows' => $res['rows'],
+        'gone' => $res['gone'],
         'summary' => tcgPhysicalSummary($uid),
         'timeline' => tcgPhysicalTimeline($uid),
     ];

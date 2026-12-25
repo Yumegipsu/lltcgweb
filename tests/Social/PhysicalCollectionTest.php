@@ -254,6 +254,61 @@ final class PhysicalCollectionTest extends TestCase
         $this->assertSame([$a => 1], tcgPhysicalMap(self::DEV1));
     }
 
+    public function testSetManyHoldsSeveralCopiesAndRemoves(): void
+    {
+        $u = $this->user();
+        [$a, $b, $c, $d] = $this->cards;
+        tcgPhysicalAdd($u, [$a, ['card_no' => $b, 'qty' => 5]], 1000);
+        // One save: 4 copies of a card already held, 3 of a new one, fewer of another, and one not held set to 0.
+        $res = tcgPhysicalSetMany($u, [
+            ['card_no' => $a, 'qty' => 4],
+            ['card_no' => $c, 'qty' => 3],
+            ['card_no' => $b, 'qty' => 2],
+            ['card_no' => $d, 'qty' => 0],
+        ], 50000);
+        $this->assertSame(6, $res['added']);
+        $this->assertSame(3, $res['removed']);
+        $this->assertEquals([$a => 4, $b => 2, $c => 3], tcgPhysicalMap($u));
+        $this->assertSame(['unique' => 3, 'total' => 9], tcgPhysicalSummary($u));
+        $tl = tcgPhysicalTimeline($u)['entries'];
+        $this->assertSame(9, array_sum(array_column($tl, 'count')));
+        $this->assertSame(6, $tl[0]['count']);
+        // Setting 0 removes; the rest of the list still applies.
+        $res = tcgPhysicalSetMany($u, [['card_no' => $a, 'qty' => 0], ['card_no' => $b, 'qty' => 99]], 90000);
+        $this->assertSame([$a], $res['gone']);
+        $this->assertEquals([$b => 99, $c => 3], tcgPhysicalMap($u));
+        // A bad entry rejects the whole list and writes nothing.
+        foreach ([
+            [['card_no' => $c, 'qty' => 1], ['card_no' => 'NOT-A-CARD', 'qty' => 2]],
+            [['card_no' => $c, 'qty' => 1], ['card_no' => $b, 'qty' => 100]],
+            [['card_no' => $c, 'qty' => -1]],
+            [$c],
+            [],
+        ] as $bad) {
+            try {
+                tcgPhysicalSetMany($u, $bad, 95000);
+                $this->fail('expected rejection');
+            } catch (\Exception $e) {
+                $this->assertSame(400, $e->getCode());
+            }
+        }
+        $this->assertEquals([$b => 99, $c => 3], tcgPhysicalMap($u));
+        // The distinct-card cap still applies, but swapping one card for another at the cap works.
+        try {
+            tcgPhysicalSetMany($u, [['card_no' => $d, 'qty' => 2]], 96000, 2);
+            $this->fail('expected cap');
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('full', $e->getMessage());
+        }
+        tcgPhysicalSetMany($u, [['card_no' => $d, 'qty' => 2], ['card_no' => $c, 'qty' => 0]], 97000, 2);
+        $this->assertEquals([$b => 99, $d => 2], tcgPhysicalMap($u));
+        // API: caller only.
+        tcgEnsureUser(self::DEV1, ['username' => 'LocalDev1', 'avatar_url' => null]);
+        $out = tcgApiPhysicalSetMany(['token' => $this->token(self::DEV1), 'user_id' => $u, 'cards' => [['card_no' => $a, 'qty' => 7]]]);
+        $this->assertSame(['unique' => 1, 'total' => 7], $out['summary']);
+        $this->assertEquals([$b => 99, $d => 2], tcgPhysicalMap($u));
+    }
+
     public function testTimelineGroupsAddsMadeCloseTogether(): void
     {
         $u = $this->user();
@@ -322,7 +377,7 @@ final class PhysicalCollectionTest extends TestCase
 
     public function testApiRequiresSignIn(): void
     {
-        foreach (['tcgApiPhysicalGet', 'tcgApiPhysicalTimeline', 'tcgApiPhysicalAdd', 'tcgApiPhysicalSet', 'tcgApiPhysicalRemove'] as $fn) {
+        foreach (['tcgApiPhysicalGet', 'tcgApiPhysicalTimeline', 'tcgApiPhysicalAdd', 'tcgApiPhysicalSet', 'tcgApiPhysicalRemove', 'tcgApiPhysicalSetMany'] as $fn) {
             try {
                 $fn(['token' => 'not-a-token', 'cards' => [$this->cards[0]], 'card_no' => $this->cards[0], 'qty' => 1]);
                 $this->fail($fn . ' should need auth');
