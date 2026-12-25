@@ -419,7 +419,11 @@
     // Only force-apply when presentation is actually holding AND the snapshot is a
     // permitted turn-advance / plain Main catch-up. Do not treat leftover chrome
     // flags alone as a reason to abort healthy skill animations.
-    if (guards && !tutorialOwesLiveShow(s) && guards.mayForceApplyHeldSnapshot(G.gameState, s, holdFlags)
+    // An empty Live round that is still playing is not a held presentation to break:
+    // let it finish (it is time-boxed) and apply this snapshot from the queue after.
+    const emptyRoundPlaying = (G._emptyLiveRoundHoldUntil || 0) > Date.now();
+    if (guards && !emptyRoundPlaying && !tutorialOwesLiveShow(s)
+        && guards.mayForceApplyHeldSnapshot(G.gameState, s, holdFlags)
         && (G.animating || G._liveRoundPlaybackActive || G._logSyncInFlight
           || holdFlags.directorActive
           || shouldHoldStateForLocalPrompt(s))) {
@@ -913,6 +917,9 @@
       }
       // Paint only the board-safe state first. Judge chrome remains gated by
       // live_show.stage while the director seeks/resumes the persisted beat.
+      if (!replayForward && typeof playLiveShowEarlyStorageExits === 'function') {
+        await playLiveShowEarlyStorageExits(prev, s, G.playerId);
+      }
       if (typeof holdLiveShowStorageBeforeOutcomePaint === 'function') {
         holdLiveShowStorageBeforeOutcomePaint(prev, s);
       }
@@ -1658,6 +1665,7 @@
     const holdFlags = presentationFlagsFromG();
     // Only End Main / phase handoffs abort presentation mid-flight — not board catch-up.
     const forceAdvance = !!(G._actionApplyEpoch
+      && !((G._emptyLiveRoundHoldUntil || 0) > Date.now())
       && !tutorialOwesLiveShow(next)
       && guards?.isTurnAdvanceSnapshot?.(G.gameState, next)
       && guards?.mayForceApplyHeldSnapshot?.(G.gameState, next, holdFlags));

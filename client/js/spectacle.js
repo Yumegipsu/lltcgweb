@@ -1413,9 +1413,9 @@ function settleLiveStorageFlipCard(cardEl, card) {
   shell.className = 'live-facedown-shell';
   const backFace = document.createElement('div');
   backFace.className = 'live-flip-face live-flip-back';
-  // Same as board-render facedown: landscape cover fill, no rotate wrapper.
-  if (typeof appendCardBack === 'function') {
-    appendCardBack(backFace, { landscapeFrame: false });
+  // Same as board-render facedown: whole back turned 90deg.
+  if (typeof appendLiveFacedownBack === 'function') {
+    appendLiveFacedownBack(backFace);
   } else {
     appendLiveStorageBack(backFace, card);
   }
@@ -3964,6 +3964,12 @@ async function presentLiveRound(prev, next, myId, opts = {}) {
 
   const g = TCG_DEBUG.group('live', `presentLiveRound reveal=${needsLiveReveal} spectacle=${wantsSpectacle} empty=${emptySkip}`);
   TCG_DEBUG.log('live', 'plan', { ...plan, needsLiveReveal, wantsSpectacle, emptySkip }, TCG_DEBUG.trans(prev, next));
+  // An empty round (reveal flips, "No Lives" banner, Waiting Room flights) holds the old
+  // board for several seconds with no card in flight. The stuck-presentation heals read
+  // that as a hang and aborted it, so the Live storage cards vanished instead of flying
+  // out. Time-boxed so a round that really is stuck still heals.
+  const emptyRoundHoldOwned = emptySkip && !wantsSpectacle;
+  if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = Date.now() + 15000;
   syncLiveSuccessPresentationDefer(prev, next);
   const spectacleLogBaseline = (prev?.log || []).length;
   if (wantsSpectacle) {
@@ -4125,7 +4131,7 @@ async function presentLiveRound(prev, next, myId, opts = {}) {
       await queueEmptyLiveRoundBanner();
       await waitForBannersIdle();
       const revealBoard = G._livePostRevealBoard || wrFrom;
-      if (revealBoard && collectLiveBluffDiscards(revealBoard, next).length) {
+      if (revealBoard && collectLiveStorageWrDiscards(revealBoard, next).length) {
         emptyWrPlayed = await playLiveStorageWrDiscards(revealBoard, next, myId, {
           initialDelayMs: LIVE_BLUFF_WR_DELAY_MS,
         });
@@ -4304,6 +4310,7 @@ async function presentLiveRound(prev, next, myId, opts = {}) {
     await waitForBannersIdle();
     }
   } finally {
+    if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = 0;
     G._liveRoundPlaybackActive = false;
     if (!spectacleFailedOwed) {
       G._liveRoundPostSpectacleReady = false;
@@ -9029,6 +9036,40 @@ function holdLiveShowStorageBeforeOutcomePaint(prior, board) {
 }
 
 /**
+ * The server sends a performer's Member cards from Live storage to the Waiting Room
+ * as their Live Start begins (reveal → live_start), before the performance screen
+ * opens. Fly them out from the previous board here; otherwise the next paint just
+ * empties the slots.
+ */
+async function playLiveShowEarlyStorageExits(prior, board, myId) {
+  // A poll and the stage runner can both reach the same board; the second caller
+  // waits for the flights instead of painting the slots empty underneath them.
+  if (G._liveShowEarlyExitPromise) {
+    try { await G._liveShowEarlyExitPromise; } catch (e) { /* first caller reports */ }
+    return false;
+  }
+  const stage = board?.live_show?.stage;
+  if (!stage || ['outcomes', 'judge', 'done'].includes(stage)) return false;
+  if (!prior || document.hidden) return false;
+  if (typeof liveStorageHasCards !== 'function' || !liveStorageHasCards(prior)) return false;
+  if (typeof collectLiveStorageWrDiscards !== 'function'
+      || typeof playLiveStorageWrDiscards !== 'function') return false;
+  const latched = iid => typeof liveStorageDepartureLatched === 'function'
+    && liveStorageDepartureLatched(iid);
+  if (!collectLiveStorageWrDiscards(prior, board).some(m => !latched(m.iid))) return false;
+  const run = playLiveStorageWrDiscards(prior, board, myId, { skipInitialRender: true });
+  G._liveShowEarlyExitPromise = run;
+  try {
+    return await run;
+  } catch (e) {
+    if (typeof TCG_DEBUG !== 'undefined') TCG_DEBUG.log('live', 'early storage exits failed', e);
+    return false;
+  } finally {
+    G._liveShowEarlyExitPromise = null;
+  }
+}
+
+/**
  * Every card leaves Live storage only when the server leaves judge (ack → done).
  * Play Member→WR and Live→Success/WR once from the held storage board after
  * the winner / no-success verdict and spectacle chrome have finished.
@@ -9759,6 +9800,9 @@ async function presentServerLiveShowStage(prev, next, myId) {
       // loop, so the win screen waited for the 30 s watchdog. The finally block hands
       // it to applyFinishedState instead.
       if (board.status === 'finished') break;
+      if (typeof playLiveShowEarlyStorageExits === 'function') {
+        await playLiveShowEarlyStorageExits(prior, board, myId);
+      }
       G.gameState = board;
       G.lastSeq = Math.max(G.lastSeq ?? 0, board.seq ?? 0);
 

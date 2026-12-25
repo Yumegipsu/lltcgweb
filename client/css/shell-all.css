@@ -3277,6 +3277,41 @@ img.card-face-fill,
   width:100%!important;height:100%!important;
   transform:none!important;
 }
+/* Face-down card in a sideways Live storage slot: the whole upright back, turned
+   90deg. Own class so the slot-fill rules above never reach it (they cropped it). */
+.lcard.live-card.live-storage-facedown .live-facedown-rot{
+  position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+  width:calc(100% * 63 / 88)!important;height:calc(100% * 88 / 63)!important;
+  transform:translate(-50%, -50%) rotate(-90deg)!important;transform-origin:center center!important;
+  overflow:hidden;border-radius:3px;
+}
+/* Opponent's side of the table faces the other way. */
+.live-slot-wrap.opp .lcard.live-card.live-storage-facedown .live-facedown-rot{
+  transform:translate(-50%, -50%) rotate(90deg)!important;
+}
+/* Slots are not always 88:63 (phone board): size the card from the slot so it
+   keeps its own shape instead of stretching to the slot's. */
+@supports (width:1cqh){
+  .lcard.live-card.live-storage-facedown .live-flip-back:has(> .live-facedown-rot){
+    container-type:size;overflow:visible;
+  }
+  .lcard.live-card.live-storage-facedown .live-facedown-rot{
+    width:min(100cqh, calc(100cqw * 63 / 88))!important;
+    height:min(100cqw, calc(100cqh * 88 / 63))!important;
+    box-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+  .lcard.live-card.live-storage-facedown .live-facedown-shell:has(.live-facedown-rot){
+    overflow:visible!important;background:transparent;border-color:transparent;box-shadow:none;
+  }
+}
+.lcard.live-card.live-storage-facedown .live-facedown-rot > .card-back-fill{
+  position:absolute;inset:0;width:100%!important;height:100%!important;
+  border:none;border-radius:0;
+}
+.lcard.live-card.live-storage-facedown .live-flip-back:has(> .live-facedown-rot),
+#screen-game .lcard.live-card.live-storage-facedown .live-facedown-shell .live-flip-back:has(> .live-facedown-rot){
+  background:none!important;
+}
 .lcard.live-card .card-portrait-in-landscape.storage-member-art,
 .lcard.live-card .card-art.storage-member-art.card-portrait-in-landscape{
   position:absolute;inset:auto;left:50%;top:50%;

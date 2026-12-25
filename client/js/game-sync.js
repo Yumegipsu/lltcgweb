@@ -184,7 +184,9 @@
     // settled while this client waited on the results panel) would otherwise use up the
     // whole wait, so the heal could fire the moment the panel closes, before the first
     // card of the Live storage exits is in flight.
-    if (mainStable && flightCount === 0 && mainBusy && !G._perfSpectacleActive) {
+    const emptyRoundPresenting = (G._emptyLiveRoundHoldUntil || 0) > Date.now();
+    if (mainStable && flightCount === 0 && mainBusy && !G._perfSpectacleActive
+        && !emptyRoundPresenting) {
       if (!G._mainZeroFlightSince) G._mainZeroFlightSince = Date.now();
     } else {
       G._mainZeroFlightSince = 0;
