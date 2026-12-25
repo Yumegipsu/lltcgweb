@@ -1,10 +1,10 @@
 {
     "success": true,
     "run": {
-        "run_id": "E2C5D04C6ECF",
+        "run_id": "79845FA6163B",
         "status": "active",
-        "seed": "1KXGHRVK",
-        "seed_display": "1KXG-HRVK",
+        "seed": "1G00003C",
+        "seed_display": "1G00-003C",
         "gen": 1,
         "signed_in": false,
         "mine": true,
@@ -13,57 +13,312 @@
         "deck_label": "Hasunosora Start Deck",
         "stamina": 3,
         "stamina_max": 3,
-        "stop": 0,
+        "stop": 4,
         "attempt": 0,
         "stage": "ready",
-        "total": 5,
+        "total": 7,
         "stops": [
             {
                 "index": 0,
                 "kind": "sprint",
                 "venue": "street",
-                "state": "current",
-                "cpu_difficulty": "easy",
-                "head": {
-                    "p1": 2,
-                    "p2": 2
-                },
-                "opp": {
-                    "group": "Nijigasaki",
-                    "starter": "nijigasaki",
-                    "deck_label": "Nijigasaki Start Deck",
-                    "aces": [
-                        "PL!N-sd1-001-SD",
-                        "PL!N-sd1-010-SD",
-                        "PL!N-sd1-007-SD"
-                    ]
-                }
+                "state": "won",
+                "turns": 1
             },
             {
                 "index": 1,
                 "kind": "sprint",
                 "venue": "livehouse",
-                "state": "locked"
+                "state": "lost",
+                "turns": 1
             },
             {
                 "index": 2,
-                "kind": "encore",
-                "venue": "encore",
-                "state": "locked"
+                "kind": "sprint",
+                "venue": "hall",
+                "state": "won",
+                "turns": 1
             },
             {
                 "index": 3,
-                "kind": "head",
-                "venue": "arena",
-                "state": "locked"
+                "kind": "shop",
+                "venue": "shop",
+                "state": "visited"
             },
             {
                 "index": 4,
-                "kind": "boss",
-                "venue": "dome",
+                "kind": "head",
+                "venue": "stadium",
+                "state": "current",
+                "pay": {
+                    "coins": 40,
+                    "medals": 50
+                },
+                "stage": [
+                    {
+                        "slot": "center",
+                        "card": "PL!-sd1-006-SD"
+                    },
+                    {
+                        "slot": "left",
+                        "card": "PL!-sd1-008-SD"
+                    }
+                ],
+                "my_stage": {
+                    "sure": false,
+                    "chance": 0
+                },
+                "cpu_difficulty": "hard",
+                "head": {
+                    "p1": 1,
+                    "p2": 1
+                },
+                "opp": {
+                    "group": "μ's",
+                    "starter": "muse",
+                    "deck_label": "μ's Start Deck",
+                    "aces": [
+                        "PL!-pb1-006-P＋",
+                        "PL!-pb1-016-P＋",
+                        "PL!-bp5-005-AR"
+                    ]
+                }
+            },
+            {
+                "index": 5,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 6,
+                "kind": "route",
+                "venue": "",
                 "state": "locked"
             }
         ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "street",
+                        "next": [
+                            0,
+                            1,
+                            2
+                        ],
+                        "state": "done",
+                        "won": true
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            0
+                        ],
+                        "state": "done",
+                        "won": false
+                    },
+                    {
+                        "id": "1-1",
+                        "index": 1,
+                        "lane": 1,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "1-2",
+                        "index": 1,
+                        "lane": 2,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "hall",
+                        "next": [
+                            0
+                        ],
+                        "state": "done",
+                        "won": true
+                    },
+                    {
+                        "id": "2-1",
+                        "index": 2,
+                        "lane": 1,
+                        "kind": "head",
+                        "venue": "hall",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "2-2",
+                        "index": 2,
+                        "lane": 2,
+                        "kind": "sprint",
+                        "venue": "hall",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "3-0",
+                        "index": 3,
+                        "lane": 0,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    },
+                    {
+                        "id": "3-1",
+                        "index": 3,
+                        "lane": 1,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "3-2",
+                        "index": 3,
+                        "lane": 2,
+                        "kind": "head",
+                        "venue": "arena",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "4-0",
+                        "index": 4,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            0
+                        ],
+                        "state": "current",
+                        "won": false
+                    },
+                    {
+                        "id": "4-1",
+                        "index": 4,
+                        "lane": 1,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "4-2",
+                        "index": 4,
+                        "lane": 2,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "5-0",
+                        "index": 5,
+                        "lane": 0,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            0
+                        ],
+                        "state": "ahead"
+                    },
+                    {
+                        "id": "5-1",
+                        "index": 5,
+                        "lane": 1,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "6-0",
+                        "index": 6,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "dome",
+                        "next": [],
+                        "state": "ahead"
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": null,
+        "wallet": {
+            "have": 0,
+            "earned": 50,
+            "spent": 50,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 0,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
         "deck": {
             "main": [
                 "PL!HS-sd1-001-SD",
@@ -146,23 +401,24 @@
         "draft": null,
         "room": null,
         "last_result": {
-            "stop": 0,
-            "kind": "sprint",
+            "stop": 4,
+            "kind": "head",
             "won": false,
             "stamina_delta": 0,
             "coins_delta": 0,
+            "medals_delta": 0,
             "turns": 0,
             "voided": true
         },
         "coins": {
-            "earned": 0,
+            "earned": 50,
             "state": "none",
             "granted": 0,
             "capped": false,
             "balance": null,
             "run_cap": 300
         },
-        "created_at": 1798162165,
-        "updated_at": 1798162165
+        "created_at": 1798216760,
+        "updated_at": 1798216761
     }
 }

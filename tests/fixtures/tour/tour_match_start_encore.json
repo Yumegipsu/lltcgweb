@@ -1,27 +1,27 @@
 {
     "success": true,
-    "room_id": "90CBF4EC",
+    "room_id": "B3ABFA97",
     "player_token": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
     "cpu_token": "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
     "player_id": "p1",
     "cpu_difficulty": "easy",
     "run": {
-        "run_id": "C9278BF9A67D",
+        "run_id": "32F37793FAD5",
         "status": "active",
-        "seed": "1C0044JD",
-        "seed_display": "1C00-44JD",
+        "seed": "1400002X",
+        "seed_display": "1400-002X",
         "gen": 1,
-        "signed_in": true,
+        "signed_in": false,
         "mine": true,
-        "starter": "liella",
-        "group": "Superstar",
-        "deck_label": "Liella! Start Deck",
+        "starter": "sunshine",
+        "group": "Sunshine",
+        "deck_label": "Sunshine!! Start Deck",
         "stamina": 3,
         "stamina_max": 3,
-        "stop": 2,
+        "stop": 1,
         "attempt": 0,
         "stage": "match",
-        "total": 5,
+        "total": 7,
         "stops": [
             {
                 "index": 0,
@@ -32,150 +32,385 @@
             },
             {
                 "index": 1,
-                "kind": "sprint",
-                "venue": "livehouse",
-                "state": "won",
-                "turns": 1
-            },
-            {
-                "index": 2,
                 "kind": "encore",
                 "venue": "encore",
                 "state": "current",
+                "pay": {
+                    "coins": 25,
+                    "medals": 25
+                },
+                "stage": [],
+                "my_stage": {
+                    "sure": false,
+                    "chance": 0
+                },
                 "cpu_difficulty": "easy",
                 "head": {
                     "p1": 2,
                     "p2": 0
                 },
                 "encore": {
-                    "live": "PL!SP-sd1-025-SD"
+                    "live": "PL!S-bp5-021-L"
                 }
             },
             {
+                "index": 2,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
                 "index": 3,
-                "kind": "head",
-                "venue": "arena",
+                "kind": "route",
+                "venue": "",
                 "state": "locked"
             },
             {
                 "index": 4,
-                "kind": "boss",
-                "venue": "dome",
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 5,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 6,
+                "kind": "route",
+                "venue": "",
                 "state": "locked"
             }
         ],
-        "deck": {
-            "main": [
-                "PL!SP-sd1-001-SD",
-                "PL!SP-sd1-001-SD",
-                "PL!SP-sd1-001-SD",
-                "PL!SP-sd1-001-SD",
-                "PL!SP-sd1-002-SD",
-                "PL!SP-sd1-002-SD",
-                "PL!SP-sd1-003-SD",
-                "PL!SP-sd1-003-SD",
-                "PL!SP-sd1-004-SD",
-                "PL!SP-sd1-004-SD",
-                "PL!SP-sd1-005-SD",
-                "PL!SP-sd1-005-SD",
-                "PL!SP-sd1-006-SD",
-                "PL!SP-sd1-006-SD",
-                "PL!SP-sd1-007-SD",
-                "PL!SP-sd1-007-SD",
-                "PL!SP-sd1-008-SD",
-                "PL!SP-sd1-008-SD",
-                "PL!SP-sd1-009-SD",
-                "PL!SP-sd1-009-SD",
-                "PL!SP-sd1-010-SD",
-                "PL!SP-sd1-010-SD",
-                "PL!SP-sd1-011-SD",
-                "PL!SP-sd1-011-SD",
-                "PL!SP-sd1-012-SD",
-                "PL!SP-sd1-012-SD",
-                "PL!SP-sd1-012-SD",
-                "PL!SP-sd1-012-SD",
-                "PL!SP-sd1-013-SD",
-                "PL!SP-sd1-013-SD",
-                "PL!SP-sd1-014-SD",
-                "PL!SP-sd1-014-SD",
-                "PL!SP-sd1-015-SD",
-                "PL!SP-sd1-015-SD",
-                "PL!SP-sd1-016-SD",
-                "PL!SP-sd1-016-SD",
-                "PL!SP-sd1-017-SD",
-                "PL!SP-sd1-017-SD",
-                "PL!SP-sd1-018-SD",
-                "PL!SP-sd1-018-SD",
-                "PL!SP-PR-025-PR",
-                "PL!SP-sd1-019-SD",
-                "PL!SP-sd1-020-SD",
-                "PL!SP-sd1-020-SD",
-                "PL!SP-sd1-021-SD",
-                "PL!SP-sd1-021-SD",
-                "PL!SP-sd1-022-SD",
-                "PL!SP-sd1-022-SD",
-                "PL!SP-sd1-023-SD",
-                "PL!SP-sd1-023-SD",
-                "PL!SP-sd1-023-SD",
-                "PL!SP-sd1-023-SD",
-                "PL!SP-sd1-024-SD",
-                "PL!SP-sd1-024-SD",
-                "PL!SP-sd1-024-SD",
-                "PL!SP-sd1-024-SD",
-                "PL!SP-sd1-025-SD",
-                "PL!SP-sd1-025-SD",
-                "PL!SP-sd1-026-SD",
-                "PL!SP-sd1-026-SD"
-            ],
-            "energy": [
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD",
-                "LL-E-005-SD"
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "street",
+                        "next": [
+                            0,
+                            1,
+                            2
+                        ],
+                        "state": "done",
+                        "won": true
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "1-1",
+                        "index": 1,
+                        "lane": 1,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "1-2",
+                        "index": 1,
+                        "lane": 2,
+                        "kind": "encore",
+                        "venue": "encore",
+                        "next": [
+                            2
+                        ],
+                        "state": "current",
+                        "won": false
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "hall",
+                        "next": [
+                            0
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "2-1",
+                        "index": 2,
+                        "lane": 1,
+                        "kind": "head",
+                        "venue": "hall",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "2-2",
+                        "index": 2,
+                        "lane": 2,
+                        "kind": "head",
+                        "venue": "hall",
+                        "next": [
+                            2
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "3-0",
+                        "index": 3,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "arena",
+                        "next": [
+                            0
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "3-1",
+                        "index": 3,
+                        "lane": 1,
+                        "kind": "sprint",
+                        "venue": "arena",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "3-2",
+                        "index": 3,
+                        "lane": 2,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "4-0",
+                        "index": 4,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "4-1",
+                        "index": 4,
+                        "lane": 1,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            1
+                        ],
+                        "state": "ahead"
+                    },
+                    {
+                        "id": "4-2",
+                        "index": 4,
+                        "lane": 2,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            1
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "5-0",
+                        "index": 5,
+                        "lane": 0,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            0
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "5-1",
+                        "index": 5,
+                        "lane": 1,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "6-0",
+                        "index": 6,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "dome",
+                        "next": [],
+                        "state": "ahead"
+                    }
+                ]
             ]
         },
-        "swaps": [
-            {
-                "stop": 0,
-                "in": "PL!SP-PR-025-PR",
-                "out": "PL!SP-sd1-019-SD",
-                "index": 40
-            }
-        ],
+        "route": null,
+        "shop": null,
+        "wallet": {
+            "have": 20,
+            "earned": 20,
+            "spent": 0,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 20,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "deck": {
+            "main": [
+                "PL!S-sd1-001-SD",
+                "PL!S-sd1-001-SD",
+                "PL!S-sd1-002-SD",
+                "PL!S-sd1-002-SD",
+                "PL!S-sd1-003-SD",
+                "PL!S-sd1-003-SD",
+                "PL!S-sd1-004-SD",
+                "PL!S-sd1-004-SD",
+                "PL!S-sd1-005-SD",
+                "PL!S-sd1-005-SD",
+                "PL!S-sd1-006-SD",
+                "PL!S-sd1-006-SD",
+                "PL!S-sd1-007-SD",
+                "PL!S-sd1-007-SD",
+                "PL!S-sd1-008-SD",
+                "PL!S-sd1-008-SD",
+                "PL!S-sd1-009-SD",
+                "PL!S-sd1-009-SD",
+                "PL!S-sd1-010-SD",
+                "PL!S-sd1-010-SD",
+                "PL!S-sd1-011-SD",
+                "PL!S-sd1-011-SD",
+                "PL!S-sd1-012-SD",
+                "PL!S-sd1-012-SD",
+                "PL!S-sd1-013-SD",
+                "PL!S-sd1-013-SD",
+                "PL!S-sd1-013-SD",
+                "PL!S-sd1-013-SD",
+                "PL!S-sd1-014-SD",
+                "PL!S-sd1-014-SD",
+                "PL!S-sd1-014-SD",
+                "PL!S-sd1-014-SD",
+                "PL!S-sd1-015-SD",
+                "PL!S-sd1-015-SD",
+                "PL!S-sd1-015-SD",
+                "PL!S-sd1-015-SD",
+                "PL!S-sd1-016-SD",
+                "PL!S-sd1-016-SD",
+                "PL!S-sd1-016-SD",
+                "PL!S-sd1-016-SD",
+                "PL!S-sd1-017-SD",
+                "PL!S-sd1-017-SD",
+                "PL!S-sd1-017-SD",
+                "PL!S-sd1-017-SD",
+                "PL!S-sd1-018-SD",
+                "PL!S-sd1-018-SD",
+                "PL!S-sd1-018-SD",
+                "PL!S-sd1-018-SD",
+                "PL!S-sd1-019-SD",
+                "PL!S-sd1-019-SD",
+                "PL!S-sd1-019-SD",
+                "PL!S-sd1-020-SD",
+                "PL!S-sd1-020-SD",
+                "PL!S-sd1-020-SD",
+                "PL!S-sd1-021-SD",
+                "PL!S-sd1-021-SD",
+                "PL!S-sd1-021-SD",
+                "PL!S-sd1-022-SD",
+                "PL!S-sd1-022-SD",
+                "PL!S-sd1-022-SD"
+            ],
+            "energy": [
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD",
+                "LL-E-004-SD"
+            ]
+        },
+        "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "90CBF4EC",
-            "stop": 2,
+            "room_id": "B3ABFA97",
+            "stop": 1,
             "attempt": 0,
             "status": "playing"
         },
         "last_result": {
-            "stop": 1,
+            "stop": 0,
             "kind": "sprint",
             "won": true,
             "stamina_delta": 0,
-            "coins_delta": 30,
+            "coins_delta": 20,
+            "medals_delta": 20,
             "turns": 1,
             "voided": false
         },
         "coins": {
-            "earned": 60,
+            "earned": 20,
             "state": "none",
             "granted": 0,
             "capped": false,
             "balance": null,
             "run_cap": 300
         },
-        "created_at": 1798162162,
-        "updated_at": 1798162162
+        "created_at": 1798216757,
+        "updated_at": 1798216758
     },
     "sync_enabled": false
 }

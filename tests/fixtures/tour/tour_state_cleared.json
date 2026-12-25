@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "C9278BF9A67D",
+        "run_id": "F40214F0AF2A",
         "status": "cleared",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -13,10 +13,10 @@
         "deck_label": "Liella! Start Deck",
         "stamina": 2,
         "stamina_max": 3,
-        "stop": 4,
+        "stop": 6,
         "attempt": 1,
         "stage": "done",
-        "total": 5,
+        "total": 7,
         "stops": [
             {
                 "index": 0,
@@ -34,10 +34,9 @@
             },
             {
                 "index": 2,
-                "kind": "encore",
-                "venue": "encore",
-                "state": "won",
-                "turns": 3
+                "kind": "rest",
+                "venue": "rest",
+                "state": "visited"
             },
             {
                 "index": 3,
@@ -48,12 +47,248 @@
             },
             {
                 "index": 4,
+                "kind": "rest",
+                "venue": "rest",
+                "state": "visited"
+            },
+            {
+                "index": 5,
+                "kind": "shop",
+                "venue": "shop",
+                "state": "visited"
+            },
+            {
+                "index": 6,
                 "kind": "boss",
                 "venue": "dome",
                 "state": "won",
                 "turns": 1
             }
         ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "street",
+                        "next": [
+                            0,
+                            1,
+                            2
+                        ],
+                        "state": "done",
+                        "won": true
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "done",
+                        "won": true
+                    },
+                    {
+                        "id": "1-1",
+                        "index": 1,
+                        "lane": 1,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "1-2",
+                        "index": 1,
+                        "lane": 2,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    },
+                    {
+                        "id": "2-1",
+                        "index": 2,
+                        "lane": 1,
+                        "kind": "sprint",
+                        "venue": "hall",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "2-2",
+                        "index": 2,
+                        "lane": 2,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "3-0",
+                        "index": 3,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "arena",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "done",
+                        "won": true
+                    },
+                    {
+                        "id": "3-1",
+                        "index": 3,
+                        "lane": 1,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "3-2",
+                        "index": 3,
+                        "lane": 2,
+                        "kind": "sprint",
+                        "venue": "arena",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "4-0",
+                        "index": 4,
+                        "lane": 0,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    },
+                    {
+                        "id": "4-1",
+                        "index": 4,
+                        "lane": 1,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "4-2",
+                        "index": 4,
+                        "lane": 2,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "5-0",
+                        "index": 5,
+                        "lane": 0,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    },
+                    {
+                        "id": "5-1",
+                        "index": 5,
+                        "lane": 1,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "6-0",
+                        "index": 6,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "dome",
+                        "next": [],
+                        "state": "done",
+                        "won": true
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": null,
+        "wallet": {
+            "have": 110,
+            "earned": 225,
+            "spent": 115,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 110,
+            "granted": 110,
+            "balance": 1110
+        },
+        "perks": [
+            "opening_act"
+        ],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
         "deck": {
             "main": [
                 "PL!SP-sd1-001-SD",
@@ -96,8 +331,8 @@
                 "PL!SP-sd1-017-SD",
                 "PL!SP-sd1-018-SD",
                 "PL!SP-sd1-018-SD",
-                "PL!SP-PR-025-PR",
-                "PL!SP-sd1-019-SD",
+                "PL!SP-pb2-035-N",
+                "PL!SP-bp5-009-AR",
                 "PL!SP-sd1-020-SD",
                 "PL!SP-sd1-020-SD",
                 "PL!SP-sd1-021-SD",
@@ -135,31 +370,38 @@
         "swaps": [
             {
                 "stop": 0,
-                "in": "PL!SP-PR-025-PR",
+                "in": "PL!SP-pb2-035-N",
                 "out": "PL!SP-sd1-019-SD",
                 "index": 40
+            },
+            {
+                "stop": 5,
+                "in": "PL!SP-bp5-009-AR",
+                "out": "PL!SP-sd1-019-SD",
+                "index": 41
             }
         ],
         "draft": null,
         "room": null,
         "last_result": {
-            "stop": 4,
+            "stop": 6,
             "kind": "boss",
             "won": true,
             "stamina_delta": 0,
-            "coins_delta": 120,
+            "coins_delta": 110,
+            "medals_delta": 100,
             "turns": 1,
             "voided": false
         },
         "coins": {
-            "earned": 260,
+            "earned": 190,
             "state": "paid",
-            "granted": 260,
+            "granted": 190,
             "capped": false,
-            "balance": 260,
+            "balance": 190,
             "run_cap": 300
         },
-        "created_at": 1798162162,
-        "updated_at": 1798162163
+        "created_at": 1798216756,
+        "updated_at": 1798216757
     }
 }

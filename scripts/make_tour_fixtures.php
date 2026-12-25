@@ -98,6 +98,17 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         return $out;
     }
 
+    /** tour_route_pick onto a node, checked: the map of the code is what this script was written for. */
+    private function step(array $call, int $stop, int $lane, string $kind): array
+    {
+        $resp = \apiTourRoutePick($call + ['stop' => $stop, 'lane' => $lane]);
+        if (empty($resp['success']) || ($resp['run']['map']['layers'][$stop][$lane]['kind'] ?? '') !== $kind) {
+            fwrite(STDERR, "Node $stop-$lane is not the $kind this script expects (" . json_encode($resp['code'] ?? ($resp['run']['map']['layers'][$stop][$lane]['kind'] ?? null)) . "). The plan changed: choose the way again.\n");
+            exit(1);
+        }
+        return $resp;
+    }
+
     public function go(): void
     {
         self::tourBoot();
@@ -109,6 +120,12 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         \tcgEnsureUser($uid, ['username' => 'LocalDev']);
         $auth = $this->tourActionExtra;
 
+        // The account starts from a known state: 1000 Tour Medals, no permanent upgrade.
+        require_once dirname(__DIR__) . '/tour_payout.php';
+        \tcgTourMetaEnsureSchema();
+        \tcgDb()->prepare('INSERT INTO tcg_tour_meta (discord_id, balance, upgrades, updated_at) VALUES (?, 1000, ?, 0)
+            ON CONFLICT(discord_id) DO UPDATE SET balance = 1000, upgrades = excluded.upgrades')->execute([$uid, '{}']);
+
         // ── Failures of tour_new ──
         $good = \tourSeedEncode(1, 'liella', 4242);
         $this->put('fail_deck_required', \apiTourNew(['name' => 'Aki'] + $auth));
@@ -117,6 +134,8 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('fail_seed_version', \apiTourNew(['seed' => '9' . substr($good, 1)] + $auth));
 
         // ── A signed-in run, from a code, played to the end ──
+        // Its map: sprint / sprint sprint shop / rest sprint shop / head shop sprint / rest head head /
+        // shop rest / boss. The way taken: 0-0, 1-0, 2-0 (rest), 3-0, 4-0 (rest), 5-0 (shop), 6-0.
         $new = \apiTourNew(['seed' => \tourSeedDisplay($good), 'name' => 'Aki'] + $auth);
         $this->put('tour_new', $new);
         $cred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
@@ -124,7 +143,7 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_ready', \apiTourState($call));
         $this->put('fail_run_not_found', \apiTourState(['run_id' => $cred['run_id'], 'run_token' => str_repeat('0', 32)] + $auth));
 
-        // Stop 0: Sprint.
+        // Layer 0: Sprint.
         $start = \apiTourMatchStart($call + ['name' => 'Aki']);
         $this->put('tour_match_start', $start);
         $this->put('room_state_sprint', $this->roomView($start));
@@ -175,29 +194,42 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('fail_replace_invalid', \apiTourDraftPick($call + ['stop' => 0, 'pick' => 0, 'replace_index' => $bad]));
         $this->put('tour_draft_pick', \apiTourDraftPick($call + ['stop' => 0, 'pick' => 0, 'replace_index' => $draft['suggest'][0]]));
 
-        // Stop 1: Sprint, won; the draft is skipped.
+        // The way on is chosen on the map: three nodes are open.
+        $this->put('tour_state_route', \apiTourState($call));
+        $this->put('fail_route_invalid', \apiTourRoutePick($call + ['stop' => 1, 'lane' => 7]));
+        $this->put('tour_route_pick', $this->step($call, 1, 0, 'sprint'));
+
+        // Layer 1: Sprint, won; the draft is skipped.
         $this->tourFreshIp();
         $this->tourPlayStop($cred, true);
         $this->put('tour_state_draft_second', \apiTourState($call));
         $this->put('tour_draft_pick_skip', \apiTourDraftPick($call + ['stop' => 1, 'pick' => -1]));
 
-        // Stop 2: Encore, cleared.
-        $this->tourFreshIp();
-        $start = \apiTourMatchStart($call);
-        $this->put('tour_match_start_encore', $start);
-        $this->put('room_state_encore', $this->roomView($start));
-        $enc = $this->tourRun($cred)['plan']['stops'][2]['encore'];
-        $this->tourPlayEncoreLine($start, $this->tourEncoreLines($enc)['solution']);
-        $this->put('room_state_encore_cleared', $this->roomView($start));
-        $this->put('tour_state_encore_won', \apiTourState($call));
-        $this->tourSkipDraft($cred);
+        // Layer 2: a rest stop. Stamina is full, so it gives Tour Medals.
+        $this->put('tour_route_pick_rest', $this->step($call, 2, 0, 'rest'));
 
-        // Stop 3: head start, won.
+        // Layer 3: head start, won. Layer 4: another rest stop.
         $this->tourFreshIp();
+        $this->step($call, 3, 0, 'head');
         $this->tourPlayStop($cred, true);
         $this->tourSkipDraft($cred);
+        $this->step($call, 4, 0, 'rest');
 
-        // Stop 4: the last stop, lost once, then won.
+        // Layer 5: the shop, with 125 Tour Medals in hand.
+        $this->tourFreshIp();
+        $this->step($call, 5, 0, 'shop');
+        $shopState = \apiTourState($call);
+        $this->put('tour_state_shop', $shopState);
+        $shop = $shopState['run']['shop'];
+        $this->put('tour_shop_buy_card', \apiTourShopBuy($call + ['stop' => 5, 'item' => 'card0', 'replace_index' => $shop['cards'][0]['suggest']]));
+        $this->put('tour_shop_buy_perk', \apiTourShopBuy($call + ['stop' => 5, 'item' => 'perk0']));
+        // Sold already.
+        $this->put('fail_item_invalid', \apiTourShopBuy($call + ['stop' => 5, 'item' => 'card0', 'replace_index' => $shop['cards'][0]['suggest']]));
+        // Not enough Medals left for the second run upgrade.
+        $this->put('fail_medals_short', \apiTourShopBuy($call + ['stop' => 5, 'item' => 'perk1']));
+        $this->put('tour_shop_leave', \apiTourShopLeave($call + ['stop' => 5]));
+
+        // Layer 6: the last stop, lost once, then won.
         $this->tourFreshIp();
         $start = \apiTourMatchStart($call);
         $this->put('tour_match_start_boss', $start);
@@ -230,10 +262,33 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_cleared', \apiTourState($call));
         $this->put('fail_run_over', \apiTourMatchStart($call));
 
-        // ── A guest run that fails: a stop given up, then two lost stops ──
+        // ── The account's Tour Medals and permanent upgrades ──
+        $this->tourFreshIp();
+        $this->put('tour_meta', \apiTourMeta($auth));
+        $this->put('tour_meta_buy', \apiTourMeta(['buy' => 'stamina'] + $auth));
+        $this->put('fail_upgrade_maxed', \apiTourMeta(['buy' => 'stamina'] + $auth));
+
+        // ── A guest run with an Encore, cleared (map: sprint / sprint sprint encore / ...) ──
         $this->tourSignedOut();
         $this->tourFreshIp();
-        $new = \apiTourNew(['deck' => 'muse', 'name' => 'Guest']);
+        $this->put('fail_sign_in_required', \apiTourMeta([]));
+        $encoreCode = \tourSeedEncode(1, 'sunshine', 2);
+        $new = \apiTourNew(['seed' => $encoreCode, 'name' => 'Guest']);
+        $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
+        $this->tourPlayStop($gcred, true);
+        $this->tourSkipDraft($gcred);
+        $this->step($gcred, 1, 2, 'encore');
+        $start = \apiTourMatchStart($gcred);
+        $this->put('tour_match_start_encore', $start);
+        $this->put('room_state_encore', $this->roomView($start));
+        $enc = $this->tourRun($gcred)['plan']['stops'][1]['encore'];
+        $this->tourPlayEncoreLine($start, $this->tourEncoreLines($enc)['solution']);
+        $this->put('room_state_encore_cleared', $this->roomView($start));
+        $this->put('tour_state_encore_won', \apiTourState($gcred));
+
+        // ── A guest run that fails: a stop given up, the Encore missed, one more lost stop ──
+        $this->tourFreshIp();
+        $new = \apiTourNew(['seed' => $encoreCode, 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->put('tour_new_guest', $new);
         $start = \apiTourMatchStart($gcred);
@@ -241,22 +296,37 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->tourAct($start, 'p1', 'mulligan', ['card_ids' => []]);
         $this->put('tour_state_match_guest', \apiTourState($gcred));
         $this->put('tour_forfeit_stop', \apiTourForfeitStop($gcred));
-        $this->tourPlayStop($gcred, false);
-        // Stop 2: the Encore, with the Live set but no Member played, so the Live is not cleared.
+        // The Encore, with the Live set but no Member played, so the Live is not cleared.
+        $this->step($gcred, 1, 2, 'encore');
         $start = $this->tourPlayStop($gcred, false);
         $this->put('room_state_encore_lost', $this->roomView($start));
+        $this->step($gcred, 2, 2, 'head');
+        $this->tourPlayStop($gcred, false);
         $this->put('tour_state_failed', \apiTourState($gcred));
 
-        // ── A guest run that is cleared (no Coins are written for a guest) ──
+        // ── A guest run that is cleared (nothing is written for a guest) ──
         $this->tourFreshIp();
-        $new = \apiTourNew(['deck' => 'sunshine', 'name' => 'Guest']);
+        $new = \apiTourNew(['seed' => \tourSeedEncode(1, 'sunshine', 5), 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->put('tour_state_cleared_guest', $this->tourPlayRunToClear($gcred));
 
-        // ── A room that is gone, and ending a run early ──
+        // ── A guest run short of Stamina in a shop, then a room that is gone, and ending a run early ──
+        // Map: sprint / sprint shop sprint / sprint head sprint / shop rest head / ...
         $this->tourFreshIp();
-        $new = \apiTourNew(['deck' => 'hasunosora', 'name' => 'Guest']);
+        $new = \apiTourNew(['seed' => \tourSeedEncode(1, 'hasunosora', 3), 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
+        $this->tourPlayStop($gcred, true);
+        $this->tourSkipDraft($gcred);
+        $this->step($gcred, 1, 0, 'sprint');
+        $this->tourPlayStop($gcred, false);
+        $this->step($gcred, 2, 0, 'sprint');
+        $this->tourPlayStop($gcred, true);
+        $this->tourSkipDraft($gcred);
+        $this->tourFreshIp();
+        $this->step($gcred, 3, 0, 'shop');
+        $this->put('tour_shop_buy_stamina', \apiTourShopBuy($gcred + ['stop' => 3, 'item' => 'stamina']));
+        \apiTourShopLeave($gcred + ['stop' => 3]);
+        $this->step($gcred, 4, 0, 'head');
         $start = \apiTourMatchStart($gcred);
         \tcgResolveGameStore()->delete($start['room_id']);
         $this->put('tour_state_voided', \apiTourState($gcred));
@@ -268,7 +338,7 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
             putenv('TCG_INTERNAL_MATCH_SECRET=sample-secret');
         }
         $_SERVER['HTTP_X_TCG_INTERNAL_SECRET'] = \tcgInternalMatchSecret();
-        $body = ['run_id' => '9F2C41A7B3D0', 'discord_id' => '900000000000000002', 'amount' => 260, 'seed' => $good, 'status' => 'cleared', 'stops_won' => 5];
+        $body = ['run_id' => '9F2C41A7B3D0', 'discord_id' => '900000000000000002', 'amount' => 260, 'medals' => 185, 'seed' => $good, 'status' => 'cleared', 'stops_won' => 6];
         $this->put('tour_apply_result', ['request' => $body, 'response' => \tcgApiTourApplyResult($body)]);
         $this->put('tour_apply_result_repeat', ['request' => $body, 'response' => \tcgApiTourApplyResult($body)]);
         unset($_SERVER['HTTP_X_TCG_INTERNAL_SECRET']);

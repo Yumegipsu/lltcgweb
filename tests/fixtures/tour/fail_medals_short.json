@@ -1,0 +1,568 @@
+{
+    "success": false,
+    "code": "medals_short",
+    "run": {
+        "run_id": "F40214F0AF2A",
+        "status": "active",
+        "seed": "1C0044JD",
+        "seed_display": "1C00-44JD",
+        "gen": 1,
+        "signed_in": true,
+        "mine": true,
+        "starter": "liella",
+        "group": "Superstar",
+        "deck_label": "Liella! Start Deck",
+        "stamina": 3,
+        "stamina_max": 3,
+        "stop": 5,
+        "attempt": 0,
+        "stage": "shop",
+        "total": 7,
+        "stops": [
+            {
+                "index": 0,
+                "kind": "sprint",
+                "venue": "street",
+                "state": "won",
+                "turns": 1
+            },
+            {
+                "index": 1,
+                "kind": "sprint",
+                "venue": "livehouse",
+                "state": "won",
+                "turns": 1
+            },
+            {
+                "index": 2,
+                "kind": "rest",
+                "venue": "rest",
+                "state": "visited"
+            },
+            {
+                "index": 3,
+                "kind": "head",
+                "venue": "arena",
+                "state": "won",
+                "turns": 1
+            },
+            {
+                "index": 4,
+                "kind": "rest",
+                "venue": "rest",
+                "state": "visited"
+            },
+            {
+                "index": 5,
+                "kind": "shop",
+                "venue": "shop",
+                "state": "current"
+            },
+            {
+                "index": 6,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            }
+        ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "street",
+                        "next": [
+                            0,
+                            1,
+                            2
+                        ],
+                        "state": "done",
+                        "won": true
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "done",
+                        "won": true
+                    },
+                    {
+                        "id": "1-1",
+                        "index": 1,
+                        "lane": 1,
+                        "kind": "sprint",
+                        "venue": "livehouse",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "1-2",
+                        "index": 1,
+                        "lane": 2,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    },
+                    {
+                        "id": "2-1",
+                        "index": 2,
+                        "lane": 1,
+                        "kind": "sprint",
+                        "venue": "hall",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "2-2",
+                        "index": 2,
+                        "lane": 2,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "3-0",
+                        "index": 3,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "arena",
+                        "next": [
+                            0,
+                            1
+                        ],
+                        "state": "done",
+                        "won": true
+                    },
+                    {
+                        "id": "3-1",
+                        "index": 3,
+                        "lane": 1,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            1,
+                            2
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "3-2",
+                        "index": 3,
+                        "lane": 2,
+                        "kind": "sprint",
+                        "venue": "arena",
+                        "next": [
+                            2
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "4-0",
+                        "index": 4,
+                        "lane": 0,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    },
+                    {
+                        "id": "4-1",
+                        "index": 4,
+                        "lane": 1,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    },
+                    {
+                        "id": "4-2",
+                        "index": 4,
+                        "lane": 2,
+                        "kind": "head",
+                        "venue": "stadium",
+                        "next": [
+                            1
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "5-0",
+                        "index": 5,
+                        "lane": 0,
+                        "kind": "shop",
+                        "venue": "shop",
+                        "next": [
+                            0
+                        ],
+                        "state": "current"
+                    },
+                    {
+                        "id": "5-1",
+                        "index": 5,
+                        "lane": 1,
+                        "kind": "rest",
+                        "venue": "rest",
+                        "next": [
+                            0
+                        ],
+                        "state": "off"
+                    }
+                ],
+                [
+                    {
+                        "id": "6-0",
+                        "index": 6,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "dome",
+                        "next": [],
+                        "state": "ahead"
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": {
+            "stop": 5,
+            "bought": [
+                "card0",
+                "perk0"
+            ],
+            "cards": [
+                {
+                    "item": "card0",
+                    "no": "PL!SP-bp5-009-AR",
+                    "price": 45,
+                    "sold": true,
+                    "legal": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47
+                    ],
+                    "suggest": 42
+                },
+                {
+                    "item": "card1",
+                    "no": "PL!SP-pb2-011-PP",
+                    "price": 45,
+                    "sold": false,
+                    "legal": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47
+                    ],
+                    "suggest": 42
+                },
+                {
+                    "item": "card2",
+                    "no": "PL!SP-pb1-023-L",
+                    "price": 55,
+                    "sold": false,
+                    "legal": [
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59
+                    ],
+                    "suggest": 48
+                }
+            ],
+            "perks": [
+                {
+                    "item": "perk0",
+                    "id": "opening_act",
+                    "price": 70,
+                    "sold": true
+                },
+                {
+                    "item": "perk1",
+                    "id": "extra_energy",
+                    "price": 60,
+                    "sold": false
+                }
+            ],
+            "stamina": {
+                "item": "stamina",
+                "price": 50,
+                "sold": true
+            }
+        },
+        "wallet": {
+            "have": 10,
+            "earned": 125,
+            "spent": 115,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 10,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [
+            "opening_act"
+        ],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "deck": {
+            "main": [
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-002-SD",
+                "PL!SP-sd1-002-SD",
+                "PL!SP-sd1-003-SD",
+                "PL!SP-sd1-003-SD",
+                "PL!SP-sd1-004-SD",
+                "PL!SP-sd1-004-SD",
+                "PL!SP-sd1-005-SD",
+                "PL!SP-sd1-005-SD",
+                "PL!SP-sd1-006-SD",
+                "PL!SP-sd1-006-SD",
+                "PL!SP-sd1-007-SD",
+                "PL!SP-sd1-007-SD",
+                "PL!SP-sd1-008-SD",
+                "PL!SP-sd1-008-SD",
+                "PL!SP-sd1-009-SD",
+                "PL!SP-sd1-009-SD",
+                "PL!SP-sd1-010-SD",
+                "PL!SP-sd1-010-SD",
+                "PL!SP-sd1-011-SD",
+                "PL!SP-sd1-011-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-013-SD",
+                "PL!SP-sd1-013-SD",
+                "PL!SP-sd1-014-SD",
+                "PL!SP-sd1-014-SD",
+                "PL!SP-sd1-015-SD",
+                "PL!SP-sd1-015-SD",
+                "PL!SP-sd1-016-SD",
+                "PL!SP-sd1-016-SD",
+                "PL!SP-sd1-017-SD",
+                "PL!SP-sd1-017-SD",
+                "PL!SP-sd1-018-SD",
+                "PL!SP-sd1-018-SD",
+                "PL!SP-pb2-035-N",
+                "PL!SP-bp5-009-AR",
+                "PL!SP-sd1-020-SD",
+                "PL!SP-sd1-020-SD",
+                "PL!SP-sd1-021-SD",
+                "PL!SP-sd1-021-SD",
+                "PL!SP-sd1-022-SD",
+                "PL!SP-sd1-022-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-025-SD",
+                "PL!SP-sd1-025-SD",
+                "PL!SP-sd1-026-SD",
+                "PL!SP-sd1-026-SD"
+            ],
+            "energy": [
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD"
+            ]
+        },
+        "swaps": [
+            {
+                "stop": 0,
+                "in": "PL!SP-pb2-035-N",
+                "out": "PL!SP-sd1-019-SD",
+                "index": 40
+            },
+            {
+                "stop": 5,
+                "in": "PL!SP-bp5-009-AR",
+                "out": "PL!SP-sd1-019-SD",
+                "index": 41
+            }
+        ],
+        "draft": null,
+        "room": null,
+        "last_result": {
+            "stop": 4,
+            "kind": "rest",
+            "won": true,
+            "stamina_delta": 0,
+            "coins_delta": 0,
+            "medals_delta": 20,
+            "turns": 0,
+            "voided": false
+        },
+        "coins": {
+            "earned": 80,
+            "state": "none",
+            "granted": 0,
+            "capped": false,
+            "balance": null,
+            "run_cap": 300
+        },
+        "created_at": 1798216756,
+        "updated_at": 1798216757
+    }
+}

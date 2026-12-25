@@ -1,5 +1,5 @@
 {
-    "room_id": "5BFD1E33",
+    "room_id": "3CC0011E",
     "status": "finished",
     "turn": 3,
     "phase": "live_judge",
@@ -10,14 +10,14 @@
     "turn_limit": 3,
     "turn_limit_loser": "p1",
     "tour": {
-        "run_id": "2FB6C15DFE46",
-        "stop": 2,
+        "run_id": "4AA2D820977D",
+        "stop": 1,
         "attempt": 0,
         "kind": "encore",
         "venue": "encore",
-        "total": 5,
+        "total": 7,
         "passive_cpu": true,
-        "goal_live": "PL!-sd1-021-SD"
+        "goal_live": "PL!S-bp5-021-L"
     },
     "cpu_solo": true,
     "cpu_difficulty": "easy",
@@ -27,7 +27,7 @@
     "players": {
         "p1": {
             "name": "Aki",
-            "deck_choice": "muse",
+            "deck_choice": "sunshine",
             "success_lives": 2,
             "hand": 4
         },

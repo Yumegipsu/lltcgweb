@@ -7,10 +7,13 @@
  * the fixtures in tests/fixtures/tour/. Those fixtures are real answers of the server's Tour
  * functions, written by scripts/make_tour_fixtures.php. Every step goes through the module's own
  * code paths (TourMode.open, clicks on what it rendered, TourMode.onMatchFinished) and checks:
- *   - the screen that comes up for each answer (ready / match / draft / boss retry / cleared /
- *     failed / ended early / room lost, and every failure code),
- *   - that what it rendered is well-formed and has no blank label, "undefined" or "NaN",
- *   - that every request uses one of the six actions, sends only body keys the server reads, never
+ *   - the screen that comes up for each answer (route choice / ready / match / draft / shop /
+ *     boss retry / cleared / failed / ended early / room lost, and every failure code),
+ *   - the map (every node of map.layers, its state, which nodes can be chosen), the shop (items,
+ *     prices, why an item cannot be bought), Tour Medals, and the account's Upgrades screen,
+ *   - that what it rendered is well-formed and has no blank label, text key, unfilled {placeholder},
+ *     internal id, "undefined" or "NaN",
+ *   - that every request uses one of the ten actions, sends only body keys the server reads, never
  *     a key named "token", and always asks for a silent request.
  *
  *   node scripts/test_tour_client_contract.mjs [fixture dir]
@@ -45,13 +48,15 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 const realTimeout = setTimeout;
 const pause = (ms) => new Promise((r) => realTimeout(r, ms));
 
-/** English text of a key, with its placeholders filled. */
-function T(keyPath, vars) {
-  let v = keyPath.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), enPack);
-  if (typeof v !== 'string') throw new Error('tour_en.json has no key ' + keyPath);
+/** Text of a key in one pack, with its placeholders filled. */
+function textIn(pack, keyPath, vars) {
+  let v = keyPath.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), pack);
+  if (typeof v !== 'string') throw new Error('the text pack has no key ' + keyPath);
   Object.keys(vars || {}).forEach((k) => { v = v.split('{' + k + '}').join(String(vars[k])); });
   return v;
 }
+/** English text of a key, with its placeholders filled. */
+const T = (keyPath, vars) => textIn(enPack, keyPath, vars);
 
 // ── Fixtures ─────────────────────────────────────────
 
@@ -69,6 +74,9 @@ const NEEDED = [
   'fail_seed_invalid', 'fail_seed_checksum', 'fail_seed_version', 'fail_deck_required', 'fail_run_not_found', 'fail_run_over',
   'fail_stage_mismatch', 'fail_stop_in_progress', 'fail_stop_settled', 'fail_pick_invalid', 'fail_replace_invalid',
   'fail_room_busy', 'fail_tour_unavailable',
+  'tour_state_route', 'tour_route_pick', 'tour_route_pick_rest', 'fail_route_invalid',
+  'tour_state_shop', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave',
+  'fail_item_invalid', 'fail_medals_short', 'tour_meta', 'tour_meta_buy', 'fail_upgrade_maxed', 'fail_sign_in_required',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -81,9 +89,15 @@ if (missingFx.length) {
 
 const serverSrc = ['src/Game/Tour/TourApi.php', 'src/Game/Tour/TourRun.php', 'config/rate_limit.php'].map(read).join('\n');
 const SERVER_BODY_KEYS = new Set([...serverSrc.matchAll(/\$body\['(\w+)'\]/g)].map((m) => m[1]));
-const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon'];
+const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
+  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta'];
+/** tour_new starts a run and tour_meta is about the login: neither carries a run id or its secret. */
+const ACTIONS_WITHOUT_RUN = ['tour_new', 'tour_meta'];
 const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'deck_required', 'run_not_found', 'run_over',
-  'stage_mismatch', 'stop_in_progress', 'stop_settled', 'pick_invalid', 'replace_invalid', 'room_busy', 'tour_unavailable'];
+  'stage_mismatch', 'stop_in_progress', 'stop_settled', 'pick_invalid', 'replace_invalid', 'room_busy', 'tour_unavailable',
+  'route_invalid', 'item_invalid', 'medals_short', 'upgrade_invalid', 'upgrade_maxed', 'sign_in_required'];
+const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
+const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
 const BODY_KEYS = {
   tour_new: ['deck', 'name', 'seed'],
   tour_state: ['run_id', 'run_token'],
@@ -91,6 +105,10 @@ const BODY_KEYS = {
   tour_draft_pick: ['run_id', 'run_token', 'stop', 'pick', 'replace_index'],
   tour_forfeit_stop: ['run_id', 'run_token', 'stop', 'attempt'],
   tour_abandon: ['run_id', 'run_token'],
+  tour_route_pick: ['run_id', 'run_token', 'stop', 'lane'],
+  tour_shop_buy: ['run_id', 'run_token', 'stop', 'item', 'replace_index'],
+  tour_shop_leave: ['run_id', 'run_token', 'stop'],
+  tour_meta: ['buy'],
 };
 
 // ── A very small DOM ─────────────────────────────────
@@ -221,7 +239,7 @@ class El {
 }
 
 function parseInto(parentEl, html, page) {
-  const re = /<\/([a-zA-Z0-9]+)\s*>|<([a-zA-Z0-9]+)((?:\s+[^\s=>\/]+(?:="[^"]*")?)*)\s*\/?>|([^<]+)/g;
+  const re = /<\/([a-zA-Z0-9]+)\s*>|<([a-zA-Z0-9]+)((?:\s+[^\s=>\/]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g;
   let cur = parentEl;
   let last = 0;
   let m;
@@ -238,9 +256,13 @@ function parseInto(parentEl, html, page) {
       if ('value' in el.attrs) el.value = el.attrs.value;
       el.parent = cur;
       cur.children.push(el);
-      if (!VOID_TAGS.has(el.tagName)) cur = el;
-    } else if (m[4]) {
-      const t = new TextNode(decodeEntities(m[4]));
+      // "/>" closes an element only inside <svg> (foreign content: <line .../>, <path .../>). On an
+      // HTML element a browser ignores the slash, so there it would leave the element open.
+      const inSvg = !!el.closest('svg');
+      if (m[4] && !inSvg && !VOID_TAGS.has(el.tagName)) page.errors.push('<' + m[2] + ' .../> does not close an HTML element');
+      if (!VOID_TAGS.has(el.tagName) && !(m[4] && inSvg)) cur = el;
+    } else if (m[5]) {
+      const t = new TextNode(decodeEntities(m[5]));
       t.parent = cur;
       cur.children.push(t);
     }
@@ -425,12 +447,18 @@ function checkRequest(action, body, opts) {
     ok(allowed.includes(k), action + ' body key "' + k + '" is one the action takes');
     ok(SERVER_BODY_KEYS.has(k), action + ' body key "' + k + '" is read by the server');
   });
-  if (action !== 'tour_new') {
+  if (!ACTIONS_WITHOUT_RUN.includes(action)) {
     ok(/^[0-9A-F]{12}$/.test(String(body.run_id || '')), action + ' sends the run id');
     ok(typeof body.run_token === 'string' && body.run_token.length >= 16, action + ' sends the run secret as run_token');
   } else {
-    ok(!('run_id' in body) && !('run_token' in body), 'tour_new sends no run id or secret');
+    ok(!('run_id' in body) && !('run_token' in body), action + ' sends no run id or secret');
   }
+  ['stop', 'lane', 'pick', 'replace_index', 'attempt'].forEach((k) => {
+    if (k in body) ok(Number.isInteger(body[k]), action + ' sends "' + k + '" as a whole number (' + JSON.stringify(body[k]) + ')');
+  });
+  ['item', 'buy'].forEach((k) => {
+    if (k in body) ok(typeof body[k] === 'string' && body[k] !== '', action + ' sends "' + k + '" as a name (' + JSON.stringify(body[k]) + ')');
+  });
 }
 
 // ── Driving the page ─────────────────────────────────
@@ -504,6 +532,24 @@ function typeCode(value) {
 }
 
 /** Checks on everything the module has on screen right now. */
+const KEY_PATHS = new Set();
+(function collect(node, prefix) {
+  Object.keys(node).forEach((k) => {
+    if (node[k] && typeof node[k] === 'object') collect(node[k], prefix + k + '.');
+    else KEY_PATHS.add(prefix + k);
+  });
+})(enPack, '');
+
+/** What is wrong with a piece of text the player would read ('' when nothing is). */
+function copyFault(text) {
+  const t = String(text == null ? '' : text);
+  if (/undefined|NaN|\[object |(^|[^\w])null($|[^\w])/.test(t)) return 'a leaked value';
+  if (/\{[A-Za-z_]+\}/.test(t)) return 'an unfilled {placeholder}';
+  if (KEY_PATHS.has(t.trim())) return 'a text key instead of its text';
+  if (/(^|[^A-Za-z0-9])[a-z]+(?:_[a-z]+)+($|[^A-Za-z0-9])/.test(t)) return 'an internal id';
+  return '';
+}
+
 function audit(where) {
   const page = world.page;
   ok(page.errors.length === 0, where + ': markup is well-formed' + (page.errors.length ? ' — ' + page.errors.slice(0, 3).join(' | ') : ''));
@@ -516,6 +562,14 @@ function audit(where) {
     ok(!leak, where + ' #' + box.id + ': no leaked value' + (leak ? ' — ' + leak[0] : ''));
     box.walk((el) => {
       if (el.tagName === 'IMG' || el.tagName === 'INPUT') return;
+      el.children.filter((c) => c.nodeType === 3).forEach((c) => {
+        const fault = copyFault(c.data);
+        ok(!fault, where + ': <' + el.tagName.toLowerCase() + ' class="' + el.className + '"> shows ' + fault + ' — ' + c.data.slice(0, 60));
+      });
+      ['aria-label', 'title'].forEach((a) => {
+        const fault = a in el.attrs ? copyFault(el.attrs[a]) : '';
+        ok(!fault, where + ': ' + a + ' of <' + el.tagName.toLowerCase() + ' class="' + el.className + '"> has ' + fault + ' — ' + String(el.attrs[a]).slice(0, 60));
+      });
       const act = el.getAttribute('data-tour-act');
       if (act != null) ok(HANDLED_ACTS.has(act), where + ': control "' + act + '" is handled by the module');
       ['aria-label', 'placeholder', 'alt'].forEach((a) => {
@@ -523,7 +577,8 @@ function audit(where) {
         if (a in el.attrs) ok(el.attrs[a].trim() !== '' && !/: $/.test(el.attrs[a]), where + ': <' + el.tagName.toLowerCase() + ' class="' + el.className + '"> has an empty ' + a);
       });
       if (el.elements.length === 0 && el.textContent.trim() === '') {
-        const decorative = el.getAttribute('aria-hidden') === 'true' || quiet.some((c) => el.classList.contains(c));
+        // A drawn shape (<path>, <line> inside an <svg>) has no text of its own.
+        const decorative = el.getAttribute('aria-hidden') === 'true' || !!el.closest('svg') || quiet.some((c) => el.classList.contains(c));
         ok(decorative, where + ': <' + el.tagName.toLowerCase() + ' class="' + el.className + '"> is empty (a text key that is missing?)');
       }
     });
@@ -537,6 +592,10 @@ function endScenario() {
   ok(world.net.queue.length === 0, 'every prepared answer was asked for (left: ' + world.net.queue.map((q) => q.action).join(', ') + ')');
   ok(world.net.unexpected.length === 0, 'no request without a prepared answer (' + world.net.unexpected.join(', ') + ')');
   ok(world.page.errors.length === 0, 'no page error left over' + (world.page.errors.length ? ' — ' + world.page.errors[0] : ''));
+  world.toasts.forEach((m) => {
+    const fault = m.trim() === '' ? 'no text' : copyFault(m);
+    ok(!fault, 'a message to the player has ' + fault + ' — ' + m.slice(0, 60));
+  });
   const onG = Object.keys(world.w.G).filter((k) => /tour|run_/i.test(k));
   ok(onG.length === 0, 'nothing about the run is kept on G (' + onG.join(', ') + ')');
 }
@@ -580,12 +639,148 @@ const cardName = (no) => { const c = ALL_CARDS[no]; return (c && (c.name_en || c
 const deckLabel = (key) => catalog.starter_decks[key].name_en;
 const finished = (fx) => clone(fx);
 
+// ── What a screen must show for a run view ───────────
+
+/** The words a map node is announced with, as the pack has them. */
+function nodeStateText(node, tr) {
+  if (node.state === 'done') {
+    if (!MATCH_KINDS.includes(node.kind)) return tr('map.stateVisited');
+    return node.won === true ? tr('route.stateWon') : tr('route.stateLost');
+  }
+  return { current: tr('map.stateCurrent'), open: tr('map.stateOpen'), off: tr('map.stateOff'), ahead: tr('route.stateLocked') }[node.state];
+}
+
+/**
+ * The map on screen against run.map.layers: one node per entry, in its place, with its state and kind,
+ * a button exactly where the run lets the player choose, and one line per way on.
+ */
+function checkMap(run, where, canChoose, tr) {
+  tr = tr || T;
+  const layers = run.map.layers;
+  const flat = layers.flat();
+  const nodes = rootEl().querySelectorAll('.tour-node');
+  if (!eq(nodes.length, flat.length, where + ': one map node per entry of map.layers')) return;
+  const choosing = !!canChoose && run.status === 'active' && run.stage === 'route';
+  flat.forEach((n, k) => {
+    const el = nodes[k];
+    const at = where + ': node ' + n.id;
+    const isMatch = MATCH_KINDS.includes(n.kind);
+    ok(el.classList.contains('is-' + n.state), at + ' has the state class is-' + n.state + ' (class="' + el.className + '")');
+    ['done', 'current', 'open', 'ahead', 'off'].filter((st) => st !== n.state).forEach((st) => ok(!el.classList.contains('is-' + st), at + ' has no other state class (is-' + st + ')'));
+    ok(el.classList.contains('is-kind-' + n.kind), at + ' has the kind class is-kind-' + n.kind);
+    eq(el.classList.contains('is-won'), n.state === 'done' && isMatch && n.won === true, at + ' is marked won');
+    eq(el.classList.contains('is-lost'), n.state === 'done' && isMatch && n.won !== true, at + ' is marked lost');
+    const button = choosing && n.state === 'open';
+    eq(el.tagName, button ? 'BUTTON' : 'DIV', at + (button ? ' can be chosen: a button' : ' cannot be chosen: not a button'));
+    if (button) {
+      eq(el.getAttribute('data-tour-act') + '/' + el.getAttribute('data-tour-i'), 'node/' + n.lane, at + ' names its lane');
+      ok(['true', 'false'].includes(el.getAttribute('aria-pressed')), at + ' says whether it is the chosen one');
+    } else {
+      ok(el.getAttribute('data-tour-act') === null && el.getAttribute('role') === 'img', at + ' is a picture, not a control');
+    }
+    eq(el.getAttribute('aria-current'), n.state === 'current' ? 'step' : null, at + ' aria-current');
+    eq(el.getAttribute('aria-label'), tr('map.nodeAria', { venue: tr('venue.' + n.venue), kind: tr('kind.' + n.kind), state: nodeStateText(n, tr) }), at + ' is announced with venue, kind and state');
+    eq(textOf(el.querySelector('.tour-node-name')), tr('venue.' + n.venue), at + ' shows its venue');
+    ok(String(el.getAttribute('style')).includes('left:' + ((n.lane + 0.5) / layers[n.index].length * 100).toFixed(2) + '%'), at + ' stands in its lane');
+    ok(!!el.querySelector('svg') && !!el.querySelector('path'), at + ' has its drawn icon');
+  });
+  const ways = layers.reduce((sum, row, i) => sum + (i + 1 < layers.length ? row.reduce((x, n) => x + n.next.length, 0) : 0), 0);
+  eq(rootEl().querySelectorAll('line').length, ways, where + ': one line per way on');
+  const lanes = rootEl().querySelectorAll('[data-tour-act="node"]').map((b) => Number(b.getAttribute('data-tour-i')));
+  eq(JSON.stringify(lanes), JSON.stringify(choosing ? run.route.options : []), where + ': the nodes that can be chosen are route.options');
+}
+
+/** Stamina, Tour Medals in hand and the run upgrades owned, as the run view has them. */
+function checkHud(run, where, tr) {
+  tr = tr || T;
+  const box = rootEl().querySelector('.tour-status');
+  if (!ok(!!box, where + ': the status box is on screen')) return;
+  eq(box.querySelectorAll('.tour-heart').length + '/' + box.querySelectorAll('.tour-heart.is-on').length, run.stamina_max + '/' + run.stamina, where + ': Stamina (hearts / lit)');
+  const wallet = box.querySelector('.tour-wallet');
+  if (ok(!!wallet, where + ': Tour Medals are shown')) {
+    eq(textOf(wallet.querySelector('.tour-medals-n')), String(run.wallet.have), where + ': Tour Medals in hand');
+    eq(wallet.getAttribute('aria-label'), tr('route.medalsAria', { n: run.wallet.have }), where + ': Tour Medals are announced');
+    ok(has(wallet, tr('route.medals')), where + ': Tour Medals are labeled');
+  }
+  eq(JSON.stringify(box.querySelectorAll('.tour-perk').map(textOf)), JSON.stringify(run.perks.map((id) => tr('upgradeName.' + id))), where + ': the upgrades owned this Tour');
+  box.querySelectorAll('.tour-perk').forEach((chip, i) => eq(chip.getAttribute('title'), tr('upgradeDesc.' + run.perks[i]), where + ': an owned upgrade says what it does'));
+}
+
+/** The Upgrades screen against a "meta" answer. */
+function checkMeta(meta, where, tr) {
+  tr = tr || T;
+  const wallet = rootEl().querySelector('.tour-wallet');
+  if (ok(!!wallet, where + ': the kept Tour Medals are shown')) {
+    eq(textOf(wallet.querySelector('.tour-medals-n')), String(meta.balance), where + ': Tour Medals kept');
+    eq(wallet.getAttribute('aria-label'), tr('meta.balanceAria', { n: meta.balance }), where + ': Tour Medals kept are announced');
+  }
+  const rows = rootEl().querySelectorAll('.tour-upgrade');
+  if (!eq(rows.length, meta.upgrades.length, where + ': one row per upgrade')) return;
+  meta.upgrades.forEach((u, i) => {
+    const row = rows[i];
+    const at = where + ': ' + u.id;
+    const name = tr('upgradeName.' + u.id);
+    ok(has(row, name) && has(row, tr('upgradeDesc.' + u.id)), at + ' is named and described');
+    eq(row.querySelectorAll('.tour-pip').length + '/' + row.querySelectorAll('.tour-pip.is-on').length, u.max + '/' + u.level, at + ' level (steps / reached)');
+    eq(row.querySelector('.tour-pips').getAttribute('aria-label'), tr('meta.levelAria', { n: u.level, max: u.max }), at + ' level is announced');
+    ok(has(row, tr('meta.now')) && has(row, u.level > 0 ? tr('upgradeEffect.' + u.id, { n: u.now }) : tr('meta.notOwned')), at + ' says what it gives now');
+    const btn = row.querySelector('[data-tour-act="meta-buy"]');
+    if (u.cost === null) {
+      ok(!btn && has(row, tr('meta.max')) && !has(row, tr('meta.next')), at + ' is at its top level: no price, nothing to buy');
+      return;
+    }
+    ok(has(row, tr('meta.next')) && has(row, tr('upgradeEffect.' + u.id, { n: u.next })), at + ' says what the next level gives');
+    if (!ok(!!btn, at + ' can be bought')) return;
+    eq(btn.getAttribute('data-tour-item'), u.id, at + ' buy button names the upgrade');
+    eq(textOf(btn.querySelector('.tour-medals-n')), String(u.cost), at + ' price');
+    eq(textOf(btn.querySelector('.tour-shop-buy-word')), u.level > 0 ? tr('meta.levelUp') : tr('shop.buy'), at + ' buy word');
+    eq(btn.getAttribute('aria-label'), tr('shop.buyAria', { name, n: u.cost }), at + ' buy button is announced with name and price');
+    const short = u.cost > meta.balance;
+    eq(btn.disabled, short, at + (short ? ' costs more than is kept: disabled' : ' is affordable: enabled'));
+    eq(has(row, tr('shop.short')), short, at + ' "not enough" note');
+  });
+}
+
+/** One row of the shop's "Stamina and upgrades" list: price, and why it cannot be bought ('' when it can). */
+function checkShopRow(row, item, name, desc, why, where) {
+  ok(has(row, name) && has(row, desc), where + ': named and described');
+  const btn = row.querySelector('[data-tour-act="shop-buy"]');
+  if (!ok(!!btn, where + ': has its buy button')) return;
+  eq(btn.getAttribute('data-tour-item'), item.item, where + ': the button names the item');
+  eq(textOf(btn.querySelector('.tour-medals-n')), String(item.price), where + ': price');
+  eq(btn.getAttribute('aria-label'), T('shop.buyAria', { name, n: item.price }), where + ': announced with name and price');
+  eq(btn.disabled, why !== '', where + (why ? ': cannot be bought' : ': can be bought'));
+  eq(textOf(row.querySelector('.tour-shop-why')), why, where + ': the reason shown');
+  eq(row.classList.contains('is-sold'), !!item.sold, where + ': sold look');
+}
+
+/** One card of the shop: name, price, and why it cannot be bought ('' when it can). */
+function checkShopCard(offer, card, why, where) {
+  const name = cardName(card.no);
+  const pick = offer.querySelector('.tour-offer-pick');
+  ok(has(offer, name) && !!offer.querySelector('[data-tour-card="' + card.no + '"]'), where + ': named, with its details button');
+  eq(textOf(offer.querySelector('.tour-medals-n')), String(card.price), where + ': price');
+  eq(pick.getAttribute('aria-label'), T('shop.cardAria', { name, n: card.price }) + (why ? ' ' + why : ''), where + ': announced with name, price and state');
+  eq(pick.disabled, why !== '', where + (why ? ': cannot be chosen' : ': can be chosen'));
+  eq(textOf(offer.querySelector('.tour-shop-why')), why, where + ': the reason shown');
+  eq(offer.classList.contains('is-sold'), !!card.sold, where + ': sold look');
+}
+
+const sentTo = (action) => world.net.log.filter((l) => l.action === action);
+
 // ── Fixture sanity (the room side of the contract) ───
 
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'stops', 'deck', 'swaps', 'draft', 'room', 'last_result', 'coins', 'created_at', 'updated_at'];
+      'stop', 'attempt', 'stage', 'total', 'stops', 'map', 'route', 'shop', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'last_result', 'coins', 'created_at', 'updated_at'];
+    const whole = (v) => Number.isInteger(v) && v >= 0;
+    const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
+    const swapOk = (name, what, main, legal, suggest) => {
+      ok(Array.isArray(legal) && legal.every((x) => Number.isInteger(x) && x >= 0 && x < main.length), name + ': ' + what + ' legal are deck positions');
+      ok(suggest == null || legal.includes(suggest), name + ': ' + what + ' suggest is legal');
+    };
     for (const [name, fx] of Object.entries(FX)) {
       if (name.startsWith('room_state') || name.startsWith('tour_apply_result')) continue;
       const walk = (node, at) => {
@@ -604,36 +799,119 @@ async function fixtureChecks() {
       } else {
         eq(fx.success, true, name + ': success is true');
       }
+      if (fx.meta) {
+        ok(!fx.run, name + ': an Upgrades answer carries no run');
+        ok(whole(fx.meta.balance), name + ': meta.balance');
+        ok(Array.isArray(fx.meta.upgrades) && fx.meta.upgrades.length > 0, name + ': meta.upgrades');
+        fx.meta.upgrades.forEach((u) => {
+          eq(Object.keys(u).join(','), 'id,level,max,cost,now,next', name + ': upgrade keys');
+          ok(named('upgradeName', u.id) && named('upgradeDesc', u.id) && named('upgradeEffect', u.id), name + ': upgrade "' + u.id + '" has a name, a description and an effect line in the text pack');
+          ok(whole(u.level) && whole(u.max) && u.level <= u.max, name + ': ' + u.id + ' level');
+          eq(u.cost === null, u.level === u.max, name + ': ' + u.id + ' has no price exactly at its top level');
+          eq(u.next === null, u.level === u.max, name + ': ' + u.id + ' has no next level exactly at its top level');
+          ok(u.cost === null || (whole(u.cost) && u.cost > 0), name + ': ' + u.id + ' price');
+        });
+      }
       if (fx.run) {
         eq(Object.keys(fx.run).join(','), RUN_KEYS.join(','), name + ': run view keys');
         const r = fx.run;
+        const active = r.status === 'active';
         ok(['active', 'cleared', 'failed', 'abandoned'].includes(r.status), name + ': status');
-        ok(['ready', 'match', 'draft', 'done'].includes(r.stage), name + ': stage');
+        ok(['route', 'ready', 'match', 'draft', 'shop', 'done'].includes(r.stage), name + ': stage');
         ok(['none', 'guest', 'pending', 'paid'].includes(r.coins.state), name + ': coins.state');
-        eq(r.stops.length, r.total, name + ': one row per stop');
+        eq(r.total, 7, name + ': seven layers');
+        eq(r.stops.length, r.total, name + ': one row per layer');
+        ok([3, 4].includes(r.stamina_max) && whole(r.stamina) && r.stamina <= r.stamina_max, name + ': Stamina');
         eq(r.deck.main.length, 60, name + ': 60 main-deck cards');
         ok(r.deck.main.every((no) => !!ALL_CARDS[no]), name + ': every deck card is in the catalog');
-        eq(r.room !== null, r.status === 'active' && r.stage === 'match', name + ': room is present exactly while a match is open');
-        eq(r.draft !== null, r.status === 'active' && r.stage === 'draft', name + ': draft is present exactly while a pick is due');
+        eq(r.room !== null, active && r.stage === 'match', name + ': room is present exactly while a match is open');
+        eq(r.draft !== null, active && r.stage === 'draft', name + ': draft is present exactly while a pick is due');
+        eq(r.route !== null, active && r.stage === 'route', name + ': route is present exactly while a route choice is due');
+        eq(r.shop !== null, active && r.stage === 'shop', name + ': shop is present exactly while the run stands in a shop');
         eq((r.status !== 'active') === (r.stage === 'done'), true, name + ': a run that is over is in stage done');
-        r.stops.forEach((st) => {
-          ok(['won', 'lost', 'current', 'locked'].includes(st.state), name + ': stop state');
-          ok(typeof enPack.venue[st.venue] === 'string', name + ': venue "' + st.venue + '" has a name in the text pack');
-          ok(typeof enPack.stakes[st.kind] === 'string', name + ': kind "' + st.kind + '" has a stakes line in the text pack');
-          if (st.state === 'current') {
-            ok(typeof enPack.difficulty[st.cpu_difficulty] === 'string', name + ': difficulty "' + st.cpu_difficulty + '" has a name in the text pack');
+        eq(Object.keys(r.wallet).join(','), 'have,earned,spent,advance', name + ': wallet keys');
+        ok(Object.values(r.wallet).every(whole), name + ': wallet amounts');
+        eq(Object.keys(r.bank).join(','), 'amount,granted,balance', name + ': bank keys');
+        ok(whole(r.bank.amount) && whole(r.bank.granted) && (r.bank.balance === null || whole(r.bank.balance)), name + ': bank amounts');
+        ok(r.coins.state === 'paid' || r.bank.balance === null, name + ': the account total is only known once paid');
+        ok(Array.isArray(r.perks) && r.perks.every((id) => named('upgradeName', id) && named('upgradeDesc', id)), name + ': every run upgrade owned has a name and a description in the text pack');
+        eq(Object.keys(r.meta).join(','), 'rehearsal,stamina,advance,rehearsal_pct', name + ': meta keys');
+        if (r.last_result) {
+          eq(Object.keys(r.last_result).join(','), 'stop,kind,won,stamina_delta,coins_delta,medals_delta,turns,voided', name + ': last_result keys');
+          ok(MATCH_KINDS.concat('rest').includes(r.last_result.kind), name + ': last_result.kind');
+        }
+        r.stops.forEach((st, i) => {
+          eq(st.index, i, name + ': stop index');
+          ok(['won', 'lost', 'visited', 'current', 'locked'].includes(st.state), name + ': stop state "' + st.state + '"');
+          if (st.kind === 'route') {
+            ok(st.venue === '' && ['current', 'locked'].includes(st.state), name + ': a layer with no node chosen yet has no venue');
+            return;
+          }
+          ok(named('venue', st.venue), name + ': venue "' + st.venue + '" has a name in the text pack');
+          ok(named('kind', st.kind), name + ': kind "' + st.kind + '" has a name in the text pack');
+          const isMatch = MATCH_KINDS.includes(st.kind);
+          if (isMatch) ok(named('stakes', st.kind), name + ': kind "' + st.kind + '" has a stakes line in the text pack');
+          else ok(['shop', 'rest'].includes(st.kind) && ['visited', 'current'].includes(st.state), name + ': a shop or rest row');
+          if (st.state === 'current' && isMatch) {
+            ok(named('difficulty', st.cpu_difficulty), name + ': difficulty "' + st.cpu_difficulty + '" has a name in the text pack');
+            ok(whole(st.pay.coins) && whole(st.pay.medals), name + ': what the stop pays');
+            ok(Array.isArray(st.stage) && st.stage.every((x) => typeof x.slot === 'string' && !!ALL_CARDS[x.card]), name + ': the opponent\'s starting Stage is cards of the catalog');
+            ok(typeof st.my_stage.sure === 'boolean' && whole(st.my_stage.chance) && st.my_stage.chance <= 75, name + ': my_stage');
             if (st.kind === 'encore') ok(!!ALL_CARDS[st.encore.live] && !st.opp, name + ': a current Encore names its Live and no opponent');
-            else ok(!!catalog.starter_decks[st.opp.starter] && st.opp.aces.every((no) => !!ALL_CARDS[no]), name + ': opponent starter and aces are known');
-            if (st.kind === 'boss') ok(!!ALL_CARDS[st.boss.stage_card] && typeof st.attempts_lost === 'number', name + ': boss row');
+            else ok(!!catalog.starter_decks[st.opp.starter] && st.opp.aces.every((no) => !!ALL_CARDS[no]) && st.stage.length >= 1, name + ': opponent starter, aces and Stage are known');
+            if (st.kind === 'boss') ok(st.boss.stage_card === st.stage[0].card && typeof st.attempts_lost === 'number', name + ': boss row');
           }
         });
-        eq(r.stops.filter((st) => st.state === 'current').length, r.status === 'active' && r.stage !== 'draft' ? 1 : 0, name + ': one current stop while a stop is to be played');
+        eq(r.stops.filter((st) => st.state === 'current').length, active && r.stage !== 'draft' ? 1 : 0, name + ': one current row while a stop is to be chosen or played');
+        // The map.
+        const layers = r.map.layers;
+        eq(layers.map((row) => row.length).join(','), '1,3,3,3,3,2,1', name + ': the map has 1, 3, 3, 3, 3, 2, 1 nodes');
+        layers.forEach((row, i) => row.forEach((n, lane) => {
+          const at = name + ': node ' + i + '-' + lane;
+          ok(n.id === i + '-' + lane && n.index === i && n.lane === lane, at + ' id, index, lane');
+          ok(named('kind', n.kind) && named('venue', n.venue), at + ' kind and venue have names in the text pack');
+          ok(['done', 'current', 'open', 'ahead', 'off'].includes(n.state), at + ' state "' + n.state + '"');
+          ok(Array.isArray(n.next) && n.next.every((to) => i + 1 < layers.length && Number.isInteger(to) && to >= 0 && to < layers[i + 1].length), at + ' leads to lanes of the next layer');
+          eq(n.next.length > 0, i + 1 < layers.length, at + ' leads on, except the last');
+          const isMatch = MATCH_KINDS.includes(n.kind);
+          if (isMatch && (n.state === 'done' || n.state === 'current')) ok(typeof n.won === 'boolean', at + ' says whether it was won');
+          if (n.state === 'open' && isMatch) {
+            ok(named('difficulty', n.cpu_difficulty) && whole(n.pay.coins) && whole(n.pay.medals), at + ' names its difficulty and pay');
+            if (n.kind !== 'encore') ok(typeof n.opp.deck_label === 'string' && n.opp.deck_label !== '' && whole(n.stage_count), at + ' names its opponent and Stage count');
+          }
+        }));
+        const open = layers.flat().filter((n) => n.state === 'open');
+        eq(JSON.stringify(open.map((n) => n.lane)), JSON.stringify(r.route ? r.route.options : []), name + ': the open nodes are route.options');
+        if (r.route) ok(r.route.stop === r.stop && r.route.options.length > 0 && open.every((n) => n.index === r.stop), name + ': route names the layer the run stands on');
+        r.stops.forEach((st, i) => {
+          if (st.kind === 'route') return;
+          const taken = layers[i].filter((n) => n.state === 'done' || n.state === 'current');
+          ok(taken.length === 1 && taken[0].kind === st.kind && taken[0].venue === st.venue, name + ': the row of layer ' + i + ' is the node taken there');
+        });
+        if (r.shop) {
+          const shop = r.shop;
+          eq(Object.keys(shop).join(','), 'stop,bought,cards,perks,stamina', name + ': shop keys');
+          eq(shop.stop, r.stop, name + ': shop.stop');
+          eq(shop.cards.length + '/' + shop.perks.length, '3/2', name + ': three cards and two upgrades');
+          shop.cards.forEach((c, i) => {
+            eq(Object.keys(c).join(','), 'item,no,price,sold,legal,suggest', name + ': shop card keys');
+            ok(!!ALL_CARDS[c.no] && whole(c.price) && c.price > 0 && typeof c.sold === 'boolean', name + ': shop card ' + i);
+            swapOk(name, 'shop card ' + i, r.deck.main, c.legal, c.suggest);
+          });
+          shop.perks.forEach((p) => {
+            eq(Object.keys(p).join(','), 'item,id,price,sold', name + ': shop upgrade keys');
+            ok(named('upgradeName', p.id) && named('upgradeDesc', p.id) && whole(p.price) && p.price > 0, name + ': shop upgrade "' + p.id + '"');
+          });
+          eq(Object.keys(shop.stamina).join(','), 'item,price,sold', name + ': shop Stamina keys');
+          const items = shop.cards.concat(shop.perks, [shop.stamina]);
+          eq(new Set(items.map((it) => it.item)).size, items.length, name + ': shop item names are unique');
+          ok(shop.bought.every((id) => items.some((it) => it.item === id && it.sold)), name + ': everything bought here is an item of the shop, marked sold');
+        }
         if (r.draft) {
           eq(r.draft.offer.length, 3, name + ': three offers');
           r.draft.offer.forEach((no, i) => {
             ok(!!ALL_CARDS[no], name + ': offer ' + i + ' is in the catalog');
-            ok(r.draft.legal[i].every((x) => Number.isInteger(x) && x >= 0 && x < 60), name + ': legal[' + i + '] are deck positions');
-            ok(r.draft.suggest[i] == null || r.draft.legal[i].includes(r.draft.suggest[i]), name + ': suggest[' + i + '] is legal');
+            swapOk(name, 'offer ' + i, r.deck.main, r.draft.legal[i], r.draft.suggest[i]);
           });
         }
       }
@@ -641,7 +919,7 @@ async function fixtureChecks() {
     for (const name of Object.keys(FX).filter((n) => n.startsWith('room_state'))) {
       const s = FX[name];
       eq(Object.keys(s.tour).join(','), 'run_id,stop,attempt,kind,venue,total,passive_cpu,goal_live', name + ': s.tour fields');
-      ok(/^[0-9A-F]{12}$/.test(s.tour.run_id) && s.tour.total === 5, name + ': s.tour.run_id and total');
+      ok(/^[0-9A-F]{12}$/.test(s.tour.run_id) && s.tour.total === 7, name + ': s.tour.run_id and total');
       ok(typeof enPack.venue[s.tour.venue] === 'string', name + ': s.tour.venue has a name');
       eq(s.tour.kind === 'encore' ? !!ALL_CARDS[s.tour.goal_live] : s.tour.goal_live === null, true, name + ': goal_live is a card only in an Encore');
       ok(!s._fixture.top_keys.includes('rng'), name + ': no "rng" among the keys the player is sent');
@@ -657,6 +935,19 @@ async function fixtureChecks() {
     eq(Object.keys(start).join(','), 'success,room_id,player_token,cpu_token,player_id,cpu_difficulty,run,sync_enabled', 'tour_match_start keys');
     eq(start.room_id, start.run.room.room_id, 'tour_match_start names the run\'s open room');
     eq(Object.keys(FX.tour_new).join(','), 'success,run_token,run', 'tour_new keys');
+    eq(Object.keys(FX.tour_meta).join(','), 'success,meta', 'tour_meta keys');
+    ok(!FX.fail_sign_in_required.meta && !!FX.fail_upgrade_maxed.meta, 'sign_in_required carries no list; upgrade_maxed still does');
+    // Every text the server can select by a value has an entry, in every language.
+    for (const loc of LOCALES) {
+      const pack = JSON.parse(read('tour_' + loc + '.json'));
+      const want = { venue: ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest'], kind: MATCH_KINDS.concat('shop', 'rest'),
+        stakes: MATCH_KINDS.concat('bossRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
+        upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'], upgradeEffect: ['rehearsal', 'stamina', 'advance'] };
+      Object.keys(want).forEach((family) => want[family].forEach((id) => {
+        const v = (pack[family] || {})[id];
+        ok(typeof v === 'string' && v.trim() !== '', 'tour_' + loc + '.json has ' + family + '.' + id);
+      }));
+    }
   });
 }
 
@@ -675,7 +966,8 @@ async function run() {
     await idle();
     eq(view(), 'home', 'Home is shown');
     ok($id('screen-tour').classList.contains('active'), 'the Tour screen is the active screen');
-    ok(has(rootEl(), T('home.start')) && has(rootEl(), T('home.guestNote')) && has(rootEl(), T('home.how3')), 'Home text for a guest');
+    ok(has(rootEl(), T('home.start')) && has(rootEl(), T('home.guestNote')) && ['how1', 'how2', 'how3', 'how4', 'how5'].every((k) => has(rootEl(), T('home.' + k))), 'Home text for a guest');
+    ok(!findAct('to-meta'), 'a guest has no Upgrades to look at');
     audit('home');
     click('to-setup');
     eq(view(), 'setup', 'Setup is shown');
@@ -698,19 +990,29 @@ async function run() {
     const ptr = storedPointer();
     ok(ptr && ptr.run_id === fx.run.run_id && ptr.run_token === fx.run_token && ptr.seed === fx.run.seed && ptr.room_id === null, 'the run is remembered on this device');
     ok(has(rootEl(), fx.run.seed_display), 'the code is shown');
-    eq(rootEl().querySelectorAll('.tour-stop').length, 5, 'five stops');
+    checkMap(fx.run, 'route', true);
+    ok(has(rootEl(), T('map.title')) && has(rootEl(), T('map.progress', { n: 1, total: 7 })), 'the map is titled and says how far the run is');
+    eq(rootEl().querySelectorAll('.tour-stop').length, 1, 'the stop to play has its card');
     const cur = currentStop(fx.run);
-    ok(has(rootEl(), T('stakes.sprint')) && has(rootEl(), T('reward.win')) && has(rootEl(), T('reward.lose')), 'stakes and rewards of the current stop');
+    const stopCard = rootEl().querySelector('.tour-stop');
+    ok(has(stopCard, T('venue.' + cur.venue)) && has(stopCard, T('route.stop', { n: 1 })) && has(stopCard, T('route.stateCurrent')), 'the card names the venue, the stop and its state');
+    // A guest earns no Coins: the reward line names the Tour Medals only.
+    ok(has(rootEl(), T('stakes.sprint')) && has(rootEl(), T('reward.winPayGuest', { medals: cur.pay.medals })) && has(rootEl(), T('reward.lose')), 'stakes and rewards of the current stop');
+    ok(!has(rootEl(), T('reward.winPay', { coins: cur.pay.coins, medals: cur.pay.medals })), 'no Coin amount is promised to a guest');
     ok(has(rootEl(), deckLabel(cur.opp.starter)) && has(rootEl(), T('difficulty.' + cur.cpu_difficulty)), 'opponent deck and difficulty');
     cur.opp.aces.forEach((no) => ok(!!rootEl().querySelector('[data-tour-card="' + no + '"]'), 'card to watch ' + no + ' is shown'));
-    ['street', 'livehouse', 'encore', 'arena', 'dome'].forEach((v) => ok(has(rootEl(), T('venue.' + v)), 'venue ' + v + ' is named'));
+    ok(cur.stage.length > 0 && has(rootEl(), T('route.bossStage')), 'the opponent\'s starting Stage is announced');
+    cur.stage.forEach((x) => ok(!!rootEl().querySelector('[data-tour-card="' + x.card + '"]') && has(rootEl(), cardName(x.card)), 'the Member on the opponent\'s Stage (' + x.card + ') is shown by name'));
+    ok(!has(rootEl(), T('route.myStageSure')) && !rootEl().querySelector('.tour-headstart'), 'no head start is promised without an upgrade');
     eq(textOf($id('tour-start')), T('route.start'), 'main button reads Start');
+    ok(!$id('tour-go') && !$id('tour-preview'), 'no route choice while a stop is to be played');
     ok(!findAct('forfeit') && !!rootEl().querySelector('[data-tour-act="abandon"]'), 'no "give up" entry before a match is open');
     eq(rootEl().querySelectorAll('.tour-heart.is-on').length, 3, 'three Stamina');
+    checkHud(fx.run, 'route');
     // A guest earns no Coins, so the Route shows no running total for them.
     ok(!rootEl().querySelector('.tour-coins'), 'no Coins total for a guest');
     eq(textOf($id('btn-hub-tour').querySelector('.llc-menu-item-title')), T('home.continue'), 'menu tile reads Continue Tour');
-    eq(textOf($id('btn-auth-tour').querySelector('.llc-menu-item-sub')), T('home.continueSub', { n: 1, total: 5 }), 'menu tile names the stop');
+    eq(textOf($id('btn-auth-tour').querySelector('.llc-menu-item-sub')), T('home.continueSub', { n: 1, total: 7 }), 'menu tile names the stop');
     audit('route');
     click('deck');
     const sheet = $id('tour-sheet');
@@ -779,7 +1081,11 @@ async function run() {
     await openWithRun(fx, { signedIn: true });
     eq(view(), 'route', 'Route');
     eq(textOf($id('tour-start')), T('route.start'), 'main button reads Start');
-    ok(has(rootEl(), T('route.stateCurrent')) && has(rootEl(), T('route.stateLocked')), 'stop states');
+    const cur = currentStop(fx.run);
+    ok(has(rootEl().querySelector('.tour-stop'), T('route.stateCurrent')), 'the stop to play reads Next stop');
+    checkMap(fx.run, 'route ready', true);
+    checkHud(fx.run, 'route ready');
+    ok(has(rootEl(), T('reward.winPay', { coins: cur.pay.coins, medals: cur.pay.medals })) && has(rootEl(), T('route.coins', { n: 0 })), 'a signed-in player is told the Coins and Tour Medals of a win');
     ok(!findAct('forfeit'), 'no "give up" entry');
     eq(world.toasts.length, 0, 'no message');
     audit('route ready');
@@ -793,6 +1099,7 @@ async function run() {
     eq(view(), 'route', 'Route');
     eq(textOf($id('tour-start')), T('route.resume'), 'main button reads Resume match');
     ok(has(rootEl(), T('route.stateLive')), 'the stop reads Match in progress');
+    checkMap(fx.run, 'route with a match open', true);
     click('menu');
     ok(!$id('tour-menu').hidden && !!findAct('forfeit') && !!findAct('abandon'), 'the menu offers Give up this stop and End Tour');
     audit('route with a match open');
@@ -831,11 +1138,18 @@ async function run() {
     await openWithRun(fx, { signedIn: true });
     eq(view(), 'route', 'Route');
     eq(textOf($id('tour-start')), T('route.retryBoss'), 'main button reads Try again');
-    ok(has(rootEl(), T('stakes.boss')) && has(rootEl(), T('stakes.bossRetry')) && has(rootEl(), T('reward.winBoss')), 'stakes of the last stop');
-    ok(has(rootEl(), T('route.attempt', { n: cur.attempts_lost + 1 })), 'the attempt is numbered');
+    ok(has(rootEl(), T('stakes.boss')) && has(rootEl(), T('stakes.bossRetry')) && has(rootEl(), T('reward.winBossPay', { coins: cur.pay.coins, medals: cur.pay.medals })), 'stakes of the last stop');
+    ok(cur.attempts_lost > 0 && has(rootEl(), T('route.attempt', { n: cur.attempts_lost + 1 })), 'the attempt is numbered');
     ok(has(rootEl(), T('route.bossStage')) && !!rootEl().querySelector('[data-tour-card="' + cur.boss.stage_card + '"]'), 'the Member already on Stage is shown');
+    eq(cur.stage.length, 2, 'the fixture has two Members on the opponent\'s Stage');
+    cur.stage.forEach((x) => ok(!!rootEl().querySelector('[data-tour-card="' + x.card + '"]'), 'Stage Member ' + x.card + ' is shown'));
+    // The run owns Opening Act: the player's own head start is certain.
+    ok(cur.my_stage.sure === true && textOf(rootEl().querySelector('.tour-headstart')) === T('route.myStageSure'), 'the player\'s own Member on Stage is announced');
     eq(rootEl().querySelectorAll('.tour-heart.is-on').length, fx.run.stamina, 'Stamina left');
-    eq(rootEl().querySelectorAll('.tour-stop.is-won').length, 4, 'four stops cleared');
+    eq(rootEl().querySelectorAll('.tour-node.is-won').length, 3, 'three matches won on the map');
+    eq(rootEl().querySelectorAll('.tour-node.is-done').length, 6, 'six stops behind the run, shops and rest stops included');
+    checkMap(fx.run, 'route boss retry', true);
+    checkHud(fx.run, 'route boss retry');
     ok(has(rootEl(), T('route.coins', { n: fx.run.coins.earned })), 'Coins earned so far');
     audit('route boss retry');
   });
@@ -844,8 +1158,13 @@ async function run() {
     const fx = FX.tour_state_cleared;
     await openWithRun(fx, { signedIn: true });
     eq(view(), 'summary', 'Summary');
-    ok(has(rootEl(), T('summary.clearedTitle')) && has(rootEl(), T('summary.stopsWon', { n: 5, total: 5 })), 'title and stops cleared');
-    ok(has(rootEl(), T('summary.coinsPaid', { n: fx.run.coins.granted })), 'Coins paid');
+    ok(has(rootEl(), T('summary.clearedTitle')) && has(rootEl(), T('summary.stopsWon', { n: 4 })), 'title and matches won');
+    ok(fx.run.coins.granted > 0 && has(rootEl(), T('summary.coinsPaid', { n: fx.run.coins.granted })), 'Coins paid');
+    ok(fx.run.bank.granted > 0 && has(rootEl(), T('summary.medalsPaid', { n: fx.run.bank.granted })) && has(rootEl(), T('summary.medalsBalance', { n: fx.run.bank.balance })), 'Tour Medals kept, and the account total');
+    ok(!has(rootEl(), T('summary.medalsKept', { n: fx.run.bank.amount })) && !has(rootEl(), T('summary.medalsNone')), 'one line for the Medals of this Tour');
+    eq(textOf(findAct('to-meta')), T('summary.toUpgrades'), 'the way to the Upgrades screen is offered');
+    checkMap(fx.run, 'summary cleared', false);
+    ok(!rootEl().querySelector('.tour-status') && !findAct('start-stop') && !findAct('route-go'), 'a finished run has no status box and nothing to start');
     fx.run.swaps.forEach((sw) => ok(has(rootEl(), T('summary.swapLine', { in: cardName(sw.in), out: cardName(sw.out) })), 'deck change is listed'));
     ok(fx.run.swaps.length > 0, 'the fixture has a deck change');
     ok(world.calls.some((c) => c.startsWith('coins:')), 'the Coin balance on the page is refreshed');
@@ -861,6 +1180,8 @@ async function run() {
     await openWithRun(FX.tour_state_cleared_guest);
     eq(view(), 'summary', 'Summary');
     ok(has(rootEl(), T('summary.clearedTitle')) && has(rootEl(), T('summary.coinsGuest')) && has(rootEl(), T('summary.noChanges')), 'guest summary');
+    ok(has(rootEl(), T('summary.medalsGuest')) && !has(rootEl(), T('summary.medalsKept', { n: FX.tour_state_cleared_guest.run.bank.amount })) && !findAct('to-meta'), 'a guest keeps no Tour Medals and is told how to');
+    checkMap(FX.tour_state_cleared_guest.run, 'summary cleared guest', false);
     ok(!world.calls.some((c) => c.startsWith('coins:')), 'no Coin refresh for a guest');
     audit('summary cleared guest');
     click('new-tour');
@@ -872,8 +1193,9 @@ async function run() {
     const fx = FX.tour_state_failed;
     await openWithRun(fx);
     eq(view(), 'summary', 'Summary');
-    ok(has(rootEl(), T('summary.failedTitle')) && has(rootEl(), T('summary.stopsWon', { n: 0, total: 5 })), 'title and stops cleared');
-    eq(rootEl().querySelectorAll('.tour-stop.is-lost').length, 3, 'three lost stops');
+    ok(has(rootEl(), T('summary.failedTitle')) && has(rootEl(), T('summary.stopsWon', { n: 0 })), 'title and matches won');
+    eq(rootEl().querySelectorAll('.tour-node.is-lost').length, 3, 'three lost stops on the map');
+    checkMap(fx.run, 'summary failed', false);
     audit('summary failed');
     // Play this Tour again: the same code, a new run.
     prepare('tour_new', FX.tour_new);
@@ -890,6 +1212,8 @@ async function run() {
     eq(world.toasts.filter((m) => m === T('route.restarted')).length, 1, 'said once that the stop starts over');
     eq(rootEl().querySelectorAll('.tour-heart.is-on').length, 3, 'no Stamina lost');
     eq(textOf($id('tour-start')), T('route.start'), 'main button reads Start');
+    checkMap(fx.run, 'route voided', true);
+    checkHud(fx.run, 'route voided');
     audit('route voided');
   });
 
@@ -898,19 +1222,26 @@ async function run() {
     eq(view(), 'summary', 'Summary');
     ok(has(rootEl(), T('summary.abandonedTitle')), 'title');
     ok(!world.toasts.includes(T('route.restarted')), 'a finished run says nothing about a lost room');
+    checkMap(FX.tour_abandon.run, 'summary ended early', false);
+    eq(rootEl().querySelectorAll('.tour-node.is-off').length, FX.tour_abandon.run.map.layers.flat().filter((n) => n.state === 'off').length, 'the stops never reached are shown as off the route');
     audit('summary ended early');
   });
 
   await scenario('Coins on the way, then paid; daily limit (answers changed by hand)', async () => {
+    const paid = FX.tour_state_cleared.run;
     const pending = clone(FX.tour_state_cleared);
     Object.assign(pending.run.coins, { state: 'pending', granted: 0, balance: null });
+    Object.assign(pending.run.bank, { granted: 0, balance: null });
     await openWithRun(pending, { signedIn: true });
     ok(view() === 'summary' && has(rootEl(), T('summary.coinsPending')), 'Coins on the way');
+    // Until the payout lands the Summary names what the run keeps, not an account total.
+    ok(has(rootEl(), T('summary.medalsKept', { n: pending.run.bank.amount })) && !has(rootEl(), T('summary.medalsPaid', { n: paid.bank.granted })) && !findAct('to-meta'), 'Tour Medals to be kept, no account total yet');
     ok(!world.calls.some((c) => c.startsWith('coins:')), 'no balance refresh yet');
     audit('summary pending');
     prepare('tour_state', FX.tour_state_cleared);
     await advance(3000);
-    ok(has(rootEl(), T('summary.coinsPaid', { n: 260 })) && world.calls.some((c) => c.startsWith('coins:')), 'asked again after a moment: paid');
+    ok(has(rootEl(), T('summary.coinsPaid', { n: paid.coins.granted })) && world.calls.some((c) => c.startsWith('coins:')), 'asked again after a moment: paid');
+    ok(has(rootEl(), T('summary.medalsPaid', { n: paid.bank.granted })) && has(rootEl(), T('summary.medalsBalance', { n: paid.bank.balance })) && !!findAct('to-meta'), 'the Tour Medals arrived with the Coins');
     const capped = clone(FX.tour_state_cleared);
     Object.assign(capped.run.coins, { state: 'paid', granted: 0, capped: true });
     await openWithRun(capped, { signedIn: true });
@@ -992,7 +1323,7 @@ async function run() {
   await scenario('tour_draft_pick failures', async () => {
     const cases = [
       ['fail_pick_invalid', 'error.generic', 'draft'],
-      ['fail_replace_invalid', 'error.generic', 'draft'],
+      ['fail_replace_invalid', 'error.replaceInvalid', 'draft'],
       ['fail_stage_mismatch', 'error.stageMismatch', 'draft'],
       ['fail_stop_in_progress', 'error.stageMismatch', 'route'],
     ];
@@ -1041,7 +1372,7 @@ async function run() {
     G.gameState = clone(FX.room_state_sprint);
     await advance(1000);
     const pill = $id('tour-match-pill');
-    ok(!pill.hidden && has(pill, T('match.pill', { n: 1, total: 5 })), 'the pill names the stop');
+    ok(!pill.hidden && has(pill, T('match.pill', { n: 1, total: 7 })), 'the pill names the stop');
     audit('match pill');
 
     G.replayMode = true;
@@ -1067,7 +1398,9 @@ async function run() {
     eq(TM().onMatchFinished(G.gameState, {}), true, 'a second finish call for the same room changes nothing');
     await idle();
     eq(world.net.log.filter((l) => l.action === 'tour_state').length, 1, 'the result is asked for once');
-    ok(has(card, T('result.winTitle')) && has(card, T('result.coins', { n: 30 })) && has(card, T('venue.street')) && has(card, T('route.stop', { n: 1 })), 'result card: stop cleared, Coins, venue');
+    const won = FX.tour_state_draft.run.last_result;
+    ok(has(card, T('result.winTitle')) && has(card, T('result.coins', { n: won.coins_delta })) && has(card, T('venue.street')) && has(card, T('route.stop', { n: 1 })), 'result card: stop cleared, Coins, venue');
+    ok(won.medals_delta > 0 && textOf(card.querySelector('.tour-result-medals')) === T('result.medals', { n: won.medals_delta }), 'result card: the Tour Medals of the win');
     eq(textOf(findAct('result-continue')), T('result.toDraft'), 'the button leads to the draft');
     ok(pill.hidden, 'the pill is gone');
     audit('result win');
@@ -1090,8 +1423,14 @@ async function run() {
     eq(lastToast(), T('draft.added', { in: cardName(sw.in), out: cardName(sw.out) }), 'the swap is announced by card name');
     eq(view(), 'route', 'Route');
     ok(has(rootEl(), T('route.newCards')) && !!rootEl().querySelector('.tour-new')?.querySelector('[data-tour-card="' + sw.in + '"]') && has(rootEl(), T('deck.newBadge')), 'the new card is shown on the Route');
-    ok(has(rootEl(), T('route.coins', { n: 30 })), 'Coins earned so far');
-    eq(rootEl().querySelectorAll('.tour-stop.is-won').length, 1, 'one stop cleared');
+    const next = FX.tour_draft_pick.run;
+    ok(has(rootEl(), T('route.coins', { n: next.coins.earned })), 'Coins earned so far');
+    eq(rootEl().querySelectorAll('.tour-node.is-won').length, 1, 'one stop cleared');
+    // After the pick the run stands before a choice of ways on.
+    ok(has(rootEl(), T('map.choose')) && textOf($id('tour-go')) === T('map.go') && !$id('tour-start'), 'the Route asks for the next stop');
+    checkMap(next, 'route after the draft', true);
+    checkHud(next, 'route after the draft');
+    eq(textOf($id('btn-hub-tour').querySelector('.llc-menu-item-sub')), T('home.continueSub', { n: 2, total: 7 }), 'menu tile names the next stop');
     audit('route after the draft');
     click('deck');
     ok(has($id('tour-sheet'), T('deck.newBadge')) && $id('tour-sheet').querySelector('.tour-cardbtn').getAttribute('data-tour-card') === sw.in, 'the deck sheet lists the new card first');
@@ -1108,8 +1447,11 @@ async function run() {
     click('draft-skip');
     await idle();
     eq(view(), 'route', 'Route');
-    ok(has(rootEl(), T('route.encoreLive')) && has(rootEl(), T('stakes.encore')), 'the Route shows the Encore as the next stop');
-    eq(rootEl().querySelectorAll('.tour-stop.is-won').length, 2, 'two stops cleared');
+    const next = FX.tour_draft_pick_skip.run;
+    ok(has(rootEl(), T('map.choose')) && has(rootEl(), T('map.progress', { n: 3, total: 7 })), 'the Route asks for the third stop');
+    checkMap(next, 'route after keeping the deck', true);
+    eq(rootEl().querySelectorAll('[data-tour-act="node"]').length, 2, 'two of the three nodes of the layer can still be reached');
+    eq(rootEl().querySelectorAll('.tour-node.is-won').length, 2, 'two stops cleared');
     // The row lists every card added so far; keeping the deck adds none and marks none as just added.
     eq(rootEl().querySelector('.tour-new').querySelectorAll('[data-tour-act="card"]').length, FX.tour_draft_pick_skip.run.swaps.length, 'the new-card row still lists the earlier pick only');
     ok(!rootEl().querySelector('.is-fresh') && world.toasts.length === 0, 'nothing is announced as just added');
@@ -1117,12 +1459,17 @@ async function run() {
   });
 
   await scenario('Encore: route, match pill, cleared', async () => {
-    const ready = FX.tour_draft_pick_skip;
+    // The Encore stop as it stands before its match (the start answer, with its room taken out again).
+    const ready = { success: true, run: clone(FX.tour_match_start_encore.run) };
+    ready.run.room = null;
+    ready.run.stage = 'ready';
     const cur = currentStop(ready.run);
-    await openWithRun(ready, { signedIn: true });
+    await openWithRun(ready);
     eq(view(), 'route', 'Route');
     ok(has(rootEl(), T('stakes.encore')) && has(rootEl(), T('route.encoreLive')) && !!rootEl().querySelector('[data-tour-card="' + cur.encore.live + '"]'), 'the Encore names its Live');
-    ok(!has(rootEl(), T('route.opponent')) && !has(rootEl(), T('route.watchFor')), 'no opponent line for the Encore');
+    ok(!has(rootEl(), T('route.opponent')) && !has(rootEl(), T('route.watchFor')) && !has(rootEl(), T('route.bossStage')), 'no opponent line for the Encore');
+    ok(has(rootEl().querySelector('.tour-stop'), T('venue.encore')) && has(rootEl(), T('reward.winPayGuest', { medals: cur.pay.medals })), 'the Encore card names its venue and its Tour Medals');
+    checkMap(ready.run, 'route encore', true);
     audit('route encore');
     prepare('tour_match_start', FX.tour_match_start_encore);
     click('start-stop');
@@ -1131,22 +1478,28 @@ async function run() {
     world.w.G.gameState = clone(FX.room_state_encore);
     await advance(1000);
     const pill = $id('tour-match-pill');
-    ok(has(pill, T('match.pill', { n: 3, total: 5 })) && has(pill, T('match.encoreGoal', { live: cardName(cur.encore.live) })), 'the pill names the Live to clear');
+    ok(has(pill, T('match.pill', { n: 2, total: 7 })) && has(pill, T('match.encoreGoal', { live: cardName(cur.encore.live) })), 'the pill names the Live to clear');
     audit('encore pill');
     world.w.G.gameState = finished(FX.room_state_encore_cleared);
     prepare('tour_state', FX.tour_state_encore_won);
     eq(TM().onMatchFinished(world.w.G.gameState, {}), true, 'taken over');
     await idle();
     const card = $id('overlay-tour-result');
-    ok(has(card, T('result.encoreWinTitle')) && has(card, T('result.coins', { n: 30 })) && has(card, T('venue.encore')), 'result card: Encore cleared');
+    const won = FX.tour_state_encore_won.run.last_result;
+    ok(has(card, T('result.encoreWinTitle')) && has(card, T('venue.encore')) && has(card, T('route.stop', { n: 2 })), 'result card: Encore cleared');
+    // This Tour is a guest's: the Tour Medals are shown, a Coin amount is not.
+    eq(JSON.stringify(card.querySelectorAll('.tour-result-coins').map(textOf)), JSON.stringify([T('result.medals', { n: won.medals_delta })]), 'result card: Tour Medals only for a guest');
     eq(textOf(findAct('result-continue')), T('result.toDraft'), 'the button leads to the draft');
     audit('result encore win');
     click('result-continue');
     eq(view(), 'draft', 'Draft');
   });
 
-  await scenario('Encore missed with the last Stamina: result, then Summary', async () => {
-    const fx = FX.tour_state_failed;
+  await scenario('Encore missed with the last Stamina: result, then Summary (last result changed by hand)', async () => {
+    // The fixture run lost its Encore at the second stop and ran out of Stamina one stop later. Here
+    // the Encore is the stop that ended it, so the run's last result is the Encore's.
+    const fx = clone(FX.tour_state_failed);
+    fx.run.last_result = { stop: FX.room_state_encore_lost.tour.stop, kind: 'encore', won: false, stamina_delta: -1, coins_delta: 0, medals_delta: 0, turns: 1, voided: false };
     const room = FX.room_state_encore_lost;
     makeWorld({ local: { lltcg_tour_v1: pointerFor(fx, { room_id: room.room_id }), tcg_active_game: JSON.stringify({ roomId: room.room_id, savedAt: Date.now() }) } });
     // A reload on the finished room: the board restores it and hands the finish to the module before any run view is known.
@@ -1164,6 +1517,7 @@ async function run() {
     const card = $id('overlay-tour-result');
     ok(has(card, T('result.encoreLoseTitle')) && has(card, T('result.staminaLost')) && has(card, T('result.staminaLeft', { n: 0 })), 'result card: the Live was not cleared, Stamina lost');
     eq(card.querySelectorAll('.tour-heart.is-on').length, 0, 'no Stamina left');
+    eq(card.querySelectorAll('.tour-result-coins').length, 0, 'a lost stop shows no Coins and no Tour Medals');
     eq(textOf(findAct('result-continue')), T('result.toSummary'), 'the button leads to the Summary');
     audit('result encore lost');
     click('result-continue');
@@ -1190,6 +1544,7 @@ async function run() {
     ok(has(card, T('result.loseTitle')) && has(card, T('result.staminaLost')) && has(card, T('result.staminaLeft', { n: 2 })) && has(card, T('stakes.bossRetry')), 'result card: lost, Stamina, try again note');
     ok(!!card.querySelector('.tour-heart.is-losing'), 'the lost Stamina is marked');
     eq(textOf(findAct('result-continue')), T('result.continue'), 'Continue');
+    eq(card.querySelectorAll('.tour-result-coins').length, 0, 'a lost stop shows no Coins and no Tour Medals');
     audit('result boss lost');
     click('result-continue');
     ok(view() === 'route' && textOf($id('tour-start')) === T('route.retryBoss'), 'Route offers Try again');
@@ -1202,12 +1557,45 @@ async function run() {
     prepare('tour_state', FX.tour_state_cleared);
     eq(TM().onMatchFinished(world.w.G.gameState, {}), true, 'taken over');
     await idle();
-    ok(has(card, T('summary.clearedTitle')) && !has(card, T('result.winTitle')) && has(card, T('result.coins', { n: 120 })), 'result card: the last stop says the Tour is complete, with its Coins');
+    const last = FX.tour_state_cleared.run.last_result;
+    ok(has(card, T('summary.clearedTitle')) && !has(card, T('result.winTitle')) && has(card, T('result.coins', { n: last.coins_delta })), 'result card: the last stop says the Tour is complete, with its Coins');
+    eq(textOf(card.querySelector('.tour-result-medals')), T('result.medals', { n: last.medals_delta }), 'result card: the Tour Medals of the last stop');
     eq(textOf(findAct('result-continue')), T('result.toSummary'), 'the button leads to the Summary');
     audit('result boss won');
     click('result-continue');
-    ok(view() === 'summary' && has(rootEl(), T('summary.clearedTitle')) && has(rootEl(), T('summary.coinsPaid', { n: 260 })), 'Summary: Tour complete, Coins paid');
+    ok(view() === 'summary' && has(rootEl(), T('summary.clearedTitle')) && has(rootEl(), T('summary.coinsPaid', { n: FX.tour_state_cleared.run.coins.granted })), 'Summary: Tour complete, Coins paid');
     audit('summary after the last stop');
+  });
+
+  await scenario('a lost stop: result card, then the choice of the next stop (finished room changed by hand)', async () => {
+    // The fixtures have no finished room for a lost first stop: the won one, for the guest run, with the CPU as winner.
+    const start = FX.tour_match_start_guest;
+    const before = { success: true, run: clone(start.run) };
+    before.run.room = null;
+    before.run.stage = 'ready';
+    await openWithRun(before);
+    prepare('tour_match_start', start);
+    click('start-stop');
+    await idle();
+    const lostRoom = finished(FX.room_state_sprint_finished);
+    lostRoom.room_id = start.room_id;
+    lostRoom.tour.run_id = start.run.run_id;
+    lostRoom.winner = 'p2';
+    world.w.G.gameState = lostRoom;
+    const after = FX.tour_forfeit_stop;
+    prepare('tour_state', after);
+    eq(TM().onMatchFinished(lostRoom, {}), true, 'taken over');
+    await idle();
+    const card = $id('overlay-tour-result');
+    ok(has(card, T('result.loseTitle')) && has(card, T('result.staminaLost')) && has(card, T('result.staminaLeft', { n: after.run.stamina })), 'result card: lost, Stamina');
+    eq(card.querySelectorAll('.tour-result-coins').length, 0, 'no Coins and no Tour Medals for a lost stop');
+    eq(textOf(findAct('result-continue')), T('result.toRoute'), 'the button leads to the choice of the next stop');
+    audit('result lost, route choice next');
+    click('result-continue');
+    ok(view() === 'route' && has(rootEl(), T('map.choose')) && textOf($id('tour-go')) === T('map.go'), 'the Route asks for the next stop');
+    checkMap(after.run, 'route after a lost stop', true);
+    checkHud(after.run, 'route after a lost stop');
+    audit('route after a lost stop');
   });
 
   await scenario('result could not be saved yet, then saved', async () => {
@@ -1254,8 +1642,10 @@ async function run() {
     eq(view(), 'route', 'Route');
     eq(lastToast(), T('result.staminaLost'), 'the lost Stamina is said');
     eq(rootEl().querySelectorAll('.tour-heart.is-on').length, 2, 'two Stamina left');
-    eq(rootEl().querySelectorAll('.tour-stop.is-lost').length, 1, 'the stop is lost');
-    eq(textOf($id('tour-start')), T('route.start'), 'the next stop can be started');
+    eq(rootEl().querySelectorAll('.tour-node.is-lost').length, 1, 'the stop is lost');
+    ok(!$id('tour-start') && textOf($id('tour-go')) === T('map.go') && rootEl().querySelectorAll('[data-tour-act="node"]').length === FX.tour_forfeit_stop.run.route.options.length, 'the next stop can be chosen');
+    checkMap(FX.tour_forfeit_stop.run, 'route after giving up', true);
+    ok(!findAct('forfeit'), 'nothing left to give up');
     ok(storedPointer().room_id === null && !world.storage.local.tcg_active_game, 'the given-up room is let go');
     eq(world.storage.local.tcg_cpu_difficulty, 'normal', 'the player\'s own CPU difficulty is put back');
     audit('route after giving up');
@@ -1601,19 +1991,653 @@ async function run() {
     ok($id('overlay-tour-result').shown && has($id('overlay-tour-result'), T('result.encoreLoseTitle')), 'the result card is up');
   });
 
+  await scenario('map: look at the stops that can be chosen, change, then confirm one', async () => {
+    const fx = FX.tour_state_route;
+    const r = fx.run;
+    const row = r.map.layers[r.route.stop];
+    await openWithRun(fx, { signedIn: true });
+    eq(view(), 'route', 'Route');
+    ok(has(rootEl(), T('map.choose')) && has(rootEl(), T('map.progress', { n: r.stop + 1, total: 7 })), 'the map asks for the next stop and says how far the run is');
+    checkMap(r, 'route choice', true);
+    checkHud(r, 'route choice');
+    const go = $id('tour-go');
+    ok(!!go && go.disabled && textOf(go) === T('map.go'), 'Go here waits for a choice');
+    ok(has(rootEl(), T('map.hint')) && !$id('tour-preview') && !rootEl().querySelector('.tour-node.is-on'), 'with several ways on, none is chosen for the player');
+    ok(!$id('tour-start') && !findAct('start-stop') && !rootEl().querySelector('.tour-stop'), 'there is no match to start yet');
+    eq(world.toasts.length, 0, 'no message');
+    audit('route choice');
+    fire(go, 'click');
+    await idle();
+    eq(sentTo('tour_route_pick').length, 0, 'Go here without a choice sends nothing');
+
+    // A match node: what it takes, what it pays, who waits there.
+    click('node', { 'data-tour-i': 1 });
+    const n1 = row[1];
+    const chosen = findAct('node', { 'data-tour-i': 1 });
+    ok(chosen.classList.contains('is-on') && chosen.getAttribute('aria-pressed') === 'true', 'the tapped node is marked as chosen');
+    eq(rootEl().querySelectorAll('.tour-node.is-on').length, 1, 'one node is chosen at a time');
+    let pv = $id('tour-preview');
+    ok(!!pv && has(pv, T('venue.' + n1.venue)) && has(pv, T('kind.' + n1.kind)) && has(pv, T('stakes.' + n1.kind)), 'the preview names venue, kind and stakes');
+    ok(has(pv, T('reward.winPay', n1.pay)) && has(pv, T('reward.lose')), 'the preview names what a win pays and what a loss costs');
+    ok(has(pv, n1.opp.deck_label) && has(pv, T('difficulty.' + n1.cpu_difficulty)), 'the preview names the opponent deck and the CPU difficulty');
+    ok(has(pv, n1.stage_count === 1 ? T('map.oppStageOne') : T('map.oppStage', { n: n1.stage_count })), 'the preview says how many Members the opponent starts with');
+    ok(!$id('tour-go').disabled && !has(rootEl(), T('map.hint')), 'Go here is enabled');
+    checkMap(r, 'route choice with a node chosen', true);
+    audit('route choice with a match node chosen');
+
+    // The shop node of the same layer.
+    click('node', { 'data-tour-i': 2 });
+    pv = $id('tour-preview');
+    ok(has(pv, T('venue.shop')) && has(pv, T('kind.shop')) && has(pv, T('map.shopDesc')) && !pv.querySelector('.tour-rewards'), 'the preview of a shop says what it sells, and promises no match reward');
+    eq(findAct('node', { 'data-tour-i': 1 }).getAttribute('aria-pressed') + '/' + findAct('node', { 'data-tour-i': 2 }).getAttribute('aria-pressed'), 'false/true', 'the choice moved to the other node');
+    audit('route choice with the shop chosen');
+    eq(sentTo('tour_route_pick').length, 0, 'looking at nodes sends nothing');
+
+    click('node', { 'data-tour-i': 0 });
+    prepare('tour_route_pick', (body) => {
+      eq(JSON.stringify([body.stop, body.lane]), JSON.stringify([r.route.stop, 0]), 'tour_route_pick names the layer and the lane of the chosen node');
+      eq(Object.keys(body).sort().join(','), 'lane,run_id,run_token,stop', 'tour_route_pick body keys');
+      return FX.tour_route_pick;
+    });
+    click('route-go');
+    tapAgain('route-go');
+    await idle();
+    eq(sentTo('tour_route_pick').length, 1, 'a double tap on Go here sends one choice');
+    const after = FX.tour_route_pick.run;
+    const stop = currentStop(after);
+    eq(view(), 'route', 'Route');
+    eq(textOf($id('tour-start')), T('route.start'), 'the chosen match stop can be started');
+    ok(!$id('tour-go') && !$id('tour-preview'), 'the route choice is over');
+    const card = rootEl().querySelector('.tour-stop');
+    ok(has(card, T('venue.' + stop.venue)) && has(card, T('route.stop', { n: after.stop + 1 })) && has(card, deckLabel(stop.opp.starter)), 'the stop card is the chosen node');
+    checkMap(after, 'route after choosing', true);
+    eq(rootEl().querySelectorAll('.tour-node.is-off').length, after.map.layers.flat().filter((n) => n.state === 'off').length, 'the ways not taken are shown as off the route');
+    eq(world.toasts.length, 0, 'no message');
+    audit('route after choosing');
+  });
+
+  await scenario('map: a rest stop is entered by choosing it and says once what it gave; a single way on is selected from the start', async () => {
+    const fx = FX.tour_draft_pick_skip;
+    const r = fx.run;
+    const lane = r.route.options.find((l) => r.map.layers[r.route.stop][l].kind === 'rest');
+    await openWithRun(fx, { signedIn: true });
+    if (!ok(lane !== undefined, 'the fixture offers a rest stop')) return;
+    click('node', { 'data-tour-i': lane });
+    const pv = $id('tour-preview');
+    ok(has(pv, T('venue.rest')) && has(pv, T('kind.rest')) && has(pv, T('map.restDesc')), 'the preview of a rest stop says what it gives');
+    prepare('tour_route_pick', (body) => {
+      eq(JSON.stringify([body.stop, body.lane]), JSON.stringify([r.route.stop, lane]), 'tour_route_pick names the rest stop');
+      return FX.tour_route_pick_rest;
+    });
+    click('route-go');
+    await idle();
+    const after = FX.tour_route_pick_rest.run;
+    const lr = after.last_result;
+    ok(lr.kind === 'rest' && lr.stamina_delta === 0 && lr.medals_delta > 0, 'the fixture rested at full Stamina: Tour Medals instead');
+    const gave = T('rest.medals', { n: lr.medals_delta });
+    eq(view(), 'route', 'the run moved on: Route');
+    eq(world.toasts.filter((m) => m === gave).length, 1, 'what the rest stop gave is said once');
+    eq(textOf(rootEl().querySelector('.tour-rested')), gave, 'and stays readable on the Route');
+    checkHud(after, 'route after the rest stop');
+    checkMap(after, 'route after the rest stop', true);
+    // One way on: still the player's tap, but it is selected from the start.
+    eq(after.route.options.length, 1, 'the fixture has a single way on');
+    const only = after.route.options[0];
+    const node = after.map.layers[after.route.stop][only];
+    const btn = findAct('node', { 'data-tour-i': only });
+    ok(!!btn && btn.classList.contains('is-on') && btn.getAttribute('aria-pressed') === 'true', 'the single option is selected from the start');
+    ok(has($id('tour-preview'), T('venue.' + node.venue)) && has($id('tour-preview'), T('stakes.' + node.kind)) && !has(rootEl(), T('map.hint')), 'its preview is open');
+    ok(!$id('tour-go').disabled, 'Go here is enabled');
+    eq(sentTo('tour_route_pick').length, 1, 'nothing is sent for it until the player confirms');
+    audit('route after the rest stop');
+
+    // Opening the Tour again does not repeat the message.
+    world.toasts.length = 0;
+    prepare('tour_state', FX.tour_route_pick_rest);
+    await TM().open();
+    await idle();
+    ok(world.toasts.length === 0 && textOf(rootEl().querySelector('.tour-rested')) === gave, 'opened again: not said a second time, the line stays');
+    eq(storedPointer().rest_seen, String(lr.stop), 'the device remembers which rest stop it announced');
+
+    prepare('tour_route_pick', (body) => {
+      eq(JSON.stringify([body.stop, body.lane]), JSON.stringify([after.route.stop, only]), 'confirming sends the preselected node');
+      return { httpError: 503 };
+    });
+    click('route-go');
+    await idle();
+    ok(lastToast() === T('error.network') && view() === 'route', 'a request that fails: connection message, Route stays');
+    ok(findAct('node', { 'data-tour-i': only }).classList.contains('is-on') && !$id('tour-go').disabled, 'the single option is selected again and can be confirmed again');
+    endScenario();
+
+    // The same answer with Stamina given back (changed by hand: the fixture run rested at full Stamina).
+    const healed = clone(FX.tour_route_pick_rest);
+    Object.assign(healed.run.last_result, { stamina_delta: 1, medals_delta: 0 });
+    await openWithRun(healed, { signedIn: true });
+    eq(world.toasts.filter((m) => m === T('rest.stamina')).length, 1, 'Stamina back: said once');
+    eq(textOf(rootEl().querySelector('.tour-rested')), T('rest.stamina'), 'Stamina back: the line on the Route');
+    audit('route after a rest stop that gave Stamina');
+    endScenario();
+
+    // A rest stop that is further back is no longer on the Route.
+    await openWithRun(FX.tour_shop_leave, { signedIn: true });
+    ok(FX.tour_shop_leave.run.last_result.kind === 'rest' && view() === 'route' && !rootEl().querySelector('.tour-rested'), 'an older rest stop has no line on the Route');
+  });
+
+  await scenario('tour_route_pick failures', async () => {
+    const cases = [
+      ['fail_route_invalid', 'error.routeInvalid', 'route'],
+      ['fail_stage_mismatch', 'error.stageMismatch', 'draft'],
+    ];
+    for (const [fxName, msg, wantView] of cases) {
+      await openWithRun(FX.tour_state_route, { signedIn: true });
+      click('node', { 'data-tour-i': 1 });
+      prepare('tour_route_pick', FX[fxName]);
+      click('route-go');
+      await idle();
+      eq(lastToast(), T(msg), fxName + ': message');
+      eq(view(), wantView, fxName + ': the screen follows the run in the answer');
+      if (wantView === 'route') {
+        ok($id('tour-go').disabled && !rootEl().querySelector('.tour-node.is-on') && !$id('tour-preview'), fxName + ': the refused choice is cleared');
+        ok(rootEl().querySelectorAll('[data-tour-act="node"]').every((b) => !b.disabled), fxName + ': the nodes can be chosen again');
+        checkMap(FX[fxName].run, fxName, true);
+      }
+      audit(fxName);
+      endScenario();
+    }
+    for (const [status, msg] of [[429, 'error.busy'], [503, 'error.network']]) {
+      await openWithRun(FX.tour_state_route, { signedIn: true });
+      click('node', { 'data-tour-i': 0 });
+      prepare('tour_route_pick', { httpError: status });
+      click('route-go');
+      await idle();
+      ok(lastToast() === T(msg) && view() === 'route', 'HTTP ' + status + ': message, Route stays');
+      ok(rootEl().querySelectorAll('[data-tour-act="node"]').length === 3 && rootEl().querySelectorAll('[data-tour-act="node"]').every((b) => !b.disabled), 'HTTP ' + status + ': the nodes can be chosen again');
+      endScenario();
+    }
+    await openWithRun(FX.tour_state_route, { signedIn: true });
+    click('node', { 'data-tour-i': 0 });
+    prepare('tour_route_pick', FX.fail_run_not_found);
+    click('route-go');
+    await idle();
+    ok(lastToast() === T('error.runMissing') && view() === 'home' && storedPointer() === null, 'run_not_found: message, Home, run forgotten');
+  });
+
+  await scenario('shop: items, prices and why an item cannot be bought', async () => {
+    const fx = FX.tour_state_shop;
+    const shop = fx.run.shop;
+    await openWithRun(fx, { signedIn: true });
+    eq(view(), 'shop', 'Shop');
+    ok(textOf(rootEl().querySelector('.tour-title')) === T('venue.shop') && has(rootEl(), T('shop.sub')), 'the shop is titled with its venue');
+    ok(has(rootEl(), T('shop.cards')) && has(rootEl(), T('shop.cardsHint')) && has(rootEl(), T('shop.extras')), 'both sections are titled');
+    checkHud(fx.run, 'shop');
+    ok(!rootEl().querySelector('.tour-coins'), 'the shop shows Tour Medals, not the Coin total');
+    const offers = () => rootEl().querySelectorAll('.tour-offer');
+    const rows = () => rootEl().querySelectorAll('.tour-shop-item');
+    eq(offers().length + '/' + rows().length, shop.cards.length + '/' + (1 + shop.perks.length), 'three cards; the Stamina refill and two upgrades');
+    shop.cards.forEach((c, i) => checkShopCard(offers()[i], c, '', 'shop card ' + i));
+    // Stamina is full: the refill is marked sold by the server without having been bought.
+    eq(fx.run.stamina + '/' + shop.stamina.sold, fx.run.stamina_max + '/true', 'the fixture run has full Stamina');
+    checkShopRow(rows()[0], shop.stamina, T('shop.staminaName'), T('shop.staminaDesc'), T('shop.staminaFull'), 'shop Stamina refill');
+    shop.perks.forEach((p, i) => checkShopRow(rows()[1 + i], p, T('upgradeName.' + p.id), T('upgradeDesc.' + p.id), '', 'shop upgrade ' + p.id));
+    ok(!rootEl().querySelector('.tour-swap') && !rootEl().querySelector('.tour-offer.is-on'), 'no card is chosen yet');
+    eq(textOf(findAct('shop-leave')), T('shop.leave'), 'the main button leaves the shop');
+    ok(!findAct('start-stop') && !findAct('route-go'), 'nothing to start or choose from inside the shop');
+    audit('shop');
+
+    // States the fixtures do not hold (changed by hand from the answer after two purchases).
+    const odd = clone(FX.tour_shop_buy_perk);
+    odd.run.shop.bought = ['card0'];
+    odd.run.shop.cards[1].sold = true;
+    odd.run.shop.perks[1].sold = true;
+    odd.run.wallet.have = 500;
+    await openWithRun(odd, { signedIn: true });
+    const s2 = odd.run.shop;
+    checkShopCard(offers()[0], s2.cards[0], T('shop.sold'), 'a card bought here');
+    checkShopCard(offers()[1], s2.cards[1], T('shop.noRoom'), 'a card no deck card can make room for');
+    checkShopCard(offers()[2], s2.cards[2], '', 'a card that can still be bought');
+    checkShopRow(rows()[1], s2.perks[0], T('upgradeName.' + s2.perks[0].id), T('upgradeDesc.' + s2.perks[0].id), T('shop.owned'), 'an upgrade the run already owns');
+    checkShopRow(rows()[2], s2.perks[1], T('upgradeName.' + s2.perks[1].id), T('upgradeDesc.' + s2.perks[1].id), T('shop.sold'), 'an upgrade that is sold');
+    audit('shop with owned and sold items');
+    const sentBefore = sentTo('tour_shop_buy').length;
+    rootEl().querySelectorAll('[data-tour-act="shop-buy"]').concat(rootEl().querySelectorAll('[data-tour-act="shop-card"]')).filter((b) => b.disabled).forEach((b) => fire(b, 'click'));
+    await idle();
+    ok(sentTo('tour_shop_buy').length === sentBefore && !rootEl().querySelector('.tour-swap'), 'an item that cannot be bought sends nothing and cannot be chosen');
+  });
+
+  await scenario('shop: buy a card through the replace picker, buy an upgrade, leave', async () => {
+    const fx = FX.tour_state_shop;
+    const shop = fx.run.shop;
+    const main = fx.run.deck.main;
+    const offers = () => rootEl().querySelectorAll('.tour-offer');
+    const rows = () => rootEl().querySelectorAll('.tour-shop-item');
+    await openWithRun(fx, { signedIn: true });
+    const card = shop.cards[0];
+    click('shop-card', { 'data-tour-i': 0 });
+    ok(offers()[0].classList.contains('is-on') && findAct('shop-card', { 'data-tour-i': 0 }).getAttribute('aria-pressed') === 'true', 'the tapped card is chosen');
+    let swap = rootEl().querySelector('.tour-swap');
+    ok(!!swap && has(swap, T('draft.swapOut')) && has(swap, cardName(main[card.suggest])), 'the suggested card to replace is shown');
+    const buyCard = findAct('shop-buy-card');
+    ok(!!buyCard && has(buyCard, T('shop.buyCard')) && textOf(buyCard.querySelector('.tour-medals-n')) === String(card.price), 'Buy this card names its price');
+    eq(sentTo('tour_shop_buy').length, 0, 'choosing a card sends nothing');
+    audit('shop with a card chosen');
+
+    click('change');
+    const sheet = $id('tour-sheet');
+    ok(sheet.shown && has(sheet, T('draft.pickOut')) && has(sheet, T('draft.suggested')), 'the sheet of cards that may be replaced');
+    const tiles = () => $id('tour-sheet').querySelectorAll('[data-tour-act="out"]');
+    ok(tiles().length > 1 && tiles().every((b) => card.legal.includes(Number(b.getAttribute('data-tour-i')))), 'only cards the shop card may replace are offered');
+    eq(Number(tiles()[0].getAttribute('data-tour-i')), card.suggest, 'the suggestion comes first');
+    audit('shop replace sheet');
+    const otherIdx = Number(tiles()[1].getAttribute('data-tour-i'));
+    fire(tiles()[1], 'click');
+    swap = rootEl().querySelector('.tour-swap');
+    ok(!$id('tour-sheet').shown && has(swap, cardName(main[otherIdx])) && main[otherIdx] !== main[card.suggest], 'another card to replace can be chosen');
+    // Back to the suggestion: the fixture answer is the purchase that replaced it.
+    click('change');
+    fire(tiles()[0], 'click');
+    ok(has(rootEl().querySelector('.tour-swap'), cardName(main[card.suggest])), 'and changed back');
+    eq(sentTo('tour_shop_buy').length, 0, 'the picker sends nothing');
+    const boughtSwap = FX.tour_shop_buy_card.run.swaps[FX.tour_shop_buy_card.run.swaps.length - 1];
+    eq(boughtSwap.in + '/' + boughtSwap.index, card.no + '/' + card.suggest, 'the fixture purchase is this card over the suggested position');
+    prepare('tour_shop_buy', (body) => {
+      eq(JSON.stringify([body.stop, body.item, body.replace_index]), JSON.stringify([shop.stop, card.item, card.suggest]), 'tour_shop_buy names the shop, the item and the deck position to replace');
+      eq(Object.keys(body).sort().join(','), 'item,replace_index,run_id,run_token,stop', 'tour_shop_buy body keys for a card');
+      return FX.tour_shop_buy_card;
+    });
+    click('shop-buy-card');
+    tapAgain('shop-buy-card');
+    await idle();
+    eq(sentTo('tour_shop_buy').length, 1, 'a double tap on Buy this card sends one purchase');
+    let now = FX.tour_shop_buy_card.run;
+    eq(lastToast(), T('draft.added', { in: cardName(boughtSwap.in), out: cardName(boughtSwap.out) }), 'the swap is announced by card name');
+    eq(view(), 'shop', 'still in the shop');
+    checkHud(now, 'shop after the card');
+    checkShopCard(offers()[0], now.shop.cards[0], T('shop.sold'), 'the bought card');
+    checkShopCard(offers()[1], now.shop.cards[1], '', 'another card after the purchase');
+    ok(!rootEl().querySelector('.tour-swap') && !rootEl().querySelector('.tour-offer.is-on'), 'the choice is spent');
+    audit('shop after the card');
+    click('deck');
+    ok(has($id('tour-sheet'), T('deck.newBadge')) && !!$id('tour-sheet').querySelector('[data-tour-card="' + card.no + '"]'), 'the deck sheet has the bought card');
+    click('sheet-close');
+
+    // A run upgrade: no deck position.
+    const perk = now.shop.perks[0];
+    prepare('tour_shop_buy', (body) => {
+      eq(JSON.stringify([body.stop, body.item]) + '/' + ('replace_index' in body), JSON.stringify([shop.stop, perk.item]) + '/false', 'an upgrade is bought by item name, with no deck position');
+      return FX.tour_shop_buy_perk;
+    });
+    click('shop-buy', { 'data-tour-item': perk.item });
+    tapAgain('shop-buy', { 'data-tour-item': perk.item });
+    await idle();
+    eq(sentTo('tour_shop_buy').length, 2, 'a double tap on Buy sends one purchase');
+    now = FX.tour_shop_buy_perk.run;
+    eq(lastToast(), T('shop.bought', { name: T('upgradeName.' + perk.id) }), 'the upgrade is announced by name');
+    checkHud(now, 'shop after the upgrade');
+    ok(now.perks.includes(perk.id), 'the fixture run now owns the upgrade');
+    // 10 Tour Medals left: everything still for sale costs more.
+    checkShopRow(rows()[1], now.shop.perks[0], T('upgradeName.' + perk.id), T('upgradeDesc.' + perk.id), T('shop.sold'), 'the bought upgrade');
+    checkShopRow(rows()[2], now.shop.perks[1], T('upgradeName.' + now.shop.perks[1].id), T('upgradeDesc.' + now.shop.perks[1].id), T('shop.short'), 'an upgrade that costs more than is left');
+    checkShopRow(rows()[0], now.shop.stamina, T('shop.staminaName'), T('shop.staminaDesc'), T('shop.staminaFull'), 'the Stamina refill at full Stamina');
+    checkShopCard(offers()[1], now.shop.cards[1], T('shop.short'), 'a card that costs more than is left');
+    checkShopCard(offers()[2], now.shop.cards[2], T('shop.short'), 'the Live that costs more than is left');
+    audit('shop after the upgrade');
+
+    // Leaving after a purchase is not asked about.
+    prepare('tour_shop_leave', (body) => {
+      eq(JSON.stringify(body.stop), JSON.stringify(shop.stop), 'tour_shop_leave names the shop');
+      eq(Object.keys(body).sort().join(','), 'run_id,run_token,stop', 'tour_shop_leave body keys');
+      return FX.tour_shop_leave;
+    });
+    click('shop-leave');
+    tapAgain('shop-leave');
+    await idle();
+    eq(sentTo('tour_shop_leave').length, 1, 'a double tap on Leave shop sends one request');
+    ok(!$id('overlay-tour-confirm')?.classList.contains('open'), 'no question after a purchase');
+    const after = FX.tour_shop_leave.run;
+    eq(view(), 'route', 'Route');
+    ok(textOf($id('tour-start')) === T('route.start') && has(rootEl().querySelector('.tour-stop'), T('venue.dome')) && has(rootEl(), T('stakes.boss')), 'the Dome is the stop to play');
+    checkMap(after, 'route after the shop', true);
+    checkHud(after, 'route after the shop');
+    audit('route after the shop');
+  });
+
+  await scenario('shop: Stamina refill (answer before the purchase made by hand)', async () => {
+    // The fixture is the answer to buying the refill. The state before it: one Stamina less, the price in hand.
+    const after = FX.tour_shop_buy_stamina;
+    const before = clone(after);
+    before.run.stamina = after.run.stamina - 1;
+    Object.assign(before.run.wallet, { have: after.run.shop.stamina.price, spent: 0 });
+    before.run.shop.bought = [];
+    before.run.shop.stamina.sold = false;
+    const rows = () => rootEl().querySelectorAll('.tour-shop-item');
+    await openWithRun(before);
+    eq(view(), 'shop', 'Shop');
+    checkHud(before.run, 'shop before the refill');
+    checkShopRow(rows()[0], before.run.shop.stamina, T('shop.staminaName'), T('shop.staminaDesc'), '', 'the Stamina refill with a Stamina missing');
+    prepare('tour_shop_buy', (body) => {
+      eq(JSON.stringify([body.stop, body.item]) + '/' + ('replace_index' in body), JSON.stringify([before.run.shop.stop, 'stamina']) + '/false', 'the refill is bought by item name, with no deck position');
+      return after;
+    });
+    click('shop-buy', { 'data-tour-item': 'stamina' });
+    tapAgain('shop-buy', { 'data-tour-item': 'stamina' });
+    await idle();
+    eq(sentTo('tour_shop_buy').length, 1, 'a double tap sends one purchase');
+    eq(lastToast(), T('shop.boughtStamina'), 'the Stamina is announced');
+    checkHud(after.run, 'shop after the refill');
+    checkShopRow(rows()[0], after.run.shop.stamina, T('shop.staminaName'), T('shop.staminaDesc'), T('shop.sold'), 'the refill bought here');
+    after.run.shop.perks.forEach((p, i) => checkShopRow(rows()[1 + i], p, T('upgradeName.' + p.id), T('upgradeDesc.' + p.id), T('shop.short'), 'upgrade ' + p.id + ' with no Tour Medals left'));
+    audit('shop after the refill');
+  });
+
+  await scenario('shop: leaving with Tour Medals that could buy something is asked about once', async () => {
+    const fx = FX.tour_state_shop;
+    await openWithRun(fx, { signedIn: true });
+    click('shop-leave');
+    const box = $id('overlay-tour-confirm');
+    ok(!!box && box.classList.contains('open') && has(box, T('shop.leaveTitle')) && has(box, T('shop.leaveBody')) && has(box, T('shop.stay')) && has(box, T('shop.leave')), 'asks first');
+    audit('leave shop confirm');
+    click('confirm-no');
+    await idle();
+    ok(!box.classList.contains('open') && sentTo('tour_shop_leave').length === 0 && view() === 'shop', 'Keep shopping sends nothing');
+    click('shop-leave');
+    prepare('tour_shop_leave', (body) => {
+      eq(JSON.stringify(body.stop), JSON.stringify(fx.run.shop.stop), 'tour_shop_leave names the shop');
+      return FX.tour_shop_leave;
+    });
+    click('confirm-yes');
+    await idle();
+    ok(sentTo('tour_shop_leave').length === 1 && view() === 'route' && textOf($id('tour-start')) === T('route.start'), 'Leave shop: one request, then the Route with the next stop');
+    endScenario();
+
+    // The match of a shop stop cannot be given up (there is none), the Tour can still be ended.
+    await openWithRun(fx, { signedIn: true });
+    click('menu');
+    ok(!findAct('forfeit') && !!findAct('abandon'), 'the shop menu offers End Tour only');
+    click('abandon');
+    ok(has($id('overlay-tour-confirm'), T('route.abandonConfirmBodyCoins')), 'ending from the shop names the Coins and Tour Medals');
+    click('confirm-no');
+  });
+
+  await scenario('tour_shop_buy and tour_shop_leave failures', async () => {
+    const fx = FX.tour_state_shop;
+    for (const [fxName, msg] of [['fail_item_invalid', 'error.itemInvalid'], ['fail_medals_short', 'error.medalsShort']]) {
+      await openWithRun(fx, { signedIn: true });
+      prepare('tour_shop_buy', FX[fxName]);
+      click('shop-buy', { 'data-tour-item': 'perk1' });
+      await idle();
+      eq(lastToast(), T(msg), fxName + ': message');
+      eq(view(), 'shop', fxName + ': the shop stays');
+      // The answer carries the run as it stands: the screen is drawn from it.
+      checkHud(FX[fxName].run, fxName);
+      eq(textOf(rootEl().querySelectorAll('.tour-shop-item')[2].querySelector('.tour-shop-why')), T('shop.short'), fxName + ': the item now says why it cannot be bought');
+      audit(fxName);
+      endScenario();
+    }
+    // A card with a deck position the server refuses (answer made by hand from the shop as it stands).
+    await openWithRun(fx, { signedIn: true });
+    click('shop-card', { 'data-tour-i': 1 });
+    click('change');
+    const tile = $id('tour-sheet').querySelectorAll('[data-tour-act="out"]')[2];
+    const idx = Number(tile.getAttribute('data-tour-i'));
+    fire(tile, 'click');
+    prepare('tour_shop_buy', (body) => {
+      eq(JSON.stringify([body.item, body.replace_index]), JSON.stringify([fx.run.shop.cards[1].item, idx]), 'the deck position chosen in the picker is the one sent');
+      ok(idx !== fx.run.shop.cards[1].suggest, 'and it is not the suggestion');
+      return { success: false, code: 'replace_invalid', run: clone(fx.run) };
+    });
+    click('shop-buy-card');
+    await idle();
+    eq(lastToast(), T('error.replaceInvalid'), 'replace_invalid: message');
+    ok(view() === 'shop' && !rootEl().querySelector('.tour-swap') && !rootEl().querySelector('.tour-offer.is-on'), 'replace_invalid: the refused choice is cleared');
+    ok(!findAct('shop-card', { 'data-tour-i': 1 }).disabled, 'replace_invalid: the card can be chosen again');
+    audit('replace_invalid in the shop');
+    endScenario();
+
+    for (const [status, msg] of [[429, 'error.busy'], [503, 'error.network']]) {
+      await openWithRun(fx, { signedIn: true });
+      prepare('tour_shop_buy', { httpError: status });
+      click('shop-buy', { 'data-tour-item': 'perk0' });
+      await idle();
+      ok(lastToast() === T(msg) && view() === 'shop' && !findAct('shop-buy', { 'data-tour-item': 'perk0' }).disabled, 'buying, HTTP ' + status + ': message, the shop stays usable');
+      endScenario();
+    }
+    // The run has moved on elsewhere (another tab left the shop): the answer's run decides the screen.
+    await openWithRun(FX.tour_shop_buy_perk, { signedIn: true });
+    prepare('tour_shop_leave', { success: false, code: 'stage_mismatch', run: clone(FX.tour_shop_leave.run) });
+    click('shop-leave');
+    await idle();
+    ok(lastToast() === T('error.stageMismatch') && view() === 'route' && textOf($id('tour-start')) === T('route.start'), 'leaving, stage_mismatch: message, then the Route of the run in the answer');
+    endScenario();
+    await openWithRun(FX.tour_shop_buy_perk, { signedIn: true });
+    prepare('tour_shop_leave', { httpError: 503 });
+    click('shop-leave');
+    await idle();
+    ok(lastToast() === T('error.network') && view() === 'shop' && !findAct('shop-leave').disabled, 'leaving, no answer: message, the shop stays usable');
+    endScenario();
+    await openWithRun(fx, { signedIn: true });
+    prepare('tour_shop_buy', FX.fail_run_not_found);
+    click('shop-buy', { 'data-tour-item': 'perk0' });
+    await idle();
+    ok(lastToast() === T('error.runMissing') && view() === 'home' && storedPointer() === null, 'run_not_found: message, Home, run forgotten');
+  });
+
+  await scenario('Tour Medals on the Summary (kept, nothing kept, another account); the way to Upgrades', async () => {
+    const paid = FX.tour_state_cleared;
+    // Paid, but the run kept nothing (answers changed by hand).
+    const none = clone(paid);
+    Object.assign(none.run.bank, { amount: 0, granted: 0, balance: 1000 });
+    await openWithRun(none, { signedIn: true });
+    ok(has(rootEl(), T('summary.medalsNone')) && has(rootEl(), T('summary.medalsBalance', { n: 1000 })) && !has(rootEl(), T('summary.medalsPaid', { n: 0 })), 'nothing kept: said so, with the account total');
+    ok(!!findAct('to-meta'), 'Tour Medals on the account: the way to Upgrades is offered');
+    audit('summary with no Medals kept');
+    const empty = clone(paid);
+    Object.assign(empty.run.bank, { amount: 0, granted: 0, balance: 0 });
+    await openWithRun(empty, { signedIn: true });
+    ok(has(rootEl(), T('summary.medalsNone')) && has(rootEl(), T('summary.medalsBalance', { n: 0 })) && !findAct('to-meta'), 'no Tour Medals at all: no way to Upgrades');
+    audit('summary with no Medals at all');
+    // A Tour started on another account: its Medals are not this player's.
+    const theirs = clone(paid);
+    theirs.run.mine = false;
+    await openWithRun(theirs, { signedIn: true });
+    ok(rootEl().querySelectorAll('.tour-medals-main').length === 0 && !has(rootEl(), T('summary.medalsBalance', { n: paid.run.bank.balance })) && !findAct('to-meta'), 'another account: no Medal amounts, no way to Upgrades');
+    // A signed-in Tour looked at while signed out: nothing to spend from here.
+    await openWithRun(paid, { signedIn: false });
+    ok(has(rootEl(), T('summary.medalsPaid', { n: paid.run.bank.granted })) && !findAct('to-meta'), 'signed out: the amounts of the Tour, no way to Upgrades');
+
+    // From the Summary to Upgrades and back.
+    await openWithRun(paid, { signedIn: true });
+    prepare('tour_meta', FX.tour_meta);
+    click('to-meta');
+    await idle();
+    eq(view(), 'meta', 'Upgrades');
+    eq(FX.tour_meta.meta.balance, paid.run.bank.balance, 'the fixtures agree on the account total');
+    checkMeta(FX.tour_meta.meta, 'upgrades from the Summary');
+    ok(storedPointer() !== null && TM()._debug.run.run_id === paid.run.run_id, 'the finished run is kept while Upgrades is open');
+    click('meta-back');
+    ok(view() === 'summary' && has(rootEl(), T('summary.clearedTitle')), 'Back returns to the Summary');
+  });
+
+  await scenario('Upgrades: list, buy, top level reached elsewhere, not enough Tour Medals', async () => {
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    eq(textOf(findAct('to-meta')), T('home.upgrades'), 'Home offers Upgrades to a signed-in player');
+    prepare('tour_meta', (body) => {
+      eq(JSON.stringify(body), '{}', 'asking for the list sends an empty body');
+      return FX.tour_meta;
+    });
+    click('to-meta');
+    ok(view() === 'meta' && textOf(rootEl().querySelector('.tour-title')) === T('meta.title') && has(rootEl(), T('common.loading')), 'Upgrades opens at once and says it is loading');
+    audit('upgrades loading');
+    await idle();
+    ok(!has(rootEl(), T('common.loading')) && has(rootEl(), T('meta.sub')) && has(rootEl(), T('meta.balance')), 'the list is shown');
+    checkMeta(FX.tour_meta.meta, 'upgrades');
+    eq(world.toasts.length, 0, 'no message');
+    audit('upgrades');
+
+    prepare('tour_meta', (body) => {
+      eq(JSON.stringify(body), '{"buy":"stamina"}', 'buying sends the upgrade id as "buy" and nothing else');
+      return FX.tour_meta_buy;
+    });
+    click('meta-buy', { 'data-tour-item': 'stamina' });
+    tapAgain('meta-buy', { 'data-tour-item': 'stamina' });
+    await idle();
+    eq(sentTo('tour_meta').filter((l) => 'buy' in l.body).length, 1, 'a double tap on Buy sends one purchase');
+    eq(lastToast(), T('meta.bought', { name: T('upgradeName.stamina') }), 'the purchase is announced by name');
+    checkMeta(FX.tour_meta_buy.meta, 'upgrades after buying');
+    ok(FX.tour_meta_buy.meta.upgrades.some((u) => u.cost === null), 'the fixture has an upgrade at its top level');
+    audit('upgrades after buying');
+    click('meta-back');
+    eq(view(), 'home', 'Back returns to the first screen');
+    endScenario();
+
+    // The upgrade reached its top level elsewhere (another tab): the answer still carries the list.
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    prepare('tour_meta', FX.tour_meta);
+    click('to-meta');
+    await idle();
+    prepare('tour_meta', FX.fail_upgrade_maxed);
+    click('meta-buy', { 'data-tour-item': 'stamina' });
+    await idle();
+    eq(lastToast(), T('error.upgradeMaxed'), 'upgrade_maxed: message');
+    eq(view(), 'meta', 'upgrade_maxed: Upgrades stays');
+    checkMeta(FX.fail_upgrade_maxed.meta, 'upgrades after upgrade_maxed');
+    audit('upgrades after upgrade_maxed');
+
+    // Not enough Tour Medals after all (answer made by hand: the fixture list with a smaller total).
+    const poor = { success: false, code: 'medals_short', meta: clone(FX.tour_meta.meta) };
+    poor.meta.balance = 120;
+    prepare('tour_meta', poor);
+    click('meta-buy', { 'data-tour-item': 'advance' });
+    await idle();
+    eq(lastToast(), T('error.medalsShort'), 'medals_short: message');
+    checkMeta(poor.meta, 'upgrades after medals_short');
+    ok(poor.meta.upgrades.some((u) => u.cost > 120) && poor.meta.upgrades.some((u) => u.cost !== null && u.cost <= 120), 'that list has an upgrade that can be afforded and one that cannot');
+    audit('upgrades after medals_short');
+    const asked = sentTo('tour_meta').length;
+    fire(rootEl().querySelectorAll('[data-tour-act="meta-buy"]').find((b) => b.disabled), 'click');
+    await idle();
+    eq(sentTo('tour_meta').length, asked, 'an upgrade that costs too much sends nothing');
+
+    for (const [answer, msg, what] of [[{ httpError: 503 }, 'error.network', 'no answer'], [{ httpError: 429 }, 'error.busy', 'HTTP 429'],
+      [{ success: false, code: 'upgrade_invalid', meta: clone(poor.meta) }, 'error.generic', 'upgrade_invalid']]) {
+      prepare('tour_meta', answer);
+      click('meta-buy', { 'data-tour-item': 'advance' });
+      await idle();
+      ok(lastToast() === T(msg) && view() === 'meta', 'buying, ' + what + ': message, Upgrades stays');
+      checkMeta(poor.meta, 'upgrades after ' + what);
+    }
+  });
+
+  await scenario('Upgrades: sign-in needed, list cannot be loaded', async () => {
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    prepare('tour_meta', FX.fail_sign_in_required);
+    click('to-meta');
+    await idle();
+    const note = rootEl().querySelector('.tour-note');
+    ok(view() === 'meta' && !!note && textOf(note) === T('meta.signIn'), 'sign_in_required: the screen says to sign in');
+    ok(rootEl().querySelectorAll('.tour-upgrade').length === 0 && !findAct('meta-buy') && !findAct('meta-retry') && !rootEl().querySelector('.tour-wallet'), 'sign_in_required: no list, no total, nothing to buy');
+    audit('upgrades, sign-in needed');
+    click('meta-back');
+    eq(view(), 'home', 'Back returns to the first screen');
+
+    // The login ran out between the list and a purchase.
+    prepare('tour_meta', FX.tour_meta);
+    click('to-meta');
+    await idle();
+    prepare('tour_meta', FX.fail_sign_in_required);
+    click('meta-buy', { 'data-tour-item': 'advance' });
+    await idle();
+    ok(view() === 'meta' && has(rootEl(), T('meta.signIn')) && rootEl().querySelectorAll('.tour-upgrade').length === 0, 'sign_in_required on a purchase: the list gives way to the sign-in note');
+    audit('upgrades, sign-in needed on a purchase');
+    click('meta-back');
+
+    // The list cannot be loaded.
+    prepare('tour_meta', { httpError: 503 });
+    click('to-meta');
+    await idle();
+    ok(view() === 'meta' && has(rootEl(), T('error.network')) && textOf(findAct('meta-retry')) === T('common.retry') && rootEl().querySelectorAll('.tour-upgrade').length === 0, 'no answer: says so, with Try again');
+    audit('upgrades, no answer');
+    prepare('tour_meta', FX.fail_tour_unavailable);
+    click('meta-retry');
+    await idle();
+    ok(has(rootEl(), T('error.tourUnavailable')) && !!findAct('meta-retry'), 'tour_unavailable: says so');
+    prepare('tour_meta', { httpError: 429 });
+    click('meta-retry');
+    await idle();
+    ok(has(rootEl(), T('error.busy')) && !!findAct('meta-retry'), 'HTTP 429: says so');
+    prepare('tour_meta', FX.tour_meta);
+    click('meta-retry');
+    await idle();
+    checkMeta(FX.tour_meta.meta, 'upgrades after Try again');
+    eq(world.toasts.length, 0, 'the screen itself said what was wrong: no extra message');
+    audit('upgrades after Try again');
+  });
+
   await scenario('every locale pack loads and names every screen', async () => {
-    for (const loc of ['ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr']) {
+    for (const loc of LOCALES) {
       const pack = JSON.parse(read('tour_' + loc + '.json'));
+      const tr = (keyPath, vars) => textIn(pack, keyPath, vars);
       await openWithRun(FX.tour_state_boss_retry, { locale: loc, signedIn: true });
       ok(world.calls.some((c) => c.includes('tour_' + loc + '.json')), loc + ': its pack is requested');
       ok(has(rootEl(), pack.stakes.boss) && has(rootEl(), pack.venue.dome) && textOf($id('tour-start')) === pack.route.retryBoss, loc + ': Route is in that language');
+      checkMap(FX.tour_state_boss_retry.run, loc + ' route', true, tr);
+      checkHud(FX.tour_state_boss_retry.run, loc + ' route', tr);
       audit(loc + ' route');
       await openWithRun(FX.tour_state_draft, { locale: loc });
       ok(has(rootEl(), pack.draft.title) && has(rootEl(), pack.draft.skip), loc + ': Draft is in that language');
       audit(loc + ' draft');
+
+      const routeRun = FX.tour_state_route.run;
+      await openWithRun(FX.tour_state_route, { locale: loc, signedIn: true });
+      click('node', { 'data-tour-i': 1 });
+      const n1 = routeRun.map.layers[routeRun.route.stop][1];
+      ok(has(rootEl(), pack.map.choose) && textOf($id('tour-go')) === pack.map.go, loc + ': the route choice is in that language');
+      ok(has($id('tour-preview'), tr('kind.' + n1.kind)) && has($id('tour-preview'), tr('stakes.' + n1.kind)) && has($id('tour-preview'), tr('reward.winPay', n1.pay)), loc + ': the node preview is in that language');
+      checkMap(routeRun, loc + ' route choice', true, tr);
+      audit(loc + ' route choice');
+
+      const rested = FX.tour_route_pick_rest.run;
+      await openWithRun(FX.tour_route_pick_rest, { locale: loc, signedIn: true });
+      eq(JSON.stringify(world.toasts), JSON.stringify([tr('rest.medals', { n: rested.last_result.medals_delta })]), loc + ': the rest stop notice is in that language');
+      eq(textOf(rootEl().querySelector('.tour-rested')), tr('rest.medals', { n: rested.last_result.medals_delta }), loc + ': and so is its line on the Route');
+      audit(loc + ' route after a rest stop');
+
+      const shopRun = FX.tour_shop_buy_perk.run;
+      await openWithRun(FX.tour_shop_buy_perk, { locale: loc, signedIn: true });
+      ok(textOf(rootEl().querySelector('.tour-title')) === pack.venue.shop && has(rootEl(), pack.shop.sub) && textOf(findAct('shop-leave')) === pack.shop.leave, loc + ': the shop is in that language');
+      ok(['sold', 'short', 'staminaFull'].every((k) => rootEl().querySelectorAll('.tour-shop-why').some((el) => textOf(el) === pack.shop[k])), loc + ': the reasons an item cannot be bought are in that language');
+      ok(shopRun.shop.perks.every((p) => has(rootEl(), tr('upgradeName.' + p.id)) && has(rootEl(), tr('upgradeDesc.' + p.id))), loc + ': the upgrades are named and described in that language');
+      checkHud(shopRun, loc + ' shop', tr);
+      audit(loc + ' shop');
+      await openWithRun(FX.tour_state_shop, { locale: loc, signedIn: true });
+      click('shop-card', { 'data-tour-i': 0 });
+      ok(has(rootEl().querySelector('.tour-swap'), pack.draft.swapOut) && has(findAct('shop-buy-card'), pack.shop.buyCard), loc + ': buying a card is in that language');
+      audit(loc + ' shop with a card chosen');
+
+      const done = FX.tour_state_cleared.run;
       await openWithRun(FX.tour_state_cleared, { locale: loc, signedIn: true });
-      ok(has(rootEl(), pack.summary.clearedTitle) && has(rootEl(), pack.summary.coinsPaid.split('{n}').join('260')), loc + ': Summary is in that language');
+      ok(has(rootEl(), pack.summary.clearedTitle) && has(rootEl(), tr('summary.coinsPaid', { n: done.coins.granted })), loc + ': Summary is in that language');
+      ok(has(rootEl(), tr('summary.medalsPaid', { n: done.bank.granted })) && has(rootEl(), tr('summary.medalsBalance', { n: done.bank.balance })) && textOf(findAct('to-meta')) === pack.summary.toUpgrades, loc + ': the Tour Medals on the Summary are in that language');
+      checkMap(done, loc + ' summary', false, tr);
       audit(loc + ' summary');
+
+      prepare('tour_meta', FX.tour_meta);
+      click('to-meta');
+      await idle();
+      ok(textOf(rootEl().querySelector('.tour-title')) === pack.meta.title && has(rootEl(), pack.meta.sub), loc + ': Upgrades is in that language');
+      checkMeta(FX.tour_meta.meta, loc + ' upgrades', tr);
+      audit(loc + ' upgrades');
+      prepare('tour_meta', FX.fail_sign_in_required);
+      click('meta-buy', { 'data-tour-item': 'advance' });
+      await idle();
+      ok(has(rootEl(), pack.meta.signIn), loc + ': the sign-in note is in that language');
+      audit(loc + ' upgrades, sign-in needed');
+      endScenario();
     }
   });
 

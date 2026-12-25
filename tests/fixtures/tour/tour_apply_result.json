@@ -3,15 +3,18 @@
         "run_id": "9F2C41A7B3D0",
         "discord_id": "900000000000000002",
         "amount": 260,
+        "medals": 185,
         "seed": "1C0044JD",
         "status": "cleared",
-        "stops_won": 5
+        "stops_won": 6
     },
     "response": {
         "success": true,
         "granted": 260,
         "already": false,
         "capped": false,
-        "balance": 260
+        "balance": 260,
+        "medals_granted": 185,
+        "medals_balance": 185
     }
 }
