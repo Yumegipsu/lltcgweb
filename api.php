@@ -6593,10 +6593,23 @@ function applyPhaseTimeoutsUnguarded(array &$state): bool {
  * Exposes stage_board hearts/yell and carries yell_reveal / perf snapshots across
  * batched poll updates so the client can run Performance spectacle after judge.
  */
+/**
+ * Room fields that never leave the server, whoever is asking.
+ *  - replay_baseline: the room as it stood before the first action, kept for the replay export.
+ *    It holds both seat tokens, both opening hands and both deck orders.
+ *  - action_log: every action of both seats, including face-down choices.
+ *  - rng: the seed and counters of a seeded room.
+ * The replay export reads all three from the stored room, never from a client view.
+ */
+function tcgStripServerOnlyState(array $state): array {
+    unset($state['replay_baseline'], $state['action_log'], $state['rng']);
+    return $state;
+}
+
 function filterStateForPlayer(array $state, string $token): array {
     $myId    = getPlayerIdByToken($state, $token);
     $oppId   = $myId ? (($myId === 'p1') ? 'p2' : 'p1') : null;
-    $filtered = $state;
+    $filtered = tcgStripServerOnlyState($state);
     // Break lingering &$state['players'][$id] references (tests and some resolvers)
     // so opponent-hand redaction cannot wipe the real match.
     if (isset($state['players']) && is_array($state['players'])) {

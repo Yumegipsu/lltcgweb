@@ -682,7 +682,8 @@ function filterStateForSpectator(array $state, string $roomId, string $spectator
         $state = $delayed['state'];
     }
 
-    $filtered = $state;
+    // The opening copy kept for replays, the action list and a seeded room's seed stay on the server.
+    $filtered = tcgStripServerOnlyState($state);
     foreach (['p1', 'p2'] as $pid) {
         if (!isset($filtered['players'][$pid])) {
             continue;
