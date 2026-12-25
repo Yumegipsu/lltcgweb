@@ -1,20 +1,23 @@
 {
   "title": "Gira en vivo",
-  "tagline": "Cinco paradas. Un mazo. Que tu Aguante dure hasta el Domo.",
+  "tagline": "Elige tu camino por el mapa. Un mazo. Que tu Aguante dure hasta el Domo.",
   "common": {
     "loading": "Cargando…",
     "retry": "Reintentar"
   },
   "home": {
     "howTitle": "Cómo funciona una Gira",
-    "how1": "Juega cinco paradas en orden. Cada una te dice qué necesitas para ganar.",
-    "how2": "Gana una parada para añadir una carta nueva a tu mazo.",
-    "how3": "Si pierdes una parada, pierdes 1 de Aguante. Al llegar a 0, la Gira termina.",
+    "how1": "Sube por el mapa parada a parada y elige por dónde seguir. Todos los caminos llevan al Domo.",
+    "how2": "Gana una partida para conseguir monedas y Medallas de Gira, y para añadir una carta nueva a tu mazo.",
+    "how3": "Si pierdes una partida, pierdes 1 de Aguante. Al llegar a 0, la Gira termina.",
     "start": "Empezar una Gira",
     "continue": "Continuar la Gira",
     "continueSub": "Parada {n} de {total}",
-    "guestNote": "Inicia sesión para ganar monedas en una Gira. También puedes jugar sin iniciar sesión.",
-    "back": "Volver al menú"
+    "guestNote": "Inicia sesión para ganar monedas y conservar las Medallas de Gira. También puedes jugar sin iniciar sesión.",
+    "back": "Volver al menú",
+    "how4": "En un Puesto de merch gastas Medallas de Gira en cartas, Aguante y mejoras. Una parada en Camerinos te devuelve 1 de Aguante.",
+    "how5": "Las Medallas de Gira que te queden al terminar una Gira se guardan. Sirven para comprar mejoras permanentes.",
+    "upgrades": "Mejoras"
   },
   "setup": {
     "title": "Elige tu mazo",
@@ -52,7 +55,7 @@
     "opponent": "Oponente",
     "watchFor": "Cartas a vigilar",
     "encoreLive": "El Live que debes completar",
-    "bossStage": "Ya en el Escenario",
+    "bossStage": "En el Escenario rival desde el inicio",
     "attempt": "Intento {n}",
     "stateWon": "Superada",
     "stateLost": "Perdida",
@@ -62,27 +65,69 @@
     "newCards": "Nuevas en tu mazo",
     "restarted": "No se encontró esa partida, así que esta parada empieza de nuevo. No perdiste Aguante.",
     "back": "Volver al menú",
-    "abandonConfirmBodyCoins": "Tu Gira termina aquí y no se puede continuar. Las monedas de las paradas que superaste se calculan ahora.",
-    "notYours": "Esta Gira se empezó con otra cuenta. Sus monedas van a esa cuenta."
+    "abandonConfirmBodyCoins": "Tu Gira termina aquí y no se puede continuar. Las monedas y las Medallas de Gira que ganaste se calculan ahora.",
+    "notYours": "Esta Gira se empezó con otra cuenta. Sus monedas y Medallas de Gira van a esa cuenta.",
+    "medals": "Medallas de Gira",
+    "medalsAria": "{n} Medallas de Gira",
+    "perks": "Mejoras de esta Gira",
+    "myStageSure": "Empiezas con un Miembro en el Escenario.",
+    "myStageChance": "{n}% de probabilidad de empezar con un Miembro en el Escenario."
+  },
+  "map": {
+    "title": "Mapa de la Gira",
+    "choose": "Elige tu próxima parada",
+    "progress": "Parada {n} de {total}",
+    "hint": "Toca una parada resaltada para ver qué te espera allí.",
+    "go": "Ir aquí",
+    "stateVisited": "Visitada",
+    "stateCurrent": "Estás aquí",
+    "stateOpen": "Se puede elegir",
+    "stateOff": "Fuera de tu ruta",
+    "nodeAria": "{venue}: {kind}. {state}",
+    "difficulty": "Dificultad de la CPU",
+    "oppStageOne": "El rival empieza con 1 Miembro en el Escenario.",
+    "oppStage": "El rival empieza con {n} Miembros en el Escenario.",
+    "shopDesc": "Gasta Medallas de Gira en cartas nuevas, Aguante y mejoras para esta Gira.",
+    "restDesc": "Recuperas 1 de Aguante. Si tu Aguante está completo, recibes Medallas de Gira."
   },
   "venue": {
     "street": "Live callejero",
     "livehouse": "Live House",
     "encore": "Encore",
     "arena": "Arena",
-    "dome": "Final en el Domo"
+    "dome": "Final en el Domo",
+    "hall": "Sala de conciertos",
+    "stadium": "Estadio",
+    "shop": "Puesto de merch",
+    "rest": "Camerinos"
+  },
+  "kind": {
+    "sprint": "Partida rápida",
+    "head": "Partida",
+    "encore": "Desafío de Encore",
+    "boss": "Partida final",
+    "shop": "Tienda",
+    "rest": "Descanso"
   },
   "stakes": {
     "sprint": "Ambos empiezan con 2 Lives exitosos. El siguiente Live exitoso gana.",
     "encore": "Un solo turno. Juega un Miembro de tu mano y luego completa el Live de tu mano.",
     "head": "Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3.",
-    "boss": "La cabeza de cartel empieza con 1 Live exitoso, un Miembro en el Escenario y 1 de Energía extra. Gana quien llegue primero a 3.",
+    "boss": "La cabeza de cartel empieza con 1 Live exitoso y 1 de Energía extra. Gana quien llegue primero a 3.",
     "bossRetry": "Puedes volver a intentar el Domo mientras te quede Aguante."
   },
   "reward": {
     "win": "Si ganas: elige 1 de 3 cartas nuevas",
     "winBoss": "Si ganas: completas tu Gira",
-    "lose": "Si pierdes: −1 de Aguante"
+    "lose": "Si pierdes: −1 de Aguante",
+    "winPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y 1 de 3 cartas nuevas",
+    "winPayGuest": "Si ganas: {medals} Medallas de Gira y 1 de 3 cartas nuevas",
+    "winBossPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y completas tu Gira",
+    "winBossPayGuest": "Si ganas: {medals} Medallas de Gira y completas tu Gira"
+  },
+  "rest": {
+    "stamina": "Camerinos: +1 de Aguante",
+    "medals": "Camerinos: tu Aguante estaba completo, así que recibes +{n} Medallas de Gira"
   },
   "difficulty": {
     "easy": "Fácil",
@@ -107,7 +152,10 @@
     "toSummary": "Ver los resultados de tu Gira",
     "settling": "Guardando tu resultado…",
     "settleFailed": "Aún no se pudo guardar tu resultado.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "medals": "+{n} Medallas de Gira",
+    "toRoute": "Elige tu próxima parada",
+    "toShop": "Ir al Puesto de merch"
   },
   "draft": {
     "title": "Elige 1 carta nueva",
@@ -122,6 +170,64 @@
     "added": "{in} entró a tu mazo. {out} salió.",
     "details": "Detalles de la carta"
   },
+  "shop": {
+    "sub": "Gasta Medallas de Gira en cartas, Aguante y mejoras para esta Gira.",
+    "cards": "Cartas",
+    "cardsHint": "La carta que compres reemplaza una carta de tu mazo.",
+    "extras": "Aguante y mejoras",
+    "buy": "Comprar",
+    "buyCard": "Comprar esta carta",
+    "buyAria": "Comprar {name} por {n} Medallas de Gira",
+    "cardAria": "{name}, {n} Medallas de Gira.",
+    "sold": "Vendido",
+    "owned": "Ya la tienes",
+    "noRoom": "Ninguna carta de tu mazo puede dejarle sitio",
+    "staminaFull": "Aguante completo",
+    "short": "Faltan Medallas",
+    "staminaName": "Recarga de Aguante",
+    "staminaDesc": "Recuperas 1 de Aguante.",
+    "bought": "{name} es tuya durante esta Gira.",
+    "boughtStamina": "+1 de Aguante",
+    "leave": "Salir de la tienda",
+    "leaveTitle": "¿Salir sin comprar?",
+    "leaveBody": "Tienes Medallas de Gira suficientes para comprar algo aquí. No podrás volver a este Puesto de merch.",
+    "stay": "Seguir comprando"
+  },
+  "upgradeName": {
+    "opening_act": "Teloneras",
+    "extra_energy": "Prueba de sonido",
+    "big_hand": "Setlist",
+    "rehearsal": "Ensayo",
+    "stamina": "Aguante extra",
+    "advance": "Anticipo"
+  },
+  "upgradeDesc": {
+    "opening_act": "Empiezas cada partida con un Miembro de tu mazo en el Escenario.",
+    "extra_energy": "Empiezas cada partida con 1 de Energía más.",
+    "big_hand": "Empiezas cada partida con 7 cartas en tu mano inicial.",
+    "rehearsal": "En cada partida, una probabilidad de empezar con un Miembro de tu mazo en el Escenario.",
+    "stamina": "Empiezas cada Gira con 1 de Aguante más.",
+    "advance": "Empiezas cada Gira con Medallas de Gira. Se gastan primero y no se conservan."
+  },
+  "upgradeEffect": {
+    "rehearsal": "{n}% de probabilidad en cada partida",
+    "stamina": "+{n} de Aguante",
+    "advance": "{n} Medallas de Gira al empezar"
+  },
+  "meta": {
+    "title": "Mejoras",
+    "sub": "Gasta las Medallas de Gira que guardaste en mejoras que duran todas las Giras.",
+    "balance": "Tus Medallas de Gira",
+    "balanceAria": "Tienes {n} Medallas de Gira",
+    "now": "Ahora",
+    "next": "Siguiente nivel",
+    "notOwned": "Aún no la tienes",
+    "max": "Nivel máximo",
+    "levelUp": "Subir de nivel",
+    "levelAria": "Nivel {n} de {max}",
+    "bought": "{name} mejorada.",
+    "signIn": "Inicia sesión para conservar Medallas de Gira y comprar mejoras."
+  },
   "deck": {
     "title": "Tu mazo de Gira",
     "members": "Miembros ({n})",
@@ -133,7 +239,7 @@
     "clearedTitle": "¡Gira completada!",
     "failedTitle": "Sin Aguante",
     "abandonedTitle": "Gira terminada",
-    "stopsWon": "Paradas superadas: {n} de {total}",
+    "stopsWon": "Partidas ganadas: {n}",
     "changes": "Cambios en el mazo",
     "noChanges": "No se cambió ninguna carta.",
     "swapLine": "{in} reemplazó a {out}",
@@ -144,7 +250,13 @@
     "coinsNone": "Esta vez no hay monedas.",
     "sameSeed": "Jugar esta Gira otra vez",
     "newTour": "Nueva Gira",
-    "menu": "Volver al menú"
+    "menu": "Volver al menú",
+    "medalsKept": "Medallas de Gira guardadas: {n}",
+    "medalsPaid": "Medallas de Gira ×{n}",
+    "medalsBalance": "Ahora tienes {n} Medallas de Gira.",
+    "medalsNone": "Esta vez no hay Medallas de Gira que guardar.",
+    "medalsGuest": "Inicia sesión antes de tu próxima Gira para conservar las Medallas de Gira.",
+    "toUpgrades": "Gastar Medallas de Gira en mejoras"
   },
   "error": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -160,6 +272,11 @@
     "startNew": "Empezar una Gira nueva",
     "forgetTitle": "¿Empezar una Gira nueva?",
     "forgetBody": "Tu Gira guardada termina y no se puede continuar.",
-    "forgetNo": "Conservar mi Gira"
+    "forgetNo": "Conservar mi Gira",
+    "routeInvalid": "No se puede llegar a esa parada desde aquí.",
+    "itemInvalid": "Ese artículo ya no está a la venta.",
+    "medalsShort": "No tienes suficientes Medallas de Gira.",
+    "replaceInvalid": "Esa carta no se puede reemplazar. Elige otra.",
+    "upgradeMaxed": "Esa mejora ya está en su nivel máximo."
   }
 }

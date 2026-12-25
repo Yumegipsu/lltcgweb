@@ -12,7 +12,18 @@ use PHPUnit\Framework\TestCase;
  */
 final class TourModeGuardTest extends TestCase
 {
-    private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon'];
+    private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
+        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta'];
+    /** Members of the text families that are looked up by a value the server sends. */
+    private const SERVER_VALUES = [
+        'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest'],
+        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest'],
+        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry'],
+        'difficulty' => ['easy', 'normal', 'hard'],
+        'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
+        'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
+        'upgradeEffect' => ['rehearsal', 'stamina', 'advance'],
+    ];
     private const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
     private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
     private const WEIGHTS_RE = '/\[\s*3\s*,\s*5\s*,\s*7\s*,\s*11\s*,\s*13\s*,\s*17\s*,\s*19\s*\]/';
@@ -99,6 +110,8 @@ final class TourModeGuardTest extends TestCase
         $this->assertSame(0, preg_match('/\b(?:payload|body|data|params)\.token\b/', $js), 'no body.token assignment');
         $this->assertStringContainsString('payload.run_token = pointer.run_token', $js);
         $this->assertStringContainsString('payload.run_id = pointer.run_id', $js);
+        // The Upgrades call is about the login, not a run: it carries the upgrade to buy and nothing else.
+        $this->assertStringContainsString("global.apiPost('tour_meta', buy ? { buy: buy } : {}, { silent: true })", $js);
     }
 
     public function testNoRunStateIsKeptOnTheMatchGlobals(): void
@@ -120,17 +133,34 @@ final class TourModeGuardTest extends TestCase
         foreach (self::ACTIONS as $action) {
             $this->assertStringContainsString("'" . $action . "'", $js, 'the module never calls ' . $action);
         }
-        // The server routes all six, and every one of them is rate limited (four buckets: giving up a
-        // stop and ending a run share the draft bucket).
+        // The server routes all ten, and every one of them is rate limited (four buckets: giving up a
+        // stop, ending a run, a route choice, the shop and the Upgrades screen share the draft bucket).
         $server = $this->read('api.php');
         foreach (self::ACTIONS as $action) {
-            $this->assertStringContainsString("'" . $action . "'", $server, 'api.php does not know ' . $action);
+            $this->assertStringContainsString("'" . $action . "' => true", $server, 'api.php does not list ' . $action . ' as a known action');
+            $this->assertStringContainsString("case '" . $action . "':", $server, 'api.php does not route ' . $action);
         }
         $limits = $this->read('config/rate_limit.php');
-        foreach (['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick'] as $bucket) {
-            $this->assertStringContainsString("case '" . $bucket . "':", $limits, 'config/rate_limit.php has no bucket ' . $bucket);
+        preg_match_all('/case \'(tour_\w+)\':/', $limits, $buckets);
+        $this->assertSame(['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick'], $buckets[1], 'the Tour buckets of config/rate_limit.php');
+        $tourApi = $this->read('src/Game/Tour/TourApi.php');
+        preg_match_all('/tcgRateLimitForAction\(\'(tour_\w+)\', \$body\)/', $tourApi, $limited);
+        $this->assertSame(8, count($limited[1]), 'every Tour action checks its rate limit');
+        $this->assertSame([], array_values(array_diff($limited[1], $buckets[1])), 'a Tour action asks for a bucket config/rate_limit.php does not have');
+        // Seven functions check a limit themselves; the route choice and the two shop actions do it
+        // through their shared step helper.
+        $limitOf = [
+            'apiTourNew' => 'tour_new', 'apiTourState' => 'tour_state', 'apiTourMatchStart' => 'tour_match_start',
+            'apiTourDraftPick' => 'tour_draft_pick', 'apiTourForfeitStop' => 'tour_draft_pick', 'apiTourAbandon' => 'tour_draft_pick',
+            'tourApiStep' => 'tour_draft_pick', 'apiTourMeta' => 'tour_draft_pick',
+        ];
+        foreach ($limitOf as $fn => $bucket) {
+            $this->assertMatchesRegularExpression('/\bfunction ' . $fn . '\([^{]*\{\s*tcgRateLimitForAction\(\'' . $bucket . '\', \$body\);/', $tourApi, $fn . ' must start with its rate limit (' . $bucket . ')');
         }
-        $this->assertSame(6, preg_match_all('/tcgRateLimitForAction\(\'tour_\w+\', \$body\)/', $this->read('src/Game/Tour/TourApi.php')), 'every Tour action checks its rate limit');
+        foreach (['apiTourRoutePick', 'apiTourShopBuy', 'apiTourShopLeave'] as $fn) {
+            $this->assertSame(1, preg_match('/\bfunction ' . $fn . '\(array \$body\): array \{(.*?)\R\}/s', $tourApi, $fm), $fn . ' not found in TourApi.php');
+            $this->assertMatchesRegularExpression('/\btourApiStep\(\$body,/', $fm[1], $fn . ' must go through tourApiStep (which checks the rate limit)');
+        }
     }
 
     public function testShowWinAsksTheTourAfterItsOwnStaleRoomGuards(): void
@@ -213,17 +243,24 @@ final class TourModeGuardTest extends TestCase
             $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
         }
         ksort($families);
-        $this->assertSame(['difficulty', 'stakes', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $this->assertSame(['difficulty', 'kind', 'stakes', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $expected = array_keys(self::SERVER_VALUES);
+        sort($expected);
+        $this->assertSame($expected, array_keys($families), 'SERVER_VALUES lists every family looked up by a server value');
 
-        // Every member a server value can select must exist.
-        foreach (['street', 'livehouse', 'encore', 'arena', 'dome'] as $venue) {
-            $this->assertArrayHasKey('venue.' . $venue, $leaves);
-        }
-        foreach (['sprint', 'encore', 'head', 'boss'] as $kind) {
-            $this->assertArrayHasKey('stakes.' . $kind, $leaves);
-        }
-        foreach (['easy', 'normal', 'hard'] as $tier) {
-            $this->assertArrayHasKey('difficulty.' . $tier, $leaves);
+        // Every member a server value can select must exist, and a family holds nothing else (a member
+        // no value selects would never be shown).
+        foreach (self::SERVER_VALUES as $family => $members) {
+            foreach ($members as $member) {
+                $this->assertArrayHasKey($family . '.' . $member, $leaves, 'tour_en.json has no ' . $family . '.' . $member);
+            }
+            $have = [];
+            foreach (array_keys($leaves) as $path) {
+                if (strpos($path, $family . '.') === 0) {
+                    $have[] = substr($path, strlen($family) + 1);
+                }
+            }
+            $this->assertSame([], array_values(array_diff($have, $members)), 'tour_en.json has ' . $family . ' entries no server value selects');
         }
 
         // No key that nothing shows.
@@ -265,7 +302,17 @@ final class TourModeGuardTest extends TestCase
         $script = $this->read('scripts/test_tour_client_contract.mjs');
         $this->assertStringContainsString('client/js/tour-mode.js', $script);
         $fixtures = glob($this->root() . '/tests/fixtures/tour/*.json') ?: [];
-        $this->assertGreaterThanOrEqual(40, count($fixtures), 'write the fixtures with scripts/make_tour_fixtures.php');
+        $this->assertGreaterThanOrEqual(60, count($fixtures), 'write the fixtures with scripts/make_tour_fixtures.php');
+        // The answers of the map, the shop and the Upgrades screen.
+        foreach (['tour_state_route', 'tour_route_pick', 'tour_route_pick_rest', 'fail_route_invalid', 'tour_state_shop', 'tour_shop_buy_card',
+            'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave', 'fail_item_invalid', 'fail_medals_short', 'tour_meta', 'tour_meta_buy',
+            'fail_upgrade_maxed', 'fail_sign_in_required'] as $name) {
+            $this->assertFileExists($this->root() . '/tests/fixtures/tour/' . $name . '.json');
+            $this->assertStringContainsString("'" . $name . "'", $script, 'the contract check does not use ' . $name);
+        }
+        foreach (self::ACTIONS as $action) {
+            $this->assertStringContainsString("'" . $action . "'", $script, 'the contract check does not know ' . $action);
+        }
         // The module loads its text from tour_<locale>.json next to the page.
         $this->assertMatchesRegularExpression('/tour_[\'"]\s*\+\s*\w+\s*\+\s*[\'"]\.json/', $this->module(), 'the pack file name the module asks for');
     }

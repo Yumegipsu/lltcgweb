@@ -1,22 +1,33 @@
 <?php
 /**
- * Live Tour — the run: creation, the view sent to the client, settling a finished stop, the draft.
+ * Live Tour — the run: creation, the view sent to the client, the route, settling a finished stop,
+ * the draft and the shop.
  *
- * A run is five stops played in order with one deck. Winning a stop earns Coins and a draft pick;
- * losing one costs 1 Stamina and the run moves on (the last stop is retried while Stamina remains).
- * The run document is the only source of truth: results are read from the finished room on the
- * server (tourRunSettle), never reported by the client.
+ * A run is one path through a seeded map (TourPlan.php): layer after layer, the player picks one of
+ * the nodes the last one leads to. A match node is played with the run's deck: winning earns Coins,
+ * Tour Medals and a draft pick; losing costs 1 Stamina and the run moves on (the last node is retried
+ * while Stamina remains). A shop sells cards, Stamina and run upgrades for Tour Medals. A rest stop
+ * gives 1 Stamina back. The run document is the only source of truth: results are read from the
+ * finished room on the server (tourRunSettle), never reported by the client.
  *
  * Run document fields:
- *   v, run_id (12 hex), token (bearer secret, never in a view), seq, status
+ *   v (2), run_id (12 hex), token (bearer secret, never in a view), seq, status
  *   ("active"|"cleared"|"failed"|"abandoned"), seed, gen, uid (account id or null), name, starter,
- *   group, deck_label, stamina, stamina_max, stop (0..4), attempt, stage
- *   ("ready"|"match"|"draft"|"done"), deck{main[60], energy[12]}, swaps[{stop,in,out,index}],
- *   plan{stops[5]}, room (null | {room_id, p1_token, cpu_token, stop, attempt, started_at}),
+ *   group, deck_label, stamina, stamina_max, stop (the layer the run stands on), attempt, stage
+ *   ("route"|"ready"|"match"|"draft"|"shop"|"done"), deck{main[60], energy[12]},
+ *   swaps[{stop,in,out,index}],
+ *   plan{layers[layer][lane] = node, stops[layer] = the node taken there (kind "route" until chosen)},
+ *   path[layer] = lane taken,
+ *   room (null | {room_id, p1_token, cpu_token, stop, attempt, started_at}),
  *   reroll (stop => how often that stop was restarted with a new shuffle after its room was lost),
  *   results[{stop, attempt, kind, won, turns, end_reason, room_id, at}],
- *   last_result (null | {stop, kind, won, stamina_delta, coins_delta, turns, voided}),
- *   coins{earned, state ("none"|"guest"|"pending"|"paid"), granted, capped, balance}, created_at, updated_at
+ *   last_result (null | {stop, kind, won, stamina_delta, coins_delta, medals_delta, turns, voided}),
+ *   coins{earned, state ("none"|"guest"|"pending"|"paid"), granted, capped, balance},
+ *   wallet{advance, earned, spent}   Tour Medals of this run: in hand = advance + earned - spent
+ *   bank{amount, granted, balance}   Medals kept when the run ends (delivered with the Coins)
+ *   perks[id]                        run upgrades bought in shops
+ *   meta{rehearsal, stamina, advance} the account's permanent upgrade levels when the run began
+ *   shop (null | {stop, bought{item: true}}), created_at, updated_at
  *
  * Needs the rules engine (api.php) to be loaded. Lock order: see TourRunStore.php.
  */
@@ -26,6 +37,7 @@ require_once __DIR__ . '/TourSeed.php';
 require_once __DIR__ . '/TourPool.php';
 require_once __DIR__ . '/TourPlan.php';
 require_once __DIR__ . '/TourRunStore.php';
+require_once __DIR__ . '/TourMeta.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -33,19 +45,8 @@ const TOUR_STAMINA = 3;
 /** Most Coins one run can pay, and most a single account can receive from runs in 24 hours. */
 const TOUR_COIN_RUN_CAP = 300;
 const TOUR_COIN_DAY_CAP = 600;
-/**
- * The five stops. This table is the only place to tune the mode.
- *   head      Success Lives each seat starts with
- *   upgrades  how many of the opponent starter's weakest cards are replaced
- *   coins     Coins earned for winning the stop (paid once, when the run ends)
- */
-const TOUR_STOPS = [
-    ['kind' => 'sprint', 'venue' => 'street',    'cpu_difficulty' => 'easy',   'head' => ['p1' => 2, 'p2' => 2], 'upgrades' => 0,  'coins' => 30],
-    ['kind' => 'sprint', 'venue' => 'livehouse', 'cpu_difficulty' => 'normal', 'head' => ['p1' => 2, 'p2' => 2], 'upgrades' => 3,  'coins' => 30],
-    ['kind' => 'encore', 'venue' => 'encore',    'cpu_difficulty' => 'easy',   'head' => ['p1' => 2, 'p2' => 0], 'upgrades' => 0,  'coins' => 30],
-    ['kind' => 'head',   'venue' => 'arena',     'cpu_difficulty' => 'normal', 'head' => ['p1' => 1, 'p2' => 1], 'upgrades' => 6,  'coins' => 50],
-    ['kind' => 'boss',   'venue' => 'dome',      'cpu_difficulty' => 'hard',   'head' => ['p1' => 0, 'p2' => 1], 'upgrades' => 10, 'coins' => 120],
-];
+/** Tour Medals a rest stop gives instead when Stamina is already full. */
+const TOUR_REST_MEDALS = 20;
 
 /** A room lost within this many seconds of its start is rebuilt with the same opening. */
 const TOUR_VOID_SAME_OPENING_SEC = 600;
@@ -77,9 +78,118 @@ function tourCardMap(): array {
     return $map;
 }
 
-/** Coins for winning a stop. */
-function tourStopCoins(int $stop): int {
-    return intval(TOUR_STOPS[$stop]['coins'] ?? 0);
+/** A fresh Coins block of a run. */
+function tourRunCoinsBlank(): array {
+    return ['earned' => 0, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null];
+}
+
+/** Tour Medals the run has in hand. */
+function tourRunWallet(array $run): int {
+    $w = is_array($run['wallet'] ?? null) ? $run['wallet'] : [];
+    return max(0, intval($w['advance'] ?? 0) + intval($w['earned'] ?? 0) - intval($w['spent'] ?? 0));
+}
+
+/**
+ * Tour Medals the run keeps when it ends: what was earned and not spent. The advance is spent first
+ * and is never kept itself.
+ */
+function tourRunBankAmount(array $run): int {
+    $w = is_array($run['wallet'] ?? null) ? $run['wallet'] : [];
+    $fromEarned = max(0, intval($w['spent'] ?? 0) - intval($w['advance'] ?? 0));
+    return max(0, intval($w['earned'] ?? 0) - $fromEarned);
+}
+
+function tourRunHasPerk(array $run, string $id): bool {
+    return in_array($id, array_map('strval', $run['perks'] ?? []), true);
+}
+
+/** Lanes of layer $stop the run can step onto: all of layer 0, else where the node before leads. */
+function tourRunOptions(array $run, int $stop): array {
+    $layers = $run['plan']['layers'] ?? [];
+    if (!isset($layers[$stop])) {
+        return [];
+    }
+    if ($stop === 0) {
+        return array_keys($layers[0]);
+    }
+    $prev = $run['path'][$stop - 1] ?? null;
+    $node = $prev === null ? null : ($layers[$stop - 1][intval($prev)] ?? null);
+    return is_array($node) ? array_values(array_map('intval', $node['next'] ?? [])) : [];
+}
+
+/**
+ * The run arrives at layer $stop: the player chooses the node (stage "route"), except for the first
+ * and the last layer, whose single node is taken at once.
+ */
+function tourRunEnter(array &$run, int $stop): void {
+    $run['stop'] = $stop;
+    $run['attempt'] = 0;
+    $run['shop'] = null;
+    $options = tourRunOptions($run, $stop);
+    // Only the first and the last node are stepped onto without asking; everywhere else the player
+    // confirms the step on the map, also when a single path leads on.
+    if (count($options) === 1 && ($stop === 0 || $stop >= count($run['plan']['layers'] ?? []) - 1)) {
+        tourRunTakeNode($run, $stop, $options[0]);
+        return;
+    }
+    $run['stage'] = 'route';
+}
+
+/** Step onto a node. A rest stop is used up at once and the run moves on. */
+function tourRunTakeNode(array &$run, int $stop, int $lane): void {
+    $node = $run['plan']['layers'][$stop][$lane] ?? null;
+    if (!is_array($node)) {
+        throw new TourFail('route_invalid');
+    }
+    $run['path'][$stop] = $lane;
+    $run['plan']['stops'][$stop] = $node;
+    $kind = (string)($node['kind'] ?? '');
+    if ($kind === 'shop') {
+        $run['stage'] = 'shop';
+        $run['shop'] = ['stop' => $stop, 'bought' => []];
+        return;
+    }
+    if ($kind === 'rest') {
+        $staminaDelta = 0;
+        $medalsDelta = 0;
+        if (intval($run['stamina'] ?? 0) < intval($run['stamina_max'] ?? TOUR_STAMINA)) {
+            $run['stamina'] = intval($run['stamina'] ?? 0) + 1;
+            $staminaDelta = 1;
+        } else {
+            $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + TOUR_REST_MEDALS;
+            $medalsDelta = TOUR_REST_MEDALS;
+        }
+        $run['last_result'] = [
+            'stop' => $stop, 'kind' => 'rest', 'won' => true, 'stamina_delta' => $staminaDelta,
+            'coins_delta' => 0, 'medals_delta' => $medalsDelta, 'turns' => 0, 'voided' => false,
+        ];
+        tourRunEnter($run, $stop + 1);
+        return;
+    }
+    $run['stage'] = 'ready';
+}
+
+/**
+ * The player's choice of the next node.
+ *
+ * A request for a layer the run has already left changes nothing and does not fail.
+ *
+ * @throws TourFail stage_mismatch (no choice is due for that layer), route_invalid
+ */
+function tourRunChoose(array &$run, int $stop, int $lane): void {
+    if ($stop >= 0 && $stop < intval($run['stop'] ?? 0)) {
+        return;
+    }
+    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'route' || $stop !== intval($run['stop'] ?? 0)) {
+        if (tourRunIsActive($run) && $stop === intval($run['stop'] ?? 0) && intval($run['path'][$stop] ?? -1) === $lane) {
+            return;
+        }
+        throw new TourFail('stage_mismatch');
+    }
+    if (!in_array($lane, tourRunOptions($run, $stop), true)) {
+        throw new TourFail('route_invalid');
+    }
+    tourRunTakeNode($run, $stop, $lane);
 }
 
 /**
@@ -114,8 +224,19 @@ function tourRunNew(array $body): array {
         $uid = null;
     }
 
+    // A signed-in run starts with the account's permanent upgrades. When they cannot be read the run
+    // is not created, so an upgrade is never silently missing from a run.
+    $meta = tourMetaLevels([]);
+    if ($uid !== null && $uid !== '') {
+        $fetched = tourMetaFetch((string)$uid);
+        if ($fetched === null) {
+            throw new TourFail('tour_unavailable');
+        }
+        $meta = $fetched['upgrades'];
+    }
+
     $cardsData = tcgLoadCardsData();
-    $plan = tourPlanBuild($seed, $pool, $cardsData, TOUR_STOPS);
+    $plan = tourPlanBuild($seed, $pool, $cardsData);
     // Every card the run will ever put on the table must exist in the catalog now. Otherwise the run
     // would be created and then fail when its match is built.
     if (tourPlanMissingCards($plan, tcgBuildCardMap($cardsData))) {
@@ -125,7 +246,7 @@ function tourRunNew(array $body): array {
     require_once __DIR__ . '/TourMatchSetup.php';
     $now = time();
     $run = [
-        'v' => 1,
+        'v' => 2,
         'run_id' => '',
         'token' => generateToken(),
         'seq' => 0,
@@ -137,21 +258,31 @@ function tourRunNew(array $body): array {
         'starter' => $plan['starter'],
         'group' => $plan['group'],
         'deck_label' => $plan['deck_label'],
-        'stamina' => TOUR_STAMINA,
-        'stamina_max' => TOUR_STAMINA,
+        'stamina' => TOUR_STAMINA + $meta['stamina'],
+        'stamina_max' => TOUR_STAMINA + $meta['stamina'],
         'stop' => 0,
         'attempt' => 0,
-        'stage' => 'ready',
+        'stage' => 'route',
         'deck' => $plan['deck'],
         'swaps' => [],
-        'plan' => ['stops' => $plan['stops']],
+        'plan' => [
+            'layers' => $plan['layers'],
+            'stops' => array_map(static fn(int $i): array => ['index' => $i, 'kind' => 'route', 'venue' => ''], array_keys($plan['layers'])),
+        ],
+        'path' => [],
         'room' => null,
         'results' => [],
         'last_result' => null,
-        'coins' => ['earned' => 0, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null],
+        'coins' => tourRunCoinsBlank(),
+        'wallet' => ['advance' => TOUR_META_ADVANCE[$meta['advance']], 'earned' => 0, 'spent' => 0],
+        'bank' => ['amount' => 0, 'granted' => 0, 'balance' => null],
+        'perks' => [],
+        'meta' => $meta,
+        'shop' => null,
         'created_at' => $now,
         'updated_at' => $now,
     ];
+    tourRunEnter($run, 0);
     for ($try = 0; $try < 8; $try++) {
         $id = strtoupper(bin2hex(random_bytes(6)));
         if (tourRunStore()->load($id) === null) {
@@ -217,10 +348,11 @@ function tourRunView(array $run): array {
                 $lost++;
             }
         }
+        $rowKind = (string)($ps['kind'] ?? '');
         if ($won) {
             $state = 'won';
         } elseif ($i < $stopNow) {
-            $state = 'lost';
+            $state = tourPlanIsMatchKind($rowKind) ? 'lost' : 'visited';
         } elseif ($i === $stopNow && $active) {
             $state = 'current';
         } elseif ($i === $stopNow && $lost > 0) {
@@ -237,7 +369,19 @@ function tourRunView(array $run): array {
         if (($state === 'won' || $state === 'lost') && $results) {
             $row['turns'] = intval($results[count($results) - 1]['turns'] ?? 0);
         }
-        if ($state === 'current') {
+        if ($state === 'current' && tourPlanIsMatchKind($rowKind)) {
+            $row['pay'] = [
+                'coins' => intval($ps['pay']['coins'] ?? 0),
+                'medals' => intval($ps['pay']['medals'] ?? 0),
+            ];
+            $row['stage'] = [];
+            foreach ($ps['stage'] ?? [] as $st) {
+                $row['stage'][] = ['slot' => (string)($st['slot'] ?? ''), 'card' => (string)($st['card'] ?? '')];
+            }
+            // The player's own head start (never on the prepared Encore board).
+            $row['my_stage'] = $rowKind === 'encore'
+                ? ['sure' => false, 'chance' => 0]
+                : ['sure' => tourRunHasPerk($run, 'opening_act'), 'chance' => TOUR_META_REHEARSAL_PCT[tourMetaLevels($run['meta'] ?? [])['rehearsal']]];
             $row['cpu_difficulty'] = (string)($ps['cpu_difficulty'] ?? 'easy');
             $row['head'] = [
                 'p1' => intval($ps['head']['p1'] ?? 0),
@@ -284,10 +428,84 @@ function tourRunView(array $run): array {
             'won' => !empty($lr['won']),
             'stamina_delta' => intval($lr['stamina_delta'] ?? 0),
             'coins_delta' => intval($lr['coins_delta'] ?? 0),
+            'medals_delta' => intval($lr['medals_delta'] ?? 0),
             'turns' => intval($lr['turns'] ?? 0),
             'voided' => !empty($lr['voided']),
         ];
     }
+
+    // The map: every node with where it leads and how it stands for this run.
+    //   done     taken earlier ("won" tells how a match went)      current  the run stands on it
+    //   open     can be chosen now                                  ahead    can still be reached
+    //   off      can no longer be reached
+    $layers = array_values($run['plan']['layers'] ?? []);
+    $path = is_array($run['path'] ?? null) ? $run['path'] : [];
+    $options = ($active && $stage === 'route') ? tourRunOptions($run, $stopNow) : [];
+    $reach = [];
+    if (isset($path[$stopNow])) {
+        $reach[$stopNow] = [intval($path[$stopNow]) => true];
+    } else {
+        $reach[$stopNow] = array_fill_keys($options, true);
+    }
+    for ($i = $stopNow; $i < count($layers) - 1; $i++) {
+        foreach (array_keys($reach[$i] ?? []) as $lane) {
+            foreach ($layers[$i][$lane]['next'] ?? [] as $to) {
+                $reach[$i + 1][intval($to)] = true;
+            }
+        }
+    }
+    $map = [];
+    foreach ($layers as $i => $nodes) {
+        $rowOut = [];
+        foreach (array_values($nodes) as $lane => $node) {
+            $kind = (string)($node['kind'] ?? '');
+            $taken = isset($path[$i]) && intval($path[$i]) === $lane;
+            if ($taken && ($i < $stopNow || !$active)) {
+                $nodeState = 'done';
+            } elseif ($taken) {
+                $nodeState = 'current';
+            } elseif (!$active || $i < $stopNow || !isset($reach[$i][$lane])) {
+                $nodeState = 'off';
+            } elseif ($i === $stopNow) {
+                $nodeState = 'open';
+            } else {
+                $nodeState = 'ahead';
+            }
+            $n = [
+                'id' => (string)($node['id'] ?? ($i . '-' . $lane)),
+                'index' => $i,
+                'lane' => $lane,
+                'kind' => $kind,
+                'venue' => (string)($node['venue'] ?? ''),
+                'next' => array_values(array_map('intval', $node['next'] ?? [])),
+                'state' => $nodeState,
+            ];
+            if ($taken && tourPlanIsMatchKind($kind)) {
+                $n['won'] = false;
+                foreach ($byStop[$i] ?? [] as $res) {
+                    $n['won'] = $n['won'] || !empty($res['won']);
+                }
+            }
+            if ($nodeState === 'open' && tourPlanIsMatchKind($kind)) {
+                $n['cpu_difficulty'] = (string)($node['cpu_difficulty'] ?? 'easy');
+                $n['head'] = ['p1' => intval($node['head']['p1'] ?? 0), 'p2' => intval($node['head']['p2'] ?? 0)];
+                $n['pay'] = ['coins' => intval($node['pay']['coins'] ?? 0), 'medals' => intval($node['pay']['medals'] ?? 0)];
+                if ($kind !== 'encore') {
+                    $n['opp'] = [
+                        'group' => (string)($node['opp']['group'] ?? ''),
+                        'deck_label' => (string)($node['opp']['deck_label'] ?? ''),
+                    ];
+                    $n['stage_count'] = count($node['stage'] ?? []);
+                }
+            }
+            $rowOut[] = $n;
+        }
+        $map[] = $rowOut;
+    }
+
+    $wallet = is_array($run['wallet'] ?? null) ? $run['wallet'] : [];
+    $bank = is_array($run['bank'] ?? null) ? $run['bank'] : [];
+    $meta = tourMetaLevels($run['meta'] ?? []);
 
     $swaps = [];
     foreach ($run['swaps'] ?? [] as $sw) {
@@ -321,6 +539,23 @@ function tourRunView(array $run): array {
         'stage' => $stage,
         'total' => count($planStops),
         'stops' => $stops,
+        'map' => ['layers' => $map],
+        'route' => ($active && $stage === 'route') ? ['stop' => $stopNow, 'options' => $options] : null,
+        'shop' => tourRunShopView($run),
+        'wallet' => [
+            'have' => tourRunWallet($run),
+            'earned' => intval($wallet['earned'] ?? 0),
+            'spent' => intval($wallet['spent'] ?? 0),
+            'advance' => intval($wallet['advance'] ?? 0),
+        ],
+        // Medals kept from this run: "amount" is what it would keep if it ended now.
+        'bank' => [
+            'amount' => $active ? tourRunBankAmount($run) : intval($bank['amount'] ?? 0),
+            'granted' => intval($bank['granted'] ?? 0),
+            'balance' => isset($bank['balance']) ? intval($bank['balance']) : null,
+        ],
+        'perks' => array_values(array_map('strval', $run['perks'] ?? [])),
+        'meta' => $meta + ['rehearsal_pct' => TOUR_META_REHEARSAL_PCT[$meta['rehearsal']]],
         'deck' => [
             'main' => array_values(array_map('strval', $run['deck']['main'] ?? [])),
             'energy' => array_values(array_map('strval', $run['deck']['energy'] ?? [])),
@@ -362,18 +597,20 @@ function tourViewerOwns(array $run): bool {
 /**
  * A run has just ended: note what it is owed. No request and no database write happens here, because
  * this runs inside the run lock and, at the end of a match, inside the room lock of the finishing
- * action. A signed-in run with Coins earned becomes "pending"; tourRunDeliverPayout pays it.
+ * action. A signed-in run with Coins earned or Tour Medals to keep becomes "pending";
+ * tourRunDeliverPayout delivers both.
  */
 function tourRunMarkPayoutDue(array &$run): void {
     if (!is_array($run['coins'] ?? null)) {
-        $run['coins'] = ['earned' => 0, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null];
+        $run['coins'] = tourRunCoinsBlank();
     }
     if (($run['coins']['state'] ?? '') === 'paid') {
         return;
     }
+    $run['bank'] = ['amount' => tourRunBankAmount($run), 'granted' => 0, 'balance' => null];
     if (trim((string)($run['uid'] ?? '')) === '') {
         $run['coins']['state'] = 'guest';
-    } elseif (intval($run['coins']['earned'] ?? 0) <= 0) {
+    } elseif (intval($run['coins']['earned'] ?? 0) <= 0 && $run['bank']['amount'] <= 0) {
         $run['coins']['state'] = 'none';
     } else {
         $run['coins']['state'] = 'pending';
@@ -464,9 +701,13 @@ function tourRunApplyResult(array &$run, array $result): void {
     $run['room'] = null;
     $staminaDelta = 0;
     $coinsDelta = 0;
+    $medalsDelta = 0;
     if ($won) {
-        $coinsDelta = tourStopCoins($stop);
+        $pay = $run['plan']['stops'][$stop]['pay'] ?? [];
+        $coinsDelta = intval($pay['coins'] ?? 0);
+        $medalsDelta = intval($pay['medals'] ?? 0);
         $run['coins']['earned'] = intval($run['coins']['earned'] ?? 0) + $coinsDelta;
+        $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $medalsDelta;
         if ($stop >= tourRunLastStop($run)) {
             $run['status'] = 'cleared';
             $run['stage'] = 'done';
@@ -485,9 +726,7 @@ function tourRunApplyResult(array &$run, array $result): void {
             $run['attempt'] = intval($run['attempt'] ?? 0) + 1;
             $run['stage'] = 'ready';
         } else {
-            $run['stop'] = $stop + 1;
-            $run['attempt'] = 0;
-            $run['stage'] = 'ready';
+            tourRunEnter($run, $stop + 1);
         }
     }
     $run['last_result'] = [
@@ -496,6 +735,7 @@ function tourRunApplyResult(array &$run, array $result): void {
         'won' => $won,
         'stamina_delta' => $staminaDelta,
         'coins_delta' => $coinsDelta,
+        'medals_delta' => $medalsDelta,
         'turns' => intval($result['turns'] ?? 0),
         'voided' => false,
     ];
@@ -573,6 +813,7 @@ function tourRunSettle(array &$run, ?array $roomState = null): bool {
             'won' => false,
             'stamina_delta' => 0,
             'coins_delta' => 0,
+            'medals_delta' => 0,
             'turns' => 0,
             'voided' => true,
         ];
@@ -696,6 +937,17 @@ function tourRunDraftView(array $run): ?array {
         return null;
     }
     $offer = array_values(array_map('strval', $offer));
+    [$legal, $suggest] = tourRunSwapOptions($run, $offer);
+    return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal];
+}
+
+/**
+ * Where each of some new cards may go in the run's deck.
+ *
+ * @param array<int,string> $offer card_no list
+ * @return array{0: array<int,array<int,int>>, 1: array<int,?int>} [legal, suggest], see tourRunDraftView
+ */
+function tourRunSwapOptions(array $run, array $offer): array {
     $main = array_values(array_map('strval', $run['deck']['main'] ?? []));
     $cardMap = tourCardMap();
 
@@ -756,8 +1008,29 @@ function tourRunDraftView(array $run): ?array {
         }
         $suggest[$i] = $pick;
     }
+    return [$legal, $suggest];
+}
 
-    return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal];
+/**
+ * Put a new card into the run's deck in place of the card at $replaceIndex.
+ *
+ * @param array<int,int> $legal the positions this card may take
+ * @throws TourFail replace_invalid
+ */
+function tourRunSwapIn(array &$run, int $stop, string $in, int $replaceIndex, array $legal): void {
+    if (!in_array($replaceIndex, $legal, true)) {
+        throw new TourFail('replace_invalid');
+    }
+    $main = array_values($run['deck']['main']);
+    $out = (string)$main[$replaceIndex];
+    $main[$replaceIndex] = $in;
+    require_once __DIR__ . '/../../../deck_validate.php';
+    $check = tcgValidateDeckLists($main, array_values($run['deck']['energy']), tourCardMap(), null);
+    if (empty($check['valid'])) {
+        throw new TourFail('replace_invalid');
+    }
+    $run['deck']['main'] = $main;
+    $run['swaps'][] = ['stop' => $stop, 'in' => $in, 'out' => $out, 'index' => $replaceIndex];
 }
 
 /**
@@ -780,24 +1053,105 @@ function tourRunDraftPick(array &$run, int $stop, int $pick, int $replaceIndex):
         if ($draft === null || $pick < 0 || $pick > 2 || !isset($draft['offer'][$pick])) {
             throw new TourFail('pick_invalid');
         }
-        if (!in_array($replaceIndex, $draft['legal'][$pick], true)) {
-            throw new TourFail('replace_invalid');
-        }
-        $main = array_values($run['deck']['main']);
-        $in = $draft['offer'][$pick];
-        $out = (string)$main[$replaceIndex];
-        $main[$replaceIndex] = $in;
-        require_once __DIR__ . '/../../../deck_validate.php';
-        $check = tcgValidateDeckLists($main, array_values($run['deck']['energy']), tourCardMap(), null);
-        if (empty($check['valid'])) {
-            throw new TourFail('replace_invalid');
-        }
-        $run['deck']['main'] = $main;
-        $run['swaps'][] = ['stop' => $stop, 'in' => $in, 'out' => $out, 'index' => $replaceIndex];
+        tourRunSwapIn($run, $stop, $draft['offer'][$pick], $replaceIndex, $draft['legal'][$pick]);
     }
-    $run['stop'] = $stop + 1;
-    $run['attempt'] = 0;
-    $run['stage'] = 'ready';
+    tourRunEnter($run, $stop + 1);
+}
+
+/**
+ * The shop the run stands in, or null. "bought" lists the items bought here. Items are named "card0".."card2", "perk0", "perk1" and
+ * "stamina". "sold" marks an item that cannot be bought any more (bought here, an upgrade the run
+ * already has, Stamina that is full); cards carry "legal" and "suggest" like a draft offer.
+ */
+function tourRunShopView(array $run): ?array {
+    $stop = intval($run['stop'] ?? 0);
+    $stock = $run['plan']['stops'][$stop]['stock'] ?? null;
+    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'shop' || !is_array($stock)) {
+        return null;
+    }
+    $bought = is_array($run['shop']['bought'] ?? null) ? $run['shop']['bought'] : [];
+    $nos = array_map(static fn(array $it): string => (string)($it['no'] ?? ''), array_values($stock['cards'] ?? []));
+    [$legal, $suggest] = tourRunSwapOptions($run, $nos);
+    $cards = [];
+    foreach (array_values($stock['cards'] ?? []) as $i => $it) {
+        $cards[] = [
+            'item' => 'card' . $i,
+            'no' => (string)($it['no'] ?? ''),
+            'price' => intval($it['price'] ?? 0),
+            'sold' => !empty($bought['card' . $i]) || !$legal[$i],
+            'legal' => $legal[$i],
+            'suggest' => $suggest[$i],
+        ];
+    }
+    $perks = [];
+    foreach (array_values($stock['perks'] ?? []) as $i => $it) {
+        $perks[] = [
+            'item' => 'perk' . $i,
+            'id' => (string)($it['id'] ?? ''),
+            'price' => intval($it['price'] ?? 0),
+            'sold' => tourRunHasPerk($run, (string)($it['id'] ?? '')),
+        ];
+    }
+    return [
+        'stop' => $stop,
+        'bought' => array_values(array_map('strval', array_keys(array_filter($bought)))),
+        'cards' => $cards,
+        'perks' => $perks,
+        'stamina' => [
+            'item' => 'stamina',
+            'price' => intval($stock['stamina'] ?? 0),
+            'sold' => !empty($bought['stamina']) || intval($run['stamina'] ?? 0) >= intval($run['stamina_max'] ?? TOUR_STAMINA),
+        ],
+    ];
+}
+
+/**
+ * Buy one item of the shop the run stands in.
+ *
+ * @throws TourFail stage_mismatch (the run is not in that shop), item_invalid (unknown or sold),
+ *                  medals_short, replace_invalid (a card needs a legal deck position)
+ */
+function tourRunShopBuy(array &$run, int $stop, string $item, int $replaceIndex): void {
+    $shop = tourRunShopView($run);
+    if ($shop === null || $stop !== $shop['stop']) {
+        throw new TourFail('stage_mismatch');
+    }
+    $row = null;
+    foreach (array_merge($shop['cards'], $shop['perks'], [$shop['stamina']]) as $it) {
+        if ($it['item'] === $item) {
+            $row = $it;
+        }
+    }
+    if ($row === null || !empty($row['sold'])) {
+        throw new TourFail('item_invalid');
+    }
+    if ($row['price'] > tourRunWallet($run)) {
+        throw new TourFail('medals_short');
+    }
+    if (isset($row['no'])) {
+        tourRunSwapIn($run, $stop, $row['no'], $replaceIndex, $row['legal']);
+    } elseif (isset($row['id'])) {
+        $run['perks'][] = $row['id'];
+    } else {
+        $run['stamina'] = min(intval($run['stamina_max'] ?? TOUR_STAMINA), intval($run['stamina'] ?? 0) + 1);
+    }
+    $run['shop']['bought'][$item] = true;
+    $run['wallet']['spent'] = intval($run['wallet']['spent'] ?? 0) + $row['price'];
+}
+
+/**
+ * Leave the shop and move on. A request for a layer the run has already left changes nothing.
+ *
+ * @throws TourFail stage_mismatch
+ */
+function tourRunShopLeave(array &$run, int $stop): void {
+    if ($stop >= 0 && $stop < intval($run['stop'] ?? 0)) {
+        return;
+    }
+    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'shop' || $stop !== intval($run['stop'] ?? 0)) {
+        throw new TourFail('stage_mismatch');
+    }
+    tourRunEnter($run, $stop + 1);
 }
 
 /**

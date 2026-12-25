@@ -1,20 +1,23 @@
 {
   "title": "Live Tour",
-  "tagline": "Five stops. One deck. Keep your Stamina to the Dome.",
+  "tagline": "Choose your way across the map. One deck. Keep your Stamina to the Dome.",
   "common": {
     "loading": "Loading…",
     "retry": "Try again"
   },
   "home": {
     "howTitle": "How a Tour works",
-    "how1": "Play five stops in order. Each one tells you what it takes to win.",
-    "how2": "Win a stop to add a new card to your deck.",
-    "how3": "Lose a stop and you lose 1 Stamina. At 0 the Tour ends.",
+    "how1": "Travel up the map one stop at a time and choose which way to go. Every way leads to the Dome.",
+    "how2": "Win a match to earn Coins and Tour Medals and to add a new card to your deck.",
+    "how3": "Lose a match and you lose 1 Stamina. At 0 the Tour ends.",
     "start": "Start a Tour",
     "continue": "Continue Tour",
     "continueSub": "Stop {n} of {total}",
-    "guestNote": "Sign in to earn Coins from a Tour. You can still play without signing in.",
-    "back": "Back to menu"
+    "guestNote": "Sign in to earn Coins and keep Tour Medals from a Tour. You can still play without signing in.",
+    "back": "Back to menu",
+    "how4": "Spend Tour Medals at a Merch Booth on cards, Stamina and upgrades. A Backstage stop gives 1 Stamina back.",
+    "how5": "Tour Medals you still have when a Tour ends are kept. They buy upgrades that last.",
+    "upgrades": "Upgrades"
   },
   "setup": {
     "title": "Choose your deck",
@@ -52,7 +55,7 @@
     "opponent": "Opponent",
     "watchFor": "Cards to watch",
     "encoreLive": "The Live to clear",
-    "bossStage": "Already on Stage",
+    "bossStage": "On the opponent's Stage at the start",
     "attempt": "Attempt {n}",
     "stateWon": "Cleared",
     "stateLost": "Lost",
@@ -62,27 +65,69 @@
     "newCards": "New in your deck",
     "restarted": "That match could not be found, so this stop starts over. No Stamina was lost.",
     "back": "Back to menu",
-    "abandonConfirmBodyCoins": "Your Tour ends here and cannot be continued. Coins for the stops you cleared are added up now.",
-    "notYours": "This Tour was started on another account. Its Coins go to that account."
+    "abandonConfirmBodyCoins": "Your Tour ends here and cannot be continued. The Coins and Tour Medals you earned are added up now.",
+    "notYours": "This Tour was started on another account. Its Coins and Tour Medals go to that account.",
+    "medals": "Tour Medals",
+    "medalsAria": "{n} Tour Medals",
+    "perks": "Upgrades this Tour",
+    "myStageSure": "You start with a Member on Stage.",
+    "myStageChance": "{n}% chance to start with a Member on Stage."
+  },
+  "map": {
+    "title": "Tour map",
+    "choose": "Choose your next stop",
+    "progress": "Stop {n} of {total}",
+    "hint": "Tap a highlighted stop to see what waits there.",
+    "go": "Go here",
+    "stateVisited": "Visited",
+    "stateCurrent": "You are here",
+    "stateOpen": "Can be chosen",
+    "stateOff": "Off your route",
+    "nodeAria": "{venue}: {kind}. {state}",
+    "difficulty": "CPU difficulty",
+    "oppStageOne": "The opponent starts with 1 Member on Stage.",
+    "oppStage": "The opponent starts with {n} Members on Stage.",
+    "shopDesc": "Spend Tour Medals on new cards, Stamina and upgrades for this Tour.",
+    "restDesc": "Get 1 Stamina back. With full Stamina you get Tour Medals instead."
   },
   "venue": {
     "street": "Street Live",
     "livehouse": "Live House",
     "encore": "Encore",
     "arena": "Arena",
-    "dome": "Dome Final"
+    "dome": "Dome Final",
+    "hall": "Concert Hall",
+    "stadium": "Stadium",
+    "shop": "Merch Booth",
+    "rest": "Backstage"
+  },
+  "kind": {
+    "sprint": "Quick match",
+    "head": "Match",
+    "encore": "Encore challenge",
+    "boss": "Final match",
+    "shop": "Shop",
+    "rest": "Rest stop"
   },
   "stakes": {
     "sprint": "Both sides start with 2 Success Lives. The next Success Live wins.",
     "encore": "One turn. Play a Member from your hand, then clear the Live in your hand.",
     "head": "Both sides start with 1 Success Live. First to 3 wins.",
-    "boss": "The headliner starts with 1 Success Live, a Member on Stage and 1 extra Energy. First to 3 wins.",
+    "boss": "The headliner starts with 1 Success Live and 1 extra Energy. First to 3 wins.",
     "bossRetry": "You can try the Dome again while you have Stamina."
   },
   "reward": {
     "win": "Win: choose 1 of 3 new cards",
     "winBoss": "Win: your Tour is complete",
-    "lose": "Lose: −1 Stamina"
+    "lose": "Lose: −1 Stamina",
+    "winPay": "Win: {coins} Coins, {medals} Tour Medals and 1 of 3 new cards",
+    "winPayGuest": "Win: {medals} Tour Medals and 1 of 3 new cards",
+    "winBossPay": "Win: {coins} Coins, {medals} Tour Medals and your Tour is complete",
+    "winBossPayGuest": "Win: {medals} Tour Medals and your Tour is complete"
+  },
+  "rest": {
+    "stamina": "Backstage: +1 Stamina",
+    "medals": "Backstage: your Stamina was full, so you got +{n} Tour Medals"
   },
   "difficulty": {
     "easy": "Easy",
@@ -107,7 +152,10 @@
     "toSummary": "See your Tour results",
     "settling": "Saving your result…",
     "settleFailed": "Your result could not be saved yet.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "medals": "+{n} Tour Medals",
+    "toRoute": "Choose your next stop",
+    "toShop": "Go to the Merch Booth"
   },
   "draft": {
     "title": "Choose 1 new card",
@@ -122,6 +170,64 @@
     "added": "{in} joined your deck. {out} left.",
     "details": "Card details"
   },
+  "shop": {
+    "sub": "Spend Tour Medals on cards, Stamina and upgrades for this Tour.",
+    "cards": "Cards",
+    "cardsHint": "A card you buy replaces one card in your deck.",
+    "extras": "Stamina and upgrades",
+    "buy": "Buy",
+    "buyCard": "Buy this card",
+    "buyAria": "Buy {name} for {n} Tour Medals",
+    "cardAria": "{name}, {n} Tour Medals.",
+    "sold": "Sold",
+    "owned": "Owned",
+    "noRoom": "No card in your deck can make room",
+    "staminaFull": "Stamina is full",
+    "short": "Not enough Medals",
+    "staminaName": "Stamina refill",
+    "staminaDesc": "Get 1 Stamina back.",
+    "bought": "{name} is yours for this Tour.",
+    "boughtStamina": "+1 Stamina",
+    "leave": "Leave shop",
+    "leaveTitle": "Leave without buying?",
+    "leaveBody": "You have enough Tour Medals to buy something here. You cannot come back to this Merch Booth.",
+    "stay": "Keep shopping"
+  },
+  "upgradeName": {
+    "opening_act": "Opening Act",
+    "extra_energy": "Sound Check",
+    "big_hand": "Set List",
+    "rehearsal": "Rehearsal",
+    "stamina": "Extra Stamina",
+    "advance": "Advance"
+  },
+  "upgradeDesc": {
+    "opening_act": "Start every match with a Member from your deck on Stage.",
+    "extra_energy": "Start every match with 1 more Energy.",
+    "big_hand": "Start every match with 7 cards in your opening hand.",
+    "rehearsal": "A chance in every match to start with a Member from your deck on Stage.",
+    "stamina": "Start every Tour with 1 more Stamina.",
+    "advance": "Start every Tour with Tour Medals in hand. They are spent first and are not kept."
+  },
+  "upgradeEffect": {
+    "rehearsal": "{n}% chance in every match",
+    "stamina": "+{n} Stamina",
+    "advance": "{n} Tour Medals at the start"
+  },
+  "meta": {
+    "title": "Upgrades",
+    "sub": "Spend the Tour Medals you kept on upgrades that last for every Tour.",
+    "balance": "Your Tour Medals",
+    "balanceAria": "You have {n} Tour Medals",
+    "now": "Now",
+    "next": "Next level",
+    "notOwned": "Not owned yet",
+    "max": "Top level",
+    "levelUp": "Level up",
+    "levelAria": "Level {n} of {max}",
+    "bought": "{name} upgraded.",
+    "signIn": "Sign in to keep Tour Medals and buy upgrades."
+  },
   "deck": {
     "title": "Your Tour deck",
     "members": "Members ({n})",
@@ -133,7 +239,7 @@
     "clearedTitle": "Tour complete!",
     "failedTitle": "Out of Stamina",
     "abandonedTitle": "Tour ended",
-    "stopsWon": "Stops cleared: {n} of {total}",
+    "stopsWon": "Matches won: {n}",
     "changes": "Deck changes",
     "noChanges": "No cards were swapped.",
     "swapLine": "{in} replaced {out}",
@@ -144,7 +250,13 @@
     "coinsNone": "No Coins this time.",
     "sameSeed": "Play this Tour again",
     "newTour": "New Tour",
-    "menu": "Back to menu"
+    "menu": "Back to menu",
+    "medalsKept": "Tour Medals kept: {n}",
+    "medalsPaid": "Tour Medals ×{n}",
+    "medalsBalance": "You now have {n} Tour Medals.",
+    "medalsNone": "No Tour Medals to keep this time.",
+    "medalsGuest": "Sign in before your next Tour to keep Tour Medals.",
+    "toUpgrades": "Spend Tour Medals on upgrades"
   },
   "error": {
     "generic": "Something went wrong. Please try again.",
@@ -160,6 +272,11 @@
     "startNew": "Start a new Tour",
     "forgetTitle": "Start a new Tour?",
     "forgetBody": "Your saved Tour ends and cannot be continued.",
-    "forgetNo": "Keep my Tour"
+    "forgetNo": "Keep my Tour",
+    "routeInvalid": "That stop cannot be reached from here.",
+    "itemInvalid": "That item is no longer for sale.",
+    "medalsShort": "Not enough Tour Medals.",
+    "replaceInvalid": "That card cannot be replaced. Choose another one.",
+    "upgradeMaxed": "That upgrade is already at its top level."
   }
 }

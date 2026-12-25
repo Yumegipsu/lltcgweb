@@ -1,6 +1,10 @@
 <?php
 /**
- * Live Tour — paying the Coins of a finished run.
+ * Live Tour — paying a finished run, and the account's Tour Medals and permanent upgrades.
+ *
+ * Tour Medals and upgrade levels are one row per account in tcg_tour_meta (created on first use).
+ * A run's Medals are added in the same transaction as its Coin grant row, so they too arrive at
+ * most once per run. tcgTourMetaOp reads the row and buys upgrades.
  *
  * A run pays once, when it ends (cleared, failed or ended early), never per match. The grant is a
  * row in tcg_coin_grants with room_id "TOUR" + run id: the table's primary key (room_id, discord_id)
@@ -16,6 +20,7 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/coins.php';
 require_once __DIR__ . '/src/Game/Tour/TourRun.php';
+require_once __DIR__ . '/src/Game/Tour/TourMeta.php';
 
 /** tcg_coin_grants.room_id of a run. */
 function tcgTourGrantRoomId(string $runId): string {
@@ -33,17 +38,19 @@ function tcgTourGrantRoomId(string $runId): string {
  *   already  true when this run was paid before (granted is then the stored amount)
  *   capped   true when the 24-hour limit reduced the grant
  */
-function tcgTourApplyPayout(string $runId, string $discordId, int $amount): array {
+function tcgTourApplyPayout(string $runId, string $discordId, int $amount, int $medals = 0): array {
     $roomId = tcgTourGrantRoomId($runId);
     $discordId = trim($discordId);
     if ($roomId === 'TOUR' || $discordId === '') {
         throw new Exception('run_id and discord_id required', 400);
     }
     $want = max(0, min($amount, TOUR_COIN_RUN_CAP));
+    $medals = max(0, min($medals, TOUR_MEDAL_RUN_CAP));
+    tcgTourMetaEnsureSchema();
     // The grant row references the account row.
     tcgEnsureUser($discordId);
 
-    return tcgDbRetry(static function () use ($roomId, $discordId, $want): array {
+    return tcgDbRetry(static function () use ($roomId, $discordId, $want, $medals): array {
         $db = tcgDb();
         $stored = static function () use ($db, $roomId, $discordId): ?int {
             $stmt = $db->prepare('SELECT amount FROM tcg_coin_grants WHERE room_id = ? AND discord_id = ?');
@@ -52,7 +59,8 @@ function tcgTourApplyPayout(string $runId, string $discordId, int $amount): arra
             return $val === false ? null : intval($val);
         };
         $already = static function (int $paid) use ($discordId, $want): array {
-            return ['granted' => $paid, 'already' => true, 'capped' => $paid < $want, 'balance' => tcgGetCoins($discordId)];
+            return ['granted' => $paid, 'already' => true, 'capped' => $paid < $want, 'balance' => tcgGetCoins($discordId),
+                'medals_granted' => 0, 'medals_balance' => tcgTourMetaRow($discordId)['balance']];
         };
 
         // IMMEDIATE takes the write lock up front, so two payouts of one account cannot both read
@@ -94,6 +102,11 @@ function tcgTourApplyPayout(string $runId, string $discordId, int $amount): arra
                 $db->prepare('UPDATE tcg_users SET coins = COALESCE(coins, 0) + ?, updated_at = ? WHERE discord_id = ?')
                     ->execute([$grant, $now, $discordId]);
             }
+            if ($medals > 0) {
+                $db->prepare('INSERT INTO tcg_tour_meta (discord_id, balance, upgrades, updated_at) VALUES (?, ?, ?, ?)
+                    ON CONFLICT(discord_id) DO UPDATE SET balance = balance + excluded.balance, updated_at = excluded.updated_at')
+                    ->execute([$discordId, $medals, '{}', $now]);
+            }
             $db->exec('COMMIT');
             $open = false;
         } catch (Throwable $e) {
@@ -106,8 +119,95 @@ function tcgTourApplyPayout(string $runId, string $discordId, int $amount): arra
             }
             throw $e;
         }
-        return ['granted' => $grant, 'already' => false, 'capped' => $grant < $want, 'balance' => tcgGetCoins($discordId)];
+        return ['granted' => $grant, 'already' => false, 'capped' => $grant < $want, 'balance' => tcgGetCoins($discordId),
+            'medals_granted' => $medals, 'medals_balance' => tcgTourMetaRow($discordId)['balance']];
     });
+}
+
+/** Most Tour Medals one run can add to an account (match wins pay 265 at most, rest stops a little more). */
+const TOUR_MEDAL_RUN_CAP = 400;
+
+function tcgTourMetaEnsureSchema(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    tcgDb()->exec('CREATE TABLE IF NOT EXISTS tcg_tour_meta (
+        discord_id TEXT PRIMARY KEY,
+        balance INTEGER NOT NULL DEFAULT 0,
+        upgrades TEXT NOT NULL DEFAULT \'{}\',
+        updated_at INTEGER NOT NULL DEFAULT 0
+    )');
+    $done = true;
+}
+
+/** ['balance' => int, 'upgrades' => levels] of an account (zeros when it has no row yet). */
+function tcgTourMetaRow(string $discordId): array {
+    tcgTourMetaEnsureSchema();
+    $stmt = tcgDb()->prepare('SELECT balance, upgrades FROM tcg_tour_meta WHERE discord_id = ?');
+    $stmt->execute([$discordId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $levels = is_array($row) ? json_decode((string)$row['upgrades'], true) : [];
+    return [
+        'balance' => is_array($row) ? max(0, intval($row['balance'])) : 0,
+        'upgrades' => tourMetaLevels(is_array($levels) ? $levels : []),
+    ];
+}
+
+/**
+ * Buy the next level of a permanent upgrade. One transaction: the balance is checked and reduced
+ * and the level raised together.
+ *
+ * @return array{success:bool, code?:string, balance?:int, upgrades?:array}
+ *   failures: upgrade_invalid (unknown id), upgrade_maxed, medals_short
+ */
+function tcgTourMetaBuy(string $discordId, string $id): array {
+    if (!isset(TOUR_META_UPGRADES[$id])) {
+        return ['success' => false, 'code' => 'upgrade_invalid'];
+    }
+    tcgTourMetaEnsureSchema();
+    return tcgDbRetry(static function () use ($discordId, $id): array {
+        $db = tcgDb();
+        $db->exec('BEGIN IMMEDIATE');
+        try {
+            $row = tcgTourMetaRow($discordId);
+            $cost = tourMetaNextCost($row['upgrades'], $id);
+            $fail = $cost === null ? 'upgrade_maxed' : ($cost > $row['balance'] ? 'medals_short' : null);
+            if ($fail !== null) {
+                $db->exec('ROLLBACK');
+                return ['success' => false, 'code' => $fail] + $row;
+            }
+            $row['upgrades'][$id]++;
+            $row['balance'] -= $cost;
+            $db->prepare('UPDATE tcg_tour_meta SET balance = ?, upgrades = ?, updated_at = ? WHERE discord_id = ?')
+                ->execute([$row['balance'], json_encode($row['upgrades']), time(), $discordId]);
+            $db->exec('COMMIT');
+            return ['success' => true] + $row;
+        } catch (Throwable $e) {
+            try {
+                $db->exec('ROLLBACK');
+            } catch (Throwable $ignored) {
+                // nothing left to roll back
+            }
+            throw $e;
+        }
+    });
+}
+
+/**
+ * The account-side operations the match host asks for: {"op": "meta_get" | "meta_buy",
+ * "discord_id": "...", "id": "<upgrade>"}. Answers {"success": true, "balance", "upgrades"} or
+ * {"success": false, "code"}.
+ */
+function tcgTourMetaOp(array $body): array {
+    $discordId = is_scalar($body['discord_id'] ?? null) ? trim((string)$body['discord_id']) : '';
+    if ($discordId === '') {
+        return ['success' => false, 'code' => 'upgrade_invalid'];
+    }
+    if (($body['op'] ?? '') === 'meta_buy') {
+        return tcgTourMetaBuy($discordId, is_scalar($body['id'] ?? null) ? (string)$body['id'] : '');
+    }
+    return ['success' => true] + tcgTourMetaRow($discordId);
 }
 
 /** Won stops of a run. */
@@ -141,7 +241,8 @@ function tcgTourPayoutOutcome(array $run): ?array {
         return ['state' => 'guest'];
     }
     $earned = intval($run['coins']['earned'] ?? 0);
-    if ($earned <= 0) {
+    $medals = max(0, intval($run['bank']['amount'] ?? 0));
+    if ($earned <= 0 && $medals <= 0) {
         return ['state' => 'none'];
     }
     $runId = (string)($run['run_id'] ?? '');
@@ -153,6 +254,7 @@ function tcgTourPayoutOutcome(array $run): ?array {
                 'run_id' => $runId,
                 'discord_id' => $uid,
                 'amount' => $earned,
+                'medals' => $medals,
                 'seed' => (string)($run['seed'] ?? ''),
                 'status' => (string)($run['status'] ?? ''),
                 'stops_won' => tcgTourStopsWon($run),
@@ -166,7 +268,7 @@ function tcgTourPayoutOutcome(array $run): ?array {
                 $res = $reply;
             }
         } else {
-            $res = tcgTourApplyPayout($runId, $uid, $earned);
+            $res = tcgTourApplyPayout($runId, $uid, $earned, $medals);
         }
     } catch (Throwable $e) {
         $res = null;
@@ -179,13 +281,15 @@ function tcgTourPayoutOutcome(array $run): ?array {
         'granted' => intval($res['granted'] ?? 0),
         'capped' => !empty($res['capped']),
         'balance' => isset($res['balance']) ? intval($res['balance']) : null,
+        'medals_granted' => intval($res['medals_granted'] ?? 0),
+        'medals_balance' => isset($res['medals_balance']) ? intval($res['medals_balance']) : null,
     ];
 }
 
 /** Write a payout outcome (or "could not be delivered" for null) into $run['coins']. The caller saves the run. */
 function tcgTourRecordPayout(array &$run, ?array $outcome): void {
     if (!is_array($run['coins'] ?? null)) {
-        $run['coins'] = ['earned' => 0, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null];
+        $run['coins'] = tourRunCoinsBlank();
     }
     if (($run['coins']['state'] ?? '') === 'paid') {
         return;
@@ -199,6 +303,11 @@ function tcgTourRecordPayout(array &$run, ?array $outcome): void {
         $run['coins']['granted'] = intval($outcome['granted'] ?? 0);
         $run['coins']['capped'] = !empty($outcome['capped']);
         $run['coins']['balance'] = isset($outcome['balance']) ? intval($outcome['balance']) : null;
+        $run['bank'] = [
+            'amount' => max(0, intval($run['bank']['amount'] ?? 0)),
+            'granted' => intval($outcome['medals_granted'] ?? 0),
+            'balance' => isset($outcome['medals_balance']) ? intval($outcome['medals_balance']) : null,
+        ];
     }
 }
 
@@ -222,17 +331,22 @@ function tcgTourPostPayout(array &$run): void {
 function tcgApiTourApplyResult(array $body): array {
     require_once __DIR__ . '/match_bridge.php';
     tcgRequireInternalMatchSecret();
+    if (in_array($body['op'] ?? '', ['meta_get', 'meta_buy'], true)) {
+        return tcgTourMetaOp($body);
+    }
     $runId = is_scalar($body['run_id'] ?? null) ? strtoupper(trim((string)$body['run_id'])) : '';
     $discordId = is_scalar($body['discord_id'] ?? null) ? trim((string)$body['discord_id']) : '';
     if (!tourRunIdValid($runId) || $discordId === '') {
         throw new Exception('run_id and discord_id required', 400);
     }
-    $res = tcgTourApplyPayout($runId, $discordId, max(0, intval($body['amount'] ?? 0)));
+    $res = tcgTourApplyPayout($runId, $discordId, max(0, intval($body['amount'] ?? 0)), max(0, intval($body['medals'] ?? 0)));
     return [
         'success' => true,
         'granted' => $res['granted'],
         'already' => $res['already'],
         'capped' => $res['capped'],
         'balance' => $res['balance'],
+        'medals_granted' => $res['medals_granted'],
+        'medals_balance' => $res['medals_balance'],
     ];
 }

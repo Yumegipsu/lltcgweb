@@ -1,20 +1,23 @@
 {
   "title": "Tournée Live",
-  "tagline": "Cinq étapes. Un deck. Gardez votre Endurance jusqu'au Dôme.",
+  "tagline": "Choisissez votre chemin sur la carte. Un deck. Gardez votre Endurance jusqu'au Dôme.",
   "common": {
     "loading": "Chargement…",
     "retry": "Réessayer"
   },
   "home": {
     "howTitle": "Comment se déroule une Tournée",
-    "how1": "Jouez cinq étapes dans l'ordre. Chacune indique ce qu'il faut pour gagner.",
-    "how2": "Gagnez une étape pour ajouter une nouvelle carte à votre deck.",
-    "how3": "Perdez une étape et vous perdez 1 Endurance. À 0, la Tournée s'arrête.",
+    "how1": "Remontez la carte une étape à la fois et choisissez par où passer. Tous les chemins mènent au Dôme.",
+    "how2": "Gagnez un match pour obtenir des Pièces et des Médailles de Tournée, et ajouter une nouvelle carte à votre deck.",
+    "how3": "Perdez un match et vous perdez 1 Endurance. À 0, la Tournée s'arrête.",
     "start": "Commencer une Tournée",
     "continue": "Continuer la Tournée",
     "continueSub": "Étape {n} sur {total}",
-    "guestNote": "Connectez-vous pour gagner des Pièces en Tournée. Vous pouvez aussi jouer sans vous connecter.",
-    "back": "Retour au menu"
+    "guestNote": "Connectez-vous pour gagner des Pièces et conserver vos Médailles de Tournée. Vous pouvez aussi jouer sans vous connecter.",
+    "back": "Retour au menu",
+    "how4": "Au Stand de merch, dépensez vos Médailles de Tournée en cartes, Endurance et améliorations. Un passage en Coulisses rend 1 Endurance.",
+    "how5": "Les Médailles de Tournée qu'il vous reste à la fin d'une Tournée sont conservées. Elles servent à acheter des améliorations durables.",
+    "upgrades": "Améliorations"
   },
   "setup": {
     "title": "Choisissez votre deck",
@@ -52,7 +55,7 @@
     "opponent": "Adversaire",
     "watchFor": "Cartes à surveiller",
     "encoreLive": "Le Live à réussir",
-    "bossStage": "Déjà sur la Scène",
+    "bossStage": "Sur la Scène adverse dès le début",
     "attempt": "Tentative {n}",
     "stateWon": "Réussie",
     "stateLost": "Perdue",
@@ -62,27 +65,69 @@
     "newCards": "Nouveau dans votre deck",
     "restarted": "Ce match est introuvable, alors l'étape recommence du début. Aucune Endurance perdue.",
     "back": "Retour au menu",
-    "abandonConfirmBodyCoins": "Votre Tournée s'arrête ici et ne pourra pas être reprise. Les Pièces des étapes réussies sont comptées maintenant.",
-    "notYours": "Cette Tournée a été commencée avec un autre compte. Ses Pièces vont à ce compte."
+    "abandonConfirmBodyCoins": "Votre Tournée s'arrête ici et ne pourra pas être reprise. Les Pièces et les Médailles de Tournée gagnées sont comptées maintenant.",
+    "notYours": "Cette Tournée a été commencée avec un autre compte. Ses Pièces et ses Médailles de Tournée vont à ce compte.",
+    "medals": "Médailles de Tournée",
+    "medalsAria": "{n} Médailles de Tournée",
+    "perks": "Améliorations de cette Tournée",
+    "myStageSure": "Vous commencez avec un Membre sur la Scène.",
+    "myStageChance": "{n} % de chances de commencer avec un Membre sur la Scène."
+  },
+  "map": {
+    "title": "Carte de la Tournée",
+    "choose": "Choisissez votre prochaine étape",
+    "progress": "Étape {n} sur {total}",
+    "hint": "Touchez une étape en surbrillance pour voir ce qui vous y attend.",
+    "go": "Aller ici",
+    "stateVisited": "Visitée",
+    "stateCurrent": "Vous êtes ici",
+    "stateOpen": "Peut être choisie",
+    "stateOff": "Hors de votre route",
+    "nodeAria": "{venue} : {kind}. {state}",
+    "difficulty": "Difficulté de l'IA",
+    "oppStageOne": "L'adversaire commence avec 1 Membre sur la Scène.",
+    "oppStage": "L'adversaire commence avec {n} Membres sur la Scène.",
+    "shopDesc": "Dépensez vos Médailles de Tournée en nouvelles cartes, Endurance et améliorations pour cette Tournée.",
+    "restDesc": "Récupérez 1 Endurance. Si votre Endurance est au maximum, vous recevez des Médailles de Tournée à la place."
   },
   "venue": {
     "street": "Live de rue",
     "livehouse": "Live House",
     "encore": "Rappel",
     "arena": "Arena",
-    "dome": "Finale au Dôme"
+    "dome": "Finale au Dôme",
+    "hall": "Salle de concert",
+    "stadium": "Stade",
+    "shop": "Stand de merch",
+    "rest": "Coulisses"
+  },
+  "kind": {
+    "sprint": "Match rapide",
+    "head": "Match",
+    "encore": "Défi du Rappel",
+    "boss": "Match final",
+    "shop": "Boutique",
+    "rest": "Pause"
   },
   "stakes": {
     "sprint": "Chaque camp commence avec 2 Lives réussis. Le prochain Live réussi donne la victoire.",
     "encore": "Un seul tour. Jouez un Membre de votre main, puis réussissez le Live de votre main.",
     "head": "Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne.",
-    "boss": "La tête d'affiche commence avec 1 Live réussi, un Membre sur la Scène et 1 Énergie supplémentaire. Le premier à 3 gagne.",
+    "boss": "La tête d'affiche commence avec 1 Live réussi et 1 Énergie supplémentaire. Le premier à 3 gagne.",
     "bossRetry": "Vous pouvez retenter le Dôme tant qu'il vous reste de l'Endurance."
   },
   "reward": {
     "win": "Victoire : choisissez 1 nouvelle carte parmi 3",
     "winBoss": "Victoire : votre Tournée est réussie",
-    "lose": "Défaite : −1 Endurance"
+    "lose": "Défaite : −1 Endurance",
+    "winPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et 1 nouvelle carte parmi 3",
+    "winPayGuest": "Victoire : {medals} Médailles de Tournée et 1 nouvelle carte parmi 3",
+    "winBossPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et votre Tournée est réussie",
+    "winBossPayGuest": "Victoire : {medals} Médailles de Tournée et votre Tournée est réussie"
+  },
+  "rest": {
+    "stamina": "Coulisses : +1 Endurance",
+    "medals": "Coulisses : votre Endurance était au maximum, vous recevez donc +{n} Médailles de Tournée"
   },
   "difficulty": {
     "easy": "Facile",
@@ -107,7 +152,10 @@
     "toSummary": "Voir le bilan de la Tournée",
     "settling": "Enregistrement du résultat…",
     "settleFailed": "Votre résultat n'a pas encore pu être enregistré.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "medals": "+{n} Médailles de Tournée",
+    "toRoute": "Choisir votre prochaine étape",
+    "toShop": "Aller au Stand de merch"
   },
   "draft": {
     "title": "Choisissez 1 nouvelle carte",
@@ -122,6 +170,64 @@
     "added": "{in} rejoint votre deck. {out} le quitte.",
     "details": "Détails de la carte"
   },
+  "shop": {
+    "sub": "Dépensez vos Médailles de Tournée en cartes, Endurance et améliorations pour cette Tournée.",
+    "cards": "Cartes",
+    "cardsHint": "Une carte achetée remplace une carte de votre deck.",
+    "extras": "Endurance et améliorations",
+    "buy": "Acheter",
+    "buyCard": "Acheter cette carte",
+    "buyAria": "Acheter {name} pour {n} Médailles de Tournée",
+    "cardAria": "{name}, {n} Médailles de Tournée.",
+    "sold": "Vendu",
+    "owned": "Déjà acquise",
+    "noRoom": "Aucune carte de votre deck ne peut lui céder sa place",
+    "staminaFull": "Endurance au maximum",
+    "short": "Pas assez de Médailles",
+    "staminaName": "Recharge d'Endurance",
+    "staminaDesc": "Récupérez 1 Endurance.",
+    "bought": "{name} est à vous pour cette Tournée.",
+    "boughtStamina": "+1 Endurance",
+    "leave": "Quitter la boutique",
+    "leaveTitle": "Partir sans rien acheter ?",
+    "leaveBody": "Vous avez assez de Médailles de Tournée pour acheter quelque chose ici. Vous ne pourrez pas revenir à ce Stand de merch.",
+    "stay": "Continuer mes achats"
+  },
+  "upgradeName": {
+    "opening_act": "Première partie",
+    "extra_energy": "Balance son",
+    "big_hand": "Setlist",
+    "rehearsal": "Répétition",
+    "stamina": "Endurance bonus",
+    "advance": "Avance"
+  },
+  "upgradeDesc": {
+    "opening_act": "Commencez chaque match avec un Membre de votre deck sur la Scène.",
+    "extra_energy": "Commencez chaque match avec 1 Énergie de plus.",
+    "big_hand": "Commencez chaque match avec 7 cartes dans votre main de départ.",
+    "rehearsal": "À chaque match, une chance de commencer avec un Membre de votre deck sur la Scène.",
+    "stamina": "Commencez chaque Tournée avec 1 Endurance de plus.",
+    "advance": "Commencez chaque Tournée avec des Médailles de Tournée. Elles sont dépensées en premier et ne sont pas conservées."
+  },
+  "upgradeEffect": {
+    "rehearsal": "{n} % de chances à chaque match",
+    "stamina": "+{n} Endurance",
+    "advance": "{n} Médailles de Tournée au départ"
+  },
+  "meta": {
+    "title": "Améliorations",
+    "sub": "Dépensez les Médailles de Tournée conservées en améliorations valables pour toutes vos Tournées.",
+    "balance": "Vos Médailles de Tournée",
+    "balanceAria": "Vous avez {n} Médailles de Tournée",
+    "now": "Actuel",
+    "next": "Niveau suivant",
+    "notOwned": "Pas encore acquise",
+    "max": "Niveau maximum",
+    "levelUp": "Monter de niveau",
+    "levelAria": "Niveau {n} sur {max}",
+    "bought": "{name} améliorée.",
+    "signIn": "Connectez-vous pour conserver vos Médailles de Tournée et acheter des améliorations."
+  },
   "deck": {
     "title": "Votre deck de Tournée",
     "members": "Membres ({n})",
@@ -133,7 +239,7 @@
     "clearedTitle": "Tournée réussie !",
     "failedTitle": "Endurance épuisée",
     "abandonedTitle": "Tournée terminée",
-    "stopsWon": "Étapes réussies : {n} sur {total}",
+    "stopsWon": "Matchs gagnés : {n}",
     "changes": "Changements du deck",
     "noChanges": "Aucune carte n'a été remplacée.",
     "swapLine": "{in} a remplacé {out}",
@@ -144,7 +250,13 @@
     "coinsNone": "Pas de Pièces cette fois.",
     "sameSeed": "Rejouer cette Tournée",
     "newTour": "Nouvelle Tournée",
-    "menu": "Retour au menu"
+    "menu": "Retour au menu",
+    "medalsKept": "Médailles de Tournée conservées : {n}",
+    "medalsPaid": "Médailles de Tournée ×{n}",
+    "medalsBalance": "Vous avez maintenant {n} Médailles de Tournée.",
+    "medalsNone": "Pas de Médailles de Tournée à conserver cette fois.",
+    "medalsGuest": "Connectez-vous avant votre prochaine Tournée pour conserver vos Médailles de Tournée.",
+    "toUpgrades": "Dépenser mes Médailles de Tournée en améliorations"
   },
   "error": {
     "generic": "Une erreur s'est produite. Veuillez réessayer.",
@@ -160,6 +272,11 @@
     "startNew": "Commencer une nouvelle Tournée",
     "forgetTitle": "Commencer une nouvelle Tournée ?",
     "forgetBody": "Votre Tournée enregistrée se termine et ne pourra pas être reprise.",
-    "forgetNo": "Garder ma Tournée"
+    "forgetNo": "Garder ma Tournée",
+    "routeInvalid": "Cette étape n'est pas accessible d'ici.",
+    "itemInvalid": "Cet article n'est plus en vente.",
+    "medalsShort": "Pas assez de Médailles de Tournée.",
+    "replaceInvalid": "Cette carte ne peut pas être remplacée. Choisissez-en une autre.",
+    "upgradeMaxed": "Cette amélioration est déjà au niveau maximum."
   }
 }

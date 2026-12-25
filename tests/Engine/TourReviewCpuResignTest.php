@@ -101,6 +101,7 @@ final class TourReviewCpuResignTest extends TestCase
         $this->assertSame(0, $run['coins']['earned']);
 
         // A natural win of the next stop still counts and still earns.
+        $this->tourWalk($cred);
         $start = $this->tourStart($cred);
         $this->tourFinish($start, 'p1');
         $run = $this->tourRun($cred);

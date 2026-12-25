@@ -1,8 +1,10 @@
 /**
- * Live Tour: a five-stop run against the CPU with one deck that changes between stops.
+ * Live Tour: a run against the CPU along a branching map, with one deck that changes on the way.
  *
- * The server owns the run (plan, results, deck, Coins). This module shows the run view that
- * every Tour action returns and starts each stop's match from it; it never reports a result.
+ * The server owns the run (map, results, deck, Coins, Tour Medals, upgrades). This module shows the
+ * run view that every Tour action returns (map, route choice, match stop, draft, shop, summary) and
+ * starts each stop's match from it; it never reports a result. The account's permanent upgrades have
+ * their own screen (tour_meta), reached from the Tour's first screen.
  * Every word shown to the player lives in tour_<locale>.json.
  *
  * Nothing about a run is kept on window.G: that object is wiped between matches. The run is
@@ -11,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 1;
+  const PACK_VERSION = 2;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -108,6 +110,27 @@
   let catalogWait = null;
   let catalogFailed = false;
   let autoOpenTimer = null;
+  /** The node the player is looking at while a route choice is due: { runId, stop, lane }. */
+  let routeUi = null;
+  /** The shop card being bought: { runId, stop, pick, replace }. */
+  let shopUi = null;
+  /** The Upgrades screen: state 'idle' | 'loading' | 'ready' | 'signin' | 'error'; data = the last "meta" answer. */
+  let metaUi = { state: 'idle', data: null, code: '' };
+  let metaSeq = 0;
+  let lastMapKey = '';
+
+  const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
+  const MAP_ROW_PX = 88;
+  const MAP_TOP_PX = 32;
+  /** One 24x24 path per kind of stop: drawn shapes, no picture files. */
+  const KIND_ICONS = {
+    sprint: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z',
+    head: 'M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
+    encore: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+    boss: 'M3 18h18v2H3v-2zM3 7l4.5 4L12 4l4.5 7L21 7l-1.5 9h-15L3 7z',
+    shop: 'M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 9c-2.21 0-4-1.79-4-4h2c0 1.1.9 2 2 2s2-.9 2-2h2c0 2.21-1.79 4-4 4z',
+    rest: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  };
 
   const $ = (id) => document.getElementById(id);
   const G = () => global.G;
@@ -257,6 +280,8 @@
     pointer = null;
     run = null;
     draftUi = null;
+    routeUi = null;
+    shopUi = null;
     freshIn = null;
     // Only this tab's own run is removed: another tab may have started a new Tour in the meantime.
     if (mine) {
@@ -286,6 +311,8 @@
     pointer = next;
     run = null;
     draftUi = null;
+    routeUi = null;
+    shopUi = null;
     freshIn = null;
     syncHubTiles();
     if (tourActive()) void open();
@@ -375,7 +402,27 @@
     errorTries = 0;
     if (next.seed && pointer.seed !== next.seed) { pointer.seed = next.seed; savePointer(); }
     noteVoided();
+    noteRest();
     syncHubTiles();
+  }
+
+  function restText(lr) {
+    if (!lr || lr.kind !== 'rest') return '';
+    if (Number(lr.stamina_delta) > 0) return tx(['rest', 'stamina']);
+    if (Number(lr.medals_delta) > 0) return tx(['rest', 'medals'], { n: Number(lr.medals_delta) });
+    return '';
+  }
+
+  /** A rest stop is only ever entered by a route choice: say once what it gave. */
+  function noteRest() {
+    if (!run || !pointer) return;
+    const lr = run.last_result;
+    if (!lr || lr.kind !== 'rest') return;
+    const key = String(lr.stop);
+    if (pointer.rest_seen === key) return;
+    pointer.rest_seen = key;
+    savePointer();
+    if (run.status === 'active' && !result && packReady()) notifyOk(restText(lr), 4200);
   }
 
   /** The room behind a stop was lost: say once that the stop starts over. */
@@ -425,6 +472,12 @@
         return tx(['setup', 'seedBad']);
       case 'room_busy': return tx(['error', 'roomBusy']);
       case 'tour_unavailable': return tx(['error', 'tourUnavailable']);
+      case 'route_invalid': return tx(['error', 'routeInvalid']);
+      case 'item_invalid': return tx(['error', 'itemInvalid']);
+      case 'medals_short': return tx(['error', 'medalsShort']);
+      case 'replace_invalid': return tx(['error', 'replaceInvalid']);
+      case 'upgrade_maxed': return tx(['error', 'upgradeMaxed']);
+      case 'sign_in_required': return tx(['meta', 'signIn']);
       case 'network': return tx(['error', 'network']);
       case 'busy': return tx(['error', 'busy']);
       default: return tx(['error', 'generic']);
@@ -625,16 +678,98 @@
   }
 
   function stopNumber(r) {
-    const total = Number(r.total) || 5;
+    const total = Number(r.total) || 7;
     return Math.min(total, (Number(r.stop) || 0) + 1 + (r.stage === 'draft' ? 1 : 0));
   }
 
+  function isMatchKind(kind) {
+    return MATCH_KINDS.indexOf(String(kind || '')) >= 0;
+  }
+
+  /** The stop the run stands on, once one is chosen (while a route choice is due there is none). */
   function currentStop() {
-    return (run && run.stops || []).find((s) => s && s.state === 'current') || null;
+    return (run && run.stops || []).find((s) => s && s.state === 'current' && s.kind !== 'route') || null;
   }
 
   function stopsWon() {
     return (run && run.stops || []).filter((s) => s && s.state === 'won').length;
+  }
+
+  function mapLayers() {
+    const layers = run && run.map && run.map.layers;
+    return Array.isArray(layers) ? layers : [];
+  }
+
+  function walletHave() {
+    return Math.max(0, Number(run && run.wallet && run.wallet.have) || 0);
+  }
+
+  /** Coins only reach a signed-in player on their own Tour. */
+  function earnsCoins() {
+    return !!run && run.signed_in !== false && run.mine !== false;
+  }
+
+  function venueName(venue, kind) {
+    return tx(['venue', String(venue || '')]) || tx(['kind', String(kind || '')]);
+  }
+
+  function iconHtml(kind) {
+    const d = KIND_ICONS[String(kind || '')] || KIND_ICONS.sprint;
+    return '<svg class="tour-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
+  }
+
+  /** A Tour Medal amount: a drawn coin and the number. The words around it come from the caller. */
+  function medalHtml(n) {
+    return '<span class="tour-medals"><span class="tour-medal" aria-hidden="true"></span>'
+      + '<span class="tour-medals-n">' + esc(String(Math.max(0, Number(n) || 0))) + '</span></span>';
+  }
+
+  function upgradeName(id) {
+    return tx(['upgradeName', String(id || '')]) || String(id || '');
+  }
+
+  /** Stamina, Tour Medals in hand and the run upgrades owned: shown wherever the run's state is. */
+  function hudHtml(withCoins) {
+    const coins = run.coins && Number(run.coins.earned) || 0;
+    const have = walletHave();
+    let h = '<div class="tour-status-row">'
+      + '<span class="tour-stamina"><span class="tour-label">' + esc(tx(['route', 'stamina'])) + '</span>'
+      + heartsHtml(run.stamina, run.stamina_max, false) + '</span>'
+      + '<span class="tour-wallet" role="img" aria-label="' + esc(tx(['route', 'medalsAria'], { n: have })) + '">'
+      + '<span class="tour-label" aria-hidden="true">' + esc(tx(['route', 'medals'])) + '</span>' + medalHtml(have) + '</span>'
+      + (withCoins && earnsCoins() ? '<span class="tour-coins">' + esc(tx(['route', 'coins'], { n: coins })) + '</span>' : '')
+      + '</div>';
+    const perks = Array.isArray(run.perks) ? run.perks.filter(Boolean) : [];
+    if (perks.length) {
+      h += '<div class="tour-perks"><span class="tour-label">' + esc(tx(['route', 'perks'])) + '</span>'
+        + '<ul class="tour-perk-list">' + perks.map((id) => '<li class="tour-chip tour-perk" title="' + esc(tx(['upgradeDesc', String(id)])) + '">'
+          + esc(upgradeName(id)) + '</li>').join('') + '</ul></div>';
+    }
+    return h;
+  }
+
+  /** What winning and losing a match stop bring. */
+  function rewardHtml(kind, pay) {
+    const boss = kind === 'boss';
+    const coins = pay ? Number(pay.coins) || 0 : 0;
+    const medals = pay ? Number(pay.medals) || 0 : 0;
+    let win;
+    if (coins <= 0 && medals <= 0) win = boss ? tx(['reward', 'winBoss']) : tx(['reward', 'win']);
+    else if (earnsCoins() && coins > 0) win = boss ? tx(['reward', 'winBossPay'], { coins, medals }) : tx(['reward', 'winPay'], { coins, medals });
+    else win = boss ? tx(['reward', 'winBossPayGuest'], { medals }) : tx(['reward', 'winPayGuest'], { medals });
+    return '<ul class="tour-rewards">'
+      + '<li class="is-win">' + esc(win) + '</li>'
+      + '<li class="is-lose">' + esc(tx(['reward', 'lose'])) + '</li>'
+      + '</ul>';
+  }
+
+  function oppHtml(opp, tier) {
+    if (!opp || typeof opp !== 'object') return '';
+    const name = opp.starter ? deckName(opp.starter, opp.deck_label) : String(opp.deck_label || opp.group || '');
+    return '<p class="tour-opp"><span class="tour-label">' + esc(tx(['route', 'opponent'])) + '</span>'
+      + '<span class="tour-opp-name">' + esc(name) + '</span>'
+      + (tier ? '<span class="tour-chip">' + esc(tx(['difficulty', String(tier)]) || tier) + '</span>' : '')
+      + '</p>';
   }
 
   function stopDetailHtml(st) {
@@ -648,21 +783,18 @@
       if (lost > 0) h += ' <span class="tour-chip">' + esc(tx(['route', 'attempt'], { n: lost + 1 })) + '</span>';
       h += '</p>';
     }
-    h += '<ul class="tour-rewards">'
-      + '<li class="is-win">' + esc(kind === 'boss' ? tx(['reward', 'winBoss']) : tx(['reward', 'win'])) + '</li>'
-      + '<li class="is-lose">' + esc(tx(['reward', 'lose'])) + '</li>'
-      + '</ul>';
+    h += rewardHtml(kind, st.pay);
+    const mine = st.my_stage;
+    if (mine && mine.sure) h += '<p class="tour-headstart">' + esc(tx(['route', 'myStageSure'])) + '</p>';
+    else if (mine && Number(mine.chance) > 0) h += '<p class="tour-headstart">' + esc(tx(['route', 'myStageChance'], { n: Number(mine.chance) })) + '</p>';
     const opp = st.opp;
-    if (opp && typeof opp === 'object') {
-      const tier = String(st.cpu_difficulty || '');
-      h += '<p class="tour-opp"><span class="tour-label">' + esc(tx(['route', 'opponent'])) + '</span>'
-        + '<span class="tour-opp-name">' + esc(deckName(opp.starter, opp.deck_label)) + '</span>'
-        + (tier ? '<span class="tour-chip">' + esc(tx(['difficulty', tier]) || tier) + '</span>' : '')
-        + '</p>';
-    }
-    if (st.boss && st.boss.stage_card) {
+    h += oppHtml(opp, String(st.cpu_difficulty || ''));
+    // Every opponent starts with Members on Stage; an older answer only named the Dome's one.
+    const onStage = Array.isArray(st.stage) ? st.stage.map((s) => s && s.card).filter(Boolean) : [];
+    if (!onStage.length && st.boss && st.boss.stage_card) onStage.push(st.boss.stage_card);
+    if (onStage.length) {
       h += '<p class="tour-label">' + esc(tx(['route', 'bossStage'])) + '</p>'
-        + '<div class="tour-faces">' + cardBtnHtml(st.boss.stage_card, { withName: true }) + '</div>';
+        + '<div class="tour-faces">' + onStage.map((no) => cardBtnHtml(no, { withName: true })).join('') + '</div>';
     }
     if (st.encore && st.encore.live) {
       h += '<p class="tour-label">' + esc(tx(['route', 'encoreLive'])) + '</p>'
@@ -676,10 +808,26 @@
     return h + '</div>';
   }
 
+  /** The match stop the run stands on: what it takes, what it pays, who waits there. */
+  function stopCardHtml(st) {
+    const n = (Number(st.index) || 0) + 1;
+    return '<section class="tour-stop tour-stop--card is-current" aria-current="step">'
+      + '<span class="tour-stop-mark" aria-hidden="true">' + iconHtml(st.kind) + '</span>'
+      + '<div class="tour-stop-body">'
+      + '<p class="tour-stop-head">'
+      + '<span class="tour-stop-venue">' + esc(venueName(st.venue, st.kind) || tx(['route', 'stop'], { n })) + '</span>'
+      + '<span class="tour-stop-num">' + esc(tx(['route', 'stop'], { n })) + '</span>'
+      + '<span class="tour-stop-state">' + esc(run.room ? tx(['route', 'stateLive']) : tx(['route', 'stateCurrent'])) + '</span>'
+      + '</p>'
+      + stopDetailHtml(st)
+      + '</div></section>';
+  }
+
+  /** A plain list of the stops taken. Only for a run that has no map (one from before the map existed). */
   function stopsHtml(expand) {
     let h = '<ol class="tour-stops">';
     (run.stops || []).forEach((st) => {
-      if (!st) return;
+      if (!st || st.kind === 'route') return;
       const n = (Number(st.index) || 0) + 1;
       const state = String(st.state || 'locked');
       const open = state === 'current' && !!run.room;
@@ -687,19 +835,162 @@
       let label = tx(['route', 'stateLocked']);
       if (state === 'won') { mark = '✓'; label = tx(['route', 'stateWon']); }
       else if (state === 'lost') { mark = '✕'; label = tx(['route', 'stateLost']); }
+      else if (state === 'visited') { mark = '✓'; label = tx(['map', 'stateVisited']); }
       else if (state === 'current') label = open ? tx(['route', 'stateLive']) : tx(['route', 'stateCurrent']);
       h += '<li class="tour-stop is-' + esc(state) + '"' + (state === 'current' ? ' aria-current="step"' : '') + '>'
         + '<span class="tour-stop-mark" aria-hidden="true">' + esc(mark) + '</span>'
         + '<div class="tour-stop-body">'
         + '<p class="tour-stop-head">'
-        + '<span class="tour-stop-venue">' + esc(tx(['venue', String(st.venue || '')]) || tx(['route', 'stop'], { n })) + '</span>'
+        + '<span class="tour-stop-venue">' + esc(venueName(st.venue, st.kind) || tx(['route', 'stop'], { n })) + '</span>'
         + '<span class="tour-stop-num">' + esc(tx(['route', 'stop'], { n })) + '</span>'
         + '<span class="tour-stop-state">' + esc(label) + '</span>'
         + '</p>'
-        + (expand && state === 'current' ? stopDetailHtml(st) : '')
+        + (expand && state === 'current' && isMatchKind(st.kind) ? stopDetailHtml(st) : '')
         + '</div></li>';
     });
     return h + '</ol>';
+  }
+
+  // ── Map ──────────────────────────────────────────────
+
+  /** Keep the looked-at node only while the same route choice is still due. */
+  function syncRouteUi() {
+    const r = run && run.stage === 'route' ? run.route : null;
+    if (!r) { routeUi = null; return; }
+    const options = Array.isArray(r.options) ? r.options : [];
+    if (!routeUi || routeUi.runId !== run.run_id || routeUi.stop !== r.stop) routeUi = { runId: run.run_id, stop: r.stop, lane: null };
+    if (routeUi.lane != null && options.indexOf(routeUi.lane) < 0) routeUi.lane = null;
+    // A single way on is still confirmed by the player: it is selected from the start.
+    if (routeUi.lane == null && options.length === 1) routeUi.lane = options[0];
+  }
+
+  function routeNode() {
+    if (!routeUi || routeUi.lane == null) return null;
+    const row = mapLayers()[routeUi.stop];
+    const node = Array.isArray(row) ? row[routeUi.lane] : null;
+    return node && node.state === 'open' ? node : null;
+  }
+
+  /**
+   * The run's map: one row per layer, the first match at the bottom and the Dome at the top, a line
+   * for every way on. While a route choice is due (interactive), the nodes that can be chosen are buttons.
+   */
+  function mapHtml(interactive) {
+    const layers = mapLayers();
+    const count = layers.length;
+    if (!count) return '';
+    const yOf = (i) => (count - 1 - i) * MAP_ROW_PX + MAP_TOP_PX;
+    const xOf = (i, lane) => (lane + 0.5) / Math.max(1, layers[i].length) * 100;
+    const choosing = !!interactive && run.stage === 'route' && !!routeUi;
+    const lines = { off: '', ahead: '', open: '', taken: '' };
+    let nodes = '';
+    layers.forEach((row, i) => {
+      if (!Array.isArray(row)) return;
+      const upper = Array.isArray(layers[i + 1]) ? layers[i + 1] : [];
+      row.forEach((node, lane) => {
+        if (!node) return;
+        const state = String(node.state || 'ahead');
+        const kind = String(node.kind || '');
+        const x = xOf(i, lane);
+        const y = yOf(i);
+        (Array.isArray(node.next) ? node.next : []).forEach((to) => {
+          const b = upper[to];
+          if (!b) return;
+          const bs = String(b.state || 'ahead');
+          const here = state === 'done' || state === 'current';
+          let cls = 'ahead';
+          if (state === 'off' || bs === 'off') cls = 'off';
+          else if (here && (bs === 'done' || bs === 'current')) cls = 'taken';
+          else if (bs === 'open') cls = 'open';
+          lines[cls] += '<line class="is-' + cls + '" x1="' + x.toFixed(2) + '" y1="' + y + '" x2="' + xOf(i + 1, to).toFixed(2)
+            + '" y2="' + yOf(i + 1) + '" vector-effect="non-scaling-stroke"/>';
+        });
+        const name = venueName(node.venue, kind);
+        let cls = 'tour-node is-' + esc(state) + ' is-kind-' + esc(kind);
+        let stateText = tx(['route', 'stateLocked']);
+        let badge = '';
+        if (state === 'done') {
+          if (isMatchKind(kind)) {
+            cls += node.won ? ' is-won' : ' is-lost';
+            stateText = node.won ? tx(['route', 'stateWon']) : tx(['route', 'stateLost']);
+            badge = '<span class="tour-node-badge" aria-hidden="true">' + (node.won ? '✓' : '✕') + '</span>';
+          } else {
+            stateText = tx(['map', 'stateVisited']);
+            badge = '<span class="tour-node-badge" aria-hidden="true">✓</span>';
+          }
+        } else if (state === 'current') stateText = tx(['map', 'stateCurrent']);
+        else if (state === 'open') stateText = tx(['map', 'stateOpen']);
+        else if (state === 'off') stateText = tx(['map', 'stateOff']);
+        const label = tx(['map', 'nodeAria'], { venue: name, kind: tx(['kind', kind]) || name, state: stateText });
+        const inner = '<span class="tour-node-mark">' + iconHtml(kind) + badge + '</span>'
+          + '<span class="tour-node-name" aria-hidden="true">' + esc(name) + '</span>';
+        const place = ' style="left:' + x.toFixed(2) + '%;top:' + (y - 24) + 'px"';
+        if (choosing && state === 'open') {
+          const on = routeUi.lane === lane;
+          nodes += '<button type="button" class="' + cls + (on ? ' is-on' : '') + '"' + place
+            + ' data-tour-act="node" data-tour-i="' + lane + '" data-tour-lock aria-pressed="' + (on ? 'true' : 'false') + '"'
+            + ' aria-label="' + esc(label) + '">' + inner + '</button>';
+        } else {
+          nodes += '<div class="' + cls + '"' + place + ' role="img" aria-label="' + esc(label) + '"'
+            + (state === 'current' ? ' aria-current="step"' : '') + '>' + inner + '</div>';
+        }
+      });
+    });
+    const height = count * MAP_ROW_PX;
+    return '<div class="tour-map-scroll" tabindex="0" role="group" aria-label="' + esc(tx(['map', 'title'])) + '">'
+      + '<div class="tour-map" style="height:' + height + 'px">'
+      + '<svg class="tour-map-lines" viewBox="0 0 100 ' + height + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+      + lines.off + lines.ahead + lines.open + lines.taken + '</svg>'
+      + nodes
+      + '</div></div>';
+  }
+
+  /** Bring the layer the run stands on into view, or keep the map where the player had scrolled it. */
+  function placeMap(keepTop) {
+    const box = $('tour-root')?.querySelector('.tour-map-scroll');
+    if (!box) return;
+    if (keepTop != null) { box.scrollTop = keepTop; return; }
+    let target = box.querySelector('.tour-node.is-current, .tour-node.is-open');
+    if (!target) {
+      const done = box.querySelectorAll('.tour-node.is-done');
+      target = done.length ? done[done.length - 1] : null;
+    }
+    if (target) box.scrollTop = Math.max(0, target.offsetTop + 24 - box.clientHeight / 2);
+  }
+
+  /** What waits on the node the player is looking at, before they commit to it. */
+  function routePreviewHtml() {
+    const node = routeNode();
+    if (!node) return '<p class="tour-hint tour-hint--center">' + esc(tx(['map', 'hint'])) + '</p>';
+    const kind = String(node.kind || '');
+    let body = '';
+    if (isMatchKind(kind)) {
+      const stakes = tx(['stakes', kind]);
+      if (stakes) body += '<p class="tour-stakes">' + esc(stakes) + '</p>';
+      body += rewardHtml(kind, node.pay);
+      const tier = String(node.cpu_difficulty || '');
+      if (node.opp) body += oppHtml(node.opp, tier);
+      else if (tier) {
+        body += '<p class="tour-opp"><span class="tour-label">' + esc(tx(['map', 'difficulty'])) + '</span>'
+          + '<span class="tour-chip">' + esc(tx(['difficulty', tier]) || tier) + '</span></p>';
+      }
+      const onStage = Number(node.stage_count) || 0;
+      if (onStage === 1) body += '<p class="tour-note">' + esc(tx(['map', 'oppStageOne'])) + '</p>';
+      else if (onStage > 1) body += '<p class="tour-note">' + esc(tx(['map', 'oppStage'], { n: onStage })) + '</p>';
+    } else if (kind === 'shop') {
+      body += '<p class="tour-stakes">' + esc(tx(['map', 'shopDesc'])) + '</p>';
+    } else if (kind === 'rest') {
+      body += '<p class="tour-stakes">' + esc(tx(['map', 'restDesc'])) + '</p>';
+    }
+    return '<section class="tour-stop tour-stop--card tour-preview" id="tour-preview" aria-live="polite">'
+      + '<span class="tour-stop-mark" aria-hidden="true">' + iconHtml(kind) + '</span>'
+      + '<div class="tour-stop-body">'
+      + '<p class="tour-stop-head">'
+      + '<span class="tour-stop-venue">' + esc(venueName(node.venue, kind)) + '</span>'
+      + '<span class="tour-stop-state">' + esc(tx(['kind', kind]) || kind) + '</span>'
+      + '</p>'
+      + '<div class="tour-stop-detail">' + body + '</div>'
+      + '</div></section>';
   }
 
   // ── Screens ──────────────────────────────────────────
@@ -733,9 +1024,14 @@
       + '<li>' + esc(tx(['home', 'how1'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how2'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how3'])) + '</li>'
+      + '<li>' + esc(tx(['home', 'how4'])) + '</li>'
+      + '<li>' + esc(tx(['home', 'how5'])) + '</li>'
       + '</ol></section>'
       + (signedIn() ? '' : '<p class="tour-note">' + esc(tx(['home', 'guestNote'])) + '</p>')
-      + '<div class="tour-bar">' + btnHtml(tx(['home', 'start']), 'to-setup', 'primary') + '</div>'
+      + '<div class="tour-bar">'
+      // Permanent upgrades belong to an account: a guest has none to look at.
+      + (signedIn() ? btnHtml(tx(['home', 'upgrades']), 'to-meta', 'ghost') : '')
+      + btnHtml(tx(['home', 'start']), 'to-setup', 'primary') + '</div>'
       + '</div>';
   }
 
@@ -834,13 +1130,37 @@
     syncSetupUi();
   }
 
+  /** The "more" menu of a run screen: give up the open match, end the Tour. */
+  function moreHtml() {
+    return '<div class="tour-more">'
+      + '<button type="button" class="tour-more-btn" data-tour-act="menu" aria-haspopup="true" aria-expanded="false"'
+      + ' aria-controls="tour-menu" aria-label="' + esc(tx(['route', 'more'])) + '"><span aria-hidden="true">⋯</span></button>'
+      + '<div class="tour-menu" id="tour-menu" hidden>'
+      + (run.room ? '<button type="button" class="tour-menu-item" data-tour-act="forfeit" data-tour-lock>' + esc(tx(['route', 'forfeit'])) + '</button>' : '')
+      + '<button type="button" class="tour-menu-item" data-tour-act="abandon" data-tour-lock>' + esc(tx(['route', 'abandon'])) + '</button>'
+      + '</div></div>';
+  }
+
   function renderRoute() {
     wantCatalog();
+    syncRouteUi();
+    const stage = String(run.stage || '');
+    const hasMap = mapLayers().length > 0;
+    const choosing = hasMap && stage === 'route' && !!routeUi;
     const cur = currentStop();
-    const coins = run.coins && Number(run.coins.earned) || 0;
-    let primary = tx(['route', 'start']);
-    if (run.room) primary = tx(['route', 'resume']);
-    else if (cur && cur.kind === 'boss' && ((Number(run.attempt) || 0) > 0 || (Number(cur.attempts_lost) || 0) > 0)) primary = tx(['route', 'retryBoss']);
+    const playing = !!cur && isMatchKind(cur.kind) && (stage === 'ready' || stage === 'match');
+    let primary;
+    if (choosing) {
+      primary = btnHtml(tx(['map', 'go']), 'route-go', 'primary', ' id="tour-go"' + (routeNode() ? '' : ' data-tour-off disabled'));
+    } else if (playing) {
+      let label = tx(['route', 'start']);
+      if (run.room) label = tx(['route', 'resume']);
+      else if (cur.kind === 'boss' && ((Number(run.attempt) || 0) > 0 || (Number(cur.attempts_lost) || 0) > 0)) label = tx(['route', 'retryBoss']);
+      primary = btnHtml(label, 'start-stop', 'primary', ' id="tour-start"');
+    } else {
+      // A stage this screen has nothing to offer for: ask the server again.
+      primary = btnHtml(tx(['common', 'retry']), 'reload', 'primary');
+    }
     const swaps = Array.isArray(run.swaps) ? run.swaps : [];
     let fresh = '';
     if (swaps.length) {
@@ -850,29 +1170,35 @@
         + swaps.map((sw) => cardBtnHtml(sw.in, { badge: tx(['deck', 'newBadge']), cls: sw.in === freshIn ? 'is-fresh' : '' })).join('')
         + '</div></section>';
     }
+    // The rest stop just behind the run: what it gave stays readable until the next stop is over.
+    const lr = run.last_result;
+    const rested = lr && lr.kind === 'rest' && Number(lr.stop) === (Number(run.stop) || 0) - 1 ? restText(lr) : '';
+    let middle;
+    if (hasMap) {
+      middle = '<section class="tour-card tour-mapbox">'
+        + '<div class="tour-map-head"><h3 class="tour-h3">' + esc(choosing ? tx(['map', 'choose']) : tx(['map', 'title'])) + '</h3>'
+        + '<span class="tour-stop-num">' + esc(tx(['map', 'progress'], { n: stopNumber(run), total: Number(run.total) || mapLayers().length })) + '</span></div>'
+        + mapHtml(true)
+        + '</section>'
+        + (choosing ? routePreviewHtml() : '')
+        + (playing ? stopCardHtml(cur) : '');
+    } else {
+      middle = stopsHtml(true);
+    }
     return '<div class="tour-view tour-view--route">'
       + headHtml(tx(['title']), 'leave', tx(['route', 'back']))
       + '<section class="tour-card tour-status">'
       + codeHtml()
-      + '<div class="tour-status-row">'
-      + '<span class="tour-stamina"><span class="tour-label">' + esc(tx(['route', 'stamina'])) + '</span>'
-      + heartsHtml(run.stamina, run.stamina_max, false) + '</span>'
-      + (run.signed_in === false || run.mine === false ? '' : '<span class="tour-coins">' + esc(tx(['route', 'coins'], { n: coins })) + '</span>')
-      + '</div>'
+      + hudHtml(true)
       + (run.mine === false ? '<p class="tour-note">' + esc(tx(['route', 'notYours'])) + '</p>' : '')
       + '</section>'
-      + stopsHtml(true)
+      + (rested ? '<p class="tour-note tour-rested" role="status">' + esc(rested) + '</p>' : '')
+      + middle
       + fresh
       + '<div class="tour-bar">'
-      + '<div class="tour-more">'
-      + '<button type="button" class="tour-more-btn" data-tour-act="menu" aria-haspopup="true" aria-expanded="false"'
-      + ' aria-controls="tour-menu" aria-label="' + esc(tx(['route', 'more'])) + '"><span aria-hidden="true">⋯</span></button>'
-      + '<div class="tour-menu" id="tour-menu" hidden>'
-      + (run.room ? '<button type="button" class="tour-menu-item" data-tour-act="forfeit" data-tour-lock>' + esc(tx(['route', 'forfeit'])) + '</button>' : '')
-      + '<button type="button" class="tour-menu-item" data-tour-act="abandon" data-tour-lock>' + esc(tx(['route', 'abandon'])) + '</button>'
-      + '</div></div>'
+      + moreHtml()
       + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
-      + btnHtml(primary, 'start-stop', 'primary', ' id="tour-start"')
+      + primary
       + '</div>'
       + '</div>';
   }
@@ -881,14 +1207,33 @@
     return run && run.deck && Array.isArray(run.deck.main) ? run.deck.main : [];
   }
 
+  /**
+   * The cards being chosen from right now, and the choice made so far: a draft's three offers or the
+   * shop's cards. Both replace a deck card the same way (legal positions and a suggestion per card).
+   */
+  function swapSource() {
+    if (!run) return null;
+    if (view === 'shop' && run.shop) {
+      const cards = Array.isArray(run.shop.cards) ? run.shop.cards : [];
+      return { ui: shopUi, offer: cards.map((c) => c && c.no), legal: cards.map((c) => c && c.legal), suggest: cards.map((c) => c && c.suggest) };
+    }
+    if (run.draft) {
+      const d = run.draft;
+      return { ui: draftUi, offer: Array.isArray(d.offer) ? d.offer : [], legal: Array.isArray(d.legal) ? d.legal : [], suggest: Array.isArray(d.suggest) ? d.suggest : [] };
+    }
+    return null;
+  }
+
   function draftLegal(i) {
-    const legal = run && run.draft && Array.isArray(run.draft.legal) ? run.draft.legal[i] : null;
+    const src = swapSource();
+    const legal = src ? src.legal[i] : null;
     return Array.isArray(legal) ? legal : [];
   }
 
   function draftDefaultOut(i) {
     const legal = draftLegal(i);
-    const sug = run.draft && Array.isArray(run.draft.suggest) ? run.draft.suggest[i] : null;
+    const src = swapSource();
+    const sug = src ? src.suggest[i] : null;
     if (sug != null && legal.indexOf(sug) >= 0) return sug;
     return legal.length ? legal[0] : null;
   }
@@ -959,6 +1304,274 @@
       + '</div>';
   }
 
+  // ── Shop ─────────────────────────────────────────────
+
+  function shopCards() {
+    return run && run.shop && Array.isArray(run.shop.cards) ? run.shop.cards : [];
+  }
+
+  /** Every item of the shop the run stands in: the cards, the Stamina refill, the run upgrades. */
+  function shopItems() {
+    if (!run || !run.shop) return [];
+    const perks = Array.isArray(run.shop.perks) ? run.shop.perks : [];
+    return shopCards().concat(run.shop.stamina ? [run.shop.stamina] : [], perks).filter(Boolean);
+  }
+
+  function syncShopUi() {
+    const shop = run && run.shop;
+    if (!shop) { shopUi = null; return; }
+    if (!shopUi || shopUi.runId !== run.run_id || shopUi.stop !== shop.stop) {
+      shopUi = { runId: run.run_id, stop: shop.stop, pick: null, replace: null };
+    }
+    const card = shopUi.pick != null ? shopCards()[shopUi.pick] : null;
+    if (shopUi.pick != null && (!card || shopBlock(card))) { shopUi.pick = null; shopUi.replace = null; }
+  }
+
+  /** The items bought in the shop the run stands in, as the server lists them. */
+  function shopBought() {
+    return run && run.shop && Array.isArray(run.shop.bought) ? run.shop.bought : [];
+  }
+
+  /** Why an item cannot be bought right now ('' when it can). */
+  function shopBlock(item) {
+    if (!item) return tx(['shop', 'sold']);
+    if (item.sold) {
+      if (shopBought().indexOf(item.item) >= 0) return tx(['shop', 'sold']);
+      // Sold without being bought here: the run already has it, or it has no use right now.
+      if (item.id) return (Array.isArray(run.perks) ? run.perks : []).indexOf(item.id) >= 0 ? tx(['shop', 'owned']) : tx(['shop', 'sold']);
+      if (item.no) return tx(['shop', 'noRoom']);
+      if (item.item === 'stamina') return tx(['shop', 'staminaFull']);
+      return tx(['shop', 'sold']);
+    }
+    if ((Number(item.price) || 0) > walletHave()) return tx(['shop', 'short']);
+    return '';
+  }
+
+  function shopBoughtAny() {
+    return shopBought().length > 0;
+  }
+
+  function shopCanAfford() {
+    return shopItems().some((it) => !shopBlock(it));
+  }
+
+  function priceHtml(price) {
+    return '<span class="tour-price">' + medalHtml(price) + '</span>';
+  }
+
+  function shopRowHtml(item, name, desc) {
+    const block = shopBlock(item);
+    const price = Number(item.price) || 0;
+    return '<li class="tour-shop-item' + (item.sold ? ' is-sold' : '') + '">'
+      + '<div class="tour-shop-text">'
+      + '<span class="tour-shop-name">' + esc(name) + '</span>'
+      + '<span class="tour-note">' + esc(desc) + '</span>'
+      + (block ? '<span class="tour-shop-why">' + esc(block) + '</span>' : '')
+      + '</div>'
+      + '<button type="button" class="tl-btn tl-btn-primary tour-btn tour-shop-buy" data-tour-act="shop-buy" data-tour-item="' + esc(item.item) + '"'
+      + ' data-tour-lock' + (block ? ' data-tour-off disabled' : '')
+      + ' aria-label="' + esc(tx(['shop', 'buyAria'], { name, n: price })) + '">'
+      + '<span class="tour-shop-buy-word">' + esc(tx(['shop', 'buy'])) + '</span>' + priceHtml(price) + '</button>'
+      + '</li>';
+  }
+
+  function renderShop() {
+    wantCatalog();
+    syncShopUi();
+    const shop = run.shop;
+    const main = deckMain();
+    let cards = '';
+    shopCards().forEach((c, i) => {
+      if (!c) return;
+      const on = shopUi.pick === i;
+      const block = shopBlock(c);
+      const name = cardName(c.no);
+      const price = Number(c.price) || 0;
+      cards += '<div class="tour-offer' + (cardIsLive(c.no) ? ' is-live' : '') + (on ? ' is-on' : '') + (c.sold ? ' is-sold' : '') + '">'
+        + '<button type="button" class="tour-offer-pick" data-tour-act="shop-card" data-tour-i="' + i + '" data-tour-lock'
+        + (block ? ' data-tour-off disabled' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '"'
+        + ' aria-label="' + esc(tx(['shop', 'cardAria'], { name, n: price }) + (block ? ' ' + block : '')) + '">'
+        + faceHtml(c.no)
+        + '<span class="tour-offer-name" aria-hidden="true">' + esc(name) + '</span>'
+        + priceHtml(price)
+        + (block ? '<span class="tour-shop-why" aria-hidden="true">' + esc(block) + '</span>' : '')
+        + '</button>'
+        + '<button type="button" class="tour-info" data-tour-act="card" data-tour-card="' + esc(c.no) + '"'
+        + ' aria-label="' + esc(tx(['draft', 'details']) + ': ' + name) + '"><span aria-hidden="true">i</span></button>'
+        + '</div>';
+    });
+    let swap = '';
+    const picked = shopUi.pick != null ? shopCards()[shopUi.pick] : null;
+    if (picked && shopUi.replace != null) {
+      swap = '<section class="tour-card tour-swap">'
+        + '<span class="tour-label">' + esc(tx(['draft', 'swapOut'])) + '</span>'
+        + '<div class="tour-swap-row">'
+        + cardBtnHtml(main[shopUi.replace], { withName: true, cls: 'tour-swap-out' })
+        + (draftOutChoices(shopUi.pick).length > 1 ? btnHtml(tx(['draft', 'change']), 'change', 'ghost') : '')
+        + '</div>'
+        + '<button type="button" class="tl-btn tl-btn-primary tour-btn tour-shop-buycard" data-tour-act="shop-buy-card" data-tour-lock>'
+        + '<span>' + esc(tx(['shop', 'buyCard'])) + '</span>' + priceHtml(picked.price) + '</button>'
+        + '</section>';
+    }
+    let extras = '';
+    if (shop.stamina) extras += shopRowHtml(shop.stamina, tx(['shop', 'staminaName']), tx(['shop', 'staminaDesc']));
+    (Array.isArray(shop.perks) ? shop.perks : []).forEach((it) => {
+      if (it) extras += shopRowHtml(it, upgradeName(it.id), tx(['upgradeDesc', String(it.id || '')]));
+    });
+    return '<div class="tour-view tour-view--shop">'
+      + headHtml(tx(['venue', 'shop']), 'leave', tx(['route', 'back']))
+      + '<p class="tour-tagline">' + esc(tx(['shop', 'sub'])) + '</p>'
+      + '<section class="tour-card tour-status">' + hudHtml(false) + '</section>'
+      + (cards
+        ? '<h3 class="tour-h3 tour-h3--section">' + esc(tx(['shop', 'cards'])) + '</h3>'
+          + '<p class="tour-hint">' + esc(tx(['shop', 'cardsHint'])) + '</p>'
+          + '<div class="tour-offers" role="group" aria-label="' + esc(tx(['shop', 'cards'])) + '">' + cards + '</div>'
+          + swap
+        : '')
+      + (extras
+        ? '<h3 class="tour-h3 tour-h3--section">' + esc(tx(['shop', 'extras'])) + '</h3>'
+          + '<ul class="tour-shop-list">' + extras + '</ul>'
+        : '')
+      + '<div class="tour-bar">'
+      + moreHtml()
+      + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
+      + btnHtml(tx(['shop', 'leave']), 'shop-leave', 'primary')
+      + '</div>'
+      + '</div>';
+  }
+
+  // ── Upgrades (the account's permanent ones) ──────────
+
+  function metaEffect(id, value) {
+    return tx(['upgradeEffect', String(id || '')], { n: Number(value) || 0 });
+  }
+
+  function renderMeta() {
+    const st = metaUi.state;
+    const data = metaUi.data;
+    let body;
+    let bar = '';
+    if (st === 'signin') {
+      body = '<p class="tour-note" role="status">' + esc(tx(['meta', 'signIn'])) + '</p>';
+    } else if (st === 'error' || (st !== 'loading' && !data)) {
+      body = '<div class="tour-wait" role="alert"><p>' + esc(failText(metaUi.code || 'generic')) + '</p></div>';
+      bar = '<div class="tour-bar">' + btnHtml(tx(['common', 'retry']), 'meta-retry', 'primary') + '</div>';
+    } else if (!data) {
+      body = '<div class="tour-wait" role="status"><span class="tour-spinner" aria-hidden="true"></span>'
+        + '<span>' + esc(tx(['common', 'loading'])) + '</span></div>';
+    } else {
+      const balance = Math.max(0, Number(data.balance) || 0);
+      let rows = '';
+      (Array.isArray(data.upgrades) ? data.upgrades : []).forEach((u) => {
+        if (!u || !u.id) return;
+        const id = String(u.id);
+        const level = Math.max(0, Number(u.level) || 0);
+        const max = Math.max(level, Number(u.max) || 0);
+        const name = upgradeName(id);
+        let pips = '<span class="tour-pips" role="img" aria-label="' + esc(tx(['meta', 'levelAria'], { n: level, max })) + '">';
+        for (let i = 0; i < max; i++) pips += '<span class="tour-pip' + (i < level ? ' is-on' : '') + '" aria-hidden="true"></span>';
+        pips += '</span>';
+        const top = u.cost == null || level >= max;
+        const cost = Number(u.cost) || 0;
+        const short = !top && cost > balance;
+        rows += '<li class="tour-card tour-upgrade">'
+          + '<div class="tour-upgrade-head"><h3 class="tour-h3">' + esc(name) + '</h3>' + pips + '</div>'
+          + '<p class="tour-note">' + esc(tx(['upgradeDesc', id])) + '</p>'
+          + '<p class="tour-upgrade-line"><span class="tour-label">' + esc(tx(['meta', 'now'])) + '</span>'
+          + '<span>' + esc(level > 0 ? metaEffect(id, u.now) : tx(['meta', 'notOwned'])) + '</span></p>'
+          + (top || u.next == null ? '' : '<p class="tour-upgrade-line"><span class="tour-label">' + esc(tx(['meta', 'next'])) + '</span>'
+            + '<span>' + esc(metaEffect(id, u.next)) + '</span></p>')
+          + '<div class="tour-upgrade-buy">'
+          + (top
+            ? '<span class="tour-chip">' + esc(tx(['meta', 'max'])) + '</span>'
+            : (short ? '<span class="tour-shop-why">' + esc(tx(['shop', 'short'])) + '</span>' : '')
+              + '<button type="button" class="tl-btn tl-btn-primary tour-btn tour-shop-buy" data-tour-act="meta-buy" data-tour-item="' + esc(id) + '"'
+              + ' data-tour-lock' + (short ? ' data-tour-off disabled' : '')
+              + ' aria-label="' + esc(tx(['shop', 'buyAria'], { name, n: cost })) + '">'
+              + '<span class="tour-shop-buy-word">' + esc(level > 0 ? tx(['meta', 'levelUp']) : tx(['shop', 'buy'])) + '</span>' + priceHtml(cost) + '</button>')
+          + '</div>'
+          + '</li>';
+      });
+      body = '<section class="tour-card tour-status"><div class="tour-status-row">'
+        + '<span class="tour-wallet" role="img" aria-label="' + esc(tx(['meta', 'balanceAria'], { n: balance })) + '">'
+        + '<span class="tour-label" aria-hidden="true">' + esc(tx(['meta', 'balance'])) + '</span>' + medalHtml(balance) + '</span>'
+        + '</div></section>'
+        + '<ul class="tour-upgrades">' + rows + '</ul>';
+    }
+    return '<div class="tour-view tour-view--meta">'
+      + headHtml(tx(['meta', 'title']), 'meta-back', tx(['setup', 'back']))
+      + '<p class="tour-tagline">' + esc(tx(['meta', 'sub'])) + '</p>'
+      + body
+      + bar
+      + '</div>';
+  }
+
+  /** tour_meta is about the login, not a run: it goes out without the run's id and secret. */
+  async function loadMeta(buy) {
+    if (buy && busy) return;
+    const mine = ++metaSeq;
+    if (buy) setBusy(true);
+    let d = null;
+    let code = '';
+    try {
+      if (typeof global.apiPost !== 'function') throw new Error('api client missing');
+      d = await global.apiPost('tour_meta', buy ? { buy: buy } : {}, { silent: true });
+    } catch (e) {
+      code = Number(e && e.httpStatus) === 429 ? 'busy' : 'network';
+    } finally {
+      if (buy) setBusy(false);
+    }
+    if (mine !== metaSeq) return;
+    if (!code && (!d || typeof d !== 'object')) code = 'generic';
+    if (!code && d.success !== true) code = String(d.code || 'generic');
+    if (d && d.meta && typeof d.meta === 'object') metaUi.data = d.meta;
+    if (!code) {
+      metaUi.state = 'ready';
+      metaUi.code = '';
+      if (buy) notifyOk(tx(['meta', 'bought'], { name: upgradeName(buy) }), 3200);
+    } else if (code === 'sign_in_required') {
+      metaUi.state = 'signin';
+      metaUi.data = null;
+    } else if (metaUi.data && (buy || metaUi.state === 'ready')) {
+      // The list is still good (not enough Medals, already at the top level, a hiccup): say why and keep it.
+      metaUi.state = 'ready';
+      notify(failText(code), 4200);
+    } else {
+      metaUi.state = 'error';
+      metaUi.code = code;
+    }
+    if (tourActive() && view === 'meta') render();
+  }
+
+  function openMeta() {
+    if (busy) return;
+    closeSheet();
+    view = 'meta';
+    metaUi = { state: 'loading', data: null, code: '' };
+    render();
+    void loadMeta('');
+  }
+
+  /** Tour Medals a finished run keeps on the account. */
+  function medalsLines() {
+    const c = run.coins || {};
+    const bank = run.bank || {};
+    if (run.mine === false || !run.wallet) return [];
+    if (run.signed_in === false || c.state === 'guest') return [{ text: tx(['summary', 'medalsGuest']), note: true }];
+    const lines = [];
+    if (c.state === 'paid') {
+      const granted = Number(bank.granted) || 0;
+      if (granted > 0) lines.push({ text: tx(['summary', 'medalsPaid'], { n: granted }) });
+      else lines.push({ text: tx(['summary', 'medalsNone']), note: true });
+      if (bank.balance != null) lines.push({ text: tx(['summary', 'medalsBalance'], { n: Number(bank.balance) || 0 }), note: true });
+    } else {
+      const amount = Number(bank.amount) || 0;
+      if (amount > 0) lines.push({ text: tx(['summary', 'medalsKept'], { n: amount }) });
+      else lines.push({ text: tx(['summary', 'medalsNone']), note: true });
+    }
+    return lines;
+  }
+
   function coinsHtml() {
     const c = run.coins || {};
     const granted = Number(c.granted) || 0;
@@ -970,8 +1583,14 @@
     else if (c.state === 'paid' && granted > 0) lines.push(tx(['summary', 'coinsPaid'], { n: granted }));
     else if (!c.capped) lines.push(tx(['summary', 'coinsNone']));
     if (c.capped && run.mine !== false) lines.push(tx(['summary', 'coinsCapped']));
+    const medals = medalsLines();
+    const paidUp = c.state === 'paid' && run.mine !== false && run.signed_in !== false;
     return '<section class="tour-card tour-coinsbox" aria-live="polite">'
       + lines.map((l, i) => '<p class="' + (i === 0 ? 'tour-coins-main' : 'tour-note') + '">' + esc(l) + '</p>').join('')
+      + medals.map((l) => '<p class="' + (l.note ? 'tour-note' : 'tour-coins-main tour-medals-main') + '">' + esc(l.text) + '</p>').join('')
+      + (paidUp && signedIn() && Number(run.bank && run.bank.balance) > 0
+        ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="to-meta">' + esc(tx(['summary', 'toUpgrades'])) + '</button></p>'
+        : '')
       + '</section>';
   }
 
@@ -993,8 +1612,11 @@
     changes += '</section>';
     return '<div class="tour-view tour-view--summary is-' + esc(String(run.status || '')) + '">'
       + '<div class="tour-head tour-head--plain"><h2 class="tour-title" tabindex="-1">' + esc(title) + '</h2></div>'
-      + '<p class="tour-tagline">' + esc(tx(['summary', 'stopsWon'], { n: stopsWon(), total: Number(run.total) || 5 })) + '</p>'
-      + stopsHtml(false)
+      + '<p class="tour-tagline">' + esc(tx(['summary', 'stopsWon'], { n: stopsWon() })) + '</p>'
+      // A run from before the map existed comes back ended and has only its list of stops.
+      + (mapLayers().length
+        ? '<section class="tour-card tour-mapbox"><h3 class="tour-h3">' + esc(tx(['map', 'title'])) + '</h3>' + mapHtml(false) + '</section>'
+        : stopsHtml(false))
       + coinsHtml()
       + changes
       + '<section class="tour-card">' + codeHtml() + '</section>'
@@ -1048,6 +1670,7 @@
     if (!run) return pointer ? 'error' : 'home';
     if (run.status !== 'active' || run.stage === 'done') return 'summary';
     if (run.stage === 'draft' && run.draft && Array.isArray(run.draft.offer)) return 'draft';
+    if (run.stage === 'shop' && run.shop) return 'shop';
     return 'route';
   }
 
@@ -1078,9 +1701,10 @@
     if (!root || !packReady()) return;
     clearSummaryTimer();
     // A run screen is never painted without a run view.
-    if ((view === 'route' || view === 'draft' || view === 'summary') && !run) view = pointer ? 'error' : 'home';
+    if ((view === 'route' || view === 'draft' || view === 'shop' || view === 'summary') && !run) view = pointer ? 'error' : 'home';
     if (view === 'draft' && !(run.draft && Array.isArray(run.draft.offer))) view = viewForRun();
-    if (view !== 'draft' && view !== 'route') closeSheet();
+    if (view === 'shop' && !run.shop) view = viewForRun();
+    if (view !== 'draft' && view !== 'route' && view !== 'shop') closeSheet();
     let html;
     try {
       switch (view) {
@@ -1089,6 +1713,8 @@
         case 'setup': html = renderSetup(); break;
         case 'route': html = renderRoute(); break;
         case 'draft': html = renderDraft(); break;
+        case 'shop': html = renderShop(); break;
+        case 'meta': html = renderMeta(); break;
         case 'summary': html = renderSummary(); break;
         default: view = 'home'; html = renderHome(); break;
       }
@@ -1101,6 +1727,11 @@
     const scroller = $('screen-tour');
     const same = lastRendered === view;
     const top = same && scroller ? scroller.scrollTop : 0;
+    // The map scrolls on its own: keep its place while the run stands still, else show the current layer.
+    const mapKey = run ? [run.run_id, run.stop, run.stage, run.status].join('|') : '';
+    const oldMap = root.querySelector('.tour-map-scroll');
+    const mapTop = same && oldMap && mapKey === lastMapKey ? oldMap.scrollTop : null;
+    lastMapKey = mapKey;
     const typing = same && view === 'setup' && document.activeElement && document.activeElement.id === 'tour-seed-input'
       ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
       : null;
@@ -1120,6 +1751,7 @@
     if (view !== 'route') freshIn = null;
     applyBusy();
     if (view === 'setup') syncSetupUi();
+    if (view === 'route' || view === 'summary') placeMap(mapTop);
     if (view === 'summary') afterSummaryRender();
   }
 
@@ -1179,13 +1811,15 @@
         if (g.lives.length) body += '<h4 class="tour-h4">' + esc(tx(['deck', 'lives'], { n: g.liveCount })) + '</h4>' + grid(g.lives, true);
       }
     } else {
-      if (view !== 'draft' || !draftUi || draftUi.pick == null || !run.draft) { closeSheet(); return; }
+      const src = (view === 'draft' || view === 'shop') ? swapSource() : null;
+      const ui = src && src.ui;
+      if (!ui || ui.pick == null) { closeSheet(); return; }
       title = tx(['draft', 'pickOut']);
-      const first = draftDefaultOut(draftUi.pick);
-      const offerNo = Array.isArray(run.draft.offer) ? run.draft.offer[draftUi.pick] : null;
-      body = '<div class="tour-grid' + (cardIsLive(offerNo) ? ' tour-grid--live' : '') + '">' + draftOutChoices(draftUi.pick).map((c) => {
+      const first = draftDefaultOut(ui.pick);
+      const offerNo = src.offer[ui.pick];
+      body = '<div class="tour-grid' + (cardIsLive(offerNo) ? ' tour-grid--live' : '') + '">' + draftOutChoices(ui.pick).map((c) => {
         const name = cardName(c.no);
-        const on = c.index === draftUi.replace || deckMain()[draftUi.replace] === c.no;
+        const on = c.index === ui.replace || deckMain()[ui.replace] === c.no;
         return '<button type="button" class="tour-cardbtn tour-out' + (on ? ' is-on' : '') + '" data-tour-act="out" data-tour-i="' + c.index + '"'
           + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(name) + '">'
           + faceHtml(c.no)
@@ -1524,6 +2158,8 @@
     if (busy || !run || !pointer) return;
     if (typeof global.showScr !== 'function' || typeof global.startPoll !== 'function') return;
     const cur = currentStop();
+    // Only a match stop has a room; a route choice or a shop is handled on its own screen.
+    if (!cur || !isMatchKind(cur.kind) || (run.stage !== 'ready' && run.stage !== 'match')) return;
     // "Resume match": the stop's room was already open before this tap.
     const resuming = !!(run.room && run.room.room_id);
     setBusy(true);
@@ -1600,11 +2236,107 @@
   }
 
   function pickOut(index) {
-    if (busy || view !== 'draft' || !run || !run.draft || !draftUi || draftUi.pick == null) return;
-    if (draftLegal(draftUi.pick).indexOf(index) < 0) return;
-    draftUi.replace = index;
+    const src = (view === 'draft' || view === 'shop') ? swapSource() : null;
+    const ui = src && src.ui;
+    if (busy || !ui || ui.pick == null) return;
+    if (draftLegal(ui.pick).indexOf(index) < 0) return;
+    ui.replace = index;
     closeSheet();
     render();
+  }
+
+  // ── Route choice and shop actions ────────────────────
+
+  function selectNode(lane) {
+    if (busy || view !== 'route' || !run || run.stage !== 'route' || !run.route) return;
+    syncRouteUi();
+    if (!routeUi || (Array.isArray(run.route.options) ? run.route.options : []).indexOf(lane) < 0) return;
+    routeUi.lane = lane;
+    render();
+    const root = $('tour-root');
+    try {
+      root.querySelector('.tour-node[aria-pressed="true"]')?.focus({ preventScroll: true });
+      root.querySelector('#tour-preview')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    } catch (e) { /* ignore */ }
+  }
+
+  async function routePick() {
+    if (busy || view !== 'route' || !run || run.stage !== 'route' || !run.route || !routeNode()) return;
+    const body = { stop: run.route.stop, lane: routeUi.lane };
+    setBusy(true);
+    try {
+      const res = await call('tour_route_pick', body);
+      routeUi = null;
+      if (!res.ok) { await recover(res); return; }
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function shopPickCard(i) {
+    if (busy || view !== 'shop' || !run || !run.shop || !shopUi) return;
+    const card = shopCards()[i];
+    if (!card || shopBlock(card) || !draftLegal(i).length) return;
+    shopUi.pick = i;
+    shopUi.replace = draftDefaultOut(i);
+    render();
+  }
+
+  /** Buy one shop item. A card also names the deck card it replaces. */
+  async function shopBuy(itemId) {
+    if (busy || view !== 'shop' || !run || !run.shop || !shopUi) return;
+    const item = shopItems().find((it) => it.item === itemId);
+    if (!item || shopBlock(item)) return;
+    const body = { stop: run.shop.stop, item: itemId };
+    let inNo = null;
+    let outNo = null;
+    if (item.no) {
+      const i = shopCards().indexOf(item);
+      if (shopUi.pick !== i || shopUi.replace == null || draftLegal(i).indexOf(shopUi.replace) < 0) return;
+      body.replace_index = shopUi.replace;
+      inNo = item.no;
+      outNo = deckMain()[shopUi.replace];
+    }
+    setBusy(true);
+    try {
+      closeSheet();
+      const res = await call('tour_shop_buy', body);
+      if (shopUi) { shopUi.pick = null; shopUi.replace = null; }
+      // A refusal comes with the run as it stands: recover() says why and draws the shop from it.
+      if (!res.ok) { await recover(res); return; }
+      if (item.no) notifyOk(tx(['draft', 'added'], { in: cardName(inNo), out: cardName(outNo) }), 3600);
+      else if (item.id) notifyOk(tx(['shop', 'bought'], { name: upgradeName(item.id) }), 3200);
+      else notifyOk(tx(['shop', 'boughtStamina']), 3200);
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shopLeave() {
+    if (busy || !run || !run.shop) return;
+    const body = { stop: run.shop.stop };
+    setBusy(true);
+    try {
+      closeSheet();
+      const res = await call('tour_shop_leave', body);
+      shopUi = null;
+      if (!res.ok) { await recover(res); return; }
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Walking out with Medals that could have bought something is asked about once. */
+  function askLeaveShop() {
+    if (busy || view !== 'shop' || !run || !run.shop) return;
+    if (!shopBoughtAny() && shopCanAfford()) {
+      askConfirm(tx(['shop', 'leaveTitle']), tx(['shop', 'leaveBody']), tx(['shop', 'leave']), tx(['shop', 'stay']), shopLeave);
+      return;
+    }
+    void shopLeave();
   }
 
   function reducedMotion() {
@@ -1834,10 +2566,13 @@
       const lost = !!(lr && Number(lr.stamina_delta) < 0);
       const left = run ? Number(run.stamina) || 0 : 0;
       const coins = lr ? Number(lr.coins_delta) || 0 : 0;
+      const medals = lr ? Number(lr.medals_delta) || 0 : 0;
       const ended = !run || run.status !== 'active' || run.stage === 'done';
       let next = tx(['result', 'continue']);
       if (ended) next = tx(['result', 'toSummary']);
       else if (run.stage === 'draft') next = tx(['result', 'toDraft']);
+      else if (run.stage === 'route') next = tx(['result', 'toRoute']);
+      else if (run.stage === 'shop') next = tx(['result', 'toShop']);
       body = '<h3 class="tour-result-title" id="tour-result-title">' + esc(title) + '</h3>';
       if (run) {
         body += '<p class="tour-result-stamina">' + heartsHtml(left, run.stamina_max, lost)
@@ -1848,6 +2583,7 @@
       // On the last stop the Coin limit may already have cut the payout: the Summary gives the real number.
       const cut = !!(ended && run && run.coins && run.coins.capped);
       if (coins > 0 && !cut && run && run.signed_in !== false && run.mine !== false) body += '<p class="tour-result-coins">' + esc(tx(['result', 'coins'], { n: coins })) + '</p>';
+      if (medals > 0 && run) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['result', 'medals'], { n: medals })) + '</p>';
       if (!won && !ended && result.kind === 'boss') body += '<p class="tour-result-text">' + esc(tx(['stakes', 'bossRetry'])) + '</p>';
       body += '<div class="tour-result-actions">' + btnHtml(next, 'result-continue', 'primary') + '</div>';
     }
@@ -2025,7 +2761,7 @@
     if (inRoom && onBoard && !g.replayMode && !g.isSpectator && !resultOpen() && packReady()) {
       if (!pill) return;
       const info = (g.gameState && g.gameState.tour) || {};
-      const total = Number(info.total) || (run && Number(run.total)) || 5;
+      const total = Number(info.total) || (run && Number(run.total)) || 7;
       const stop = info.stop != null ? Number(info.stop) : (run ? Number(run.stop) || 0 : 0);
       let html = '<span class="tour-pill-main">' + esc(tx(['match', 'pill'], { n: stop + 1, total })) + '</span>';
       if (info.goal_live) html += '<span class="tour-pill-goal">' + esc(tx(['match', 'encoreGoal'], { live: cardName(info.goal_live) })) + '</span>';
@@ -2056,7 +2792,7 @@
 
   // ── Menu tiles ───────────────────────────────────────
 
-  /** With a run under way the menu tile reads "Continue Tour · Stop n of 5". */
+  /** With a run under way the menu tile reads "Continue Tour · Stop n of 7". */
   function syncHubTiles() {
     const active = !!(pointer && run && run.status === 'active' && packReady());
     ['btn-hub-tour', 'btn-auth-tour'].forEach((id) => {
@@ -2073,7 +2809,7 @@
           node.removeAttribute('data-i18n');
         });
         title.textContent = tx(['home', 'continue']);
-        sub.textContent = tx(['home', 'continueSub'], { n: stopNumber(run), total: Number(run.total) || 5 });
+        sub.textContent = tx(['home', 'continueSub'], { n: stopNumber(run), total: Number(run.total) || 7 });
       } else if (title.dataset.tourI18n || sub.dataset.tourI18n) {
         [title, sub].forEach((node) => {
           if (!node.dataset.tourI18n) return;
@@ -2095,16 +2831,21 @@
     await refreshState();
     syncHubTiles();
     if (!tourActive() || busy || opening || result) return;
+    // The Upgrades screen is not about the run: it stays until the player goes back.
+    if (view === 'meta') return;
     if (!pointer || runSignature() !== before || view === 'loading' || view === 'error') showRunView();
   }
 
   function runSignature() {
     if (!run) return '';
     return [run.run_id, run.status, run.stage, run.stop, run.attempt, run.stamina,
-      (run.swaps || []).length, run.coins && run.coins.state, run.room && run.room.room_id].join('|');
+      (run.swaps || []).length, run.coins && run.coins.state, run.room && run.room.room_id,
+      run.wallet && run.wallet.have, (run.perks || []).length, run.bank && run.bank.balance].join('|');
   }
 
   function onAuthReady() {
+    // Whose upgrades these are may have changed with the login.
+    if (view === 'meta' && tourActive() && !busy) { metaUi = { state: 'loading', data: null, code: '' }; render(); void loadMeta(''); }
     if (!pointer) return;
     // A different login than the one the run view was fetched under: whose run it is may have changed.
     if (run && Date.now() - lastStateAt < STATE_FRESH_MS && stateAuth === authKey()) { syncHubTiles(); return; }
@@ -2166,6 +2907,26 @@
         if (typeof go === 'function') void go();
         break;
       }
+      case 'node': selectNode(Number(btn.getAttribute('data-tour-i'))); break;
+      case 'route-go': void routePick(); break;
+      case 'shop-card': shopPickCard(Number(btn.getAttribute('data-tour-i'))); break;
+      case 'shop-buy-card': {
+        const card = shopUi && shopUi.pick != null ? shopCards()[shopUi.pick] : null;
+        if (card) void shopBuy(card.item);
+        break;
+      }
+      case 'shop-buy': void shopBuy(btn.getAttribute('data-tour-item')); break;
+      case 'shop-leave': askLeaveShop(); break;
+      case 'to-meta': openMeta(); break;
+      case 'meta-retry': metaUi = { state: 'loading', data: null, code: '' }; render(); void loadMeta(''); break;
+      case 'meta-buy': void loadMeta(btn.getAttribute('data-tour-item')); break;
+      case 'meta-back':
+        if (busy) break;
+        metaSeq++;
+        lastRendered = null;
+        if (run) showRunView();
+        else { view = 'home'; render(); }
+        break;
       case 'offer': pickOffer(Number(btn.getAttribute('data-tour-i'))); break;
       case 'change': if (!busy) openSheet('out'); break;
       case 'out': pickOut(Number(btn.getAttribute('data-tour-i'))); break;

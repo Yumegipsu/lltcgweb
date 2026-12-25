@@ -1,4 +1,5 @@
-/* Live Tour screens, deck sheet, stop result card and in-match pill (client/js/tour-mode.js).
+/* Live Tour screens (map, stop, draft, shop, upgrades, summary), deck sheet, stop result card and
+   in-match pill (client/js/tour-mode.js).
    One column, phone first: 375px wide in portrait up to a 560px column in the desktop shell. */
 
 /* The Tour column owns the whole width on a phone: the profile/friends rail waits on the menu. */
@@ -170,6 +171,101 @@ body:has(#screen-tour.active) #social-rail{display:none!important}
 .tour-opp .tour-label{flex:1 0 100%;margin:0}
 .tour-stop-detail > .tour-label{margin:2px 0 -4px}
 
+/* The stop the run stands on, and the stop being looked at on the map: one card, no joining line. */
+.tour-stop--card::after{display:none}
+.tour-stop--card .tour-stop-mark{flex-basis:40px;width:40px;height:40px}
+.tour-ico{display:block;width:22px;height:22px;fill:currentColor}
+.tour-preview{border-color:rgba(186,228,255,.55);background:rgba(10,26,48,.62);box-shadow:none}
+.tour-preview .tour-stop-mark{background:rgba(186,228,255,.28)}
+.tour-preview .tour-stop-state{background:rgba(186,228,255,.22);color:#fff}
+.tour-headstart{font-size:13px;font-weight:700;line-height:1.4;color:#C6F6D5}
+.tour-rested{padding:8px 12px;border-radius:12px;background:rgba(72,187,120,.16);border:1px solid rgba(104,211,145,.4);
+  color:#C6F6D5;font-weight:700}
+
+/* Tour Medals: a drawn coin, no picture file. */
+.tour-medals{display:inline-flex;align-items:center;gap:5px;font-size:15px;font-weight:800;color:#FFE08A;white-space:nowrap}
+.tour-medal{display:inline-block;flex:0 0 auto;width:15px;height:15px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#FFF6C4,#F6C343 55%,#B7791F);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.4)}
+.tour-wallet{display:inline-flex;flex-direction:column}
+.tour-status-row:first-child{margin-top:0}
+.tour-perks{margin-top:10px}
+.tour-perk-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.tour-perk{background:rgba(255,224,138,.18);border:1px solid rgba(255,224,138,.5);color:#FFF3C4;padding:3px 10px}
+
+/* ── Map: rows of stops, the Dome on top; the lines are one stretched SVG behind the stops ── */
+.tour-map-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin-bottom:8px}
+.tour-map-head .tour-h3{margin:0}
+.tour-map-scroll{max-height:min(54vh,640px);max-height:min(54dvh,640px);overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:10px;background:rgba(4,10,22,.35);
+  scrollbar-width:thin}
+.tour-map-scroll:focus-visible{outline:3px solid var(--pink-l);outline-offset:2px}
+.tour-map{position:relative;width:100%}
+.tour-map-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.tour-map-lines line{fill:none;stroke:rgba(186,228,255,.5);stroke-width:2;stroke-linecap:round}
+.tour-map-lines line.is-off{stroke:rgba(186,228,255,.14);stroke-dasharray:2 6}
+.tour-map-lines line.is-open{stroke:var(--pink-l);stroke-width:3;stroke-dasharray:7 6}
+.tour-map-lines line.is-taken{stroke:var(--pink);stroke-width:4}
+.tour-node{position:absolute;z-index:1;transform:translateX(-50%);width:31%;max-width:132px;min-height:48px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;background:none;border:0;
+  color:#fff;font:inherit;text-align:center}
+button.tour-node{cursor:pointer}
+/* The site's button hover/press styles set their own transform, which would drop the centring. */
+#tour-root .tour-node,#tour-root .tour-node:hover,#tour-root .tour-node:active,#tour-root .tour-node:focus{transform:translateX(-50%)!important}
+.tour-node-mark{position:relative;flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;background:#24344f;border:2px solid rgba(186,228,255,.45);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.tour-node-name{max-width:100%;padding:1px 6px;border-radius:8px;background:rgba(6,14,28,.86);font-size:11px;font-weight:700;
+  line-height:1.25;overflow-wrap:anywhere}
+.tour-node-badge{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;background:#4A5568;border:2px solid #0b1626;color:#fff;font-size:11px;font-weight:800;line-height:1}
+.tour-node.is-kind-boss .tour-node-mark{border-color:#F6C343;color:#FFE08A}
+.tour-node.is-ahead{opacity:.82}
+.tour-node.is-off{opacity:.34}
+.tour-node.is-done .tour-node-mark{background:#3A4A66}
+.tour-node.is-won .tour-node-mark{background:#2F855A;border-color:#68D391}
+.tour-node.is-won .tour-node-badge{background:#2F855A}
+.tour-node.is-lost .tour-node-mark{background:#9C4221;border-color:#F6AD55}
+.tour-node.is-lost .tour-node-badge{background:#C05621}
+.tour-node.is-current .tour-node-mark{background:var(--pink);border-color:#fff;color:#fff;
+  box-shadow:0 0 0 4px rgba(255,107,168,.35),0 6px 18px rgba(214,51,132,.45)}
+.tour-node.is-current .tour-node-name{background:var(--pink);color:#fff}
+.tour-node.is-open .tour-node-mark{border-color:var(--pink-l);background:#3a2444;animation:tourNodePulse 1.8s ease-in-out infinite}
+.tour-node.is-open.is-on .tour-node-mark{background:var(--pink);border-color:#fff;animation:none;
+  box-shadow:0 0 0 4px rgba(255,107,168,.4),0 6px 18px rgba(214,51,132,.45)}
+.tour-node.is-open.is-on .tour-node-name{background:var(--pink);color:#fff}
+#tour-root button.tour-node:focus-visible{outline:none}
+#tour-root button.tour-node:focus-visible .tour-node-mark{outline:3px solid var(--pink-l);outline-offset:3px}
+@keyframes tourNodePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,168,.55),0 2px 8px rgba(0,0,0,.4)}
+  50%{box-shadow:0 0 0 7px rgba(255,107,168,0),0 2px 8px rgba(0,0,0,.4)}}
+
+/* ── Shop and Upgrades ── */
+#tour-root .tour-h3--section{margin:4px 0 -4px}
+.tour-price{display:inline-flex;align-items:center;justify-content:center}
+.tour-price .tour-medals{font-size:13px}
+.tour-offer-pick .tour-price{margin-top:-2px}
+.tour-shop-why{font-size:11px;font-weight:800;line-height:1.3;color:#FEEBC8}
+.tour-offer.is-sold .tour-face{filter:grayscale(.8)}
+.tour-shop-buycard{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:10px}
+.tour-shop-list,.tour-upgrades{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tour-shop-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(6,14,28,.5);
+  border:1px solid var(--ui-panel-border)}
+.tour-shop-item.is-sold{opacity:.7}
+.tour-shop-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tour-shop-name{font-size:15px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.tour-shop-buy{flex:0 0 auto;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-width:84px;padding:6px 12px;line-height:1.2}
+.tour-shop-buy:disabled,.tour-shop-buycard:disabled{opacity:.45}
+.tour-shop-buy .tour-medals,.tour-shop-buycard .tour-medals{color:#fff}
+.tour-upgrade{display:flex;flex-direction:column;gap:6px}
+.tour-upgrade-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tour-upgrade-head .tour-h3{margin:0;font-size:16px}
+.tour-pips{display:inline-flex;gap:4px;flex:0 0 auto}
+.tour-pip{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35)}
+.tour-pip.is-on{background:#F6C343;border-color:#FFE08A}
+.tour-upgrade-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px;font-weight:700;line-height:1.4}
+.tour-upgrade-line .tour-label{margin:0}
+.tour-upgrade-buy{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:2px}
+.tour-medals-main{color:#FFE08A}
+
 /* ── Draft ── */
 .tour-offers{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:12px 3%}
 .tour-offer{position:relative;flex:0 1 30%;min-width:0}
@@ -254,6 +350,7 @@ body:has(#screen-tour.active) #social-rail{display:none!important}
 .tour-result-card .tour-spinner{border-color:rgba(73,73,73,.2);border-top-color:var(--pink)}
 .tour-result-lost{color:#C05621;font-weight:800}
 .tour-result-coins{font-size:16px;font-weight:800;color:#B7791F}
+.tour-result-medals{color:#975A16}
 .tour-result-actions{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
 .tour-result-actions .tour-btn{width:100%}
 body.tour-result-open .toast{z-index:9450}
@@ -273,10 +370,13 @@ html.tcg-portrait-play #tour-root .tour-starter{font-size:11px}
 html.tcg-portrait-play #tour-root .tour-link{font-size:13px}
 html.tcg-portrait-play #tour-root .tour-menu-item{font-size:14px}
 html.tcg-portrait-play #tour-root .tour-bar .tl-btn-ghost{font-size:14px;line-height:1.2}
+html.tcg-portrait-play #tour-root .tour-node{font-size:11px}
+html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 @media (max-width:359px){
   .tour-starters{grid-template-columns:repeat(3,minmax(0,1fr))}
   .tour-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .tour-bar{gap:6px}
+  .tour-node-name{font-size:10px}
 }
 @media (min-width:600px){
   .tour-view{padding-top:20px}
@@ -287,6 +387,7 @@ html.tcg-portrait-play #tour-root .tour-bar .tl-btn-ghost{font-size:14px;line-he
   .tour-cardbtn.is-fresh,.tour-heart.is-losing,
   .tour-view--draft.is-swapping .tour-offer.is-on,
   .tour-view--draft.is-swapping .tour-swap-out{animation:none}
+  .tour-node.is-open .tour-node-mark{animation:none}
   .tour-spinner{animation-duration:2.4s}
 }
 

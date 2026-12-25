@@ -108,8 +108,10 @@ final class TourNoMatchRewardsTest extends TestCase
     {
         $before = $this->ledger();
 
-        [$cred, $new] = $this->tourNew(['deck' => 'muse', 'name' => 'Aki']);
-        $this->assertTrue($new['run']['signed_in'], 'the run is bound to the account');
+        // Five matches in a row, the third an Encore.
+        $layers = [self::tourLayer(['sprint']), self::tourLayer(['sprint']), self::tourLayer(['encore']), self::tourLayer(['sprint']), self::tourLayer(['boss'])];
+        [$cred] = $this->tourNewOnMap(['deck' => 'muse', 'name' => 'Aki'], $layers);
+        $this->assertTrue(\apiTourState($cred + $this->tourActionExtra)['run']['signed_in'], 'the run is bound to the account');
         $this->assertSame($this->uid, $this->tourRun($cred)['uid']);
 
         // A natural win (third Success Live, end_reason "game"): the case an ordinary room pays for.
@@ -127,19 +129,21 @@ final class TourNoMatchRewardsTest extends TestCase
 
         // A natural loss (it ends in the judge step that runs at the start of the next request).
         $this->tourSkipDraft($cred);
+        $this->tourWalk($cred);
         $start = $this->tourStart($cred);
         $this->tourFinish($start, 'p2');
         $this->assertSame($before, $this->ledger(), 'after a natural loss');
         $this->assertNothingForRoom($start['room_id'], 'loss');
 
         // The Encore: a Member is played and a Live is cleared, by the signed-in player.
-        $this->assertSame(2, $this->tourRun($cred)['stop']);
+        $this->assertSame([2, 'encore'], [$this->tourWalk($cred)['stop'], $this->tourRun($cred)['plan']['stops'][2]['kind']]);
         $start = $this->tourPlayStop($cred, true);
         $this->assertSame($before, $this->ledger(), 'after the Encore');
         $this->assertNothingForRoom($start['room_id'], 'encore');
 
         // A resign.
         $this->tourSkipDraft($cred);
+        $this->tourWalk($cred);
         $start = $this->tourStart($cred);
         $this->tourAct($start, 'p1', 'mulligan', ['card_ids' => []]);
         $out = $this->tourAct($start, 'p1', 'resign');
@@ -152,7 +156,8 @@ final class TourNoMatchRewardsTest extends TestCase
 
         // The run itself is still going (two wins, two losses): nothing has been paid yet.
         $run = $this->tourRun($cred);
-        $this->assertSame(['active', 4, 1, 60, 'none'], [$run['status'], $run['stop'], $run['stamina'], $run['coins']['earned'], $run['coins']['state']]);
+        $this->assertSame(['active', 4, 1, 20, 'none'], [$run['status'], $run['stop'], $run['stamina'], $run['coins']['earned'], $run['coins']['state']]);
+        $this->assertSame(60, $run['wallet']['earned'], 'Tour Medals are counted in the run, not paid per match');
         $stmt = \tcgDb()->prepare("SELECT COUNT(*) FROM tcg_coin_grants WHERE room_id LIKE 'TOUR%' AND discord_id = ?");
         $stmt->execute([$this->uid]);
         $this->assertSame(0, intval($stmt->fetchColumn()));

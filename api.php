@@ -268,6 +268,10 @@ function tcgIsHostingerMatchWriteAction(string $action): bool {
         'tour_draft_pick' => true,
         'tour_forfeit_stop' => true,
         'tour_abandon' => true,
+        'tour_route_pick' => true,
+        'tour_shop_buy' => true,
+        'tour_shop_leave' => true,
+        'tour_meta' => true,
     ];
     return isset($blocked[$action]);
 }
@@ -334,6 +338,10 @@ try {
         case 'tour_draft_pick': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourDraftPick($body)); break;
         case 'tour_forfeit_stop': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourForfeitStop($body)); break;
         case 'tour_abandon': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourAbandon($body)); break;
+        case 'tour_route_pick': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourRoutePick($body)); break;
+        case 'tour_shop_buy': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourShopBuy($body)); break;
+        case 'tour_shop_leave': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourShopLeave($body)); break;
+        case 'tour_meta': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourMeta($body)); break;
         case 'replay_export': echo json_encode(apiReplayExport($body)); break;
         case 'replay_start':  echo json_encode(apiReplayStart($body)); break;
         case 'replay_goto':   echo json_encode(apiReplayGoto($body)); break;

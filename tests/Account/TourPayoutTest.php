@@ -64,7 +64,7 @@ final class TourPayoutTest extends TestCase
         $runId = $this->runId();
         $before = tcgGetCoins($this->uid);
         $first = tcgTourApplyPayout($runId, $this->uid, 260);
-        $this->assertSame(['granted' => 260, 'already' => false, 'capped' => false, 'balance' => $before + 260], $first);
+        $this->assertSame(['granted' => 260, 'already' => false, 'capped' => false, 'balance' => $before + 260, 'medals_granted' => 0, 'medals_balance' => 0], $first);
         $this->assertSame($before + 260, tcgGetCoins($this->uid));
         $this->assertSame(260, $this->grant($runId, $this->uid)['amount']);
 
@@ -91,10 +91,11 @@ final class TourPayoutTest extends TestCase
     {
         $this->assertSame(300, TOUR_COIN_RUN_CAP);
         $this->assertSame(600, TOUR_COIN_DAY_CAP);
-        $this->assertSame(260, array_sum(array_column(TOUR_STOPS, 'coins')), 'a full run stays under the run cap');
+        // One node per layer is won at most: the best-paying path stays under the run cap.
+        $this->assertSame(260, array_sum(array_column(TOUR_PLAN_LAYERS, 'coins')), 'a full run stays under the run cap');
         $before = tcgGetCoins($this->uid);
         $res = tcgTourApplyPayout($this->runId(), $this->uid, 100000);
-        $this->assertSame(['granted' => 300, 'already' => false, 'capped' => false, 'balance' => $before + 300], $res);
+        $this->assertSame(['granted' => 300, 'already' => false, 'capped' => false, 'balance' => $before + 300], array_slice($res, 0, 4, true));
         $res = tcgTourApplyPayout($this->runId(), $this->uid, -50);
         $this->assertSame([0, false, false, $before + 300], [$res['granted'], $res['already'], $res['capped'], $res['balance']]);
     }
@@ -204,9 +205,9 @@ final class TourPayoutTest extends TestCase
 
         $_SERVER['HTTP_X_TCG_INTERNAL_SECRET'] = $secret;
         $res = tcgApiTourApplyResult($body);
-        $this->assertSame(['success' => true, 'granted' => 260, 'already' => false, 'capped' => false, 'balance' => $before + 260], $res);
+        $this->assertSame(['success' => true, 'granted' => 260, 'already' => false, 'capped' => false, 'balance' => $before + 260, 'medals_granted' => 0, 'medals_balance' => 0], $res);
         $res = tcgApiTourApplyResult($body);
-        $this->assertSame(['success' => true, 'granted' => 260, 'already' => true, 'capped' => false, 'balance' => $before + 260], $res);
+        $this->assertSame(['success' => true, 'granted' => 260, 'already' => true, 'capped' => false, 'balance' => $before + 260, 'medals_granted' => 0, 'medals_balance' => 0], $res);
         foreach ([['run_id' => 'nope'] + $body, ['discord_id' => ''] + $body, ['run_id' => ['x']] + $body] as $bad) {
             try {
                 tcgApiTourApplyResult($bad);
@@ -273,6 +274,7 @@ final class TourPayoutTest extends TestCase
                 'run_id' => $run['run_id'],
                 'discord_id' => $this->uid,
                 'amount' => 150,
+                'medals' => 0,
                 'seed' => '1C15NM77',
                 'status' => 'cleared',
                 'stops_won' => 2,
@@ -308,14 +310,26 @@ final class TourPayoutTest extends TestCase
         $before = tcgGetCoins($uid);
         $otherGrants = intval(tcgDb()->query("SELECT COUNT(*) FROM tcg_coin_grants WHERE room_id NOT LIKE 'TOUR%'")->fetchColumn());
 
+        $medalsBefore = tcgTourMetaRow($uid)['balance'];
         [$cred, $new] = $this->tourNew(['deck' => 'sunshine', 'name' => 'Aki']);
         $this->assertTrue($new['run']['signed_in']);
         $final = $this->tourPlayRunToClear($cred, true)['run'];
 
+        // Every match on the way was won: the Coins and Medals of those nodes, plus 20 Medals for
+        // each rest stop walked over (Stamina was full there).
+        [$coins, $medals] = $this->tourWonPay($this->tourRun($cred));
+        $this->assertGreaterThanOrEqual(110 + 20, $coins);
+        $this->assertLessThanOrEqual(260, $coins);
         $this->assertSame(['cleared', 'done', 2], [$final['status'], $final['stage'], $final['stamina']]);
-        $this->assertSame(['earned' => 260, 'state' => 'paid', 'granted' => 260, 'capped' => false, 'balance' => $before + 260, 'run_cap' => 300], $final['coins']);
-        $this->assertSame($before + 260, tcgGetCoins($uid));
-        $this->assertSame(260, $this->grant($cred['run_id'], $uid)['amount']);
+        $this->assertSame(['earned' => $coins, 'state' => 'paid', 'granted' => $coins, 'capped' => false, 'balance' => $before + $coins, 'run_cap' => 300], $final['coins']);
+        $this->assertSame($before + $coins, tcgGetCoins($uid));
+        $this->assertSame($coins, $this->grant($cred['run_id'], $uid)['amount']);
+        $kept = $final['wallet']['earned'];
+        $this->assertSame(0, ($kept - $medals) % 20);
+        $this->assertGreaterThanOrEqual($medals, $kept);
+        $this->assertSame(['amount' => $kept, 'granted' => $kept, 'balance' => $medalsBefore + $kept], $final['bank'], 'the Medals arrive with the Coins');
+        $this->assertSame($medalsBefore + $kept, tcgTourMetaRow($uid)['balance']);
+        $before += $coins - 260;
         $this->assertSame(1, $this->grantCount($uid), 'one grant for the whole run');
         $this->assertSame($otherGrants, intval(tcgDb()->query("SELECT COUNT(*) FROM tcg_coin_grants WHERE room_id NOT LIKE 'TOUR%'")->fetchColumn()), 'none of the six rooms paid by itself');
 
@@ -328,6 +342,7 @@ final class TourPayoutTest extends TestCase
         $this->assertTrue(apiTourAbandon($cred)['success']);
         $this->assertSame($before + 260, tcgGetCoins($uid));
         $this->assertSame(1, $this->grantCount($uid));
+        $this->assertSame($medalsBefore + $kept, tcgTourMetaRow($uid)['balance'], 'and the Medals once');
     }
 
     /** A signed-in run ended early is paid what it had earned; a failed one likewise. */
@@ -338,29 +353,34 @@ final class TourPayoutTest extends TestCase
         tcgDb()->prepare("DELETE FROM tcg_coin_grants WHERE discord_id = ? AND room_id LIKE 'TOUR%'")->execute([$uid]);
         $before = tcgGetCoins($uid);
 
-        [$cred] = $this->tourNew(['deck' => 'muse']);
+        $medalsBefore = tcgTourMetaRow($uid)['balance'];
+        $line = self::tourLineLayers(5, 30);
+        [$cred] = $this->tourNewOnMap(['deck' => 'muse'], $line);
         $this->tourPlayStop($cred, true);
         $this->tourSkipDraft($cred);
+        $this->tourWalk($cred);
         $this->tourStart($cred);
         $resp = apiTourAbandon($cred);
+        $this->assertSame(['amount' => 30, 'granted' => 30, 'balance' => $medalsBefore + 30], $resp['run']['bank']);
         $this->assertSame('abandoned', $resp['run']['status']);
         $this->assertSame(['earned' => 30, 'state' => 'paid', 'granted' => 30, 'capped' => false, 'balance' => $before + 30, 'run_cap' => 300], $resp['run']['coins']);
         $this->assertSame($before + 30, tcgGetCoins($uid));
 
         // Win one stop, then lose three.
         $this->tourFreshIp();
-        [$cred] = $this->tourNew(['deck' => 'muse']);
+        [$cred] = $this->tourNewOnMap(['deck' => 'muse'], $line);
         $this->tourPlayStop($cred, true);
         $this->tourSkipDraft($cred);
         foreach ([1, 2, 3] as $stop) {
             $this->tourFreshIp();
-            $this->assertSame($stop, $this->tourRun($cred)['stop']);
+            $this->assertSame($stop, $this->tourWalk($cred)['stop']);
             $this->tourPlayStop($cred, false);
         }
         $run = apiTourState($cred)['run'];
         $this->assertSame(['failed', 'done', 0], [$run['status'], $run['stage'], $run['stamina']]);
         $this->assertSame(['paid', 30, $before + 60], [$run['coins']['state'], $run['coins']['granted'], $run['coins']['balance']]);
         $this->assertSame($before + 60, tcgGetCoins($uid));
+        $this->assertSame(['amount' => 30, 'granted' => 30, 'balance' => $medalsBefore + 60], $run['bank'], 'a failed run keeps its Medals too');
 
         // A run with nothing earned writes nothing.
         $this->tourFreshIp();
@@ -369,5 +389,7 @@ final class TourPayoutTest extends TestCase
         $this->assertSame(['abandoned', 'none', 0], [$resp['run']['status'], $resp['run']['coins']['state'], $resp['run']['coins']['granted']]);
         $this->assertNull($this->grant($cred['run_id'], $uid));
         $this->assertSame(2, $this->grantCount($uid));
+        $this->assertSame(['amount' => 0, 'granted' => 0, 'balance' => null], $resp['run']['bank']);
+        $this->assertSame($medalsBefore + 60, tcgTourMetaRow($uid)['balance']);
     }
 }

@@ -38,8 +38,11 @@ final class TourReviewEncoreAnswerTest extends TestCase
         foreach (\TOUR_SEED_STARTERS as $s => $key) {
             for ($i = 0; $i < $perStarter; $i++) {
                 $code = \tourSeedEncode(1, $key, ($s * 2000003 + $i * 5544331 + 91) % (\TOUR_SEED_N_MAX + 1));
-                $plan = \tourPlanBuild($code, self::$pool, self::$cardsData);
-                $boards[] = [$plan['group'], $key, $plan['stops'][2]['encore'], "encore $code"];
+                $group = '';
+                foreach (self::$pool['groups'] as $name => $data) {
+                    $group = in_array($key, $data['starters'], true) ? (string)$name : $group;
+                }
+                $boards[] = [$group, $key, \tourEncorePlan($code, self::$pool, $group, self::$cardMap), "encore $code"];
             }
         }
         return $boards;

@@ -1,6 +1,6 @@
 <?php
 /**
- * Live Tour — the six API actions (POST api.php?action=tour_*; JSON body; match host only).
+ * Live Tour — the API actions (POST api.php?action=tour_*; JSON body; match host only).
  *
  * Rules every action follows:
  *  - The run secret is sent as "run_token", never "token" (the client writes the login into "token").
@@ -8,7 +8,8 @@
  *  - An expected failure answers HTTP 200 {"success": false, "code": "<code>"} (with "run" when the
  *    run is known), so the client can show its own text. Codes: seed_invalid, seed_checksum,
  *    seed_version, deck_required, run_not_found (also a wrong run_token), run_over, stage_mismatch,
- *    stop_in_progress, stop_settled, pick_invalid, replace_invalid. Only unexpected faults throw.
+ *    stop_in_progress, stop_settled, pick_invalid, replace_invalid, route_invalid, item_invalid,
+ *    medals_short, upgrade_invalid, upgrade_maxed, sign_in_required. Only unexpected faults throw.
  *  - No answer holds a key named "ok" or "token"; only tour_match_start holds "player_token".
  *  - Lock order: a room lock is never taken while a run lock is held. tour_forfeit_stop and
  *    tour_abandon therefore resign the room outside the run lock.
@@ -89,9 +90,29 @@ function tourApiWithRun(array $body, callable $fn): array {
     [$runId, $token] = tourApiCredentials($body);
     // First check without the lock: an unknown run or a wrong secret never creates a lock file.
     tourRunAuth($runId, $token);
-    return tourRunWithLock($runId, static function () use ($runId, $token, $fn): array {
+    $endedOld = false;
+    try {
+        return tourApiWithRunLocked($runId, $token, $fn, $endedOld);
+    } finally {
+        // An old run that was ended here is noted on the account's owed list (a local write), also
+        // when the action itself then failed, so its Coins are paid with the account's next Tour call.
+        if ($endedOld) {
+            tourRunSyncOwed(tourRunLoad($runId));
+        }
+    }
+}
+
+/** The locked part of tourApiWithRun. $endedOld is set when a run from before the map was ended. */
+function tourApiWithRunLocked(string $runId, string $token, callable $fn, bool &$endedOld): array {
+    return tourRunWithLock($runId, static function () use ($runId, $token, $fn, &$endedOld): array {
         $run = tourRunAuth($runId, $token);
         $dirty = false;
+        // A run from before the map cannot be continued: it ends here and keeps what it earned.
+        if (intval($run['v'] ?? 1) < 2 && tourRunIsActive($run)) {
+            tourRunAbandon($run);
+            $dirty = true;
+            $endedOld = true;
+        }
         try {
             $out = $fn($run, $dirty);
         } catch (TourFail $e) {
@@ -228,7 +249,7 @@ function apiTourMatchStart(array $body): array {
                 throw new TourFail('run_over', $run);
             }
             $stage = (string)($run['stage'] ?? '');
-            if ($stage === 'draft') {
+            if ($stage === 'draft' || $stage === 'route' || $stage === 'shop') {
                 throw new TourFail('stage_mismatch', $run);
             }
             if (is_scalar($body['name'] ?? null) && trim((string)$body['name']) !== '') {
@@ -396,5 +417,119 @@ function apiTourAbandon(array $body): array {
         // Outside the run lock: the run has already let go of this room.
         tourApiResignRoom($roomRef);
         return tourApiSettleCoins($body, $out);
+    }, $body);
+}
+
+/** A whole number from a request value, or null. */
+function tourApiInt($v): ?int {
+    if (is_int($v)) {
+        return $v;
+    }
+    if (is_float($v) && floor($v) === $v && abs($v) < 100000) {
+        return (int)$v;
+    }
+    return (is_string($v) && preg_match('/^-?\d{1,6}$/', $v)) ? intval($v) : null;
+}
+
+/**
+ * Shared body of the three actions that move a run along without a match (route, shop buy, shop
+ * leave): settle first, then apply $step; an expected failure carries the run.
+ *
+ * @param callable(array &$run): void $step
+ */
+function tourApiStep(array $body, callable $step): array {
+    tcgRateLimitForAction('tour_draft_pick', $body);
+    return tourApiGuard(static function () use ($body, $step): array {
+        return tourApiWithRun($body, static function (array &$run, bool &$dirty) use ($step): array {
+            if (tourRunSettle($run)) {
+                $dirty = true;
+            }
+            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0]);
+            try {
+                $step($run);
+            } catch (TourFail $e) {
+                throw new TourFail($e->tourCode, $run);
+            }
+            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0])) {
+                $dirty = true;
+            }
+            return ['success' => true, 'run' => tourRunView($run)];
+        });
+    }, $body);
+}
+
+/**
+ * tour_route_pick — choose the next node on the map.
+ * Request:  {"run_id": "...", "run_token": "...", "stop": 2, "lane": 1}
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch (no choice is due there), route_invalid
+ *
+ * A rest stop is used at once. A repeat of a choice that was already applied changes nothing.
+ */
+function apiTourRoutePick(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        $stop = tourApiInt($body['stop'] ?? null);
+        if ($stop === null) {
+            throw new TourFail('stage_mismatch');
+        }
+        tourRunChoose($run, $stop, tourApiInt($body['lane'] ?? null) ?? -1);
+    });
+}
+
+/**
+ * tour_shop_buy — buy one item of the shop the run stands in.
+ * Request:  {"run_id": "...", "run_token": "...", "stop": 2, "item": "card0", "replace_index": 17}
+ *           item: "card0".."card2" (needs replace_index), "perk0", "perk1", "stamina"
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch, item_invalid, medals_short, replace_invalid
+ */
+function apiTourShopBuy(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        $item = is_scalar($body['item'] ?? null) ? (string)$body['item'] : '';
+        tourRunShopBuy($run, tourApiInt($body['stop'] ?? null) ?? -1, $item, tourApiInt($body['replace_index'] ?? null) ?? -1);
+    });
+}
+
+/**
+ * tour_shop_leave — leave the shop and move on.
+ * Request:  {"run_id": "...", "run_token": "...", "stop": 2}
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch
+ */
+function apiTourShopLeave(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        tourRunShopLeave($run, tourApiInt($body['stop'] ?? null) ?? -1);
+    });
+}
+
+/**
+ * tour_meta — the signed-in account's Tour Medals and permanent upgrades; with "buy" set, buy the
+ * next level of that upgrade first.
+ * Request:  {} or {"buy": "rehearsal"}
+ * Response: {"success": true, "meta": {"balance": 320, "upgrades": [{"id", "level", "max", "cost", "now", "next"}]}}
+ * Failures: sign_in_required, tour_unavailable (the account host did not answer), upgrade_invalid,
+ *           upgrade_maxed, medals_short (these three carry "meta" as it stands)
+ */
+function apiTourMeta(array $body): array {
+    tcgRateLimitForAction('tour_draft_pick', $body);
+    return tourApiGuard(static function () use ($body): array {
+        $uid = trim((string)($GLOBALS['__tcg_tour_viewer'] ?? ''));
+        if ($uid === '') {
+            return tourApiFail('sign_in_required');
+        }
+        $buy = is_scalar($body['buy'] ?? null) ? trim((string)$body['buy']) : '';
+        $res = tourMetaCall($buy !== ''
+            ? ['op' => 'meta_buy', 'discord_id' => $uid, 'id' => $buy]
+            : ['op' => 'meta_get', 'discord_id' => $uid]);
+        if (!is_array($res) || !isset($res['success'])) {
+            return tourApiFail('tour_unavailable');
+        }
+        $out = empty($res['success'])
+            ? ['success' => false, 'code' => (string)($res['code'] ?? 'tour_unavailable')]
+            : ['success' => true];
+        if (isset($res['balance'])) {
+            $out['meta'] = tourMetaView(intval($res['balance']), tourMetaLevels($res['upgrades'] ?? []));
+        }
+        return $out;
     }, $body);
 }

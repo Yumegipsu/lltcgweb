@@ -56,7 +56,13 @@ final class TourOwnerOnlyTest extends TestCase
             'tour_draft_pick' => static fn(array $x) => \apiTourDraftPick($cred + ['pick' => 0] + $x),
             'tour_forfeit_stop' => static fn(array $x) => \apiTourForfeitStop($cred + $x),
             'tour_abandon' => static fn(array $x) => \apiTourAbandon($cred + $x),
+            'tour_route_pick' => static fn(array $x) => \apiTourRoutePick($cred + ['stop' => 1, 'lane' => 0] + $x),
+            'tour_shop_buy' => static fn(array $x) => \apiTourShopBuy($cred + ['stop' => 0, 'item' => 'stamina'] + $x),
+            'tour_shop_leave' => static fn(array $x) => \apiTourShopLeave($cred + ['stop' => 0] + $x),
+            'tour_meta' => static fn(array $x) => \apiTourMeta($x),
+            'tour_meta (buy)' => static fn(array $x) => \apiTourMeta(['buy' => 'rehearsal'] + $x),
         ];
+        $before = $this->tourRun($cred);
         foreach (['a guest', 'another account'] as $who) {
             $this->tourSignedOut();
             if ($who !== 'a guest') {
@@ -75,5 +81,6 @@ final class TourOwnerOnlyTest extends TestCase
         $state = \apiTourState($cred + $this->tourActionExtra);
         $this->assertTrue($state['success'] ?? false);
         $this->assertSame('active', $state['run']['status'] ?? null);
+        $this->assertSame($before, $this->tourRun($cred));
     }
 }

@@ -46,27 +46,11 @@ final class TourEncoreTest extends TestCase
     /** A run document standing at the Encore stop (never saved: the room is built from it directly). */
     private function runAtEncore(string $starter, int $n, ?array $board = null): array
     {
-        $code = \tourSeedEncode(1, $starter, $n);
-        $plan = \tourPlanBuild($code, self::$pool, self::$cardsData, TOUR_STOPS);
+        $run = $this->tourDocAt($this->tourDoc($starter, $n, self::tourEncoreLayers()), 1);
         if ($board !== null) {
-            $plan['stops'][2]['encore'] = $board;
+            $run['plan']['stops'][1]['encore'] = $board;
         }
-        return [
-            'run_id' => strtoupper(substr(sha1('encore' . $code), 0, 12)),
-            'status' => 'active',
-            'seed' => $code,
-            'gen' => 1,
-            'name' => 'Aki',
-            'starter' => $plan['starter'],
-            'group' => $plan['group'],
-            'deck_label' => $plan['deck_label'],
-            'stop' => 2,
-            'attempt' => 0,
-            'stage' => 'ready',
-            'deck' => $plan['deck'],
-            'swaps' => [],
-            'plan' => ['stops' => $plan['stops']],
-        ];
+        return $run;
     }
 
     /** Build and save the Encore room of a run; the answer has the shape of tour_match_start. */
@@ -80,7 +64,7 @@ final class TourEncoreTest extends TestCase
     /** Play the three lines of one board, each in a fresh room. */
     private function assertBoardPlays(array $run, string $label): void
     {
-        $enc = $run['plan']['stops'][2]['encore'];
+        $enc = $run['plan']['stops'][1]['encore'];
         foreach ($this->tourEncoreLines($enc) as $name => $line) {
             $start = $this->openRoom($run);
             $end = $this->tourPlayEncoreLine($start, $line);
@@ -138,7 +122,7 @@ final class TourEncoreTest extends TestCase
             $n = (911 + $i * 15485863 + strlen($group) * 104729 + crc32($starter)) % (TOUR_SEED_N_MAX + 1);
             $run = $this->runAtEncore($starter, $n);
             $this->assertSame($group, $run['group']);
-            $enc = $run['plan']['stops'][2]['encore'];
+            $enc = $run['plan']['stops'][1]['encore'];
             if ($enc != self::$pool['groups'][$group]['encore_fallback']) {
                 $generated++;
             }
@@ -161,7 +145,7 @@ final class TourEncoreTest extends TestCase
         // The fallback boards of the starters that share a group play on their own decks too.
         foreach (TOUR_SEED_STARTERS as $starter) {
             $run = $this->runAtEncore($starter, 13579);
-            $run['plan']['stops'][2]['encore'] = self::$pool['groups'][$run['group']]['encore_fallback'];
+            $run['plan']['stops'][1]['encore'] = self::$pool['groups'][$run['group']]['encore_fallback'];
             $this->assertBoardPlays($run, "$starter fallback");
         }
     }
@@ -170,7 +154,7 @@ final class TourEncoreTest extends TestCase
     public function testCpuTakesNoPart(): void
     {
         $run = $this->runAtEncore('liella', 4242);
-        $enc = $run['plan']['stops'][2]['encore'];
+        $enc = $run['plan']['stops'][1]['encore'];
         $start = $this->openRoom($run);
         $act = fn(string $type, array $data = []) => $this->tourAct($start, 'p1', $type, $data);
         $s = \loadGame($start['room_id']);
@@ -208,7 +192,7 @@ final class TourEncoreTest extends TestCase
         foreach (self::groupStarters() as $g => [$group, $starter]) {
             foreach ([0, 1] as $k) {
                 $run = $this->runAtEncore($starter, 60000 + $g * 977 + $k * 131071);
-                $enc = $run['plan']['stops'][2]['encore'];
+                $enc = $run['plan']['stops'][1]['encore'];
                 $scratch = \tourEncoreScratchState($enc, self::$cardMap);
                 $all = \tourEncoreEnumerateLines($scratch);
                 $this->assertGreaterThanOrEqual(4, count($all), $run['seed']);

@@ -46,11 +46,12 @@ final class TourReviewPayoutFlowTest extends TestCase
     private function runEndedByAGameAction(): array
     {
         [$uid] = $this->tourLogin(1);
-        [$cred] = $this->tourNew(['deck' => 'muse']);
+        [$cred] = $this->tourNewOnMap(['deck' => 'muse'], self::tourLineLayers(5, 30));
         $this->tourPlayStop($cred, true);
         $this->tourSkipDraft($cred);
         for ($i = 0; $i < 3; $i++) {
             $this->tourFreshIp();
+            $this->tourWalk($cred);
             $this->tourPlayStop($cred, false);
         }
         return [$uid, $cred];
@@ -72,6 +73,7 @@ final class TourReviewPayoutFlowTest extends TestCase
         $this->assertSame($before + 30, tcgGetCoins($uid));
         $this->assertSame(30, $this->grantAmount($cred['run_id'], $uid));
         $this->assertSame('paid', $this->tourRun($cred)['coins']['state'], 'the stored run says so too');
+        $this->assertSame([30, 30], [$resp['run']['bank']['amount'], $resp['run']['bank']['granted']], 'the Medals of the won stop came with the Coins');
 
         // Asking again pays nothing more.
         $this->tourFreshIp();
@@ -127,6 +129,7 @@ final class TourReviewPayoutFlowTest extends TestCase
             $this->tourFreshIp();
             $resp = \apiTourState($cred + $this->tourActionExtra);
             $this->assertSame(['paid', 30, $before + 30], [$resp['run']['coins']['state'], $resp['run']['coins']['granted'], $resp['run']['coins']['balance']]);
+            $this->assertSame([30, 30, tcgTourMetaRow($uid)['balance']], [$resp['run']['bank']['amount'], $resp['run']['bank']['granted'], $resp['run']['bank']['balance']]);
             $this->assertSame($before + 30, tcgGetCoins($uid));
             $this->assertSame([true, true], $lockWasFree, 'the request ran with the run lock free');
 
@@ -144,9 +147,10 @@ final class TourReviewPayoutFlowTest extends TestCase
     public function testAbandonPaysAndTheStoredRunIsEnded(): void
     {
         [$uid] = $this->tourLogin(1);
-        [$cred] = $this->tourNew(['deck' => 'muse']);
+        [$cred] = $this->tourNewOnMap(['deck' => 'muse'], self::tourLineLayers(5, 30));
         $this->tourPlayStop($cred, true);
         $this->tourSkipDraft($cred);
+        $this->tourWalk($cred);
         $start = $this->tourStart($cred);
         $before = tcgGetCoins($uid);
 

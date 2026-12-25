@@ -1,20 +1,23 @@
 {
   "title": "巡回演出",
-  "tagline": "五站演出，一套牌组。保住体力，一路唱到巨蛋。",
+  "tagline": "在地图上选择自己的路线。一套牌组。保住体力，一路唱到巨蛋。",
   "common": {
     "loading": "加载中…",
     "retry": "再试一次"
   },
   "home": {
     "howTitle": "巡回演出的玩法",
-    "how1": "按顺序挑战五站。每一站都会告诉你获胜条件。",
-    "how2": "每赢一站，就能为牌组加入一张新卡。",
-    "how3": "输掉一站会失去 1 点体力。体力归 0 时巡演结束。",
+    "how1": "沿着地图一站一站向上前进，自己选择走哪条路。每条路都通向巨蛋。",
+    "how2": "赢下对战可获得金币和巡演奖章，还能为牌组加入一张新卡。",
+    "how3": "输掉对战会失去 1 点体力。体力归 0 时巡演结束。",
     "start": "开始巡演",
     "continue": "继续巡演",
     "continueSub": "第 {n} 站（共 {total} 站）",
-    "guestNote": "登录后可通过巡演获得金币。不登录也能游玩。",
-    "back": "返回主菜单"
+    "guestNote": "登录后可通过巡演获得金币，并保留巡演奖章。不登录也能游玩。",
+    "back": "返回主菜单",
+    "how4": "在周边摊位可用巡演奖章购买卡牌、体力和强化。在后台停留可恢复 1 点体力。",
+    "how5": "巡演结束时剩下的巡演奖章会保留下来，可用来购买长期有效的强化。",
+    "upgrades": "强化"
   },
   "setup": {
     "title": "选择牌组",
@@ -52,7 +55,7 @@
     "opponent": "对手",
     "watchFor": "需要留意的卡",
     "encoreLive": "目标 Live",
-    "bossStage": "已在舞台上",
+    "bossStage": "开局已在对手舞台上",
     "attempt": "第 {n} 次挑战",
     "stateWon": "已过关",
     "stateLost": "落败",
@@ -62,27 +65,69 @@
     "newCards": "新加入牌组",
     "restarted": "找不到那场对战，这一站将重新开始。体力没有减少。",
     "back": "返回主菜单",
-    "abandonConfirmBodyCoins": "巡演将到此为止，无法继续。已过关各站的金币会在此时结算。",
-    "notYours": "这场巡演是用另一个账号开始的。金币会计入那个账号。"
+    "abandonConfirmBodyCoins": "巡演将到此为止，无法继续。已获得的金币和巡演奖章会在此时结算。",
+    "notYours": "这次巡演是用另一个账号开始的。金币和巡演奖章会计入那个账号。",
+    "medals": "巡演奖章",
+    "medalsAria": "{n} 枚巡演奖章",
+    "perks": "本次巡演的强化",
+    "myStageSure": "开局时你的舞台上已有 1 位成员。",
+    "myStageChance": "有 {n}% 的概率，开局时你的舞台上已有 1 位成员。"
+  },
+  "map": {
+    "title": "巡演地图",
+    "choose": "选择下一站",
+    "progress": "第 {n} 站（共 {total} 站）",
+    "hint": "点击亮起的站点，查看那里有什么。",
+    "go": "前往这里",
+    "stateVisited": "已到访",
+    "stateCurrent": "当前位置",
+    "stateOpen": "可以选择",
+    "stateOff": "不在路线上",
+    "nodeAria": "{venue}：{kind}。{state}",
+    "difficulty": "CPU 难度",
+    "oppStageOne": "对手开局时舞台上已有 1 位成员。",
+    "oppStage": "对手开局时舞台上已有 {n} 位成员。",
+    "shopDesc": "用巡演奖章购买本次巡演使用的新卡、体力和强化。",
+    "restDesc": "恢复 1 点体力。体力已满时，改为获得巡演奖章。"
   },
   "venue": {
     "street": "街头 Live",
     "livehouse": "Live House",
     "encore": "安可",
     "arena": "体育馆",
-    "dome": "巨蛋终场"
+    "dome": "巨蛋终场",
+    "hall": "音乐厅",
+    "stadium": "体育场",
+    "shop": "周边摊位",
+    "rest": "后台"
+  },
+  "kind": {
+    "sprint": "速战",
+    "head": "对战",
+    "encore": "安可挑战",
+    "boss": "最终战",
+    "shop": "商店",
+    "rest": "休息"
   },
   "stakes": {
     "sprint": "双方开局各有 2 张成功的 Live。先拿到下一张的一方获胜。",
     "encore": "只有一个回合。先从手牌打出一位成员，再让手牌中的 Live 成功。",
     "head": "双方开局各有 1 张成功的 Live。先拿到 3 张的一方获胜。",
-    "boss": "压轴对手开局就有 1 张成功的 Live、舞台上的 1 位成员，还多 1 张能量。先拿到 3 张的一方获胜。",
+    "boss": "压轴对手开局就有 1 张成功的 Live，还多 1 张能量。先拿到 3 张的一方获胜。",
     "bossRetry": "只要还有体力，就能再次挑战巨蛋。"
   },
   "reward": {
     "win": "获胜：从 3 张新卡中选 1 张",
     "winBoss": "获胜：巡演圆满完成",
-    "lose": "落败：体力 −1"
+    "lose": "落败：体力 −1",
+    "winPay": "获胜：{coins} 金币、{medals} 枚巡演奖章，并从 3 张新卡中选 1 张",
+    "winPayGuest": "获胜：{medals} 枚巡演奖章，并从 3 张新卡中选 1 张",
+    "winBossPay": "获胜：{coins} 金币、{medals} 枚巡演奖章，巡演圆满完成",
+    "winBossPayGuest": "获胜：{medals} 枚巡演奖章，巡演圆满完成"
+  },
+  "rest": {
+    "stamina": "后台：体力 +1",
+    "medals": "后台：体力已满，改为获得 +{n} 枚巡演奖章"
   },
   "difficulty": {
     "easy": "简单",
@@ -107,7 +152,10 @@
     "toSummary": "查看巡演结果",
     "settling": "正在保存结果…",
     "settleFailed": "结果暂时未能保存。",
-    "retry": "再试一次"
+    "retry": "再试一次",
+    "medals": "+{n} 枚巡演奖章",
+    "toRoute": "选择下一站",
+    "toShop": "前往周边摊位"
   },
   "draft": {
     "title": "选择 1 张新卡",
@@ -122,6 +170,64 @@
     "added": "{in} 加入了牌组，{out} 被换下。",
     "details": "卡牌详情"
   },
+  "shop": {
+    "sub": "用巡演奖章购买本次巡演使用的卡牌、体力和强化。",
+    "cards": "卡牌",
+    "cardsHint": "买下的卡会替换牌组中的一张卡。",
+    "extras": "体力与强化",
+    "buy": "购买",
+    "buyCard": "购买这张卡",
+    "buyAria": "用 {n} 枚巡演奖章购买{name}",
+    "cardAria": "{name}，{n} 枚巡演奖章。",
+    "sold": "已售出",
+    "owned": "已拥有",
+    "noRoom": "牌组中没有可以替换的卡",
+    "staminaFull": "体力已满",
+    "short": "奖章不足",
+    "staminaName": "体力补给",
+    "staminaDesc": "恢复 1 点体力。",
+    "bought": "已获得{name}，本次巡演期间有效。",
+    "boughtStamina": "体力 +1",
+    "leave": "离开商店",
+    "leaveTitle": "什么都不买就离开吗？",
+    "leaveBody": "你的巡演奖章足够在这里买东西。离开后无法再回到这个周边摊位。",
+    "stay": "继续逛逛"
+  },
+  "upgradeName": {
+    "opening_act": "暖场演出",
+    "extra_energy": "试音",
+    "big_hand": "演出曲目",
+    "rehearsal": "彩排",
+    "stamina": "额外体力",
+    "advance": "预付金"
+  },
+  "upgradeDesc": {
+    "opening_act": "每场对战开局时，牌组中的 1 位成员已在舞台上。",
+    "extra_energy": "每场对战开局时多 1 张能量。",
+    "big_hand": "每场对战的起手牌为 7 张。",
+    "rehearsal": "每场对战都有一定概率，开局时牌组中的 1 位成员已在舞台上。",
+    "stamina": "每次巡演开始时多 1 点体力。",
+    "advance": "每次巡演开始时就持有巡演奖章。这些奖章会优先花掉，且不会保留。"
+  },
+  "upgradeEffect": {
+    "rehearsal": "每场对战 {n}% 概率",
+    "stamina": "体力 +{n}",
+    "advance": "开始时持有 {n} 枚巡演奖章"
+  },
+  "meta": {
+    "title": "强化",
+    "sub": "用保留下来的巡演奖章购买对每次巡演都有效的强化。",
+    "balance": "你的巡演奖章",
+    "balanceAria": "你有 {n} 枚巡演奖章",
+    "now": "当前",
+    "next": "下一级",
+    "notOwned": "尚未拥有",
+    "max": "已满级",
+    "levelUp": "升级",
+    "levelAria": "等级 {n} / {max}",
+    "bought": "{name}已升级。",
+    "signIn": "登录后即可保留巡演奖章并购买强化。"
+  },
   "deck": {
     "title": "你的巡演牌组",
     "members": "成员（{n}）",
@@ -133,7 +239,7 @@
     "clearedTitle": "巡演圆满完成！",
     "failedTitle": "体力耗尽",
     "abandonedTitle": "巡演已结束",
-    "stopsWon": "过关站数：{n} / {total}",
+    "stopsWon": "获胜场数：{n}",
     "changes": "牌组变动",
     "noChanges": "没有更换任何卡。",
     "swapLine": "{in} 替换了 {out}",
@@ -144,7 +250,13 @@
     "coinsNone": "这次没有获得金币。",
     "sameSeed": "再玩一次这场巡演",
     "newTour": "新的巡演",
-    "menu": "返回主菜单"
+    "menu": "返回主菜单",
+    "medalsKept": "保留的巡演奖章：{n}",
+    "medalsPaid": "巡演奖章 ×{n}",
+    "medalsBalance": "你现在有 {n} 枚巡演奖章。",
+    "medalsNone": "这次没有可保留的巡演奖章。",
+    "medalsGuest": "下次巡演前登录，即可保留巡演奖章。",
+    "toUpgrades": "用巡演奖章购买强化"
   },
   "error": {
     "generic": "出了点问题，请再试一次。",
@@ -160,6 +272,11 @@
     "startNew": "开始新的巡演",
     "forgetTitle": "要开始新的巡演吗？",
     "forgetBody": "已保存的巡演将结束，无法继续。",
-    "forgetNo": "保留巡演"
+    "forgetNo": "保留巡演",
+    "routeInvalid": "从这里无法前往那一站。",
+    "itemInvalid": "该商品已无法购买。",
+    "medalsShort": "巡演奖章不足。",
+    "replaceInvalid": "无法替换那张卡，请另选一张。",
+    "upgradeMaxed": "该强化已满级。"
   }
 }

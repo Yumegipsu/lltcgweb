@@ -64,7 +64,7 @@ final class TourReviewServerSmallTest extends TestCase
         $this->tourFreshIp();
         $resp = \apiTourForfeitStop($cred + ['stop' => 0, 'attempt' => 0]);
         $this->assertTrue($resp['success']);
-        $this->assertSame(['ready', 2, 1], [$resp['run']['stage'], $resp['run']['stamina'], $resp['run']['stop']]);
+        $this->assertSame(['route', 2, 1], [$resp['run']['stage'], $resp['run']['stamina'], $resp['run']['stop']]);
         $this->assertSame('finished', \loadGame($start['room_id'])['status']);
     }
 
@@ -96,13 +96,39 @@ final class TourReviewServerSmallTest extends TestCase
         $plan = \tourPlanBuild(\tourSeedEncode(1, 'muse', 31337), $pool, $data);
         $this->assertSame([], \tourPlanMissingCards($plan, $map));
 
-        foreach ([$plan['deck']['main'][0], $plan['stops'][0]['offer'][1], $plan['stops'][2]['encore']['solution']['card'], $plan['stops'][4]['boss']['stage_card']] as $no) {
+        // One card of every kind of place a plan names cards in.
+        $named = ['deck' => $plan['deck']['main'][0]];
+        foreach ($plan['layers'] as $nodes) {
+            foreach ($nodes as $node) {
+                $named += array_filter([
+                    'offer' => $node['offer'][1] ?? null,
+                    'opponent deck' => $node['opp']['main'][7] ?? null,
+                    'opponent Stage' => $node['stage'][0]['card'] ?? null,
+                    'shop' => $node['stock']['cards'][2]['no'] ?? null,
+                    'boss' => $node['boss']['stage_card'] ?? null,
+                    'encore' => $node['encore']['solution']['card'] ?? null,
+                ]);
+            }
+        }
+        foreach (['deck', 'offer', 'opponent deck', 'opponent Stage', 'shop', 'boss'] as $place) {
+            $this->assertArrayHasKey($place, $named);
+        }
+        foreach ($named as $place => $no) {
             $less = $map;
             foreach (\tcgCardNoLookupKeys((string)$no) as $key) {
                 unset($less[$key]);
             }
-            $this->assertContains((string)$no, \tourPlanMissingCards($plan, $less), "missing $no is reported");
+            $this->assertContains((string)$no, \tourPlanMissingCards($plan, $less), "missing $no ($place) is reported");
         }
+        // The Encore board, on a map that has one for sure.
+        $plan = \tourPlanBuild(\tourSeedEncode(1, 'muse', 31337), $pool, $data, self::tourEncoreLayers());
+        $no = (string)$plan['layers'][1][0]['encore']['solution']['card'];
+        $less = $map;
+        foreach (\tcgCardNoLookupKeys($no) as $key) {
+            unset($less[$key]);
+        }
+        $this->assertContains($no, \tourPlanMissingCards($plan, $less));
+        $this->assertSame([], \tourPlanMissingCards($plan, $map));
     }
 
     public function testTheRunViewSaysWhoseRunItIs(): void
@@ -148,24 +174,27 @@ final class TourReviewServerSmallTest extends TestCase
             for ($i = 0; $i < 25; $i++) {
                 $code = \tourSeedEncode(1, $key, ($s * 7000003 + $i * 3311177 + 29) % (\TOUR_SEED_N_MAX + 1));
                 $plan = \tourPlanBuild($code, $pool, $data);
-                $seen = [];
-                foreach ($plan['stops'] as $stop) {
-                    if (empty($stop['offer'])) {
-                        continue;
+                foreach ($plan['layers'] as $nodes) {
+                    foreach ($nodes as $node) {
+                        $lists = [];
+                        if (!empty($node['offer'])) {
+                            $lists['offer'] = $node['offer'];
+                        }
+                        if (!empty($node['stock']['cards'])) {
+                            $lists['shop'] = array_column($node['stock']['cards'], 'no');
+                        }
+                        foreach ($lists as $what => $list) {
+                            $this->assertCount(3, $list);
+                            $names = array_map(static fn($no) => (string)$map[$no]['name'], $list);
+                            $this->assertCount(3, array_unique($names), "$code node {$node['id']} $what: " . implode(' / ', $names));
+                            $this->assertCount(3, array_unique(array_map('tcgDeckCopyIdentity', $list)), "$code node {$node['id']} $what");
+                            $offers++;
+                        }
                     }
-                    $this->assertCount(3, $stop['offer']);
-                    $names = array_map(static fn($no) => (string)$map[$no]['name'], $stop['offer']);
-                    $this->assertCount(3, array_unique($names), "$code stop {$stop['index']}: " . implode(' / ', $names));
-                    foreach ($stop['offer'] as $no) {
-                        $id = \tcgDeckCopyIdentity((string)$no);
-                        $this->assertArrayNotHasKey($id, $seen, "$code: a card is offered once per run");
-                        $seen[$id] = true;
-                    }
-                    $offers++;
                 }
             }
         }
-        $this->assertSame(7 * 25 * 4, $offers);
+        $this->assertGreaterThan(7 * 25 * 10, $offers);
     }
 
     public function testCoinGrantsHaveTheIndexTheDailySumNeeds(): void

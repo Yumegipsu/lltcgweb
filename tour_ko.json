@@ -1,20 +1,23 @@
 {
   "title": "라이브 투어",
-  "tagline": "다섯 번의 공연, 하나의 덱. 돔까지 스태미나를 지켜 내세요.",
+  "tagline": "지도에서 길을 골라 나아가세요. 하나의 덱. 돔까지 스태미나를 지켜 내세요.",
   "common": {
     "loading": "불러오는 중…",
     "retry": "다시 시도"
   },
   "home": {
     "howTitle": "투어 진행 방법",
-    "how1": "다섯 공연을 순서대로 치러요. 공연마다 승리 조건을 알려 줘요.",
-    "how2": "공연에서 이기면 새 카드가 덱에 들어와요.",
-    "how3": "공연에서 지면 스태미나가 1 줄어요. 0이 되면 투어가 끝나요.",
+    "how1": "지도를 따라 한 공연씩 위로 올라가며 갈 길을 직접 골라요. 어느 길이든 돔으로 이어져요.",
+    "how2": "대전에서 이기면 코인과 투어 메달을 받고, 새 카드가 덱에 들어와요.",
+    "how3": "대전에서 지면 스태미나가 1 줄어요. 0이 되면 투어가 끝나요.",
     "start": "투어 시작",
     "continue": "투어 이어하기",
     "continueSub": "공연 {n}/{total}",
-    "guestNote": "로그인하면 투어에서 코인을 받을 수 있어요. 로그인하지 않아도 플레이할 수 있어요.",
-    "back": "메뉴로 돌아가기"
+    "guestNote": "로그인하면 투어에서 코인을 받고 투어 메달도 보관할 수 있어요. 로그인하지 않아도 플레이할 수 있어요.",
+    "back": "메뉴로 돌아가기",
+    "how4": "굿즈 부스에서는 투어 메달로 카드, 스태미나, 강화를 살 수 있어요. 백스테이지에 들르면 스태미나가 1 회복돼요.",
+    "how5": "투어가 끝났을 때 남은 투어 메달은 계정에 보관돼요. 계속 유지되는 강화를 사는 데 써요.",
+    "upgrades": "강화"
   },
   "setup": {
     "title": "덱 선택",
@@ -52,7 +55,7 @@
     "opponent": "상대",
     "watchFor": "주의할 카드",
     "encoreLive": "클리어할 Live",
-    "bossStage": "스테이지에 미리 배치됨",
+    "bossStage": "상대 스테이지에 미리 배치됨",
     "attempt": "{n}번째 도전",
     "stateWon": "클리어",
     "stateLost": "패배",
@@ -62,27 +65,69 @@
     "newCards": "덱에 새로 들어온 카드",
     "restarted": "경기를 찾을 수 없어 이 공연을 처음부터 다시 시작해요. 스태미나는 줄지 않았어요.",
     "back": "메뉴로 돌아가기",
-    "abandonConfirmBodyCoins": "투어가 여기서 끝나며 이어서 할 수 없어요. 클리어한 공연의 코인은 지금 정산돼요.",
-    "notYours": "이 투어는 다른 계정으로 시작했어요. 코인은 그 계정으로 들어가요."
+    "abandonConfirmBodyCoins": "투어가 여기서 끝나며 이어서 할 수 없어요. 획득한 코인과 투어 메달은 지금 정산돼요.",
+    "notYours": "이 투어는 다른 계정에서 시작됐어요. 코인과 투어 메달은 그 계정으로 들어가요.",
+    "medals": "투어 메달",
+    "medalsAria": "투어 메달 {n}개",
+    "perks": "이번 투어의 강화",
+    "myStageSure": "내 멤버 1명이 스테이지에 나온 채로 시작해요.",
+    "myStageChance": "{n}% 확률로 내 멤버 1명이 스테이지에 나온 채로 시작해요."
+  },
+  "map": {
+    "title": "투어 지도",
+    "choose": "다음 공연을 골라 주세요",
+    "progress": "공연 {n}/{total}",
+    "hint": "빛나는 공연을 누르면 무엇이 기다리는지 볼 수 있어요.",
+    "go": "여기로 가기",
+    "stateVisited": "방문함",
+    "stateCurrent": "현재 위치",
+    "stateOpen": "선택 가능",
+    "stateOff": "경로 밖",
+    "nodeAria": "{venue}: {kind}. {state}",
+    "difficulty": "CPU 난이도",
+    "oppStageOne": "상대는 멤버 1명이 스테이지에 나온 채로 시작해요.",
+    "oppStage": "상대는 멤버 {n}명이 스테이지에 나온 채로 시작해요.",
+    "shopDesc": "투어 메달로 이번 투어에 쓸 새 카드, 스태미나, 강화를 살 수 있어요.",
+    "restDesc": "스태미나가 1 회복돼요. 스태미나가 가득 차 있으면 대신 투어 메달을 받아요."
   },
   "venue": {
     "street": "길거리 라이브",
     "livehouse": "라이브 하우스",
     "encore": "앙코르",
     "arena": "아레나",
-    "dome": "돔 파이널"
+    "dome": "돔 파이널",
+    "hall": "콘서트홀",
+    "stadium": "스타디움",
+    "shop": "굿즈 부스",
+    "rest": "백스테이지"
+  },
+  "kind": {
+    "sprint": "단기전",
+    "head": "대전",
+    "encore": "앙코르 챌린지",
+    "boss": "최종전",
+    "shop": "상점",
+    "rest": "휴식"
   },
   "stakes": {
     "sprint": "양쪽 모두 성공 Live 2개로 시작해요. 다음 성공 Live를 얻는 쪽이 승리해요.",
     "encore": "단 한 턴. 손패의 멤버를 스테이지에 내고, 손패의 Live를 클리어하세요.",
     "head": "양쪽 모두 성공 Live 1개로 시작해요. 성공 Live 3개를 먼저 달성하면 승리해요.",
-    "boss": "헤드라이너는 성공 Live 1개, 스테이지의 멤버 1명, 추가 에너지 1을 가지고 시작해요. 성공 Live 3개를 먼저 달성하면 승리해요.",
+    "boss": "헤드라이너는 성공 Live 1개와 추가 에너지 1을 가지고 시작해요. 성공 Live 3개를 먼저 달성하면 승리해요.",
     "bossRetry": "스태미나가 남아 있는 동안 돔에 다시 도전할 수 있어요."
   },
   "reward": {
     "win": "승리: 새 카드 3장 중 1장 선택",
     "winBoss": "승리: 투어 완주",
-    "lose": "패배: 스태미나 −1"
+    "lose": "패배: 스태미나 −1",
+    "winPay": "승리: 코인 {coins}, 투어 메달 {medals}, 새 카드 3장 중 1장 선택",
+    "winPayGuest": "승리: 투어 메달 {medals}, 새 카드 3장 중 1장 선택",
+    "winBossPay": "승리: 코인 {coins}, 투어 메달 {medals}, 투어 완주",
+    "winBossPayGuest": "승리: 투어 메달 {medals}, 투어 완주"
+  },
+  "rest": {
+    "stamina": "백스테이지: 스태미나 +1",
+    "medals": "백스테이지: 스태미나가 가득 차 있어서 투어 메달 +{n}"
   },
   "difficulty": {
     "easy": "쉬움",
@@ -107,7 +152,10 @@
     "toSummary": "투어 결과 보기",
     "settling": "결과를 저장하는 중…",
     "settleFailed": "아직 결과를 저장하지 못했어요.",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "medals": "투어 메달 +{n}",
+    "toRoute": "다음 공연 고르기",
+    "toShop": "굿즈 부스로 가기"
   },
   "draft": {
     "title": "새 카드 1장 선택",
@@ -122,6 +170,64 @@
     "added": "{in} 덱에 합류, {out} 제외",
     "details": "카드 상세"
   },
+  "shop": {
+    "sub": "투어 메달로 이번 투어에 쓸 카드, 스태미나, 강화를 살 수 있어요.",
+    "cards": "카드",
+    "cardsHint": "구매한 카드는 덱의 카드 1장과 교체돼요.",
+    "extras": "스태미나와 강화",
+    "buy": "구매",
+    "buyCard": "이 카드 구매",
+    "buyAria": "{name}을(를) 투어 메달 {n}개로 구매",
+    "cardAria": "{name}, 투어 메달 {n}개.",
+    "sold": "품절",
+    "owned": "보유 중",
+    "noRoom": "덱에 교체할 수 있는 카드가 없어요",
+    "staminaFull": "스태미나가 가득 찼어요",
+    "short": "메달 부족",
+    "staminaName": "스태미나 회복",
+    "staminaDesc": "스태미나가 1 회복돼요.",
+    "bought": "{name}을(를) 얻었어요. 이번 투어 동안 유지돼요.",
+    "boughtStamina": "스태미나 +1",
+    "leave": "상점 나가기",
+    "leaveTitle": "아무것도 사지 않고 나갈까요?",
+    "leaveBody": "여기서 물건을 살 수 있을 만큼 투어 메달이 있어요. 이 굿즈 부스에는 다시 올 수 없어요.",
+    "stay": "계속 둘러보기"
+  },
+  "upgradeName": {
+    "opening_act": "오프닝 액트",
+    "extra_energy": "사운드 체크",
+    "big_hand": "세트리스트",
+    "rehearsal": "리허설",
+    "stamina": "추가 스태미나",
+    "advance": "선급금"
+  },
+  "upgradeDesc": {
+    "opening_act": "모든 대전을 덱의 멤버 1명이 스테이지에 나온 채로 시작해요.",
+    "extra_energy": "모든 대전을 에너지 1개가 더 있는 채로 시작해요.",
+    "big_hand": "모든 대전을 시작 패 7장으로 시작해요.",
+    "rehearsal": "대전마다 일정 확률로 덱의 멤버 1명이 스테이지에 나온 채로 시작해요.",
+    "stamina": "모든 투어를 스태미나 1이 더 있는 채로 시작해요.",
+    "advance": "모든 투어를 투어 메달을 가진 채로 시작해요. 이 메달은 가장 먼저 쓰이며 보관되지 않아요."
+  },
+  "upgradeEffect": {
+    "rehearsal": "대전마다 {n}% 확률",
+    "stamina": "스태미나 +{n}",
+    "advance": "시작 시 투어 메달 {n}개"
+  },
+  "meta": {
+    "title": "강화",
+    "sub": "보관한 투어 메달로 모든 투어에 적용되는 강화를 살 수 있어요.",
+    "balance": "보유 투어 메달",
+    "balanceAria": "투어 메달을 {n}개 가지고 있어요",
+    "now": "현재",
+    "next": "다음 레벨",
+    "notOwned": "아직 없음",
+    "max": "최고 레벨",
+    "levelUp": "레벨 업",
+    "levelAria": "레벨 {n}/{max}",
+    "bought": "{name}을(를) 강화했어요.",
+    "signIn": "로그인하면 투어 메달을 보관하고 강화를 살 수 있어요."
+  },
   "deck": {
     "title": "내 투어 덱",
     "members": "멤버 ({n})",
@@ -133,7 +239,7 @@
     "clearedTitle": "투어 완주!",
     "failedTitle": "스태미나 소진",
     "abandonedTitle": "투어 종료",
-    "stopsWon": "클리어한 공연: {n}/{total}",
+    "stopsWon": "이긴 대전: {n}",
     "changes": "덱 변경 내역",
     "noChanges": "교체한 카드가 없어요.",
     "swapLine": "{out} → {in}",
@@ -144,7 +250,13 @@
     "coinsNone": "이번에는 코인이 없어요.",
     "sameSeed": "이 투어 다시 플레이",
     "newTour": "새 투어",
-    "menu": "메뉴로 돌아가기"
+    "menu": "메뉴로 돌아가기",
+    "medalsKept": "보관할 투어 메달: {n}",
+    "medalsPaid": "투어 메달 ×{n}",
+    "medalsBalance": "보유 투어 메달: {n}개",
+    "medalsNone": "이번에는 보관할 투어 메달이 없어요.",
+    "medalsGuest": "다음 투어 전에 로그인하면 투어 메달을 보관할 수 있어요.",
+    "toUpgrades": "투어 메달로 강화 구매"
   },
   "error": {
     "generic": "문제가 발생했어요. 다시 시도해 주세요.",
@@ -160,6 +272,11 @@
     "startNew": "새 투어 시작",
     "forgetTitle": "새 투어를 시작할까요?",
     "forgetBody": "저장된 투어는 종료되며 이어서 할 수 없어요.",
-    "forgetNo": "투어 유지"
+    "forgetNo": "투어 유지",
+    "routeInvalid": "여기서는 그 공연으로 갈 수 없어요.",
+    "itemInvalid": "그 상품은 더 이상 살 수 없어요.",
+    "medalsShort": "투어 메달이 부족해요.",
+    "replaceInvalid": "그 카드는 교체할 수 없어요. 다른 카드를 골라 주세요.",
+    "upgradeMaxed": "그 강화는 이미 최고 레벨이에요."
   }
 }

@@ -1,20 +1,23 @@
 {
   "title": "Turnê ao vivo",
-  "tagline": "Cinco paradas. Um deck. Guarde seu Fôlego até o Dome.",
+  "tagline": "Escolha seu caminho pelo mapa. Um deck. Guarde seu Fôlego até o Dome.",
   "common": {
     "loading": "Carregando…",
     "retry": "Tentar de novo"
   },
   "home": {
     "howTitle": "Como funciona a Turnê",
-    "how1": "Jogue cinco paradas em ordem. Cada uma mostra o que é preciso para vencer.",
-    "how2": "Vença uma parada para adicionar uma carta nova ao seu deck.",
-    "how3": "Perca uma parada e você perde 1 de Fôlego. Com 0, a Turnê acaba.",
+    "how1": "Suba pelo mapa uma parada por vez e escolha por onde seguir. Todos os caminhos levam ao Dome.",
+    "how2": "Vença uma partida para ganhar Moedas e Medalhas da Turnê e adicionar uma carta nova ao seu deck.",
+    "how3": "Perca uma partida e você perde 1 de Fôlego. Com 0, a Turnê acaba.",
     "start": "Iniciar Turnê",
     "continue": "Continuar Turnê",
     "continueSub": "Parada {n} de {total}",
-    "guestNote": "Entre para ganhar Moedas na Turnê. Você também pode jogar sem entrar.",
-    "back": "Voltar ao Menu"
+    "guestNote": "Entre para ganhar Moedas e guardar Medalhas da Turnê. Você também pode jogar sem entrar.",
+    "back": "Voltar ao Menu",
+    "how4": "No Estande de Produtos, gaste Medalhas da Turnê em cartas, Fôlego e melhorias. Uma parada nos Bastidores devolve 1 de Fôlego.",
+    "how5": "As Medalhas da Turnê que sobrarem quando a Turnê acabar ficam guardadas. Elas compram melhorias permanentes.",
+    "upgrades": "Melhorias"
   },
   "setup": {
     "title": "Escolha seu deck",
@@ -52,7 +55,7 @@
     "opponent": "Adversário",
     "watchFor": "Cartas para ficar de olho",
     "encoreLive": "Live para concluir",
-    "bossStage": "Já no Palco",
+    "bossStage": "No Palco do oponente desde o início",
     "attempt": "Tentativa {n}",
     "stateWon": "Concluída",
     "stateLost": "Perdida",
@@ -62,27 +65,69 @@
     "newCards": "Novas no seu deck",
     "restarted": "Essa partida não foi encontrada, então esta parada recomeça. Você não perdeu Fôlego.",
     "back": "Voltar ao Menu",
-    "abandonConfirmBodyCoins": "Sua Turnê termina aqui e não pode ser continuada. As Moedas das paradas concluídas são calculadas agora.",
-    "notYours": "Esta Turnê foi iniciada em outra conta. As Moedas vão para essa conta."
+    "abandonConfirmBodyCoins": "Sua Turnê termina aqui e não pode ser continuada. As Moedas e as Medalhas da Turnê que você ganhou são calculadas agora.",
+    "notYours": "Esta Turnê foi iniciada em outra conta. As Moedas e as Medalhas da Turnê vão para essa conta.",
+    "medals": "Medalhas da Turnê",
+    "medalsAria": "{n} Medalhas da Turnê",
+    "perks": "Melhorias desta Turnê",
+    "myStageSure": "Você começa com um Membro no Palco.",
+    "myStageChance": "{n}% de chance de começar com um Membro no Palco."
+  },
+  "map": {
+    "title": "Mapa da Turnê",
+    "choose": "Escolha sua próxima parada",
+    "progress": "Parada {n} de {total}",
+    "hint": "Toque em uma parada destacada para ver o que espera por você.",
+    "go": "Ir para cá",
+    "stateVisited": "Visitada",
+    "stateCurrent": "Você está aqui",
+    "stateOpen": "Pode ser escolhida",
+    "stateOff": "Fora da sua rota",
+    "nodeAria": "{venue}: {kind}. {state}",
+    "difficulty": "Dificuldade da CPU",
+    "oppStageOne": "O oponente começa com 1 Membro no Palco.",
+    "oppStage": "O oponente começa com {n} Membros no Palco.",
+    "shopDesc": "Gaste Medalhas da Turnê em cartas novas, Fôlego e melhorias para esta Turnê.",
+    "restDesc": "Recupere 1 de Fôlego. Com o Fôlego cheio, você recebe Medalhas da Turnê."
   },
   "venue": {
     "street": "Live de Rua",
     "livehouse": "Live House",
     "encore": "Bis",
     "arena": "Arena",
-    "dome": "Final no Dome"
+    "dome": "Final no Dome",
+    "hall": "Sala de Concertos",
+    "stadium": "Estádio",
+    "shop": "Estande de Produtos",
+    "rest": "Bastidores"
+  },
+  "kind": {
+    "sprint": "Partida rápida",
+    "head": "Partida",
+    "encore": "Desafio do Bis",
+    "boss": "Partida final",
+    "shop": "Loja",
+    "rest": "Descanso"
   },
   "stakes": {
     "sprint": "Os dois lados começam com 2 Lives Bem-Sucedidas. A próxima Live Bem-Sucedida vence.",
     "encore": "Um turno. Jogue um Membro da sua mão e depois conclua a Live da sua mão.",
     "head": "Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence.",
-    "boss": "A atração principal começa com 1 Live Bem-Sucedida, um Membro no Palco e 1 de Energia extra. Quem chegar a 3 primeiro vence.",
+    "boss": "A atração principal começa com 1 Live Bem-Sucedida e 1 de Energia extra. Quem chegar a 3 primeiro vence.",
     "bossRetry": "Você pode tentar o Dome de novo enquanto tiver Fôlego."
   },
   "reward": {
     "win": "Vitória: escolha 1 de 3 cartas novas",
     "winBoss": "Vitória: você completa a Turnê",
-    "lose": "Derrota: −1 de Fôlego"
+    "lose": "Derrota: −1 de Fôlego",
+    "winPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e 1 de 3 cartas novas",
+    "winPayGuest": "Vitória: {medals} Medalhas da Turnê e 1 de 3 cartas novas",
+    "winBossPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e você completa a Turnê",
+    "winBossPayGuest": "Vitória: {medals} Medalhas da Turnê e você completa a Turnê"
+  },
+  "rest": {
+    "stamina": "Bastidores: +1 de Fôlego",
+    "medals": "Bastidores: seu Fôlego estava cheio, então você recebeu +{n} Medalhas da Turnê"
   },
   "difficulty": {
     "easy": "Fácil",
@@ -107,7 +152,10 @@
     "toSummary": "Ver resultados da Turnê",
     "settling": "Salvando seu resultado…",
     "settleFailed": "Ainda não foi possível salvar seu resultado.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "medals": "+{n} Medalhas da Turnê",
+    "toRoute": "Escolher sua próxima parada",
+    "toShop": "Ir ao Estande de Produtos"
   },
   "draft": {
     "title": "Escolha 1 carta nova",
@@ -122,6 +170,64 @@
     "added": "{in} entrou no seu deck. {out} saiu.",
     "details": "Detalhes da carta"
   },
+  "shop": {
+    "sub": "Gaste Medalhas da Turnê em cartas, Fôlego e melhorias para esta Turnê.",
+    "cards": "Cartas",
+    "cardsHint": "A carta que você compra substitui uma carta do seu deck.",
+    "extras": "Fôlego e melhorias",
+    "buy": "Comprar",
+    "buyCard": "Comprar esta carta",
+    "buyAria": "Comprar {name} por {n} Medalhas da Turnê",
+    "cardAria": "{name}, {n} Medalhas da Turnê.",
+    "sold": "Vendido",
+    "owned": "Você já tem",
+    "noRoom": "Nenhuma carta do seu deck pode dar lugar a ela",
+    "staminaFull": "Fôlego cheio",
+    "short": "Faltam Medalhas",
+    "staminaName": "Recarga de Fôlego",
+    "staminaDesc": "Recupere 1 de Fôlego.",
+    "bought": "{name} é sua durante esta Turnê.",
+    "boughtStamina": "+1 de Fôlego",
+    "leave": "Sair da loja",
+    "leaveTitle": "Sair sem comprar?",
+    "leaveBody": "Você tem Medalhas da Turnê suficientes para comprar algo aqui. Não dá para voltar a este Estande de Produtos.",
+    "stay": "Continuar comprando"
+  },
+  "upgradeName": {
+    "opening_act": "Show de Abertura",
+    "extra_energy": "Passagem de Som",
+    "big_hand": "Setlist",
+    "rehearsal": "Ensaio",
+    "stamina": "Fôlego Extra",
+    "advance": "Adiantamento"
+  },
+  "upgradeDesc": {
+    "opening_act": "Comece toda partida com um Membro do seu deck no Palco.",
+    "extra_energy": "Comece toda partida com 1 de Energia a mais.",
+    "big_hand": "Comece toda partida com 7 cartas na mão inicial.",
+    "rehearsal": "Em toda partida, uma chance de começar com um Membro do seu deck no Palco.",
+    "stamina": "Comece toda Turnê com 1 de Fôlego a mais.",
+    "advance": "Comece toda Turnê com Medalhas da Turnê. Elas são gastas primeiro e não ficam guardadas."
+  },
+  "upgradeEffect": {
+    "rehearsal": "{n}% de chance em toda partida",
+    "stamina": "+{n} de Fôlego",
+    "advance": "{n} Medalhas da Turnê no início"
+  },
+  "meta": {
+    "title": "Melhorias",
+    "sub": "Gaste as Medalhas da Turnê que você guardou em melhorias que valem para todas as Turnês.",
+    "balance": "Suas Medalhas da Turnê",
+    "balanceAria": "Você tem {n} Medalhas da Turnê",
+    "now": "Agora",
+    "next": "Próximo nível",
+    "notOwned": "Você ainda não tem",
+    "max": "Nível máximo",
+    "levelUp": "Subir de nível",
+    "levelAria": "Nível {n} de {max}",
+    "bought": "{name} melhorada.",
+    "signIn": "Entre para guardar Medalhas da Turnê e comprar melhorias."
+  },
   "deck": {
     "title": "Seu deck da Turnê",
     "members": "Membros ({n})",
@@ -133,7 +239,7 @@
     "clearedTitle": "Turnê completa!",
     "failedTitle": "Sem Fôlego",
     "abandonedTitle": "Turnê encerrada",
-    "stopsWon": "Paradas concluídas: {n} de {total}",
+    "stopsWon": "Partidas vencidas: {n}",
     "changes": "Mudanças no deck",
     "noChanges": "Nenhuma carta foi trocada.",
     "swapLine": "{in} substituiu {out}",
@@ -144,7 +250,13 @@
     "coinsNone": "Nenhuma Moeda desta vez.",
     "sameSeed": "Jogar esta Turnê de novo",
     "newTour": "Nova Turnê",
-    "menu": "Voltar ao Menu"
+    "menu": "Voltar ao Menu",
+    "medalsKept": "Medalhas da Turnê guardadas: {n}",
+    "medalsPaid": "Medalhas da Turnê ×{n}",
+    "medalsBalance": "Agora você tem {n} Medalhas da Turnê.",
+    "medalsNone": "Desta vez não há Medalhas da Turnê para guardar.",
+    "medalsGuest": "Entre antes da sua próxima Turnê para guardar Medalhas da Turnê.",
+    "toUpgrades": "Gastar Medalhas da Turnê em melhorias"
   },
   "error": {
     "generic": "Algo deu errado. Tente novamente.",
@@ -160,6 +272,11 @@
     "startNew": "Iniciar nova Turnê",
     "forgetTitle": "Iniciar uma nova Turnê?",
     "forgetBody": "Sua Turnê salva termina e não pode ser continuada.",
-    "forgetNo": "Manter minha Turnê"
+    "forgetNo": "Manter minha Turnê",
+    "routeInvalid": "Não dá para chegar a essa parada daqui.",
+    "itemInvalid": "Esse item não está mais à venda.",
+    "medalsShort": "Medalhas da Turnê insuficientes.",
+    "replaceInvalid": "Essa carta não pode ser substituída. Escolha outra.",
+    "upgradeMaxed": "Essa melhoria já está no nível máximo."
   }
 }

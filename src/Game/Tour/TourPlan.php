@@ -2,16 +2,19 @@
 /**
  * Live Tour — the plan of a run.
  *
- * tourPlanBuild turns a code into everything that code fixes: the starting deck, the five stops,
- * each opponent's deck and who goes first, the four draft offers, the boss's Stage Member and the
- * Encore board. It is a pure function of the code, the frozen pool file and the card stats: no
+ * tourPlanBuild turns a code into everything that code fixes: the starting deck and the map (layers
+ * of nodes joined by paths). A node is a match (with its opponent, who goes first, the Members the
+ * opponent starts with on Stage and the draft offered for winning), a shop (with its stock) or a rest
+ * stop. The player chooses a path; the plan holds every node. It is a pure function of the code, the frozen pool file and the card stats: no
  * global random calls, no clock, nothing read from the request. It is called once when a run is
  * created and its result is stored in the run.
  *
  * Seeded streams of the run code (each with its own counter from 0):
- *   "opp:<i>"    opponent of stop i: group, starter, upgrades
- *   "first:<i>"  who goes first at stop i (0 = p1, 1 = p2)
- *   "offer:<d>"  the three cards offered after winning stop d
+ *   "map", "map:edges"   node kinds and the paths between layers
+ *   "opp:<l>.<n>"        opponent of the node in layer l, lane n: group, starter, upgrades
+ *   "first:<l>.<n>"      who goes first there (0 = p1, 1 = p2)
+ *   "offer:<l>.<n>"      the three cards offered after winning there
+ *   "shop:<l>.<n>", "shop:<l>.<n>:perks"   a shop's stock
  *   "encore"     the Encore board (TourEncore.php)
  *
  * Needs deck_validate.php / deckgen.php, src/Game/SeededRng.php and, for the Encore, the rules engine.
@@ -24,29 +27,58 @@ require_once __DIR__ . '/TourEncore.php';
 require_once __DIR__ . '/../../../deck_validate.php';
 
 /**
- * The plan-side columns of the stop table. A caller that owns a fuller table (rewards and so on)
- * can pass its own rows to tourPlanBuild as long as each row has these keys.
+ * The layers of the map, first to last. This table is the only place to tune the route.
+ *   width     nodes in the layer (lanes 0..width-1)
+ *   types     weighted node kinds drawn for each lane (a fixed list of kinds when "fixed" is set)
+ *   venue     venue key of a match node of this layer
+ *   cpu       CPU difficulty of a match node
  *   upgrades  how many of the opponent starter's weakest cards are replaced (every fifth is a Live)
- *   head      Success Lives each seat starts with
+ *   stage     cost caps of the Members the opponent starts with on Stage (centre first, then left)
+ *   shape     the draft offered after winning a match here (M = Member, L = Live)
+ *   band      rank band (share of the best-first list) the offer comes from. Later is better.
+ *   coins     Coins for winning a match here (paid once, when the run ends)
+ *   medals    Tour Medals for winning a match here
  */
-const TOUR_PLAN_STOPS = [
-    ['kind' => 'sprint', 'venue' => 'street',    'cpu_difficulty' => 'easy',   'head' => ['p1' => 2, 'p2' => 2], 'upgrades' => 0],
-    ['kind' => 'sprint', 'venue' => 'livehouse', 'cpu_difficulty' => 'normal', 'head' => ['p1' => 2, 'p2' => 2], 'upgrades' => 3],
-    ['kind' => 'encore', 'venue' => 'encore',    'cpu_difficulty' => 'easy',   'head' => ['p1' => 2, 'p2' => 0], 'upgrades' => 0],
-    ['kind' => 'head',   'venue' => 'arena',     'cpu_difficulty' => 'normal', 'head' => ['p1' => 1, 'p2' => 1], 'upgrades' => 6],
-    ['kind' => 'boss',   'venue' => 'dome',      'cpu_difficulty' => 'hard',   'head' => ['p1' => 0, 'p2' => 1], 'upgrades' => 10],
+const TOUR_PLAN_LAYERS = [
+    ['width' => 1, 'fixed' => ['sprint'], 'venue' => 'street', 'cpu' => 'easy', 'upgrades' => 0, 'stage' => [4],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.30, 0.70], 'coins' => 20, 'medals' => 20],
+    ['width' => 3, 'types' => ['sprint' => 60, 'encore' => 20, 'shop' => 20], 'venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 2, 'stage' => [5],
+        'shape' => ['M', 'M', 'L'], 'band' => [0.25, 0.60], 'coins' => 25, 'medals' => 25],
+    ['width' => 3, 'types' => ['sprint' => 35, 'head' => 25, 'shop' => 20, 'rest' => 10, 'encore' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.20, 0.55], 'coins' => 30, 'medals' => 30],
+    ['width' => 3, 'types' => ['head' => 40, 'sprint' => 20, 'shop' => 20, 'rest' => 20], 'venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4],
+        'shape' => ['M', 'M', 'L'], 'band' => [0.10, 0.40], 'coins' => 35, 'medals' => 40],
+    ['width' => 3, 'types' => ['head' => 45, 'shop' => 30, 'rest' => 25], 'venue' => 'stadium', 'cpu' => 'hard', 'upgrades' => 8, 'stage' => [9, 4],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 40, 'medals' => 50],
+    ['width' => 2, 'fixed' => ['shop', 'rest'], 'venue' => 'backstage', 'cpu' => 'normal', 'upgrades' => 0, 'stage' => [],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 0, 'medals' => 0],
+    ['width' => 1, 'fixed' => ['boss'], 'venue' => 'dome', 'cpu' => 'hard', 'upgrades' => 10, 'stage' => [9, 6],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 110, 'medals' => 100],
 ];
+/** Success Lives each seat starts with, by match kind. */
+const TOUR_PLAN_HEAD = [
+    'sprint' => ['p1' => 2, 'p2' => 2],
+    'head' => ['p1' => 1, 'p2' => 1],
+    'encore' => ['p1' => 2, 'p2' => 0],
+    'boss' => ['p1' => 0, 'p2' => 1],
+];
+const TOUR_PLAN_MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
 /** Share of a group's best-first list an opponent upgrade is drawn from. */
 const TOUR_PLAN_UPGRADE_TOP = 0.30;
 /** Redraws allowed per opponent when a pick would make the list illegal. */
 const TOUR_PLAN_UPGRADE_REDRAWS = 20;
-/** Draft after stop d: what the three slots hold (M = Member, L = Live). */
-const TOUR_PLAN_OFFER_SHAPES = [['M', 'M', 'M'], ['M', 'M', 'L'], ['M', 'M', 'M'], ['M', 'M', 'L']];
-/** Draft after stop d: rank band (share of the best-first list) the cards come from. Later is better. */
-const TOUR_PLAN_OFFER_BANDS = [[0.30, 0.70], [0.20, 0.55], [0.10, 0.40], [0.00, 0.25]];
-/** The boss's Stage Member costs at most this much. */
-const TOUR_PLAN_BOSS_STAGE_MAX_COST = 9;
 const TOUR_PLAN_BOSS_EXTRA_ENERGY = 1;
+/** Stage slots the opponent's starting Members take, in order. */
+const TOUR_PLAN_STAGE_SLOTS = ['center', 'left', 'right'];
+/** Shop stock: Tour Medal prices, and the rank band its cards come from. */
+const TOUR_PLAN_SHOP_BAND = [0.00, 0.35];
+const TOUR_PLAN_SHOP_PRICES = ['member' => 45, 'live' => 55, 'stamina' => 50];
+/** Run upgrades a shop can stock (id => price). Two are stocked per shop. */
+const TOUR_PLAN_PERKS = ['opening_act' => 70, 'extra_energy' => 60, 'big_hand' => 50];
+
+function tourPlanIsMatchKind(string $kind): bool {
+    return in_array($kind, TOUR_PLAN_MATCH_KINDS, true);
+}
 
 /**
  * Build the plan for a code.
@@ -54,17 +86,21 @@ const TOUR_PLAN_BOSS_EXTRA_ENERGY = 1;
  * @param string $seed      a Tour code (any spelling tourSeedDecode accepts)
  * @param array $pool       tourPoolLoad(<generation of the code>)
  * @param array $cardsData  ['cards' => [...]] as from tcgLoadCardsData()
- * @param array|null $stops stop table rows (default TOUR_PLAN_STOPS)
- * @return array{starter:string, group:string, deck_label:string, deck:array{main:array, energy:array}, stops:array}
- *   stops[i] = index, kind, venue, cpu_difficulty, head{p1,p2}, first ("p1"|"p2"),
- *              opp{group, starter, deck_label, main[60], energy[12], aces[<=3]},
- *              offer[3 card_no]                          stops 0-3 (the draft after winning that stop)
- *              boss{stage_card, extra_energy}            the boss stop
- *              encore{live, stage{left,right}, hand[4], energy, yell_stack[12], banked[2], solution{card,slot}}
- *                                                        the Encore stop; its opp is a plain starter
+ * @param array|null $layers layer table rows (default TOUR_PLAN_LAYERS)
+ * @return array{starter:string, group:string, deck_label:string, deck:array{main:array, energy:array}, layers:array}
+ *   layers[i][lane] = a node:
+ *     id ("<layer>-<lane>"), index (the layer), lane, kind, venue, next[lanes of the next layer]
+ *     match kinds:  cpu_difficulty, head{p1,p2}, first ("p1"|"p2"), pay{coins, medals},
+ *                   opp{group, starter, deck_label, main[60], energy[12], aces[<=3]},
+ *                   stage[{slot, card}]  Members the opponent starts with on Stage (not the Encore),
+ *                   offer[3 card_no]     the draft after winning (not the last layer)
+ *       boss:       boss{stage_card, extra_energy}
+ *       encore:     encore{live, stage{left,right}, hand[4], energy, yell_stack[12], banked[2], solution{card,slot}}
+ *     shop:         stock{cards[{no, price}], perks[{id, price}], stamina}
+ *     rest:         nothing more
  * @throws TourSeedError for an unusable code
  */
-function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $stops = null): array {
+function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $layers = null): array {
     $decoded = tourSeedDecode($seed);
     $seed = $decoded['code'];
     if (intval($pool['gen'] ?? 0) !== $decoded['gen']) {
@@ -76,57 +112,71 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $stop
         throw new RuntimeException('Tour plan: starter deck missing from the pool');
     }
     $group = (string)$starter['group'];
-    $stops = $stops ?? TOUR_PLAN_STOPS;
+    $layers = array_values($layers ?? TOUR_PLAN_LAYERS);
     $cardMap = tcgBuildCardMap($cardsData);
+    $last = count($layers) - 1;
 
-    $offers = tourPlanOffers($seed, $pool, $starterKey, $cardMap);
+    $kinds = tourPlanMapKinds($seed, $layers);
+    $edges = tourPlanMapEdges($seed, $layers);
 
+    $offered = [];
+    $encore = null;
     $out = [];
-    $prevMatchGroup = null;
-    $prevMatchStarter = null;
-    foreach (array_values($stops) as $i => $row) {
-        $kind = (string)$row['kind'];
-        $stop = [
-            'index' => $i,
-            'kind' => $kind,
-            'venue' => (string)$row['venue'],
-            'cpu_difficulty' => (string)$row['cpu_difficulty'],
-            'head' => ['p1' => intval($row['head']['p1'] ?? 0), 'p2' => intval($row['head']['p2'] ?? 0)],
-        ];
-        if ($kind === 'encore') {
-            // One prepared turn: the CPU went first and has nothing to do. Its deck is a plain starter.
-            $stop['first'] = 'p2';
-            $stop['opp'] = $prevMatchStarter !== null
-                ? tourPlanStarterOpponent($pool, $prevMatchStarter)
-                : tourPlanOpponent($seed, $i, $pool, $cardMap, $group, null, 0);
-        } else {
-            $c = 0;
-            $stop['first'] = tcgRngDraw($seed, 'first:' . $i, $c, 2) === 1 ? 'p2' : 'p1';
-            $stop['opp'] = tourPlanOpponent(
-                $seed,
-                $i,
-                $pool,
-                $cardMap,
-                $group,
-                $prevMatchGroup,
-                intval($row['upgrades'] ?? 0)
-            );
-            $prevMatchGroup = $stop['opp']['group'];
-            $prevMatchStarter = $stop['opp']['starter'];
-        }
-        if (isset($offers[$i])) {
-            $stop['offer'] = $offers[$i];
-        }
-        if ($kind === 'boss') {
-            $stop['boss'] = [
-                'stage_card' => tourPlanBossStageCard($stop['opp']['main'], $cardMap),
-                'extra_energy' => TOUR_PLAN_BOSS_EXTRA_ENERGY,
+    foreach ($layers as $i => $row) {
+        $nodes = [];
+        foreach ($kinds[$i] as $lane => $kind) {
+            $tag = $i . '.' . $lane;
+            $node = [
+                'id' => $i . '-' . $lane,
+                'index' => $i,
+                'lane' => $lane,
+                'kind' => $kind,
+                'venue' => (string)$row['venue'],
+                'next' => $edges[$i][$lane] ?? [],
             ];
+            if ($kind === 'shop') {
+                $node['venue'] = 'shop';
+                $node['stock'] = tourPlanShopStock($seed, $tag, $pool, $starterKey, $cardMap);
+            } elseif ($kind === 'rest') {
+                $node['venue'] = 'rest';
+            } else {
+                $node['cpu_difficulty'] = (string)$row['cpu'];
+                $node['head'] = TOUR_PLAN_HEAD[$kind];
+                $node['pay'] = ['coins' => intval($row['coins']), 'medals' => intval($row['medals'])];
+                if ($kind === 'encore') {
+                    // One prepared turn: the CPU went first and has nothing to do. Its deck is a plain starter.
+                    $node['venue'] = 'encore';
+                    $node['cpu_difficulty'] = 'easy';
+                    $node['first'] = 'p2';
+                    $node['opp'] = tourPlanOpponent($seed, $tag, $pool, $cardMap, $group, null, 0);
+                    $encore = $encore ?? tourEncorePlan($seed, $pool, $group, $cardMap);
+                    $node['encore'] = $encore;
+                } else {
+                    $c = 0;
+                    $node['first'] = tcgRngDraw($seed, 'first:' . $tag, $c, 2) === 1 ? 'p2' : 'p1';
+                    $node['opp'] = tourPlanOpponent($seed, $tag, $pool, $cardMap, $group, null, intval($row['upgrades'] ?? 0));
+                    $node['stage'] = tourPlanStageCards($node['opp']['main'], $cardMap, $row['stage'] ?? []);
+                }
+                if ($i < $last) {
+                    $node['offer'] = tourPlanOffer($seed, 'offer:' . $tag, $pool, $starterKey, $cardMap, $row['shape'], $row['band'], $offered);
+                }
+                if ($kind === 'boss') {
+                    $node['boss'] = [
+                        'stage_card' => (string)($node['stage'][0]['card'] ?? ''),
+                        'extra_energy' => TOUR_PLAN_BOSS_EXTRA_ENERGY,
+                    ];
+                }
+            }
+            $nodes[] = $node;
         }
-        if ($kind === 'encore') {
-            $stop['encore'] = tourEncorePlan($seed, $pool, $group, $cardMap);
+        // Cards offered in one layer are alternatives (one lane is played), so they only count as
+        // "already offered" for the layers after it.
+        foreach ($nodes as $node) {
+            foreach ($node['offer'] ?? [] as $no) {
+                $offered[tcgDeckCopyIdentity((string)$no)] = true;
+            }
         }
-        $out[] = $stop;
+        $out[] = $nodes;
     }
 
     return [
@@ -137,8 +187,178 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $stop
             'main' => array_values($starter['main']),
             'energy' => array_values($starter['energy']),
         ],
-        'stops' => $out,
+        'layers' => $out,
     ];
+}
+
+/**
+ * The kind of every node (stream "map"). A layer with "fixed" kinds takes them as listed. Otherwise
+ * each lane draws from the layer's weights, with these rules: the map holds at most one Encore, a
+ * layer holds at most one shop and one rest stop, and every drawn layer keeps at least one match.
+ * A draw that breaks a rule becomes the layer's first match kind.
+ *
+ * @return array<int,array<int,string>>
+ */
+function tourPlanMapKinds(string $seed, array $layers): array {
+    $c = 0;
+    $encoreUsed = false;
+    $out = [];
+    foreach ($layers as $i => $row) {
+        if (isset($row['fixed'])) {
+            $out[$i] = array_values(array_map('strval', $row['fixed']));
+            continue;
+        }
+        $types = $row['types'];
+        $total = array_sum($types);
+        $fallback = '';
+        foreach (array_keys($types) as $k) {
+            if (tourPlanIsMatchKind((string)$k) && $k !== 'encore') {
+                $fallback = (string)$k;
+                break;
+            }
+        }
+        $lanes = [];
+        $seen = [];
+        for ($lane = 0; $lane < intval($row['width']); $lane++) {
+            $roll = tcgRngDraw($seed, 'map', $c, $total);
+            $kind = $fallback;
+            foreach ($types as $k => $w) {
+                if ($roll < $w) {
+                    $kind = (string)$k;
+                    break;
+                }
+                $roll -= $w;
+            }
+            if (($kind === 'encore' && $encoreUsed) || (!tourPlanIsMatchKind($kind) && isset($seen[$kind]))) {
+                $kind = $fallback;
+            }
+            $encoreUsed = $encoreUsed || $kind === 'encore';
+            $seen[$kind] = true;
+            $lanes[] = $kind;
+        }
+        if (!array_filter($lanes, static fn($k) => tourPlanIsMatchKind($k))) {
+            $lanes[tcgRngDraw($seed, 'map', $c, count($lanes))] = $fallback;
+        }
+        $out[$i] = $lanes;
+    }
+    return $out;
+}
+
+/**
+ * The paths between layers (stream "map:edges"): for each node, the lanes of the next layer it leads
+ * to. Lanes are spread over the same width, so a node leads straight ahead and, each on a coin flip,
+ * to the neighbours of that lane. Two paths never cross, and every node of the next layer can be
+ * reached. The last layer has no paths.
+ *
+ * @return array<int,array<int,array<int,int>>>
+ */
+function tourPlanMapEdges(string $seed, array $layers): array {
+    $c = 0;
+    $out = [];
+    $n = count($layers);
+    for ($i = 0; $i < $n; $i++) {
+        $w = intval($layers[$i]['width']);
+        if ($i === $n - 1) {
+            $out[$i] = array_fill(0, $w, []);
+            continue;
+        }
+        $nw = intval($layers[$i + 1]['width']);
+        $rows = [];
+        $floor = 0;
+        $reached = [];
+        for ($lane = 0; $lane < $w; $lane++) {
+            if ($w === 1 || $nw === 1) {
+                $list = range(0, $nw - 1);
+            } else {
+                // The lane straight ahead, by position across the width.
+                $ahead = (int)round($lane * ($nw - 1) / ($w - 1));
+                $list = [$ahead];
+                foreach ([$ahead - 1, $ahead + 1] as $side) {
+                    if ($side >= 0 && $side < $nw && tcgRngDraw($seed, 'map:edges', $c, 2) === 1) {
+                        $list[] = $side;
+                    }
+                }
+                // Paths never cross: nothing leads left of where the lane before it already leads.
+                $list = array_values(array_filter($list, static fn($to) => $to >= $floor));
+                if (!$list) {
+                    $list = [$floor];
+                }
+            }
+            sort($list);
+            $floor = max($floor, max($list));
+            $rows[$lane] = $list;
+            foreach ($list as $to) {
+                $reached[$to] = true;
+            }
+        }
+        // A node nothing leads to is joined to the lane behind it.
+        for ($to = 0; $to < $nw; $to++) {
+            if (isset($reached[$to])) {
+                continue;
+            }
+            $from = (int)round($to * ($w - 1) / max(1, $nw - 1));
+            $rows[$from][] = $to;
+            sort($rows[$from]);
+        }
+        $out[$i] = $rows;
+    }
+    return $out;
+}
+
+/**
+ * The Members an opponent starts with on Stage: for each cost cap in turn, the highest-cost Member
+ * of its list costing at most that much (first one on ties), each list position used once.
+ *
+ * @return array<int,array{slot:string, card:string}>
+ */
+function tourPlanStageCards(array $main, array $cardMap, array $caps): array {
+    $used = [];
+    $out = [];
+    foreach (array_values($caps) as $n => $cap) {
+        $best = -1;
+        $bestCost = -1;
+        foreach (array_values($main) as $idx => $no) {
+            $card = $cardMap[$no] ?? null;
+            if (isset($used[$idx]) || !$card || ($card['card_type'] ?? '') !== 'メンバー') {
+                continue;
+            }
+            $cost = intval($card['cost'] ?? 0);
+            if ($cost <= intval($cap) && $cost > $bestCost) {
+                $best = $idx;
+                $bestCost = $cost;
+            }
+        }
+        if ($best < 0 || !isset(TOUR_PLAN_STAGE_SLOTS[$n])) {
+            continue;
+        }
+        $used[$best] = true;
+        $out[] = ['slot' => TOUR_PLAN_STAGE_SLOTS[$n], 'card' => (string)array_values($main)[$best]];
+    }
+    return $out;
+}
+
+/**
+ * What one shop sells (stream "shop:<layer>.<lane>"): two Members and one Live from the best part of
+ * the player's group, two run upgrades, and a Stamina refill. Fixed by the code alone.
+ *
+ * @return array{cards:array<int,array{no:string, price:int}>, perks:array<int,array{id:string, price:int}>, stamina:int}
+ */
+function tourPlanShopStock(string $seed, string $tag, array $pool, string $starterKey, array $cardMap): array {
+    $none = [];
+    $nos = tourPlanOffer($seed, 'shop:' . $tag, $pool, $starterKey, $cardMap, ['M', 'M', 'L'], TOUR_PLAN_SHOP_BAND, $none);
+    $cards = [];
+    foreach ($nos as $no) {
+        $isLive = (($cardMap[$no]['card_type'] ?? '') === 'ライブ');
+        $cards[] = ['no' => $no, 'price' => TOUR_PLAN_SHOP_PRICES[$isLive ? 'live' : 'member']];
+    }
+    $ids = array_keys(TOUR_PLAN_PERKS);
+    $c = 0;
+    tcgRngShuffle($ids, $seed, 'shop:' . $tag . ':perks', $c);
+    $perks = [];
+    foreach (array_slice($ids, 0, 2) as $id) {
+        $perks[] = ['id' => (string)$id, 'price' => TOUR_PLAN_PERKS[$id]];
+    }
+    return ['cards' => $cards, 'perks' => $perks, 'stamina' => TOUR_PLAN_SHOP_PRICES['stamina']];
 }
 
 /** An opponent block for a starter exactly as printed (no upgrades). */
@@ -181,7 +401,7 @@ function tourPlanTopShare(array $nos, float $share): array {
  */
 function tourPlanOpponent(
     string $seed,
-    int $stopIndex,
+    string $stopIndex,
     array $pool,
     array $cardMap,
     string $playerGroup,
@@ -274,16 +494,18 @@ function tourPlanOpponent(
 }
 
 /**
- * The four draft offers of a run (stream "offer:<d>", d = the stop just won). All twelve cards are
- * fixed by the code alone; they do not depend on earlier picks.
+ * One list of cards to choose from (a draft, or a shop's cards), drawn from its own stream.
  *
- * A card is not offered when it was already offered in this run, when the starter already holds
- * four copies of it, or, for a Live, when it needs a colour the starter's Members do not print.
- * An empty band falls back to the group's whole list.
+ * A card is not offered when it is in $offered (cards of earlier offers of this run; the caller adds
+ * to it), when the starter already holds four copies of it, or, for a Live, when it needs a colour
+ * the starter's Members do not print. The cards of one offer carry different names. An empty band
+ * falls back to the group's whole list, and then to cards that were offered before.
  *
- * @return array<int,array<int,string>> four lists of three card_no
+ * @param array $shape  slots, 'M' = Member, 'L' = Live
+ * @param array $band   [from, to] share of the best-first list
+ * @return array<int,string> card_no per slot
  */
-function tourPlanOffers(string $seed, array $pool, string $starterKey, array $cardMap): array {
+function tourPlanOffer(string $seed, string $stream, array $pool, string $starterKey, array $cardMap, array $shape, array $band, array $offered): array {
     $starter = $pool['starters'][$starterKey] ?? null;
     if (!is_array($starter)) {
         throw new RuntimeException('Tour plan: starter deck missing from the pool');
@@ -295,77 +517,77 @@ function tourPlanOffers(string $seed, array $pool, string $starterKey, array $ca
         $id = tcgDeckCopyIdentity((string)$no);
         $deckCopies[$id] = ($deckCopies[$id] ?? 0) + 1;
     }
-    $offered = [];
-
-    $out = [];
-    foreach (TOUR_PLAN_OFFER_SHAPES as $d => $shape) {
-        $stream = 'offer:' . $d;
-        $c = 0;
-        [$lo, $hi] = TOUR_PLAN_OFFER_BANDS[$d];
-        $offer = [];
-        // The three cards of one offer carry three different names (two printings of one Member
-        // side by side read as the same choice twice).
-        $names = [];
-        foreach ($shape as $type) {
-            $isLive = $type === 'L';
-            $list = array_values($groupPool[$isLive ? 'lives' : 'members'] ?? []);
-            $usable = static function (array $entry) use (&$offered, &$names, $deckCopies, $colors, $isLive, $cardMap): bool {
-                $no = (string)$entry['no'];
-                $id = tcgDeckCopyIdentity($no);
-                if (!isset($cardMap[$no]) || isset($offered[$id]) || ($deckCopies[$id] ?? 0) >= 4) {
-                    return false;
-                }
-                if (isset($names[(string)($cardMap[$no]['name'] ?? '')])) {
-                    return false;
-                }
-                return !$isLive || !array_diff(array_map('strval', $entry['colors'] ?? []), $colors);
-            };
-            $n = count($list);
-            $from = (int)floor($lo * $n);
-            $to = (int)ceil($hi * $n);
-            $cands = array_values(array_filter(array_slice($list, $from, max(0, $to - $from)), $usable));
-            if (!$cands) {
-                $cands = array_values(array_filter($list, $usable));
+    $c = 0;
+    [$lo, $hi] = $band;
+    $offer = [];
+    // Two printings of one Member side by side read as the same choice twice.
+    $names = [];
+    foreach ($shape as $type) {
+        $isLive = $type === 'L';
+        $list = array_values($groupPool[$isLive ? 'lives' : 'members'] ?? []);
+        $usable = static function (array $entry, bool $fresh = true) use (&$offered, &$names, $deckCopies, $colors, $isLive, $cardMap): bool {
+            $no = (string)$entry['no'];
+            $id = tcgDeckCopyIdentity($no);
+            if (!isset($cardMap[$no]) || ($fresh && isset($offered[$id])) || ($deckCopies[$id] ?? 0) >= 4) {
+                return false;
             }
-            if (!$cands) {
-                throw new RuntimeException('Tour plan: no card left to offer');
+            if (isset($names[(string)($cardMap[$no]['name'] ?? '')])) {
+                return false;
             }
-            $no = (string)$cands[tcgRngDraw($seed, $stream, $c, count($cands))]['no'];
-            $offered[tcgDeckCopyIdentity($no)] = true;
-            $names[(string)($cardMap[$no]['name'] ?? '')] = true;
-            $offer[] = $no;
+            return !$isLive || !array_diff(array_map('strval', $entry['colors'] ?? []), $colors);
+        };
+        $n = count($list);
+        $from = (int)floor($lo * $n);
+        $to = (int)ceil($hi * $n);
+        $cands = array_values(array_filter(array_slice($list, $from, max(0, $to - $from)), $usable));
+        if (!$cands) {
+            $cands = array_values(array_filter($list, $usable));
         }
-        $out[] = $offer;
+        if (!$cands) {
+            $cands = array_values(array_filter($list, static fn(array $e) => $usable($e, false)));
+        }
+        if (!$cands) {
+            throw new RuntimeException('Tour plan: no card left to offer');
+        }
+        $no = (string)$cands[tcgRngDraw($seed, $stream, $c, count($cands))]['no'];
+        $offered[tcgDeckCopyIdentity($no)] = true;
+        $names[(string)($cardMap[$no]['name'] ?? '')] = true;
+        $offer[] = $no;
     }
-    return $out;
+    return $offer;
 }
 
 /**
  * card_no of every card a plan names that the catalog does not have (empty when the plan can be
- * played): the starting deck, each opponent, the draft offers, the boss's Stage Member and the
- * Encore board.
+ * played): the starting deck, each opponent and its starting Stage, the draft offers, the shop
+ * stock and the Encore board.
  *
  * @return array<int,string>
  */
 function tourPlanMissingCards(array $plan, array $cardMap): array {
     $nos = array_merge($plan['deck']['main'] ?? [], $plan['deck']['energy'] ?? []);
-    foreach ($plan['stops'] ?? [] as $stop) {
-        $opp = is_array($stop['opp'] ?? null) ? $stop['opp'] : [];
-        $nos = array_merge($nos, $opp['main'] ?? [], $opp['energy'] ?? [], $opp['aces'] ?? [], $stop['offer'] ?? []);
-        if (!empty($stop['boss']['stage_card'])) {
-            $nos[] = $stop['boss']['stage_card'];
-        }
-        $enc = is_array($stop['encore'] ?? null) ? $stop['encore'] : null;
-        if ($enc !== null) {
-            $nos = array_merge(
-                $nos,
-                [$enc['live'] ?? ''],
-                array_values(is_array($enc['stage'] ?? null) ? $enc['stage'] : []),
-                $enc['hand'] ?? [],
-                $enc['yell_stack'] ?? [],
-                $enc['banked'] ?? [],
-                [$enc['solution']['card'] ?? '']
-            );
+    foreach ($plan['layers'] ?? [] as $nodes) {
+        foreach ($nodes as $stop) {
+            $opp = is_array($stop['opp'] ?? null) ? $stop['opp'] : [];
+            $nos = array_merge($nos, $opp['main'] ?? [], $opp['energy'] ?? [], $opp['aces'] ?? [], $stop['offer'] ?? []);
+            foreach ($stop['stage'] ?? [] as $st) {
+                $nos[] = $st['card'] ?? '';
+            }
+            foreach ($stop['stock']['cards'] ?? [] as $it) {
+                $nos[] = $it['no'] ?? '';
+            }
+            $enc = is_array($stop['encore'] ?? null) ? $stop['encore'] : null;
+            if ($enc !== null) {
+                $nos = array_merge(
+                    $nos,
+                    [$enc['live'] ?? ''],
+                    array_values(is_array($enc['stage'] ?? null) ? $enc['stage'] : []),
+                    $enc['hand'] ?? [],
+                    $enc['yell_stack'] ?? [],
+                    $enc['banked'] ?? [],
+                    [$enc['solution']['card'] ?? '']
+                );
+            }
         }
     }
     $missing = [];
@@ -375,25 +597,4 @@ function tourPlanMissingCards(array $plan, array $cardMap): array {
         }
     }
     return $missing;
-}
-
-/** The boss's Stage Member: the highest-cost Member costing at most 9 in its list, first one on ties. */
-function tourPlanBossStageCard(array $main, array $cardMap): string {
-    $best = '';
-    $bestCost = -1;
-    foreach ($main as $no) {
-        $card = $cardMap[$no] ?? null;
-        if (!$card || ($card['card_type'] ?? '') !== 'メンバー') {
-            continue;
-        }
-        $cost = intval($card['cost'] ?? 0);
-        if ($cost <= TOUR_PLAN_BOSS_STAGE_MAX_COST && $cost > $bestCost) {
-            $best = (string)$no;
-            $bestCost = $cost;
-        }
-    }
-    if ($best === '') {
-        throw new RuntimeException('Tour plan: the boss list has no Member for the Stage');
-    }
-    return $best;
 }

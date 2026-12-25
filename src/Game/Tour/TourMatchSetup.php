@@ -117,6 +117,53 @@ function tourBankSuccessLives(array &$list, int $count, array $cardMap, array $k
     return $taken;
 }
 
+/** A Member the player starts with on Stage costs at most this much. */
+const TOUR_PLAYER_STAGE_MAX_COST = 4;
+
+/**
+ * The Members the player starts a match with on Stage, taken out of $list (the deck list, changed in
+ * place): one in the centre with the Opening Act run upgrade, and one more when this match's
+ * Rehearsal roll succeeds (stream "pstage:roll", the account's chance when the run began). Each is a
+ * seeded pick (stream "pstage") among the deck's Members costing at most TOUR_PLAYER_STAGE_MAX_COST,
+ * or among its cheapest Members when it has none. The newest drafted card ($keepNo) is passed over
+ * while another Member is available.
+ *
+ * @return array<string,string> slot => card_no
+ */
+function tourPlayerStageCards(array $run, array &$list, array $cardMap, string $seed, ?string $keepNo): array {
+    $count = tourRunHasPerk($run, 'opening_act') ? 1 : 0;
+    $pct = TOUR_META_REHEARSAL_PCT[tourMetaLevels($run['meta'] ?? [])['rehearsal']];
+    if ($pct > 0) {
+        $c = 0;
+        if (tcgRngDraw($seed, 'pstage:roll', $c, 100) < $pct) {
+            $count++;
+        }
+    }
+    $out = [];
+    $c = 0;
+    for ($n = 0; $n < $count; $n++) {
+        $list = array_values($list);
+        $costs = [];
+        foreach ($list as $i => $no) {
+            $card = tourCatalogCard($cardMap, (string)$no);
+            if ($card !== null && ($card['card_type'] ?? '') === 'メンバー') {
+                $costs[$i] = intval($card['cost'] ?? 0);
+            }
+        }
+        if (!$costs) {
+            break;
+        }
+        $cap = max(TOUR_PLAYER_STAGE_MAX_COST, min($costs));
+        $cands = array_keys(array_filter($costs, static fn(int $cost): bool => $cost <= $cap));
+        $free = array_values(array_filter($cands, static fn(int $i): bool => $keepNo === null || (string)$list[$i] !== $keepNo));
+        $cands = $free ?: $cands;
+        $at = $cands[tcgRngDraw($seed, 'pstage', $c, count($cands))];
+        $out[TOUR_PLAN_STAGE_SLOTS[$n]] = (string)$list[$at];
+        array_splice($list, $at, 1);
+    }
+    return $out;
+}
+
 /** Build card instances and fail loudly when a number is not in the catalog (buildDeck skips it). */
 function tourMakeCards(array $allCards, array $nos): array {
     $nos = array_values($nos);
@@ -197,8 +244,9 @@ function tourApplyRoomFields(array $state, array $run, array $ps, bool $passiveC
  * Build the room for the run's current stop and attempt.
  *
  * Sprint, head start and boss are ordinary first-to-3 matches that start with some Success Lives
- * already placed (taken out of each seat's own deck list, lowest score first). The boss also starts
- * with one Member on the CPU's centre Stage and one extra Energy. The Encore stop is delegated to
+ * already placed (taken out of each seat's own deck list, lowest score first). The opponent starts
+ * with the Members its node names already on Stage, and the boss with one extra Energy. The player's
+ * run upgrades apply here: a Member on Stage, one extra Energy, one more card in the opening hand. The Encore stop is delegated to
  * tourBuildEncoreRoom.
  *
  * @param array $cardsData ['cards' => [...]] as from tcgLoadCardsData()
@@ -241,15 +289,21 @@ function tourBuildRoom(array $run, array $cardsData): array {
         'p2' => tourBankSuccessLives($p2Main, intval($ps['head']['p2'] ?? 0), $cardMap),
     ];
 
-    $stageCard = null;
-    if ($isBoss) {
-        $stageCard = (string)($ps['boss']['stage_card'] ?? '');
-        $at = $stageCard !== '' ? array_search($stageCard, $p2Main, true) : false;
-        if ($at === false) {
-            throw new RuntimeException('Tour room: the boss Stage Member is not in its deck');
+    // Members the opponent starts with on Stage leave its deck list.
+    $p2Stage = [];
+    foreach ($ps['stage'] ?? [] as $st) {
+        $no = (string)($st['card'] ?? '');
+        $slot = (string)($st['slot'] ?? '');
+        $at = $no !== '' ? array_search($no, $p2Main, true) : false;
+        if ($at === false || !in_array($slot, TOUR_PLAN_STAGE_SLOTS, true) || isset($p2Stage[$slot])) {
+            throw new RuntimeException('Tour room: a starting Stage Member is not in the opponent deck');
         }
         array_splice($p2Main, $at, 1);
+        $p2Stage[$slot] = $no;
     }
+    // The player's own head start: one Member with the Opening Act upgrade, one more when the
+    // Rehearsal roll of this match succeeds. They leave the deck list too.
+    $p1Stage = tourPlayerStageCards($run, $p1Main, $cardMap, $seed, $spot);
 
     $p1Main = tourShuffled($p1Main, $seed, 'open:p1:main');
     $p1Energy = tourShuffled($p1Energy, $seed, 'open:p1:energy');
@@ -289,19 +343,33 @@ function tourBuildRoom(array $run, array $cardsData): array {
     foreach (['p1', 'p2'] as $pid) {
         $state['players'][$pid]['success_lives'] = tourMakeCards($allCards, $banked[$pid]);
     }
-    if ($isBoss) {
-        $member = tourMakeCards($allCards, [$stageCard])[0];
-        if (!isMemberCard($member)) {
-            throw new RuntimeException('Tour room: the boss Stage card is not a Member');
+    foreach (['p1' => $p1Stage, 'p2' => $p2Stage] as $pid => $onStage) {
+        foreach ($onStage as $slot => $no) {
+            $member = tourMakeCards($allCards, [$no])[0];
+            if (!isMemberCard($member)) {
+                throw new RuntimeException('Tour room: a starting Stage card is not a Member');
+            }
+            $member['active'] = true;
+            $state['players'][$pid]['stage'][$slot] = $member;
         }
-        $member['active'] = true;
-        $state['players']['p2']['stage']['center'] = $member;
-        $extra = max(0, intval($ps['boss']['extra_energy'] ?? 0));
-        [$drawn, $rest] = drawCards($state['players']['p2']['energy_deck'], $extra);
-        $state['players']['p2']['energy_deck'] = $rest;
+    }
+    $extraEnergy = [
+        'p1' => tourRunHasPerk($run, 'extra_energy') ? 1 : 0,
+        'p2' => $isBoss ? max(0, intval($ps['boss']['extra_energy'] ?? 0)) : 0,
+    ];
+    foreach ($extraEnergy as $pid => $extra) {
+        [$drawn, $rest] = drawCards($state['players'][$pid]['energy_deck'], $extra);
+        $state['players'][$pid]['energy_deck'] = $rest;
         foreach ($drawn as $e) {
             $e['active'] = true;
-            $state['players']['p2']['energy_zone'][] = $e;
+            $state['players'][$pid]['energy_zone'][] = $e;
+        }
+    }
+    if (tourRunHasPerk($run, 'big_hand')) {
+        [$drawn, $rest] = drawCards($state['players']['p1']['main_deck'], 1);
+        $state['players']['p1']['main_deck'] = $rest;
+        foreach ($drawn as $card) {
+            $state['players']['p1']['hand'][] = $card;
         }
     }
     // The CPU keeps its seeded opening hand; the match starts when the player has mulliganed.

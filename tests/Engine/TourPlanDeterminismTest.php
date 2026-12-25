@@ -7,9 +7,10 @@ namespace LLTCG\Tests\Engine;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Live Tour plans: one code always gives the same run (opponents, first player, draft offers,
- * boss board, Encore board), built only from the frozen pool file and never from global random
- * calls. Also guards the pool file itself and the Encore boards it can produce.
+ * Live Tour plans: one code always gives the same run (the map and its paths, every node's opponent,
+ * first player, starting Stage, pay and draft offer, the shop stock, the boss board, the Encore
+ * board), built only from the frozen pool file and never from global random calls. Also guards the
+ * pool file itself and the Encore boards it can produce.
  */
 final class TourPlanDeterminismTest extends TestCase
 {
@@ -32,19 +33,31 @@ final class TourPlanDeterminismTest extends TestCase
         self::$cardMap = tcgBuildCardMap(self::$cardsData);
     }
 
-    /** @return array<int,string> 56 codes: every starter with 8 different numbers. */
+    /** @return array<int,string> 63 codes: every starter with 9 different numbers. */
     private function codes(): array {
         $out = [];
         foreach (TOUR_SEED_STARTERS as $s => $key) {
-            for ($i = 0; $i < 8; $i++) {
+            for ($i = 0; $i < 9; $i++) {
                 $out[] = tourSeedEncode(1, $key, ($s * 1000003 + $i * 7654321 + 17) % (TOUR_SEED_N_MAX + 1));
             }
         }
         return $out;
     }
 
+    /** Plans are built once per code for the whole class (three tests walk the same 63). */
+    private static array $plans = [];
+
     private function plan(string $code): array {
-        return tourPlanBuild($code, self::$pool, self::$cardsData);
+        return self::$plans[$code] ??= tourPlanBuild($code, self::$pool, self::$cardsData);
+    }
+
+    /** Every node of a plan, layer by layer. */
+    private function nodes(array $plan): array {
+        return array_merge(...array_values($plan['layers']));
+    }
+
+    private function isMatch(array $node): bool {
+        return in_array($node['kind'], ['sprint', 'head', 'encore', 'boss'], true);
     }
 
     /** Catalog card. (No PHPUnit array assertion on the catalog itself: those export the whole array.) */
@@ -92,40 +105,167 @@ final class TourPlanDeterminismTest extends TestCase
         $this->assertSame(self::$pool['starters']['liella']['label'], $a['deck_label']);
     }
 
-    public function testPlanShapeForManyCodes(): void {
+    /** The layer table itself: what the client and the texts were written for. */
+    public function testLayerTable(): void {
+        $this->assertSame([1, 3, 3, 3, 3, 2, 1], array_column(TOUR_PLAN_LAYERS, 'width'));
+        $this->assertSame(['sprint'], TOUR_PLAN_LAYERS[0]['fixed']);
+        $this->assertSame(['shop', 'rest'], TOUR_PLAN_LAYERS[5]['fixed']);
+        $this->assertSame(['boss'], TOUR_PLAN_LAYERS[6]['fixed']);
+        foreach ([1, 2, 3, 4] as $i) {
+            $this->assertArrayNotHasKey('fixed', TOUR_PLAN_LAYERS[$i]);
+            $kinds = array_keys(TOUR_PLAN_LAYERS[$i]['types']);
+            $this->assertSame([], array_values(array_diff($kinds, ['sprint', 'head', 'encore', 'shop', 'rest'])), "layer $i");
+            $this->assertNotEmpty(array_intersect($kinds, ['sprint', 'head']), "layer $i can always fall back to a match");
+        }
+        $this->assertSame(['sprint', 'head', 'encore', 'boss'], TOUR_PLAN_MATCH_KINDS);
+        $this->assertSame(['center', 'left', 'right'], TOUR_PLAN_STAGE_SLOTS);
+        $this->assertSame(['opening_act', 'extra_energy', 'big_hand'], array_keys(TOUR_PLAN_PERKS));
+        // The most a run can pay stays under the caps of the payout.
+        require_once dirname(__DIR__, 2) . '/src/Game/Tour/TourRun.php';
+        $coins = 0;
+        $medals = 0;
+        foreach (TOUR_PLAN_LAYERS as $row) {
+            $coins += intval($row['coins']);
+            $medals += max(intval($row['medals']), isset($row['fixed']) && in_array('rest', $row['fixed'], true) ? TOUR_REST_MEDALS : 0);
+        }
+        $this->assertSame(260, $coins);
+        $this->assertLessThanOrEqual(TOUR_COIN_RUN_CAP, $coins, 'a full run stays under the Coin cap');
+        $this->assertSame(285, $medals, 'every match won, and the last rest stop at full Stamina');
+    }
+
+    /** Item 1: the map. Widths, kinds, paths that never cross, every node reachable. */
+    public function testMapShapeForManyCodes(): void {
         $codes = $this->codes();
-        $this->assertGreaterThanOrEqual(50, count($codes));
-        $firsts = ['p1' => 0, 'p2' => 0];
+        $this->assertGreaterThanOrEqual(60, count($codes));
+        $widths = array_column(TOUR_PLAN_LAYERS, 'width');
+        $last = count($widths) - 1;
+        $kindsSeen = [];
+        $maps = [];
+        $withEncore = 0;
+        $forks = 0;
         foreach ($codes as $code) {
             $plan = $this->plan($code);
             $starter = self::$pool['starters'][$plan['starter']];
+            $this->assertSame(['starter', 'group', 'deck_label', 'deck', 'layers'], array_keys($plan), $code);
             $this->assertSame(tourSeedDecode($code)['starter'], $plan['starter'], $code);
             $this->assertSame($starter['group'], $plan['group'], $code);
             $this->assertCount(60, $plan['deck']['main'], $code);
             $this->assertCount(12, $plan['deck']['energy'], $code);
 
-            $stops = $plan['stops'];
-            $this->assertCount(5, $stops, $code);
-            $this->assertSame(['sprint', 'sprint', 'encore', 'head', 'boss'], array_column($stops, 'kind'), $code);
-            $this->assertSame(['street', 'livehouse', 'encore', 'arena', 'dome'], array_column($stops, 'venue'), $code);
-            $this->assertSame(['easy', 'normal', 'easy', 'normal', 'hard'], array_column($stops, 'cpu_difficulty'), $code);
-            $this->assertSame([0, 1, 2, 3, 4], array_column($stops, 'index'), $code);
-            $this->assertSame(['p1' => 2, 'p2' => 2], $stops[0]['head'], $code);
-            $this->assertSame(['p1' => 2, 'p2' => 2], $stops[1]['head'], $code);
-            $this->assertSame(['p1' => 1, 'p2' => 1], $stops[3]['head'], $code);
-            $this->assertSame(['p1' => 0, 'p2' => 1], $stops[4]['head'], $code);
+            $layers = $plan['layers'];
+            $this->assertSame($widths, array_map('count', $layers), "$code: layer widths");
+            $encores = 0;
+            $reached = [0 => [0 => true]];
+            foreach ($layers as $i => $nodes) {
+                $row = TOUR_PLAN_LAYERS[$i];
+                $allowed = $row['fixed'] ?? array_keys($row['types']);
+                $this->assertSame(range(0, $widths[$i] - 1), array_keys($nodes), "$code layer $i: lanes are a list");
+                $count = ['shop' => 0, 'rest' => 0, 'match' => 0];
+                foreach ($nodes as $lane => $node) {
+                    $label = "$code node $i-$lane";
+                    $this->assertSame([$i . '-' . $lane, $i, $lane], [$node['id'], $node['index'], $node['lane']], $label);
+                    $this->assertContains($node['kind'], $allowed, $label);
+                    $kindsSeen[$node['kind']] = ($kindsSeen[$node['kind']] ?? 0) + 1;
+                    $venue = ['shop' => 'shop', 'rest' => 'rest', 'encore' => 'encore'][$node['kind']] ?? $row['venue'];
+                    $this->assertSame($venue, $node['venue'], $label);
+                    $encores += $node['kind'] === 'encore' ? 1 : 0;
+                    $count[$this->isMatch($node) ? 'match' : $node['kind']]++;
 
-            $prevGroup = null;
-            foreach ($stops as $i => $stop) {
-                $label = "$code stop $i";
-                $this->assertContains($stop['first'], ['p1', 'p2'], $label);
-                $opp = $stop['opp'];
+                    // Paths: lanes of the next layer, sorted, each once.
+                    $next = $node['next'];
+                    if ($i === $last) {
+                        $this->assertSame([], $next, "$label: the last layer leads nowhere");
+                        continue;
+                    }
+                    $this->assertNotEmpty($next, "$label: a dead end");
+                    $sorted = array_values(array_unique($next));
+                    sort($sorted);
+                    $this->assertSame($sorted, $next, "$label: next is sorted and without repeats");
+                    foreach ($next as $to) {
+                        $this->assertIsInt($to, $label);
+                        $this->assertArrayHasKey($to, $layers[$i + 1], "$label leads to a lane the next layer does not have");
+                        if (isset($reached[$i][$lane])) {
+                            $reached[$i + 1][$to] = true;
+                        }
+                    }
+                    $forks += count($next) > 1 ? 1 : 0;
+                }
+                // Two paths never cross.
+                for ($a = 0; $a < $widths[$i]; $a++) {
+                    for ($b = $a + 1; $b < $widths[$i] && $i < $last; $b++) {
+                        $this->assertLessThanOrEqual(min($nodes[$b]['next']), max($nodes[$a]['next']), "$code layer $i: the paths of lanes $a and $b cross");
+                    }
+                }
+                if ($i >= 1 && $i <= 4) {
+                    $this->assertGreaterThanOrEqual(1, $count['match'], "$code layer $i has a match");
+                    $this->assertLessThanOrEqual(1, $count['shop'], "$code layer $i: one shop at most");
+                    $this->assertLessThanOrEqual(1, $count['rest'], "$code layer $i: one rest stop at most");
+                }
+            }
+            foreach ($layers as $i => $nodes) {
+                $got = array_keys($reached[$i] ?? []);
+                sort($got);
+                $this->assertSame(array_keys($nodes), $got, "$code layer $i: every node can be reached from the first one");
+            }
+            $this->assertLessThanOrEqual(1, $encores, "$code: one Encore per map at most");
+            $withEncore += $encores;
+            $this->assertSame(['sprint'], array_column($layers[0], 'kind'), $code);
+            $this->assertSame(['shop', 'rest'], array_column($layers[5], 'kind'), $code);
+            $this->assertSame(['boss'], array_column($layers[6], 'kind'), $code);
+            $this->assertSame([[0], [0]], array_column($layers[5], 'next'), "$code: both backstage nodes lead to the Dome");
+            $this->assertSame([[0, 1, 2]], array_column($layers[0], 'next'), "$code: the first node leads everywhere");
+
+            $this->assertSame([], tourPlanMissingCards($plan, self::$cardMap), "$code: every card of the plan is in the catalog");
+            $maps[json_encode(array_map(static fn(array $nodes): array => array_map(static fn(array $n): array => [$n['kind'], $n['next']], $nodes), $layers))] = true;
+        }
+        foreach (['sprint', 'head', 'encore', 'boss', 'shop', 'rest'] as $kind) {
+            $this->assertGreaterThan(0, $kindsSeen[$kind] ?? 0, "no $kind node in " . count($codes) . ' maps');
+        }
+        $this->assertGreaterThan(5, $withEncore, 'some maps hold an Encore');
+        $this->assertLessThan(count($codes), $withEncore, 'and some do not');
+        $this->assertGreaterThan(count($codes) * 3, $forks, 'the maps do branch');
+        $this->assertGreaterThan(count($codes) - 5, count($maps), 'the maps differ from code to code');
+    }
+
+    /** Item 1: what a match node holds. */
+    public function testMatchNodesForManyCodes(): void {
+        $firsts = ['p1' => 0, 'p2' => 0];
+        $last = count(TOUR_PLAN_LAYERS) - 1;
+        $stageCount = 0;
+        foreach ($this->codes() as $code) {
+            $plan = $this->plan($code);
+            $encoreBoard = null;
+            foreach ($this->nodes($plan) as $node) {
+                $i = $node['index'];
+                $row = TOUR_PLAN_LAYERS[$i];
+                $label = "$code node {$node['id']} ({$node['kind']})";
+                if (!$this->isMatch($node)) {
+                    foreach (['opp', 'stage', 'offer', 'pay', 'head', 'first', 'cpu_difficulty', 'encore', 'boss'] as $key) {
+                        $this->assertArrayNotHasKey($key, $node, "$label $key");
+                    }
+                    continue;
+                }
+                $isEncore = $node['kind'] === 'encore';
+                $this->assertSame($isEncore ? 'easy' : $row['cpu'], $node['cpu_difficulty'], $label);
+                $this->assertSame(TOUR_PLAN_HEAD[$node['kind']], $node['head'], $label);
+                $this->assertSame(['coins' => $row['coins'], 'medals' => $row['medals']], $node['pay'], $label);
+                $this->assertGreaterThan(0, $node['pay']['coins'], $label);
+                $this->assertGreaterThan(0, $node['pay']['medals'], $label);
+                $this->assertContains($node['first'], ['p1', 'p2'], $label);
+                $this->assertSame($i < $last, isset($node['offer']), $label);
+                $this->assertSame($node['kind'] === 'boss', isset($node['boss']), $label);
+                $this->assertSame($isEncore, isset($node['encore']), $label);
+                $this->assertSame(!$isEncore, isset($node['stage']), $label);
+
+                $opp = $node['opp'];
+                $this->assertSame(['group', 'starter', 'deck_label', 'main', 'energy', 'aces'], array_keys($opp), $label);
                 $oppStarter = self::$pool['starters'][$opp['starter']] ?? null;
                 $this->assertIsArray($oppStarter, $label);
                 $this->assertSame($oppStarter['group'], $opp['group'], $label);
                 $this->assertSame($oppStarter['label'], $opp['deck_label'], $label);
                 $this->assertNotSame($plan['group'], $opp['group'], "$label: opponent is from another group");
                 $this->assertCount(60, $opp['main'], $label);
+                $this->assertCount(12, $opp['energy'], $label);
                 $this->assertSame($oppStarter['energy'], $opp['energy'], $label);
 
                 // Every opponent list is a legal deck.
@@ -133,7 +273,7 @@ final class TourPlanDeterminismTest extends TestCase
                 $this->assertTrue($check['valid'], $label . ': ' . implode('; ', $check['errors']));
 
                 // Exactly the planned number of the starter's weakest cards were replaced, same type.
-                $want = [0, 3, 0, 6, 10][$i];
+                $want = $isEncore ? 0 : intval($row['upgrades']);
                 $changed = [];
                 foreach ($opp['main'] as $idx => $no) {
                     if ($no !== $oppStarter['main'][$idx]) {
@@ -155,124 +295,238 @@ final class TourPlanDeterminismTest extends TestCase
                 sort($expectIdx);
                 $this->assertSame($expectIdx, $changed, "$label: the weakest cards are the ones replaced");
 
-                // Cards to watch: up to three, all in the list.
+                // Cards to watch: up to three, all in the list; the upgrade cards first.
                 $this->assertNotEmpty($opp['aces'], $label);
                 $this->assertLessThanOrEqual(3, count($opp['aces']), $label);
+                $fresh = 0;
                 foreach ($opp['aces'] as $ace) {
                     $this->assertContains($ace, $opp['main'], "$label: ace $ace");
+                    $fresh += in_array($ace, $oppStarter['main'], true) ? 0 : 1;
                 }
-                if ($want >= 3) {
-                    foreach ($opp['aces'] as $ace) {
-                        $this->assertNotContains($ace, $oppStarter['main'], "$label: aces are the upgrade cards");
-                    }
-                } else {
+                $this->assertSame(min(3, $want), $fresh, "$label: aces are the upgrade cards, topped up from the starter's");
+                if ($want === 0) {
                     $this->assertSame($oppStarter['aces'], $opp['aces'], $label);
                 }
 
-                if ($stop['kind'] === 'encore') {
-                    $this->assertSame('p2', $stop['first'], $label);
-                    $this->assertSame($stops[1]['opp']['starter'], $opp['starter'], "$label: Encore reuses stop 1's starter");
-                    $this->assertArrayHasKey('encore', $stop, $label);
-                } else {
-                    $this->assertNotSame($prevGroup, $opp['group'], "$label: group differs from the previous match stop");
-                    $prevGroup = $opp['group'];
-                    $firsts[$stop['first']]++;
-                    $this->assertArrayNotHasKey('encore', $stop, $label);
+                if ($isEncore) {
+                    $this->assertSame('p2', $node['first'], $label);
+                    $this->assertSame($oppStarter['main'], $opp['main'], "$label: the Encore opponent is a plain starter");
+                    $encoreBoard = $node['encore'];
+                    $this->assertSame(tourEncorePlan($code, self::$pool, $plan['group'], self::$cardMap), $encoreBoard, "$label: the board of this code");
+                    continue;
                 }
-                $this->assertSame($i < 4, isset($stop['offer']), $label);
-                $this->assertSame($i === 4, isset($stop['boss']), $label);
-            }
+                $firsts[$node['first']]++;
 
-            // The boss's Stage Member: a Member of the boss list costing at most 9, the dearest such.
-            $boss = $stops[4];
-            $stageCard = $boss['boss']['stage_card'];
-            $this->assertSame(1, $boss['boss']['extra_energy'], $code);
-            $this->assertContains($stageCard, $boss['opp']['main'], $code);
-            $this->assertSame(self::MEMBER, $this->card($stageCard)['card_type'], $code);
-            $cost = intval($this->card($stageCard)['cost']);
-            $this->assertLessThanOrEqual(9, $cost, $code);
-            foreach ($boss['opp']['main'] as $no) {
-                $c = $this->card($no);
-                if ($c['card_type'] === self::MEMBER && intval($c['cost']) <= 9) {
-                    $this->assertLessThanOrEqual($cost, intval($c['cost']), "$code: $no costs more than the chosen Stage Member");
+                // Members the opponent starts with on Stage: one per cost cap, the dearest Member of its
+                // list under the cap, centre first, each list position used once.
+                $caps = $row['stage'];
+                $this->assertNotEmpty($caps, $label);
+                $this->assertCount(count($caps), $node['stage'], $label);
+                $this->assertSame(array_slice(['center', 'left', 'right'], 0, count($caps)), array_column($node['stage'], 'slot'), $label);
+                $left = $opp['main'];
+                foreach ($node['stage'] as $n => $st) {
+                    $this->assertSame(['slot', 'card'], array_keys($st), $label);
+                    $at = array_search($st['card'], $left, true);
+                    $this->assertNotFalse($at, "$label: Stage card {$st['card']} is not (or no longer) in the opponent's list");
+                    $card = $this->card($st['card']);
+                    $this->assertSame(self::MEMBER, $card['card_type'], $label);
+                    $cost = intval($card['cost']);
+                    $this->assertLessThanOrEqual($caps[$n], $cost, "$label slot {$st['slot']}");
+                    foreach ($left as $no) {
+                        $c = $this->card($no);
+                        if ($c['card_type'] === self::MEMBER && intval($c['cost']) <= $caps[$n]) {
+                            $this->assertLessThanOrEqual($cost, intval($c['cost']), "$label: $no costs more than the chosen Stage Member");
+                        }
+                    }
+                    unset($left[$at]);
+                    $stageCount++;
+                }
+                if ($node['kind'] === 'boss') {
+                    $this->assertSame(['stage_card' => $node['stage'][0]['card'], 'extra_energy' => 1], $node['boss'], $label);
+                    $this->assertCount(2, $node['stage'], $label);
                 }
             }
         }
-        // Who goes first is a coin per stop: over 224 match stops both sides must come up often.
-        $this->assertGreaterThan(60, $firsts['p1']);
-        $this->assertGreaterThan(60, $firsts['p2']);
+        // Who goes first is a coin per node: both sides must come up often.
+        $this->assertGreaterThan(150, $firsts['p1']);
+        $this->assertGreaterThan(150, $firsts['p2']);
+        $this->assertGreaterThan(600, $stageCount);
     }
 
-    public function testDraftOffersForManyCodes(): void {
+    /** Item 1: draft offers of every match node, and the stock of every shop. */
+    public function testOffersAndShopStockForManyCodes(): void {
+        $offers = 0;
+        $shops = 0;
+        $perkPairs = [];
         foreach ($this->codes() as $code) {
             $plan = $this->plan($code);
             $starter = self::$pool['starters'][$plan['starter']];
             $group = self::$pool['groups'][$plan['group']];
             $rank = ['M' => array_flip(array_column($group['members'], 'no')), 'L' => array_flip(array_column($group['lives'], 'no'))];
             $size = ['M' => count($group['members']), 'L' => count($group['lives'])];
-            $identities = [];
-            $all = [];
-            foreach ([0, 1, 2, 3] as $d) {
-                $offer = $plan['stops'][$d]['offer'];
-                $this->assertCount(3, $offer, "$code offer $d");
-                $shape = $d % 2 === 0 ? ['M', 'M', 'M'] : ['M', 'M', 'L'];
-                [$lo, $hi] = [[0.30, 0.70], [0.20, 0.55], [0.10, 0.40], [0.00, 0.25]][$d];
-                foreach ($offer as $slot => $no) {
-                    $label = "$code offer $d slot $slot ($no)";
+
+            /** One list of three cards the player may put into the deck. */
+            $checkList = function (array $nos, array $shape, ?array $band, string $label) use ($plan, $starter, $rank, $size): void {
+                $this->assertCount(3, $nos, $label);
+                $names = [];
+                foreach ($nos as $slot => $no) {
+                    $here = "$label slot $slot ($no)";
                     $card = $this->card($no);
                     $type = $shape[$slot];
-                    $this->assertSame($type === 'L' ? self::LIVE : self::MEMBER, $card['card_type'], $label);
-                    $this->assertNotSame(self::ENERGY, $card['card_type'], $label);
-                    $this->assertNotContains((string)($card['rarity'] ?? ''), ['SD', 'SD2'], $label);
-                    $this->assertFalse($this->hasPoint($no), "$label carries deck points");
-                    $this->assertTrue(isset($rank[$type][$no]), "$label is in the group's pool");
-                    $this->assertTrue(deckgenCardMatchesGroupFilter($card, $plan['group']), $label);
-                    $this->assertLessThan(4, tcgCountCopiesByIdentity($starter['main'], $no), $label);
+                    $this->assertSame($type === 'L' ? self::LIVE : self::MEMBER, $card['card_type'], $here);
+                    $this->assertNotContains((string)($card['rarity'] ?? ''), ['SD', 'SD2'], $here);
+                    $this->assertFalse($this->hasPoint($no), "$here carries deck points");
+                    $this->assertTrue(isset($rank[$type][$no]), "$here is in the group's pool");
+                    $this->assertTrue(deckgenCardMatchesGroupFilter($card, $plan['group']), $here);
+                    $this->assertLessThan(4, tcgCountCopiesByIdentity($starter['main'], $no), $here);
                     if ($type === 'L') {
                         $this->assertSame([], array_values(array_diff($this->liveColors($card), $starter['member_colors'])),
-                            "$label needs a colour the starter's Members do not have");
-                    } else {
-                        // Members always come from the rising rank band (their bands are never empty).
+                            "$here needs a colour the starter's Members do not have");
+                    } elseif ($band !== null) {
+                        // Members always come from the rank band (their bands are never empty).
+                        [$lo, $hi] = $band;
                         $share = $rank[$type][$no] / $size[$type];
-                        $this->assertGreaterThanOrEqual(floor($lo * $size[$type]) / $size[$type], $share, $label);
-                        $this->assertLessThan($hi + 1 / $size[$type], $share, $label);
+                        $this->assertGreaterThanOrEqual(floor($lo * $size[$type]) / $size[$type], $share, $here);
+                        $this->assertLessThan($hi + 1 / $size[$type], $share, $here);
                     }
-                    $identities[tcgDeckCopyIdentity($no)] = true;
-                    $all[] = $no;
-                }
-            }
-            $this->assertCount(12, $all, $code);
-            $this->assertCount(12, $identities, "$code: twelve offers, twelve different cards");
-
-            // Whatever is picked, the deck stays legal: put each offer over the weakest card of its type.
-            foreach ([0, 1, 2, 3] as $d) {
-                foreach ($plan['stops'][$d]['offer'] as $no) {
+                    $names[(string)$card['name']] = true;
+                    // Whatever is taken, the deck stays legal: put it over the weakest card of its type.
                     $main = $starter['main'];
-                    $isLive = $this->card($no)['card_type'] === self::LIVE;
-                    $main[$isLive ? $starter['weak_lives'][0] : $starter['weak_members'][0]] = $no;
+                    $main[$type === 'L' ? $starter['weak_lives'][0] : $starter['weak_members'][0]] = $no;
                     $check = tcgValidateDeckLists($main, $starter['energy'], self::$cardMap, null);
-                    $this->assertTrue($check['valid'], "$code $no: " . implode('; ', $check['errors']));
+                    $this->assertTrue($check['valid'], "$here: " . implode('; ', $check['errors']));
                 }
+                $this->assertCount(3, $names, "$label: three different names");
+            };
+
+            $before = [];
+            foreach ($plan['layers'] as $i => $nodes) {
+                $row = TOUR_PLAN_LAYERS[$i];
+                $here = [];
+                foreach ($nodes as $node) {
+                    $label = "$code node {$node['id']}";
+                    if (isset($node['offer'])) {
+                        $checkList($node['offer'], $row['shape'], $row['band'], "$label offer");
+                        foreach ($node['offer'] as $no) {
+                            $id = tcgDeckCopyIdentity($no);
+                            $this->assertArrayNotHasKey($id, $before, "$label: $no was already offered in an earlier layer");
+                            $here[$id] = true;
+                        }
+                        $offers++;
+                    }
+                    if ($node['kind'] !== 'shop') {
+                        $this->assertArrayNotHasKey('stock', $node, $label);
+                        continue;
+                    }
+                    $stock = $node['stock'];
+                    $this->assertSame(['cards', 'perks', 'stamina'], array_keys($stock), $label);
+                    $this->assertSame(50, $stock['stamina'], $label);
+                    $this->assertSame([['no', 'price'], ['no', 'price'], ['no', 'price']], array_map('array_keys', $stock['cards']), $label);
+                    $this->assertSame([45, 45, 55], array_column($stock['cards'], 'price'), "$label: two Members and a Live");
+                    $checkList(array_column($stock['cards'], 'no'), ['M', 'M', 'L'], TOUR_PLAN_SHOP_BAND, "$label stock");
+                    $this->assertCount(2, $stock['perks'], $label);
+                    $ids = array_column($stock['perks'], 'id');
+                    $this->assertCount(2, array_unique($ids), "$label: two different run upgrades");
+                    foreach ($stock['perks'] as $perk) {
+                        $this->assertSame(['id', 'price'], array_keys($perk), $label);
+                        $this->assertSame(TOUR_PLAN_PERKS[$perk['id']] ?? null, $perk['price'], "$label {$perk['id']}");
+                    }
+                    sort($ids);
+                    $perkPairs[implode('+', $ids)] = true;
+                    $shops++;
+                }
+                // Offers of one layer are alternatives; they count as offered for the layers after it.
+                $before += $here;
             }
         }
+        $this->assertGreaterThan(500, $offers);
+        $this->assertGreaterThan(100, $shops);
+        $this->assertCount(3, $perkPairs, 'every pair of run upgrades is stocked somewhere');
     }
 
     // ── 8. Different codes differ ────────────────────────────────────────────────────────────
 
     public function testDifferentNumberChangesTheRun(): void {
+        $firstSame = [];
         foreach (TOUR_SEED_STARTERS as $key) {
             $base = $this->plan(tourSeedEncode(1, $key, 1234567));
             foreach ([1234568, 1, 99999999] as $n) {
                 $other = $this->plan(tourSeedEncode(1, $key, $n));
                 $this->assertSame($base['starter'], $other['starter']);
                 $this->assertSame($base['deck'], $other['deck'], 'the starting deck depends on the deck index only');
-                $sig = static fn(array $p): string => json_encode([
-                    array_column($p['stops'], 'offer'),
-                    array_map(static fn($s) => [$s['opp']['starter'], $s['opp']['main']], $p['stops']),
-                ]);
+                $sig = fn(array $p): string => json_encode(array_map(
+                    static fn(array $n): array => [$n['kind'], $n['next'], $n['offer'] ?? null, $n['opp']['starter'] ?? null, $n['opp']['main'] ?? null, $n['stock'] ?? null],
+                    $this->nodes($p)
+                ));
                 $this->assertNotSame($sig($base), $sig($other), "$key: N 1234567 vs $n");
+                // Already the first node, which every map has, differs in what it offers or whom it meets.
+                $first = static fn(array $p): string => json_encode([$p['layers'][0][0]['offer'], $p['layers'][0][0]['opp']['starter'], $p['layers'][0][0]['first']]);
+                $firstSame[$key][] = $first($base) === $first($other);
             }
         }
+        $same = array_sum(array_map(static fn(array $l): int => count(array_filter($l)), $firstSame));
+        $this->assertLessThan(3, $same, 'the first node differs from code to code');
+    }
+
+    /** A layer table passed in replaces the default one: the plan follows it exactly. */
+    public function testPlanFollowsTheLayerTableItIsGiven(): void {
+        $row = static fn(array $kinds, array $over = []): array => $over + [
+            'width' => count($kinds), 'fixed' => $kinds, 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 0,
+            'stage' => [4], 'shape' => ['M', 'M', 'L'], 'band' => [0.1, 0.6], 'coins' => 7, 'medals' => 9,
+        ];
+        $table = [$row(['sprint']), $row(['shop', 'encore', 'rest', 'head'], ['stage' => [9, 4, 2]]), $row(['boss'], ['stage' => []])];
+        $code = tourSeedEncode(1, 'muse', 2468);
+        $plan = tourPlanBuild($code, self::$pool, self::$cardsData, $table);
+        $this->assertSame(json_encode($plan), json_encode(tourPlanBuild($code, self::$pool, self::$cardsData, $table)));
+        $this->assertSame([['sprint'], ['shop', 'encore', 'rest', 'head'], ['boss']], array_map(static fn($l) => array_column($l, 'kind'), $plan['layers']));
+        $this->assertSame([[0, 1, 2, 3]], array_column($plan['layers'][0], 'next'));
+        $this->assertSame([[0], [0], [0], [0]], array_column($plan['layers'][1], 'next'));
+        $this->assertSame(['coins' => 7, 'medals' => 9], $plan['layers'][1][3]['pay']);
+        $this->assertSame(['center', 'left', 'right'], array_column($plan['layers'][1][3]['stage'], 'slot'), 'three caps, three slots');
+        $this->assertSame([], $plan['layers'][2][0]['stage'], 'no cap, nobody on Stage');
+        $this->assertSame('', $plan['layers'][2][0]['boss']['stage_card']);
+        $this->assertSame([], tourPlanMissingCards($plan, self::$cardMap));
+        // The streams are per node, so a node keeps its opponent whatever else the table holds.
+        $other = tourPlanBuild($code, self::$pool, self::$cardsData, [$row(['sprint']), $row(['rest', 'rest', 'rest', 'head'], ['stage' => [9, 4, 2]]), $row(['boss'])]);
+        $this->assertSame($plan['layers'][1][3]['opp'], $other['layers'][1][3]['opp']);
+        $this->assertSame($plan['layers'][1][3]['first'], $other['layers'][1][3]['first']);
+    }
+
+    /** The path rules, on tables of other widths than the default one. */
+    public function testPathsNeverCrossForAnyWidths(): void {
+        $checked = 0;
+        foreach ([[1, 2, 3, 4, 1], [1, 4, 2, 4, 3, 1], [2, 5, 5, 1], [3, 3, 3], [1, 5, 1, 5, 2]] as $widths) {
+            $layers = array_map(static fn(int $w): array => ['width' => $w], $widths);
+            for ($n = 0; $n < 60; $n++) {
+                $code = tourSeedEncode(1, 'muse', 1000 + $n * 7919);
+                $edges = tourPlanMapEdges($code, $layers);
+                $this->assertSame($edges, tourPlanMapEdges($code, $layers));
+                $this->assertCount(count($widths), $edges);
+                foreach ($edges as $i => $rows) {
+                    $label = $code . ' ' . json_encode($widths) . " layer $i";
+                    $this->assertCount($widths[$i], $rows, $label);
+                    if ($i === count($widths) - 1) {
+                        $this->assertSame(array_fill(0, $widths[$i], []), $rows, $label);
+                        continue;
+                    }
+                    $seen = [];
+                    $floor = 0;
+                    foreach ($rows as $lane => $list) {
+                        $this->assertNotEmpty($list, "$label lane $lane");
+                        $sorted = array_values(array_unique($list));
+                        sort($sorted);
+                        $this->assertSame($sorted, $list, "$label lane $lane");
+                        $this->assertGreaterThanOrEqual($floor, min($list), "$label lane $lane crosses the lane before it");
+                        $this->assertLessThan($widths[$i + 1], max($list), "$label lane $lane");
+                        $floor = max($list);
+                        $seen += array_flip($list);
+                    }
+                    $this->assertCount($widths[$i + 1], $seen, "$label: a node of the next layer has no way in");
+                    $checked++;
+                }
+            }
+        }
+        $this->assertGreaterThan(900, $checked);
     }
 
     public function testDeckIndexChangesTheStarter(): void {
@@ -605,11 +859,12 @@ final class TourPlanDeterminismTest extends TestCase
         $generated = 0;
         $fallbacks = 0;
         foreach ($this->codes() as $code) {
-            $plan = $this->plan($code);
-            $enc = $plan['stops'][2]['encore'];
+            $group = self::$pool['starters'][tourSeedDecode($code)['starter']]['group'];
+            $plan = ['group' => $group];
+            $enc = tourEncorePlan($code, self::$pool, $group, self::$cardMap);
             $info = null;
             $again = tourEncorePlan($code, self::$pool, $plan['group'], self::$cardMap, $info);
-            $this->assertSame($enc, $again, "$code: the Encore is part of the plan and repeatable");
+            $this->assertSame($enc, $again, "$code: the Encore board of a code is repeatable");
             $this->assertIsBool($info['fallback']);
             $this->assertLessThanOrEqual(TOUR_ENCORE_ATTEMPTS, $info['attempts']);
             if ($info['fallback']) {
@@ -621,7 +876,7 @@ final class TourPlanDeterminismTest extends TestCase
             $this->assertEncoreBoardHolds($enc, $plan['group'], "encore $code");
         }
         // The stored fallback is a safety net, not the normal case.
-        $this->assertGreaterThanOrEqual(50, $generated, "generated $generated, fallback $fallbacks");
+        $this->assertGreaterThanOrEqual(56, $generated, "generated $generated, fallback $fallbacks");
     }
 
     public function testEncoreFallsBackWhenNoBoardCanBeGenerated(): void {
@@ -684,8 +939,8 @@ final class TourPlanDeterminismTest extends TestCase
         }
         foreach (TOUR_SEED_STARTERS as $i => $key) {
             $code = tourSeedEncode(1, $key, 424243 + $i * 1299709);
-            $plan = $this->plan($code);
-            $boards[] = [$plan['group'], $key, $plan['stops'][2]['encore'], "encore $code"];
+            $group = self::$pool['starters'][$key]['group'];
+            $boards[] = [$group, $key, tourEncorePlan($code, self::$pool, $group, self::$cardMap), "encore $code"];
         }
 
         $lines = 0;
