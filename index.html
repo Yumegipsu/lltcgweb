@@ -3476,7 +3476,7 @@ try {
 <script src="client/js/spectate-pip.js?v=3"></script>
 <script src="client/js/resign-escape.js?v=1"></script>
 <script src="client/js/game-sync.js?v=79"></script>
-<script src="client/js/state-apply.js?v=93"></script>
+<script src="client/js/state-apply.js?v=94"></script>
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
@@ -25159,6 +25159,25 @@ async function playPostLiveRevealOutcomes(fromState, final, myId) {
   const moves = postLiveRevealOutcomeMoves(fromState, final);
   if (!moves.length) return false;
   const playback = deepCloneState(fromState);
+  // The board can already be painted from a later state (the round was settled while
+  // the results panel was still up), which empties the slots before these flights are
+  // asked for. With no card on the mat there is nothing to fly from and it just
+  // vanished: put the storage cards back for this frame first.
+  const sourceOnMat = (m) => {
+    if (m.from?.zone !== 'live' || !m.iid) return true;
+    const prefix = m.from.pid === myId ? 'my' : 'opp';
+    for (let i = 0; i < 3; i++) {
+      const cardEl = el(`${prefix}-live-${i}`)?.querySelector('.lcard');
+      if (cardEl && String(cardEl.dataset.iid) === String(m.iid)) return true;
+    }
+    return false;
+  };
+  if (!moves.every(sourceOnMat) && typeof syncLiveStorageSlotsFromState === 'function') {
+    syncLiveStorageSlotsFromState(playback, myId);
+    layoutLiveSlots('my');
+    layoutLiveSlots('opp');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
   const prevRects = collectCardRects();
   const handBefore = collectHandSlotRects();
   G._animHideIids = animHideIidsForMoves(playback, moves);
@@ -26149,12 +26168,18 @@ function logWasTruncated(prev, next) {
   return pl[0]?.msg !== nl[0]?.msg && pl[0]?.ts !== nl[0]?.ts;
 }
 
-function resyncGameLogFromState(s) {
+function resyncGameLogFromState(s, prev = null) {
   G._prevLogLen = 0;
   G._announceBaseline = (s?.log || []).length;
   G._logFollowTail = true;
   clearOpponentSkillWaitLogKey();
-  primeReplayEmptyLivePresentedFromLog(s);
+  // The server keeps only the newest log lines, so in a long match every update looks
+  // like a rebuilt log and lands here. The round the board has not left yet is still
+  // owed its "No Lives" presentation: sealing it here made its storage cards vanish.
+  const owedTurn = (prev && prev !== s && prev.turn != null
+      && typeof isMainOrActivePhase === 'function' && !isMainOrActivePhase(prev.phase))
+    ? Number(prev.turn) : null;
+  primeReplayEmptyLivePresentedFromLog(s, owedTurn);
   const logEl = el('game-log');
   if (logEl) logEl.innerHTML = '';
   renderLog(s?.log || [], 0);
@@ -26166,7 +26191,7 @@ function catchUpGameLog(next, prev = null) {
   if (!next?.log) return;
   prev = prev ?? G.gameState;
   if (prev && logWasTruncated(prev, next)) {
-    resyncGameLogFromState(next);
+    resyncGameLogFromState(next, prev);
     return;
   }
   renderLog(next.log, G._prevLogLen || 0);
@@ -26593,6 +26618,18 @@ async function forceOwnTimeout() {
   }
 }
 
+/** The card's element in its Live storage slot, if it is still on the mat there. */
+function liveStorageSourceCardEl(m, myId) {
+  if (m?.from?.zone !== 'live' || !m.iid) return null;
+  const prefix = m.from.pid === myId ? 'my' : 'opp';
+  for (let i = 0; i < 3; i++) {
+    for (const cardEl of (el(`${prefix}-live-${i}`)?.querySelectorAll('.lcard.live-card') || [])) {
+      if (liveCardIidKey(cardEl.dataset.iid) === liveCardIidKey(m.iid)) return cardEl;
+    }
+  }
+  return null;
+}
+
 async function executeCardMoveAnimation(m, opts) {
   const {
     myId, stateBefore, stateAfter, prevRects, handBefore, handAfter,
@@ -26653,7 +26690,11 @@ async function executeCardMoveAnimation(m, opts) {
     layoutLiveSlots(m.from.pid === myId ? 'my' : 'opp');
   }
   const cardEl = document.querySelector(`[data-iid="${CSS.escape(m.iid)}"]`);
-  if (isLiveStorageExit && cardEl && domCardAtMoveLoc(cardEl, m.to, myId)) {
+  // The board can already be painted from a later state (the next turn arrived while the
+  // results were still on screen): the card is then in its destination pile AND still in
+  // storage. That is not a ghost, so fly it from storage instead of dropping the flight.
+  const liveSrcEl = isLiveStorageExit ? liveStorageSourceCardEl(m, myId) : null;
+  if (isLiveStorageExit && !liveSrcEl && cardEl && domCardAtMoveLoc(cardEl, m.to, myId)) {
     markLiveStorageSourceGone(m.iid, m.from, myId);
     settleMovementPresentation(reservation.key);
     if (m.to?.zone === 'waiting_room' && typeof wrPileRevealPendingMove === 'function') {
@@ -26663,7 +26704,9 @@ async function executeCardMoveAnimation(m, opts) {
     }
     return;
   }
-  let fr = fromRectFromSavedPrev({ iid: m.iid }, m.from, prevRects);
+  // Saved rects are keyed by card and the destination copy would win; use the slot's.
+  let fr = (liveSrcEl && cardEl && cardEl !== liveSrcEl) ? rectFromEl(liveSrcEl) : null;
+  if (!fr) fr = fromRectFromSavedPrev({ iid: m.iid }, m.from, prevRects);
   if (!fr && cardEl && domCardAtMoveLoc(cardEl, m.from, myId)) {
     const domRect = rectFromEl(cardEl);
     if (domRect?.width > 2 && domRect?.height > 2) fr = domRect;
@@ -27523,7 +27566,7 @@ async function playLogSyncedSequence(prev, final, newEntries, myId) {
   // Own this playback generation so board catch-up / a newer apply can kill this
   // loop without relying on _presentationAborted (cleared at every applyStateUpdate).
   const syncEpoch = bumpLogSyncEpoch();
-  if (logWasTruncated(prev, final)) resyncGameLogFromState(final);
+  if (logWasTruncated(prev, final)) resyncGameLogFromState(final, prev);
   const batchEmpty = batchHasEmptyLiveSkipEntries(newEntries);
   const livePrev = batchEmpty ? (effectiveEmptyLiveRoundPrev(prev, final) || prev) : prev;
   const emptySkip = !liveSetPlacementInProgress(final)
@@ -39424,7 +39467,7 @@ function mkNoImg(card){
 }
 </script>
 <script src="client/js/live-round-director.js?v=3"></script>
-<script src="client/js/spectacle.js?v=138"></script>
+<script src="client/js/spectacle.js?v=139"></script>
 <script src="client/js/board-render.js?v=55"></script>
 <script src="client/js/components/board-zones.js?v=2"></script>
 <script src="client/js/cpu-policy-data.js?v=1"></script>

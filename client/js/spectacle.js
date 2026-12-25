@@ -1432,12 +1432,24 @@ function settleStaleLiveStorageFlipCard(cardEl, card, s, flipKeys, flipKey) {
 }
 
 /** Remove live-storage flip shells left over after performance / main-phase polls. */
-function sweepStaleLiveStorageFlipDom(s, myId = G.playerId) {
+function sweepStaleLiveStorageFlipDom(s, myId = G.playerId, opts = {}) {
   if (!s?.players || G._perfSpectacleActive || G._liveSpectacleGateRunning) return false;
   if (G._liveStorageRevealRunning) return false;
   if (G._liveRoundPlaybackActive && G._liveRevealFlips?.size) return false;
   const flipKeys = G._liveRevealFlips || new Set();
   const oppId = myId === 'p1' ? 'p2' : 'p1';
+  // Closing the performance screen: the board may already be a later state (the round
+  // was settled while the results were still up) with storage empty. Cards that still
+  // owe a flight to the Success zone / Waiting Room stay on the mat until it plays.
+  const held = opts.keepOwedExits ? G._livePostRevealBoard : null;
+  const owesExit = (pid, cardEl) => {
+    const iid = cardEl?.dataset?.iid;
+    if (!held || !iid) return false;
+    if (typeof liveStorageStillNeedsOutcomeExits !== 'function'
+        || !liveStorageStillNeedsOutcomeExits(held, s)) return false;
+    if (typeof liveStorageDepartureLatched === 'function' && liveStorageDepartureLatched(iid)) return false;
+    return (held.players?.[pid]?.live_zone || []).some(c => String(c?.instance_id) === String(iid));
+  };
   let settled = false;
   for (const [prefix, pid] of [['my', myId], ['opp', oppId]]) {
     const zone = s.players[pid]?.live_zone || [];
@@ -1446,6 +1458,7 @@ function sweepStaleLiveStorageFlipDom(s, myId = G.playerId) {
       const card = liveZoneCardAtSlot(zone, i);
       const cardEl = slotEl?.querySelector('.lcard.live-card');
       if (!card) {
+        if (owesExit(pid, cardEl)) continue;
         if (slotEl && cardEl && !liveStorageFlipPlaybackActive(flipKeys, `${pid}:empty-${i}`)) {
           slotEl.innerHTML = '';
           settled = true;
@@ -3188,13 +3201,15 @@ function collectPerfSpectacleDoneTurnsFromLog(s) {
   return turns;
 }
 
-function primeReplayEmptyLivePresentedFromLog(s) {
+function primeReplayEmptyLivePresentedFromLog(s, owedTurn = null) {
   if (!s?.log?.length) return;
   let inTurn = 1;
   for (const e of s.log) {
     const t = parseTurnMarker(e.msg);
     if (t != null) inTurn = t;
     if (e.msg !== 'No Lives played this turn.') continue;
+    // Still to be shown: leave it for presentLiveRound (it seals the turn itself).
+    if (owedTurn != null && inTurn === owedTurn && !emptyLiveRoundAlreadyPresented(inTurn)) continue;
     if (!G._emptyLiveRoundPresentedTurns) G._emptyLiveRoundPresentedTurns = new Set();
     G._emptyLiveRoundPresentedTurns.add(inTurn);
     if (!G._perfSpectacleDoneTurns) G._perfSpectacleDoneTurns = new Set();
@@ -7554,7 +7569,7 @@ function perfCloseSpectacle() {
     G._perfLiveRowResize = null;
   }
   document.body.classList.remove('perf-spectacle-active');
-  sweepStaleLiveStorageFlipDom(G.gameState, G.playerId);
+  sweepStaleLiveStorageFlipDom(G.gameState, G.playerId, { keepOwedExits: true });
   const root = el('perf-spectacle');
   if (root) {
     root.classList.remove('show');

@@ -97,4 +97,47 @@ final class LiveStorageExitGuardTest extends TestCase
         $this->assertStringContainsString('if (guards && !emptyRoundPlaying && !tutorialOwesLiveShow(s)', $apply);
         $this->assertStringContainsString('&& !((G._emptyLiveRoundHoldUntil || 0) > Date.now())', $apply);
     }
+
+    public function testAStorageCardStillOnTheMatFliesOutEvenWhenItsPileWasAlreadyPainted(): void
+    {
+        // The next turn can arrive while the results are still on screen: the board is then
+        // painted from it, so the card is in its Success pile / Waiting Room and in storage.
+        $html = $this->src('index.html');
+        $this->assertStringContainsString('function liveStorageSourceCardEl(m, myId) {', $html);
+        $this->assertStringContainsString(
+            'if (isLiveStorageExit && !liveSrcEl && cardEl && domCardAtMoveLoc(cardEl, m.to, myId)) {',
+            $html
+        );
+        $this->assertStringContainsString(
+            'let fr = (liveSrcEl && cardEl && cardEl !== liveSrcEl) ? rectFromEl(liveSrcEl) : null;',
+            $html
+        );
+
+        // Closing the performance screen must not wipe a storage card that still owes its flight.
+        $spectacle = $this->src('client/js/spectacle.js');
+        $this->assertStringContainsString(
+            'sweepStaleLiveStorageFlipDom(G.gameState, G.playerId, { keepOwedExits: true });',
+            $spectacle
+        );
+        $this->assertStringContainsString('if (owesExit(pid, cardEl)) continue;', $spectacle);
+    }
+
+    public function testALongMatchLogRebuildDoesNotSealTheEmptyRoundStillOwed(): void
+    {
+        // The server keeps only the newest log lines, so late in a match every update rebuilds
+        // the log. Sealing the current "No Lives" turn there made its storage cards vanish.
+        $html = $this->src('index.html');
+        $this->assertStringContainsString('function resyncGameLogFromState(s, prev = null) {', $html);
+        $this->assertStringContainsString('primeReplayEmptyLivePresentedFromLog(s, owedTurn);', $html);
+        $this->assertStringContainsString('resyncGameLogFromState(next, prev);', $html);
+        $this->assertStringContainsString('resyncGameLogFromState(final, prev);', $html);
+        $this->assertStringContainsString(
+            'if (truncated) resyncGameLogFromState(s, prev);',
+            $this->src('client/js/state-apply.js')
+        );
+        $this->assertStringContainsString(
+            'if (owedTurn != null && inTurn === owedTurn && !emptyLiveRoundAlreadyPresented(inTurn)) continue;',
+            $this->src('client/js/spectacle.js')
+        );
+    }
 }

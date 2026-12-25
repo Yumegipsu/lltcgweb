@@ -745,7 +745,7 @@
     if (isLiveSetPhase(s.phase)) refreshLiveSetStorageBaseline(s);
     const oppId = G.playerId === 'p1' ? 'p2' : 'p1';
     const truncated = prev && logWasTruncated(prev, s);
-    if (truncated) resyncGameLogFromState(s);
+    if (truncated) resyncGameLogFromState(s, prev);
     // After truncation the panel was fully rebuilt — never treat the whole log
     // as newEntries (that re-played Turn 1 while placing a later card; #182).
     const newEntries = sliceNewLogEntriesForAnim(prev, s, truncated);
