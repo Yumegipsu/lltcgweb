@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LLTCG\Tests\Client;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Two long-standing Live storage display faults:
+ *  - a face-down card in a sideways slot stretched the upright card back over the slot, cropping it;
+ *  - cards leaving storage for the Waiting Room vanished instead of flying out, both when a performer's
+ *    Member cards are discarded as their Live Start begins and when nobody played a Live card (the
+ *    stuck-presentation heals aborted that round while it was still playing).
+ */
+final class LiveStorageExitGuardTest extends TestCase
+{
+    private function src(string $rel): string
+    {
+        return str_replace("\r\n", "\n", (string) file_get_contents(dirname(__DIR__, 2) . '/' . $rel));
+    }
+
+    public function testFaceDownStorageCardShowsTheWholeBackTurnedSideways(): void
+    {
+        $html = $this->src('index.html');
+        $this->assertStringContainsString('function appendLiveFacedownBack(parent) {', $html);
+        $this->assertStringContainsString("wrap.className = 'live-facedown-rot';", $html);
+
+        $render = $this->src('client/js/board-render.js');
+        $this->assertStringContainsString('appendLiveFacedownBack(backFace);', $render);
+        $this->assertStringNotContainsString('appendCardBack(backFace, { landscapeFrame: false });', $render);
+        $this->assertStringContainsString('appendLiveFacedownBack(backFace);', $this->src('client/js/spectacle.js'));
+
+        // index.html links shell-all.css; board.css is the edit copy and must match.
+        foreach (['client/css/shell-all.css', 'client/css/board.css'] as $file) {
+            $css = $this->src($file);
+            $this->assertMatchesRegularExpression(
+                '/\.live-storage-facedown \.live-facedown-rot\{[^}]*rotate\(-90deg\)!important/',
+                $css,
+                $file
+            );
+            $this->assertMatchesRegularExpression(
+                '/\.live-slot-wrap\.opp [^{]*\.live-facedown-rot\{\s*transform:translate\(-50%, -50%\) rotate\(90deg\)!important/',
+                $css,
+                $file
+            );
+            // The card keeps its own shape where the slot is not 88:63 (phone board).
+            $this->assertStringContainsString('width:min(100cqh, calc(100cqw * 63 / 88))!important;', $css, $file);
+        }
+    }
+
+    public function testMemberCardsDiscardedAtLiveStartFlyOutBeforeTheBoardIsRepainted(): void
+    {
+        $spectacle = $this->src('client/js/spectacle.js');
+        $start = strpos($spectacle, 'async function playLiveShowEarlyStorageExits(prior, board, myId) {');
+        $this->assertNotFalse($start);
+        $body = substr($spectacle, $start, strpos($spectacle, "\n}\n", $start) - $start);
+        // Stages that own their exits after the verdict are left alone.
+        $this->assertStringContainsString("['outcomes', 'judge', 'done'].includes(stage)", $body);
+        $this->assertStringContainsString('playLiveStorageWrDiscards(prior, board, myId, { skipInitialRender: true })', $body);
+        // A second caller waits for the flights; it must not go on to paint the slots empty.
+        $this->assertStringContainsString('await G._liveShowEarlyExitPromise;', $body);
+
+        $runner = strpos($spectacle, 'await playLiveShowEarlyStorageExits(prior, board, myId);');
+        $this->assertNotFalse($runner);
+        $paint = strpos($spectacle, 'holdLiveShowStorageBeforeOutcomePaint(prior, board);', $runner);
+        $this->assertNotFalse($paint, 'the runner must fly the cards out before its repaint');
+
+        $apply = $this->src('client/js/state-apply.js');
+        $early = strpos($apply, 'await playLiveShowEarlyStorageExits(prev, s, G.playerId);');
+        $this->assertNotFalse($early);
+        $this->assertGreaterThan($early, strpos($apply, 'commitServerBoardToUi(s);', $early));
+    }
+
+    public function testAnEmptyLiveRoundIsNotAbortedWhileItIsStillPlaying(): void
+    {
+        $spectacle = $this->src('client/js/spectacle.js');
+        $this->assertStringContainsString('if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = Date.now() + 15000;', $spectacle);
+        $this->assertStringContainsString('if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = 0;', $spectacle);
+        // Live cards dumped by a cannot-live effect fly out with the Member cards.
+        $this->assertStringContainsString(
+            'if (revealBoard && collectLiveStorageWrDiscards(revealBoard, next).length) {',
+            $spectacle
+        );
+
+        $html = $this->src('index.html');
+        $this->assertMatchesRegularExpression(
+            '/function releaseStuckPresentation\(opts = \{\}\) \{\n(?:\s*\/\/[^\n]*\n)*\s*if \(!opts\.forceCloseLiveShow && \(G\._emptyLiveRoundHoldUntil \|\| 0\) > Date\.now\(\)\) return;/',
+            $html
+        );
+
+        $sync = $this->src('client/js/game-sync.js');
+        $this->assertStringContainsString('const emptyRoundPresenting = (G._emptyLiveRoundHoldUntil || 0) > Date.now();', $sync);
+        $this->assertStringContainsString('&& !emptyRoundPresenting) {', $sync);
+
+        $apply = $this->src('client/js/state-apply.js');
+        $this->assertStringContainsString('if (guards && !emptyRoundPlaying && !tutorialOwesLiveShow(s)', $apply);
+        $this->assertStringContainsString('&& !((G._emptyLiveRoundHoldUntil || 0) > Date.now())', $apply);
+    }
+}
