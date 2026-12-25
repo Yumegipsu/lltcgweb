@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LLTCG\Tests\Client;
+
+use PHPUnit\Framework\TestCase;
+
+/** Wiring guard for the profile's physical collection (client/js/physical-collection.js). */
+final class PhysicalCollectionGuardTest extends TestCase
+{
+    private function read(string $rel): string
+    {
+        return (string) file_get_contents(dirname(__DIR__, 2) . '/' . $rel);
+    }
+
+    public function testModuleAndStylesAreLoadedBeforeTheProfileCode(): void
+    {
+        $h = $this->read('index.html');
+        $this->assertMatchesRegularExpression('~<link rel="stylesheet" href="client/css/physical-collection\.css\?v=\d+">~', $h);
+        $this->assertMatchesRegularExpression('~<script src="client/js/physical-collection\.js\?v=\d+"></script>~', $h);
+        $this->assertLessThan(
+            strpos($h, 'client/js/social.js?v='),
+            strpos($h, 'client/js/physical-collection.js?v='),
+            'the profile renderer needs TCGPhysical to exist'
+        );
+        // The feature lives in its module, not in the page shell.
+        $this->assertStringNotContainsString('physical_add', $h);
+        $this->assertStringNotContainsString('overlay-physical', $h);
+    }
+
+    public function testProfileRendersAndBindsTheSection(): void
+    {
+        $social = $this->read('client/js/social.js');
+        $this->assertStringContainsString('global.TCGPhysical.profileSectionHtml(p, self)', $social);
+        $this->assertStringContainsString('global.TCGPhysical.bindProfileSection(root, p)', $social);
+    }
+
+    public function testModuleUsesOnlyItsOwnServerActions(): void
+    {
+        $js = $this->read('client/js/physical-collection.js');
+        preg_match_all("/accountPost\('([a-z_]+)'/", $js, $m);
+        $actions = array_values(array_unique($m[1]));
+        sort($actions);
+        $this->assertSame(['physical_add', 'physical_get', 'physical_remove', 'physical_set', 'physical_timeline'], $actions);
+        $account = $this->read('account.php');
+        foreach ($actions as $action) {
+            $this->assertStringContainsString("case '" . $action . "':", $account, $action);
+        }
+        // Never reads or writes the in-game collection, so it cannot leak into deck building.
+        foreach (['A.collection', 'collectionMap', 'refreshCollection', 'deck_save', "accountPost('collection'"] as $needle) {
+            $this->assertStringNotContainsString($needle, preg_replace('~/\*.*?\*/~s', '', $js), $needle);
+        }
+        // Only the owner gets edit controls; a visitor's view is read-only.
+        $this->assertStringContainsString("S.tab === 'add' && S.self", $js);
+        $this->assertStringContainsString('edit: S.self && S.editing', $js);
+        $this->assertMatchesRegularExpression('/async function setQty\(no, qty\) \{\s*if \(_busy \|\| !S \|\| !S\.self\) return;/', $js);
+        $this->assertMatchesRegularExpression('/async function commitStaged\(\) \{\s*if \(_busy \|\| !S \|\| !S\.self/', $js);
+        // Checklist: a visitor's boxes are disabled and ticks never save for them.
+        $this->assertStringContainsString("\${S.self ? '' : 'disabled'}", $js);
+        $this->assertMatchesRegularExpression('/function toggleCheck\(no, on\) \{\s*if \(!S \|\| !S\.self\) return;/', $js);
+        $this->assertStringContainsString("if (!st || !st.self || !(st.pendAdd.size || st.pendRemove.size)) return;", $js);
+        // Ticks are saved in batches the server accepts.
+        $this->assertStringContainsString('const SAVE_BATCH = 100;', $js);
+        $this->assertStringContainsString('const TCG_PHYSICAL_MAX_BATCH = 100;', $this->read('physical_collection.php'));
+        // Another player with nothing recorded shows no section at all.
+        $this->assertStringContainsString("if (!self && !(Number(physical.unique || 0) > 0)) return '';", $js);
+    }
+
+    public function testEveryStringExistsInAllEightLocales(): void
+    {
+        $node = trim((string) @shell_exec('node -v 2>&1'));
+        if (!str_starts_with($node, 'v')) {
+            $this->markTestSkipped('node not available');
+        }
+        $script = tempnam(sys_get_temp_dir(), 'i18n') . '.js';
+        file_put_contents($script, 'const fs=require("fs"),vm=require("vm");const c={};c.window=c;vm.createContext(c);'
+            . 'vm.runInContext(fs.readFileSync(process.argv[2],"utf8"),c);const o={};'
+            . 'for(const l of Object.keys(c.LLTCG_I18N.STRINGS))o[l]=c.LLTCG_I18N.STRINGS[l].physical||null;'
+            . 'process.stdout.write(JSON.stringify(o));');
+        $out = (string) shell_exec('node ' . escapeshellarg($script) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/i18n.js'));
+        @unlink($script);
+        $strings = json_decode($out, true);
+        $this->assertIsArray($strings);
+        $this->assertSame(['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'], array_keys($strings));
+
+        $js = $this->read('client/js/physical-collection.js');
+        preg_match_all("/tt\('physical\.([A-Za-z]+)'/", $js, $m);
+        $used = array_values(array_unique($m[1]));
+        $this->assertGreaterThan(20, count($used));
+        $missing = [];
+        foreach ($strings as $loc => $pack) {
+            foreach ($used as $key) {
+                if (!is_string($pack[$key] ?? null) || trim($pack[$key]) === '') {
+                    $missing[] = "$loc: physical.$key";
+                }
+            }
+        }
+        $this->assertSame([], $missing, implode("\n", $missing));
+        // Translated, not English copied into each pack, and placeholders survive translation.
+        foreach (['ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'] as $loc) {
+            foreach (['title', 'addCards', 'note', 'addedMany', 'owned', 'missing', 'colName', 'saved'] as $key) {
+                $this->assertNotSame($strings['en'][$key], $strings[$loc][$key], "$loc $key");
+            }
+            foreach ($strings['en'] as $key => $en) {
+                preg_match_all('/\{\w+\}/', $en, $want);
+                foreach ($want[0] as $ph) {
+                    $this->assertStringContainsString($ph, $strings[$loc][$key], "$loc $key $ph");
+                }
+            }
+        }
+        // No unused keys left behind.
+        $this->assertSame([], array_values(array_diff(array_keys($strings['en']), $used)));
+    }
+}
