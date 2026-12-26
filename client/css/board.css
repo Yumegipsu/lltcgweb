@@ -2539,6 +2539,33 @@ img.card-face-fill,
 #screen-game .lcard.live-card.live-storage-facedown .live-facedown-shell .live-flip-back:has(> .live-facedown-rot){
   background:none!important;
 }
+/* The flip's back lies exactly as the face-down card did (whole back, turned 90deg): no turn as the flip starts. */
+.lcard.live-card.live-storage-flip .live-flip-back > .live-facedown-rot{
+  position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+  width:calc(100% * 63 / 88)!important;height:calc(100% * 88 / 63)!important;
+  transform:translate(-50%, -50%) rotate(-90deg)!important;transform-origin:center center!important;
+  overflow:hidden;border-radius:3px;
+}
+.live-slot-wrap.opp .lcard.live-card.live-storage-flip .live-flip-back > .live-facedown-rot{
+  transform:translate(-50%, -50%) rotate(90deg)!important;
+}
+@supports (width:1cqh){
+  .lcard.live-card.live-storage-flip .live-flip-back:has(> .live-facedown-rot){
+    container-type:size;overflow:visible;border-color:transparent;box-shadow:none;
+  }
+  .lcard.live-card.live-storage-flip .live-flip-back > .live-facedown-rot{
+    width:min(100cqh, calc(100cqw * 63 / 88))!important;
+    height:min(100cqw, calc(100cqh * 88 / 63))!important;
+    box-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+}
+.lcard.live-card.live-storage-flip .live-flip-back > .live-facedown-rot > .card-back-fill{
+  position:absolute;inset:0;width:100%!important;height:100%!important;border:none;border-radius:0;
+}
+.lcard.live-card.live-storage-flip .live-flip-back:has(> .live-facedown-rot){background:none!important}
+/* A Member's shell is turned 90deg clockwise; on the near side the face-down back lay the other way round. */
+.live-slot-wrap:not(.opp) .lcard.live-card.live-storage-flip .live-flip-back.live-flip-back--spun{background:none!important}
+.live-slot-wrap:not(.opp) .lcard.live-card.live-storage-flip .live-flip-back--spun > .card-back-fill{transform:rotate(180deg)}
 .lcard.live-card .card-portrait-in-landscape.storage-member-art,
 .lcard.live-card .card-art.storage-member-art.card-portrait-in-landscape{
   position:absolute;inset:auto;left:50%;top:50%;

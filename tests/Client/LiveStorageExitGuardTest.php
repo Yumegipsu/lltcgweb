@@ -247,4 +247,78 @@ final class LiveStorageExitGuardTest extends TestCase
             $this->src('client/css/shell-all.css')
         );
     }
+
+    /**
+     * The back shown while a storage card flips must lie exactly as the face-down card did
+     * (whole back, turned 90deg). It used to be rebuilt another way round the moment the flip
+     * started, so the card visibly turned before flipping.
+     */
+    public function testTheFlipStartsFromTheSameBackTheFaceDownCardShowed(): void
+    {
+        $html = $this->src('index.html');
+        $this->assertSame(1, preg_match('/function buildLiveStorageFlipInner\(card\) \{(.*?)\n\}/s', $html, $m));
+        $this->assertStringContainsString('appendLiveFacedownBack(backFace)', $m[1], 'the flip back is the face-down back');
+        $this->assertStringContainsString("backFace.classList.add('live-flip-back--spun')", $m[1], 'a Member on a turned shell fills it');
+        $this->assertStringNotContainsString('appendFlipBackFill(backFace, card)', $m[1], 'the old back (turned its own way) is gone');
+        foreach (['client/css/shell-all.css', 'client/css/board.css'] as $css) {
+            $c = $this->src($css);
+            $this->assertStringContainsString('.lcard.live-card.live-storage-flip .live-flip-back > .live-facedown-rot{', $c, $css);
+            $this->assertStringContainsString('.live-slot-wrap.opp .lcard.live-card.live-storage-flip .live-flip-back > .live-facedown-rot{', $c, $css);
+            $this->assertStringContainsString('.live-flip-back--spun > .card-back-fill{transform:rotate(180deg)}', $c, $css);
+        }
+    }
+
+    /**
+     * A round where nothing was set must not bring back Members cleared on earlier turns: the
+     * look-back for "storage to Waiting Room" moves stays inside the turn being shown.
+     */
+    public function testARoundWithNothingSetDoesNotBringBackCardsOfEarlierTurns(): void
+    {
+        $js = $this->src('client/js/spectacle.js');
+        $this->assertSame(1, preg_match('/function buildEmptyLiveWrPlayback\(prev, next\) \{(.*?)\n\}/s', $js, $m));
+        $this->assertStringContainsString('if (inTurn === showTurn) ofTurn.push(e);', $m[1]);
+        $this->assertStringNotContainsString("anims = (next.log || []).flatMap(e => e.anim || [])", $m[1], 'the whole match log is not searched');
+    }
+
+    /**
+     * While a round with no Lives is shown nothing else paints a newer board over it: not a
+     * catch-up that was overtaken, not another update, not the action's own safety repaint.
+     */
+    public function testNothingPaintsTheNextBoardOverARoundWithNoLives(): void
+    {
+        $js = $this->src('client/js/spectacle.js');
+        $this->assertStringContainsString('function emptyLiveRoundOwnsBoard() {', $js);
+        $apply = $this->src('client/js/state-apply.js');
+        $at = strpos($apply, 'async function applyStateUpdateInner(s) {');
+        $this->assertNotFalse($at);
+        $head = substr($apply, $at, 1800);
+        $this->assertStringContainsString('emptyLiveRoundOwnsBoard()', $head, 'an update is held at the door');
+        $this->assertStringContainsString("s?.status !== 'finished'", $head, 'the end of the match is never held');
+        $this->assertStringContainsString('global.enqueuePendingState(s);', $head, 'a newer update waits, it is not lost');
+        $html = $this->src('index.html');
+        $this->assertMatchesRegularExpression(
+            '/if \(isPresentationSuperseded\(\) \|\| isLogSyncSuperseded\(syncEpoch\)\) \{[^}]*?emptyLiveRoundOwnsBoard\(\)\) return;/s',
+            $html,
+            'an overtaken catch-up does not paint'
+        );
+        $this->assertStringContainsString('!G.animating && !emptyRoundPlaying && G.gameState', $html, 'the safety repaint stands down');
+    }
+
+    /**
+     * Cards just laid into my storage stay there until the server is told, and a card the
+     * server reveals without a reveal step flips instead of being swapped for its face.
+     */
+    public function testJustPlacedCardsStayAndASkippedRevealStillFlips(): void
+    {
+        $js = $this->src('client/js/board-render.js');
+        $this->assertStringContainsString('G._liveSetLockPid === pid && isLiveSetPhase(s?.phase)', $js);
+        $this->assertStringContainsString('function playLiveStorageCatchupFlip(cardEl, card, prefix, slotIndex) {', $js);
+        $this->assertStringContainsString('if (liveStorageCatchupFlipRunning(existingCard)) continue;', $js);
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $js);
+        $this->assertStringContainsString(
+            'liveStorageCatchupFlipRunning(cardEl)) return false;',
+            $this->src('client/js/spectacle.js'),
+            'a running catch-up flip is not snapped to its face'
+        );
+    }
 }

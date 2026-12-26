@@ -1392,6 +1392,8 @@ function liveStorageFlipPlaybackActive(flipKeys, flipKey) {
 /** Collapse a finished live-storage flip to a static face (or facedown shell). */
 function settleLiveStorageFlipCard(cardEl, card) {
   if (!cardEl?.classList.contains('live-storage-flip')) return false;
+  // A catch-up flip is turning this card: let it finish instead of snapping it to its face.
+  if (typeof liveStorageCatchupFlipRunning === 'function' && liveStorageCatchupFlipRunning(cardEl)) return false;
   card = enrichCard(card);
   const inner = cardEl.querySelector('.live-flip-inner');
   if (card.revealed) {
@@ -1982,6 +1984,11 @@ function emptyLiveRoundShowTurn(prev, next) {
   return null;
 }
 
+/** A round with no Lives is being shown and owns the board until it ends (time-boxed). */
+function emptyLiveRoundOwnsBoard() {
+  return G._emptyRoundPresentingSeq != null && (G._emptyLiveRoundHoldUntil || 0) > Date.now();
+}
+
 function emptyLiveRoundAlreadyPresented(turn) {
   if (turn == null) return false;
   return !!G._emptyLiveRoundPresentedTurns?.has(turn);
@@ -2112,8 +2119,21 @@ function buildEmptyLiveWrPlayback(prev, next) {
   let anims = (next.log || []).slice(from).flatMap(e => e.anim || [])
     .filter(a => a.from === 'live' && a.to === 'waiting_room' && a.iid && a.pid);
   if (!anims.length) {
-    anims = (next.log || []).flatMap(e => e.anim || [])
-      .filter(a => a.from === 'live' && a.to === 'waiting_room' && a.iid && a.pid);
+    // The update can arrive with its log lines already applied. Look back, but only inside the
+    // turn being shown: taking every such move of the match put Members cleared on earlier
+    // turns back into Live storage, to fly out again on a round where nothing was set.
+    const showTurn = emptyLiveRoundShowTurn(prev, next) ?? prev?.turn ?? null;
+    if (showTurn != null) {
+      let inTurn = 1;
+      const ofTurn = [];
+      for (const e of next.log || []) {
+        const t = parseTurnMarker(e.msg);
+        if (t != null) inTurn = t;
+        if (inTurn === showTurn) ofTurn.push(e);
+      }
+      anims = ofTurn.flatMap(e => e.anim || [])
+        .filter(a => a.from === 'live' && a.to === 'waiting_room' && a.iid && a.pid);
+    }
   }
   if (!anims.length) return prev ? deepCloneState(prev) : null;
   const synth = deepCloneState(next);

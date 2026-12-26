@@ -744,6 +744,17 @@
       return;
     }
     const replayForward = !!G._replayForwardApply;
+    // A round with no Lives is being shown from an older board on purpose. Another copy of its
+    // update is dropped, and a newer update waits in the queue the round flushes when it ends;
+    // applying either here painted the next turn over the cards still waiting to fly out.
+    if (!replayForward && s?.status !== 'finished'
+        && typeof emptyLiveRoundOwnsBoard === 'function' && emptyLiveRoundOwnsBoard()) {
+      if ((s?.seq ?? 0) > G._emptyRoundPresentingSeq && typeof global.enqueuePendingState === 'function') {
+        global.enqueuePendingState(s);
+      }
+      TCG_DEBUG.log('live', 'update held: empty round owns the board', { seq: s?.seq, showing: G._emptyRoundPresentingSeq });
+      return;
+    }
     G._lastAppliedAt = Date.now();
     G._presentationAborted = false;
     if (!replayForward) syncPromptSubmitState(s);

@@ -2425,6 +2425,48 @@ function renderSuccessLives(id, succs) {
   requestAnimationFrame(() => layoutSuccessLiveStack(stack));
 }
 
+/** A flip started by playLiveStorageCatchupFlip is still turning this card. */
+function liveStorageCatchupFlipRunning(cardEl) {
+  const until = Number(cardEl?.dataset?.catchupFlipUntil || 0);
+  return until > Date.now();
+}
+
+/**
+ * Flip a face-down storage card to its face in place, outside the reveal sequence: for a card
+ * the server already shows revealed while the table still shows its back. Returns false when
+ * it did not start (the caller then draws the face directly).
+ */
+function playLiveStorageCatchupFlip(cardEl, card, prefix, slotIndex) {
+  if (!cardEl || typeof upgradeLiveStorageCardForReveal !== 'function' || typeof finalizeCardFlip !== 'function') return false;
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  } catch (e) { /* ignore */ }
+  const stagger = Math.max(0, slotIndex || 0) * LIVE_STORAGE_FLIP_STAGGER_MS;
+  cardEl.dataset.catchupFlipUntil = String(Date.now() + stagger + LIVE_STORAGE_FLIP_MS + 2500);
+  upgradeLiveStorageCardForReveal(cardEl, enrichCard({ ...card, revealed: true }));
+  layoutLiveSlots(prefix);
+  const stillMine = () => cardEl.isConnected && cardEl.classList.contains('live-storage-flip')
+    && !cardEl.classList.contains('revealed') && cardEl.dataset.catchupFlipUntil;
+  const finish = () => {
+    delete cardEl.dataset.catchupFlipUntil;
+    if (cardEl.isConnected && cardEl.classList.contains('live-storage-flip')) finalizeCardFlip(cardEl);
+  };
+  const start = () => setTimeout(() => {
+    if (!stillMine()) { delete cardEl.dataset.catchupFlipUntil; return; }
+    if (typeof sfxPlayCard === 'function') sfxPlayCard('card_flip');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!stillMine()) { delete cardEl.dataset.catchupFlipUntil; return; }
+      const inner = cardEl.querySelector('.live-flip-inner');
+      if (inner) void inner.offsetWidth;
+      cardEl.classList.add('revealed');
+      setTimeout(finish, LIVE_STORAGE_FLIP_MS);
+    }));
+  }, stagger);
+  const loaded = typeof ensureCardImageLoaded === 'function' ? ensureCardImageLoaded(card) : Promise.resolve();
+  Promise.resolve(loaded).then(start, start);
+  return true;
+}
+
 function renderLiveSlots(prefix, zone, isMe, pid){
   const isOpp = prefix === 'opp';
   const flipKeys = liveStorageFlipKeysForRender(G.gameState, G._liveRevealFlips || new Set());
@@ -2455,6 +2497,13 @@ function renderLiveSlots(prefix, zone, isMe, pid){
 
     if (!card) {
       const ghostIid = existingCard?.dataset?.iid || existingCard?.parentElement?.dataset?.iid;
+      // My cards were just laid into storage and the server has not been told yet (they are
+      // still in my hand in this update). An update arriving in that gap emptied the slots for
+      // a moment; keep the cards until the placement is sent or rolled back.
+      if (isMe && ghostIid && G._liveSetLockPid === pid && isLiveSetPhase(s?.phase)
+          && (s.players?.[pid]?.hand || []).some(c => String(c?.instance_id) === String(ghostIid))) {
+        continue;
+      }
       if (ghostIid && typeof liveStorageDepartureLatched === 'function'
           && liveStorageDepartureLatched(ghostIid, s?.turn ?? s?.live_show?.turn)) {
         e.innerHTML = '';
@@ -2505,6 +2554,17 @@ function renderLiveSlots(prefix, zone, isMe, pid){
     const canFlipSeat = hiddenSpectate || isOpp;
 
     if (existingCard?.dataset.iid != null && String(existingCard.dataset.iid) === String(card.instance_id)) {
+      if (liveStorageCatchupFlipRunning(existingCard)) continue;
+      // The server revealed this card in an update that skipped the reveal step (the opponent
+      // performs first, reveal and Live Start arrive together). The face-down card used to be
+      // swapped for its face with no flip at all.
+      if (isOpp && !hiddenSpectate && !doFlip && showFace && card.revealed
+          && card.card_no && card.card_no !== '?'
+          && existingCard.classList.contains('live-storage-facedown')
+          && !existingCard.classList.contains('card-arriving')
+          && playLiveStorageCatchupFlip(existingCard, card, prefix, i)) {
+        continue;
+      }
       if (existingCard.classList.contains('live-storage-flip')) {
         existingCard.classList.toggle('card-arriving', !!(G._animHideIids?.has(card.instance_id) || G._animHideIids?.has(String(card.instance_id))));
         // Outside the reveal sequence, collapse leftover flip shells (never re-arm).

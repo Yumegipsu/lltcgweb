@@ -111,7 +111,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=212">
+<link rel="stylesheet" href="client/css/shell-all.css?v=213">
 <link rel="stylesheet" href="client/css/season-rank.css?v=21">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
@@ -3475,7 +3475,7 @@ try {
 <script src="client/js/spectate-pip.js?v=3"></script>
 <script src="client/js/resign-escape.js?v=1"></script>
 <script src="client/js/game-sync.js?v=80"></script>
-<script src="client/js/state-apply.js?v=96"></script>
+<script src="client/js/state-apply.js?v=97"></script>
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
@@ -19518,10 +19518,18 @@ function buildLiveStorageFlipInner(card) {
   inner.className = 'live-flip-inner';
   const backFace = document.createElement('div');
   backFace.className = 'live-flip-face live-flip-back';
-  appendFlipBackFill(backFace, card);
+  const portrait = document.documentElement.classList.contains('tcg-portrait-play');
+  // The back must lie exactly as the face-down card did before the flip (the whole back, turned
+  // 90deg), or the card visibly turns the moment the flip starts. A Member's shell is already
+  // turned on desktop (storage-sideways-member), so there the back just fills it.
+  if (!portrait && liveStorageUseArtSpin(card)) {
+    backFace.classList.add('live-flip-back--spun');
+    appendFlipBackFill(backFace);
+  } else {
+    appendLiveFacedownBack(backFace);
+  }
   const frontFace = document.createElement('div');
   frontFace.className = 'live-flip-face live-flip-front';
-  const portrait = document.documentElement.classList.contains('tcg-portrait-play');
   if (portrait || isLiveCard(card)) {
     // Portrait: members use portrait→landscape art wrap (no shell spin). Lives always flat-fill.
     if (isLiveCard(card)) appendCardFaceFill(frontFace, card);
@@ -27712,6 +27720,10 @@ async function playLogSyncedSequence(prev, final, newEntries, myId) {
 
     const latestFinal = pickLatestStateForPlayback(final);
     if (isPresentationSuperseded() || isLogSyncSuperseded(syncEpoch)) {
+      // A round with no Lives took over while this catch-up was running. Painting the newest
+      // board here emptied Live storage under it: the cards blinked out, came back for the
+      // "No Lives" banner and only then flew away. The round paints the board when it ends.
+      if (typeof emptyLiveRoundOwnsBoard === 'function' && emptyLiveRoundOwnsBoard()) return;
       const snap = pickLatestStateForPlayback(latestFinal);
       if (snap) {
         G.gameState = snap;
@@ -38971,7 +38983,7 @@ async function sendAct(type,data){
         }
         // Seq matched but paint may have been skipped — force one authoritative re-paint.
         // skipPrompt: never reopen an answered skill via this safety paint.
-        if (ackSeq > 0 && boardSeq >= ackSeq && !G.animating && G.gameState
+        if (ackSeq > 0 && boardSeq >= ackSeq && !G.animating && !emptyRoundPlaying && G.gameState
             && typeof renderGame === 'function') {
           renderGame(G.gameState, { skipLog: true, skipPrompt: true });
           if (G.playerId) {
@@ -39503,8 +39515,8 @@ function mkNoImg(card){
 }
 </script>
 <script src="client/js/live-round-director.js?v=3"></script>
-<script src="client/js/spectacle.js?v=141"></script>
-<script src="client/js/board-render.js?v=57"></script>
+<script src="client/js/spectacle.js?v=142"></script>
+<script src="client/js/board-render.js?v=58"></script>
 <script src="client/js/components/board-zones.js?v=2"></script>
 <script src="client/js/cpu-policy-data.js?v=1"></script>
 <script src="client/js/cpu-action-net-data.js?v=1"></script>
