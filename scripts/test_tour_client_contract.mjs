@@ -95,9 +95,9 @@ if (missingFx.length) {
 const serverSrc = ['src/Game/Tour/TourApi.php', 'src/Game/Tour/TourRun.php', 'config/rate_limit.php'].map(read).join('\n');
 const SERVER_BODY_KEYS = new Set([...serverSrc.matchAll(/\$body\['(\w+)'\]/g)].map((m) => m[1]));
 const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
-  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
+  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_archive', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
 /** tour_new starts a run and tour_meta is about the login: neither carries a run id or its secret. */
-const ACTIONS_WITHOUT_RUN = ['tour_new', 'tour_meta'];
+const ACTIONS_WITHOUT_RUN = ['tour_new', 'tour_meta', 'tour_archive'];
 const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'deck_required', 'run_not_found', 'run_over',
   'stage_mismatch', 'stop_in_progress', 'stop_settled', 'pick_invalid', 'replace_invalid', 'room_busy', 'tour_unavailable',
   'route_invalid', 'item_invalid', 'medals_short', 'upgrade_invalid', 'upgrade_maxed', 'sign_in_required'];
@@ -124,6 +124,7 @@ const BODY_KEYS = {
   tour_stop_act: ['run_id', 'run_token', 'stop', 'act', 'replace_index', 'card', 'choice'],
   tour_item_use: ['run_id', 'run_token', 'stop', 'item'],
   tour_meta: ['buy'],
+  tour_archive: ['run'],
 };
 
 // ── A very small DOM ─────────────────────────────────
@@ -807,7 +808,7 @@ async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
       'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
-      'last_result', 'coins', 'created_at', 'updated_at'];
+      'last_result', 'coins', 'archive', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
     const swapOk = (name, what, main, legal, suggest) => {
@@ -3156,6 +3157,102 @@ async function run() {
     checkMeta(FX.tour_meta.meta, 'upgrades after Try again');
     eq(world.toasts.length, 0, 'the screen itself said what was wrong: no extra message');
     audit('upgrades after Try again');
+  });
+
+  await scenario('Past Tours: list, one Tour in full, back, sign-in needed, cannot be loaded', async () => {
+    const list = FX.tour_archive;
+    const one = FX.tour_archive_one;
+    const e = one.entry;
+    eq(list.archive.length, 1, 'the fixture account keeps one Tour');
+    eq(list.archive[0].run_id, e.run_id, 'the fixtures are about the same Tour');
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    eq(textOf(findAct('to-archive')), T('archive.title'), 'Home offers Past Tours to a signed-in player');
+    prepare('tour_archive', (body) => {
+      eq(JSON.stringify(body), '{}', 'asking for the list sends an empty body');
+      return list;
+    });
+    click('to-archive');
+    ok(view() === 'archive' && textOf(rootEl().querySelector('.tour-title')) === T('archive.title') && has(rootEl(), T('common.loading')), 'Past Tours opens at once and says it is loading');
+    await idle();
+    const rows = rootEl().querySelectorAll('.tour-arch-row');
+    eq(rows.length, 1, 'one row per kept Tour');
+    ok(has(rows[0], T('archive.rowLine', { won: list.archive[0].won, lost: list.archive[0].lost, n: list.archive[0].legs })), 'the row says how the Tour went');
+    audit('past tours list');
+    prepare('tour_archive', (body) => {
+      eq(JSON.stringify(body), JSON.stringify({ run: e.run_id }), 'opening one sends its id only');
+      return one;
+    });
+    click('arch-open', { 'data-tour-run': e.run_id });
+    eq(view(), 'archive-one', 'one Tour opens');
+    await idle();
+    const root = rootEl();
+    for (const key of ['archive.won', 'archive.lost', 'archive.turns', 'archive.medalsEarned', 'archive.medalsSpent', 'archive.swapped', 'archive.changed', 'archive.matches', 'archive.deck']) {
+      ok(has(root, T(key)), 'one Tour shows: ' + key);
+    }
+    const deckBox = root.querySelector('.tour-arch-deck');
+    const shown = [...deckBox.querySelectorAll('.tour-cardbtn')].reduce((n, b) => {
+      const c = b.querySelector('.tour-count');
+      return n + (c ? Number(textOf(c).replace(/\D/g, '')) : 1);
+    }, 0);
+    eq(shown, e.deck.main.length, 'every card of the final deck is shown');
+    eq(root.querySelectorAll('.tour-arch-kind').length, e.results.length, 'one line per match');
+    eq(root.querySelectorAll('.is-won').length, e.results.filter((r) => r.won).length, 'won matches are marked');
+    for (const id of e.relics) ok(has(root, T('relicName.' + id)), 'relic shown: ' + id);
+    ok(has(root, e.seed_display), 'the code of the Tour is shown');
+    ok(TM()._debug.run === null, 'looking at a past Tour does not become the current run');
+    audit('one past tour');
+    click('arch-list');
+    ok(view() === 'archive' && rootEl().querySelectorAll('.tour-arch-row').length === 1, 'Back returns to the list without asking again');
+    click('arch-back');
+    eq(view(), 'home', 'Back from the list returns Home');
+    endScenario();
+
+    // Nothing kept yet.
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    prepare('tour_archive', { success: true, archive: [] });
+    click('to-archive');
+    await idle();
+    ok(has(rootEl(), T('archive.empty')), 'an empty archive says so');
+    endScenario();
+
+    // The server no longer knows the login, and a list that cannot be loaded.
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    prepare('tour_archive', { success: false, code: 'sign_in_required' });
+    click('to-archive');
+    await idle();
+    ok(view() === 'archive' && has(rootEl(), T('archive.signIn')), 'sign-in needed: said so');
+    endScenario();
+    makeWorld({ signedIn: true });
+    await TM().open();
+    await idle();
+    prepare('tour_archive', { httpError: 503 });
+    click('to-archive');
+    await idle();
+    ok(has(rootEl(), T('error.network')) && !!findAct('arch-retry'), 'no answer: message and Try again');
+    prepare('tour_archive', list);
+    click('arch-retry');
+    await idle();
+    eq(rootEl().querySelectorAll('.tour-arch-row').length, 1, 'Try again loads the list');
+    endScenario();
+
+    // A guest is not offered Past Tours; a completed Tour says where it is kept.
+    makeWorld({ signedIn: false });
+    await TM().open();
+    await idle();
+    ok(!findAct('to-archive'), 'a guest is not offered Past Tours');
+    endScenario();
+    await openWithRun(FX.tour_state_cleared, { signedIn: true });
+    ok(has(rootEl(), T('archive.saved')) && !!findAct('to-archive'), 'the Summary of a completed Tour says it is saved and links to Past Tours');
+    await openWithRun(FX.tour_state_cleared_guest, { signedIn: false });
+    ok(has(rootEl(), T('archive.savedGuest')) && !findAct('to-archive'), 'a guest is told to sign in to keep completed Tours');
+    await openWithRun(FX.tour_state_failed, { signedIn: true });
+    ok(!has(rootEl(), T('archive.saved')) && !has(rootEl(), T('archive.saving')), 'a lost Tour is not said to be saved');
   });
 
   await scenario('every locale pack loads and names every screen', async () => {

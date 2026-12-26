@@ -1,12 +1,12 @@
 {
-    "room_id": "11293FE2",
+    "room_id": "E876D71D",
     "status": "setup",
     "turn": 1,
     "phase": "setup",
     "first_player": "p1",
     "active_player": "p1",
     "tour": {
-        "run_id": "FA75E3CC529A",
+        "run_id": "4FF19BBA63D6",
         "stop": 6,
         "attempt": 0,
         "kind": "boss",

@@ -1,0 +1,21 @@
+{
+    "success": true,
+    "archive": [
+        {
+            "run_id": "4FF19BBA63D6",
+            "ended_at": 1798312065,
+            "starter": "liella",
+            "group": "Superstar",
+            "deck_label": "Liella! Start Deck",
+            "seed_display": "1C00-44JD",
+            "from_code": false,
+            "legs": 1,
+            "stamina": 2,
+            "stamina_max": 3,
+            "won": 4,
+            "lost": 1,
+            "relics": 0,
+            "changed": 0
+        }
+    ]
+}

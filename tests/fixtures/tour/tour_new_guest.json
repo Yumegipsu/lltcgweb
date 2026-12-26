@@ -2,7 +2,7 @@
     "success": true,
     "run_token": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
     "run": {
-        "run_id": "83F99F2BE516",
+        "run_id": "E2C473449D38",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -443,7 +443,8 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798262188,
-        "updated_at": 1798262188
+        "archive": "",
+        "created_at": 1798312066,
+        "updated_at": 1798312066
     }
 }

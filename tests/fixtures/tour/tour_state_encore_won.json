@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "93803F16756D",
+        "run_id": "BBB74899DA91",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -553,7 +553,8 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798262187,
-        "updated_at": 1798262188
+        "archive": "",
+        "created_at": 1798312066,
+        "updated_at": 1798312066
     }
 }

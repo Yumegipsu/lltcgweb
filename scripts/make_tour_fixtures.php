@@ -259,6 +259,11 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('room_state_boss_won', $this->roomView($start));
         $this->put('fail_stop_settled', \apiTourMatchStart($call));
         $this->put('tour_state_cleared', \apiTourState($call));
+        // Past Tours: this completed Tour is the only one the fixture account keeps.
+        \tcgTourArchiveEnsureSchema();
+        \tcgDb()->prepare('DELETE FROM tcg_tour_archive WHERE discord_id = ? AND run_id <> ?')->execute([$uid, $call['run_id']]);
+        $this->put('tour_archive', \apiTourArchive($auth));
+        $this->put('tour_archive_one', \apiTourArchive(['run' => $call['run_id']] + $auth));
         $this->put('fail_run_over', \apiTourMatchStart($call));
 
         // ── A run started from a typed-in code: the code shows, and nothing leaves the run ──

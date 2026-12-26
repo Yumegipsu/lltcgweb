@@ -1,0 +1,203 @@
+{
+    "success": true,
+    "entry": {
+        "v": 1,
+        "ended_at": 1798312065,
+        "results": [
+            {
+                "leg": 0,
+                "stop": 0,
+                "kind": "sprint",
+                "won": true,
+                "turns": 1
+            },
+            {
+                "leg": 0,
+                "stop": 1,
+                "kind": "sprint",
+                "won": true,
+                "turns": 1
+            },
+            {
+                "leg": 0,
+                "stop": 3,
+                "kind": "head",
+                "won": true,
+                "turns": 1
+            },
+            {
+                "leg": 0,
+                "stop": 6,
+                "kind": "boss",
+                "won": false,
+                "turns": 1
+            },
+            {
+                "leg": 0,
+                "stop": 6,
+                "kind": "boss",
+                "won": true,
+                "turns": 1
+            }
+        ],
+        "run_id": "4FF19BBA63D6",
+        "seed": "1C0044JD",
+        "seed_display": "1C00-44JD",
+        "from_code": false,
+        "starter": "liella",
+        "group": "Superstar",
+        "deck_label": "Liella! Start Deck",
+        "legs": 1,
+        "stamina": 2,
+        "stamina_max": 3,
+        "mods": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "5yncri5e!",
+            "count": 19,
+            "need": [
+                23,
+                26
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "5yncri5e!",
+                    "count": 19
+                },
+                {
+                    "unit": "CatChu!",
+                    "count": 16
+                },
+                {
+                    "unit": "KALEIDOSCORE",
+                    "count": 13
+                }
+            ]
+        },
+        "items": [],
+        "perks": [
+            "opening_act"
+        ],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "wallet": {
+            "have": 110,
+            "earned": 225,
+            "spent": 115,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 110,
+            "granted": 110,
+            "balance": 1110
+        },
+        "deck": {
+            "main": [
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-001-SD",
+                "PL!SP-sd1-002-SD",
+                "PL!SP-sd1-002-SD",
+                "PL!SP-sd1-003-SD",
+                "PL!SP-sd1-003-SD",
+                "PL!SP-sd1-004-SD",
+                "PL!SP-sd1-004-SD",
+                "PL!SP-sd1-005-SD",
+                "PL!SP-sd1-005-SD",
+                "PL!SP-sd1-006-SD",
+                "PL!SP-sd1-006-SD",
+                "PL!SP-sd1-007-SD",
+                "PL!SP-sd1-007-SD",
+                "PL!SP-sd1-008-SD",
+                "PL!SP-sd1-008-SD",
+                "PL!SP-sd1-009-SD",
+                "PL!SP-sd1-009-SD",
+                "PL!SP-sd1-010-SD",
+                "PL!SP-sd1-010-SD",
+                "PL!SP-sd1-011-SD",
+                "PL!SP-sd1-011-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-012-SD",
+                "PL!SP-sd1-013-SD",
+                "PL!SP-sd1-013-SD",
+                "PL!SP-sd1-014-SD",
+                "PL!SP-sd1-014-SD",
+                "PL!SP-sd1-015-SD",
+                "PL!SP-sd1-015-SD",
+                "PL!SP-sd1-016-SD",
+                "PL!SP-sd1-016-SD",
+                "PL!SP-sd1-017-SD",
+                "PL!SP-sd1-017-SD",
+                "PL!SP-sd1-018-SD",
+                "PL!SP-sd1-018-SD",
+                "PL!SP-pb2-035-N",
+                "PL!SP-bp5-009-AR",
+                "PL!SP-sd1-020-SD",
+                "PL!SP-sd1-020-SD",
+                "PL!SP-sd1-021-SD",
+                "PL!SP-sd1-021-SD",
+                "PL!SP-sd1-022-SD",
+                "PL!SP-sd1-022-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-023-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-024-SD",
+                "PL!SP-sd1-025-SD",
+                "PL!SP-sd1-025-SD",
+                "PL!SP-sd1-026-SD",
+                "PL!SP-sd1-026-SD"
+            ],
+            "energy": [
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD",
+                "LL-E-005-SD"
+            ]
+        },
+        "swaps": [
+            {
+                "stop": 0,
+                "in": "PL!SP-pb2-035-N",
+                "out": "PL!SP-sd1-019-SD",
+                "index": 40
+            },
+            {
+                "stop": 5,
+                "in": "PL!SP-bp5-009-AR",
+                "out": "PL!SP-sd1-019-SD",
+                "index": 41
+            }
+        ],
+        "created_at": 1798312064,
+        "status": "cleared",
+        "coins": {
+            "earned": 190,
+            "granted": 190
+        }
+    }
+}

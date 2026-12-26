@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "EC426AE1B2A4",
+        "run_id": "48C38E76C903",
         "status": "cleared",
         "seed": "1400005P",
         "seed_display": "1400-005P",
@@ -561,7 +561,8 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798262188,
-        "updated_at": 1798262191
+        "archive": "",
+        "created_at": 1798312067,
+        "updated_at": 1798312070
     }
 }
