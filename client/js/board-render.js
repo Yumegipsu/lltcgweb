@@ -1276,8 +1276,15 @@ function renderStageSlots(prefix, stage, isMe, s, myId) {
     if (isOpp && mbr?.instance_id) {
       const existing = wrap.querySelector(`.mslot[data-iid="${CSS.escape(mbr.instance_id)}"]`);
       // Spectators (and a stuck 3D flip) must not keep the sleeve back on a face-up member.
+      // Nor may a flip that never started: no flip is scheduled for it any more and it has
+      // been showing its back for longer than a flip takes. Draw the card face-up again.
+      const flipKeyNow = oppPid ? `${oppPid}:${mbr.instance_id}` : '';
+      const flipNeverRan = !!existing?.classList.contains('stage-flip')
+        && !existing.classList.contains('revealed')
+        && !G._liveFlipScheduled?.has(flipKeyNow)
+        && (Date.now() - Number(existing.dataset.flipAt || 0)) > 2500;
       const flipStuck = existing?.classList.contains('stage-flip')
-        && (G.isSpectator || existing.classList.contains('revealed'));
+        && (G.isSpectator || existing.classList.contains('revealed') || flipNeverRan);
       if (existing?.classList.contains('stage-flip') && !flipStuck) {
         existing.classList.toggle('card-arriving', !!(G._animHideIids?.has(mbr.instance_id)));
         applyMemberWaitVisual(existing, mbr, { animate: true });
@@ -1299,6 +1306,7 @@ function renderStageSlots(prefix, stage, isMe, s, myId) {
       if (doFlip) {
         flipKeys.delete(flipKey);
         d.classList.add('stage-flip', 'occupied');
+        d.dataset.flipAt = String(Date.now());
         const inner = document.createElement('div');
         inner.className = 'live-flip-inner';
         const backFace = document.createElement('div');

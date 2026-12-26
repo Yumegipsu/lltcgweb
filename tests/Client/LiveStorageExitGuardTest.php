@@ -75,7 +75,7 @@ final class LiveStorageExitGuardTest extends TestCase
     public function testAnEmptyLiveRoundIsNotAbortedWhileItIsStillPlaying(): void
     {
         $spectacle = $this->src('client/js/spectacle.js');
-        $this->assertStringContainsString('if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = Date.now() + 15000;', $spectacle);
+        $this->assertStringContainsString('if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = Date.now() + 20000;', $spectacle);
         $this->assertStringContainsString('if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = 0;', $spectacle);
         // Live cards dumped by a cannot-live effect fly out with the Member cards.
         $this->assertStringContainsString(
@@ -165,5 +165,86 @@ final class LiveStorageExitGuardTest extends TestCase
         $this->assertStringContainsString('const settledNext = pickSpectacleStateForPerf(G.gameState || next);', $spectacle);
         $this->assertStringContainsString('if ((settledNext?.seq ?? 0) >= (next?.seq ?? 0)) next = settledNext;', $spectacle);
         $this->assertStringNotContainsString("\n    next = pickSpectacleStateForPerf(G.gameState || next);", $spectacle);
+    }
+
+    public function testARoundWithNoLivesPlaysOnceAndIsNotPaintedOverOrCutShort(): void
+    {
+        // Found by playing many such rounds in a row against the CPU, with fast and slow answers.
+        $apply = $this->src('client/js/state-apply.js');
+        // 1. The same update arriving twice played the round twice at once.
+        $this->assertStringContainsString(
+            'if (G._emptyRoundPresentingSeq != null && (s.seq ?? 0) <= G._emptyRoundPresentingSeq) {',
+            $apply
+        );
+        $this->assertStringContainsString('G._emptyRoundPresentingSeq = s.seq ?? 0;', $apply);
+        $this->assertStringContainsString("G._emptyRoundPresentingSeq = null;\n        G._animHideIids = null;", $apply);
+        // 2. The CPU's next action flushed the queued next-turn board over the round.
+        $this->assertStringContainsString(
+            'if (G._emptyRoundPresentingSeq != null && (G._emptyLiveRoundHoldUntil || 0) > Date.now()) return;',
+            $apply
+        );
+        // 3. The second forced-apply route skipped the "round still owed" check.
+        $this->assertStringContainsString("&& !emptyLiveRoundOwed(G.gameState, next)\n", $apply);
+        // 4. An older live_set update must not cancel the round being shown.
+        $this->assertStringContainsString(
+            '(s.seq ?? 0) < Math.max(G.lastSeq ?? 0, G._emptyRoundPresentingSeq ?? 0);',
+            $apply
+        );
+        // 5. The stuck-presentation heals stand down while the round is shown.
+        $this->assertStringContainsString("'skip post-Live abort: empty round still showing'", $apply);
+        $this->assertStringContainsString(
+            'if (postLiveBusy && !emptyRoundShowing && !serverLiveShowInFlight && !tutorialHoldsShow',
+            $this->src('client/js/game-sync.js')
+        );
+        $html = $this->src('index.html');
+        $this->assertMatchesRegularExpression(
+            '/function cpuHumanTurnInputBlocked\(s\) \{[^}]*?if \(\(G\._emptyLiveRoundHoldUntil \|\| 0\) > Date\.now\(\)\) return false;/s',
+            $html
+        );
+    }
+
+    public function testARoundWithNoLivesShowsItsBannersOnceAndInOrder(): void
+    {
+        $spectacle = $this->src('client/js/spectacle.js');
+        // "No Lives played this turn" was dropped by the gate that keeps phase banners out of a round.
+        $this->assertStringContainsString("if (isMainOrTurn && !isPerfSplash && key !== 'splash.noLives') {", $spectacle);
+        // The Main phase banner was marked as shown while it was being dropped, so it never came.
+        $this->assertStringContainsString('G._emptyRoundMainBannerOwed = true;', $spectacle);
+        $this->assertMatchesRegularExpression(
+            '/queueTurnBeginBannerForState\(next\);\s*queuedTurnBegin = true;\s*\}\s*if \(G\._emptyRoundMainBannerOwed\) \{/s',
+            $spectacle
+        );
+        // "Turn N" could be queued by two routes for one turn.
+        $this->assertStringContainsString("if (opts.titleKey === 'splash.turn' && opts.titleVars?.turn != null) {", $spectacle);
+        $this->assertStringContainsString("'skip repeated turn splash'", $spectacle);
+    }
+
+    public function testAnOpponentMemberPlayedFromHandNeverStaysOnItsBack(): void
+    {
+        // Found in a Tour match: a Member played by Baton Touch stayed face-down on the Stage
+        // (the flip was cancelled by the round that had just ended) and vanished under the pointer.
+        $html = $this->src('index.html');
+        $this->assertStringContainsString('settleOnAbort = false', $html);
+        $this->assertStringContainsString(
+            "if (settleOnAbort && cardEl.isConnected && !cardEl.classList.contains('revealed')) {",
+            $html
+        );
+        $this->assertStringContainsString('settleOnAbort: true', $this->src('client/js/spectacle.js'));
+        $render = $this->src('client/js/board-render.js');
+        $this->assertStringContainsString('const flipNeverRan = ', $render);
+        $this->assertStringContainsString("existing.classList.contains('revealed') || flipNeverRan);", $render);
+        $this->assertStringContainsString('d.dataset.flipAt = String(Date.now());', $render);
+    }
+
+    public function testACardChangedForATourKeepsItsBadgeIconSmallInHand(): void
+    {
+        // A hand card sizes every image inside it to the whole card; the badge icon filled half of it.
+        $css = $this->src('client/css/tour-mode.css');
+        $this->assertStringContainsString('.tour-mod-ico{width:14px!important;height:14px!important;', $css);
+        $this->assertStringContainsString('.tour-mods--board .tour-mod-ico{width:11px!important;height:11px!important}', $css);
+        $this->assertMatchesRegularExpression(
+            '/\.hcard:not\(\.card-live-hand\) img\{width:100%;height:100%/',
+            $this->src('client/css/shell-all.css')
+        );
     }
 }

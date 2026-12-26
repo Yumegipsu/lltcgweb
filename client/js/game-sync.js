@@ -230,7 +230,11 @@
     const postLiveBusy = !!(G.animating || G._perfSpectacleActive || G._liveSpectacleGateRunning
       || G._liveRoundPlaybackActive || G._liveShowRunnerActive || directorActive
       || G._perfHeartCheckHold || G._livePollHold);
-    if (postLiveBusy && !serverLiveShowInFlight && !tutorialHoldsShow
+    // Not while a round with no Lives is being shown: its last steps (cards flying out, then
+    // Energy and Draw) sit on a settled Main board for several seconds on purpose. This heal
+    // cut a six-card round short and let the next phase's banners in ahead of "Turn N".
+    const emptyRoundShowing = (G._emptyLiveRoundHoldUntil || 0) > Date.now();
+    if (postLiveBusy && !emptyRoundShowing && !serverLiveShowInFlight && !tutorialHoldsShow
         && guards?.isPostLiveSettledBoard?.(G.gameState)) {
       if (!G._postLivePresentStuckSince) G._postLivePresentStuckSince = Date.now();
     } else {

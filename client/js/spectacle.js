@@ -2151,6 +2151,12 @@ function queueMainPhaseBannerAfterEmptyLiveSkip(next, myId) {
   if (!next || !isMainOrActivePhase(next.phase)) return;
   if (shouldSkipPhaseBanner(next.phase, next)) return;
   if (phaseBannerAlreadyShown(next.phase, next)) return;
+  // While the round is still being shown the director drops phase banners. Marking this one
+  // as shown then lost it for good; keep it owed and show it after "Turn N" instead.
+  if (typeof LiveRoundDirector !== 'undefined' && LiveRoundDirector.blocksPhaseBanners()) {
+    G._emptyRoundMainBannerOwed = true;
+    return;
+  }
   const copy = phaseBannerCopy(next.phase, next, myId);
   if (!copy?.title) return;
   markPhaseBannerShown(next.phase, next);
@@ -2895,6 +2901,17 @@ function flushPostLiveLogBanners(prev, next, myId, opts = {}) {
       queueCenterBanner(banner);
       queuedTurnBegin = true;
     }
+  }
+  // A round with no Lives always ends in a new turn. When its "Turn N begins" line was not in
+  // this update's log slice, the turn banner was skipped; a repeat is dropped by queueCenterBanner.
+  if (opts.emptySkip && !queuedTurnBegin && prev && (next.turn ?? 0) > (prev.turn ?? 0)
+      && isMainOrActivePhase(next.phase)) {
+    queueTurnBeginBannerForState(next);
+    queuedTurnBegin = true;
+  }
+  if (G._emptyRoundMainBannerOwed) {
+    G._emptyRoundMainBannerOwed = false;
+    queueMainPhaseBannerAfterEmptyLiveSkip(next, myId);
   }
   if (prev && prev.phase !== next.phase && !leavingEmptyLivePipeline(prev, next)) {
     if (livePlaybackBlocksMainPhaseUi(next, prev)) return;
@@ -3984,7 +4001,7 @@ async function presentLiveRound(prev, next, myId, opts = {}) {
   // that as a hang and aborted it, so the Live storage cards vanished instead of flying
   // out. Time-boxed so a round that really is stuck still heals.
   const emptyRoundHoldOwned = emptySkip && !wantsSpectacle;
-  if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = Date.now() + 15000;
+  if (emptyRoundHoldOwned) G._emptyLiveRoundHoldUntil = Date.now() + 20000;
   syncLiveSuccessPresentationDefer(prev, next);
   const spectacleLogBaseline = (prev?.log || []).length;
   if (wantsSpectacle) {
@@ -10101,6 +10118,7 @@ function ensureLiveStorageFlipScheduled(cardEl, card, flipKey, flipKeys, stagger
 function scheduleStageFlipReveal(cardEl, flipKey, flipKeys) {
   scheduleCardFlipReveal(cardEl, flipKey, flipKeys, {
     durationMs: STAGE_FLIP_MS,
+    settleOnAbort: true,
   });
 }
 
@@ -10127,10 +10145,23 @@ function queueCenterBanner(opts) {
       || /phaseBanner\.(your|their)Live/.test(key)
       || /Main Phase|Live Phase|Turn \d+/i.test(title)
       || key === 'splash.turn';
-    if (isMainOrTurn && !isPerfSplash) {
+    // "No Lives played this turn" is the round's own banner, not one cutting into it. Held
+    // back with the rest, the round passed without a word.
+    if (isMainOrTurn && !isPerfSplash && key !== 'splash.noLives') {
       TCG_DEBUG.log('banner', 'blocked by director', key || title, LiveRoundDirector.step);
       return;
     }
+  }
+  // "Turn N" is announced from the log line and from the turn-start path; when an update is
+  // slow both can fire for the same turn. Show it once.
+  if (opts.titleKey === 'splash.turn' && opts.titleVars?.turn != null) {
+    const turnKey = `${G.roomId || ''}:${opts.titleVars.turn}`;
+    if (G._turnSplashKey === turnKey && Date.now() - (G._turnSplashAt || 0) < 8000) {
+      TCG_DEBUG.log('banner', 'skip repeated turn splash', turnKey);
+      return;
+    }
+    G._turnSplashKey = turnKey;
+    G._turnSplashAt = Date.now();
   }
   const loc = localizeBannerSpec(opts);
   TCG_DEBUG.log('banner', 'queue', loc.title, loc.subtitle || '', `(q=${(G._bannerQueue?.length || 0) + 1})`);

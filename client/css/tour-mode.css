@@ -420,7 +420,9 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
   background:rgba(8,14,30,.88);border:1px solid var(--tour-mod-c);color:#fff;font-size:11px;font-weight:900;line-height:1.2;
   box-shadow:0 0 6px var(--tour-mod-c),0 0 12px color-mix(in srgb,var(--tour-mod-c) 55%,transparent);
   animation:tourModGlow 2.4s ease-in-out infinite}
-.tour-mod-ico{width:14px;height:14px;object-fit:contain;flex:none}
+/* Card hosts size every img inside them (a hand card: 100% x 100%), so these sizes are forced:
+   without that a grafted heart filled half the card in hand. */
+.tour-mod-ico{width:14px!important;height:14px!important;max-width:none;object-fit:contain!important;flex:none}
 .tour-mod.is-blade{--tour-mod-c:#8fd3ff}
 .tour-mod.is-discount{--tour-mod-c:#7df0c1}
 .tour-mod.is-score{--tour-mod-c:#ffd86b}
@@ -433,7 +435,7 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 /* On the match board the badges sit on the card's lower left, small enough for a hand card. */
 .tour-mods--board{left:2px;bottom:2px;gap:2px}
 .tour-mods--board .tour-mod{font-size:9px;padding:0 4px 0 2px}
-.tour-mods--board .tour-mod-ico{width:11px;height:11px}
+.tour-mods--board .tour-mod-ico{width:11px!important;height:11px!important}
 /* A Stage slot has its own numbers along the top and bottom: the badges go on its right edge. */
 .tour-mods--stage{left:auto;right:2px;bottom:auto;top:32%;z-index:3}
 .tour-modlines{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 2px;font-size:13px;font-weight:700}

@@ -123,7 +123,7 @@ try {
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
 <link rel="stylesheet" href="client/css/tutorial-lessons.css?v=8">
-<link rel="stylesheet" href="client/css/tour-mode.css?v=9">
+<link rel="stylesheet" href="client/css/tour-mode.css?v=10">
 
 </head>
 <body role="application" aria-label="Love Live! TCG web player">
@@ -3475,8 +3475,8 @@ try {
 <script src="client/js/presentation-guards.js?v=13"></script>
 <script src="client/js/spectate-pip.js?v=3"></script>
 <script src="client/js/resign-escape.js?v=1"></script>
-<script src="client/js/game-sync.js?v=79"></script>
-<script src="client/js/state-apply.js?v=95"></script>
+<script src="client/js/game-sync.js?v=80"></script>
+<script src="client/js/state-apply.js?v=96"></script>
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
@@ -26366,12 +26366,19 @@ function scheduleCardFlipReveal(cardEl, flipKey, flipKeys, opts = {}) {
     durationMs = LIVE_STORAGE_FLIP_MS,
     beforeFlip = null,
     requireLiveStorageFlip = false,
+    settleOnAbort = false,
   } = opts;
   const flipGen = G._liveFlipGen || 0;
   trackCardFlipStart();
   const abortFlip = () => {
     G._liveFlipScheduled?.delete(flipKey);
     trackCardFlipEnd();
+    // A Member on the Stage is public: a cancelled flip must not leave it showing its back
+    // (it stayed that way for the rest of the match). Show the face without the animation.
+    if (settleOnAbort && cardEl.isConnected && !cardEl.classList.contains('revealed')) {
+      cardEl.classList.add('revealed');
+      finalizeCardFlip(cardEl);
+    }
   };
   const run = () => {
     setTimeout(() => {
@@ -27967,6 +27974,10 @@ function clearPvPWatchdog() {
 function cpuHumanTurnInputBlocked(s) {
   if (!G.isCPU || G.isTutorial || !s || !G.playerId) return false;
   if (s.status === 'finished') return false;
+  // A round nobody played a Live in is being shown ("No Lives" banner, cards flying to the
+  // Waiting Room). Its playback board can read as "your Main phase, blocked", and the 3.5s
+  // unblock then cut the round short. It is time-boxed, so a real hang still heals after it.
+  if ((G._emptyLiveRoundHoldUntil || 0) > Date.now()) return false;
   const ph = s.phase;
   if (ph !== 'main_first' && ph !== 'main_second') return false;
   if (s.active_player !== G.playerId) return false;
@@ -39476,8 +39487,8 @@ function mkNoImg(card){
 }
 </script>
 <script src="client/js/live-round-director.js?v=3"></script>
-<script src="client/js/spectacle.js?v=140"></script>
-<script src="client/js/board-render.js?v=56"></script>
+<script src="client/js/spectacle.js?v=141"></script>
+<script src="client/js/board-render.js?v=57"></script>
 <script src="client/js/components/board-zones.js?v=2"></script>
 <script src="client/js/cpu-policy-data.js?v=1"></script>
 <script src="client/js/cpu-action-net-data.js?v=1"></script>

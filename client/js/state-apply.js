@@ -866,6 +866,14 @@
         )
       );
     if (emptyRoundDue && typeof presentLiveRound === 'function') {
+      // The same update can arrive twice (the action's own answer and the pull after it).
+      // lastSeq is held back below, so nothing else stops the second copy: without this the
+      // round played twice at once (two banners, cards jumping back into storage).
+      if (G._emptyRoundPresentingSeq != null && (s.seq ?? 0) <= G._emptyRoundPresentingSeq) {
+        TCG_DEBUG.log('live', 'empty round already playing for this update', { seq: s.seq });
+        return;
+      }
+      G._emptyRoundPresentingSeq = s.seq ?? 0;
       // Keep lastSeq at the pre-presentation board until empty-round playback commits.
       // Bumping early made get_state return unchanged while UI stayed on live_set.
       G.lastSeq = prev?.seq ?? G.lastSeq ?? 0;
@@ -887,6 +895,7 @@
           armWatchdog(G.gameState || s);
         }
       } finally {
+        G._emptyRoundPresentingSeq = null;
         G._animHideIids = null;
         clearHandArrivingFlags();
         G.animating = false;
@@ -1431,7 +1440,8 @@
     }
     // A late copy of an older live_set snapshot (seq behind what the server already sent)
     // must not cancel the show the newer state started.
-    const staleLiveSetSnapshot = (s.seq ?? 0) < (G.lastSeq ?? 0);
+    // lastSeq is held back while an empty round plays, so count the update it is playing too.
+    const staleLiveSetSnapshot = (s.seq ?? 0) < Math.max(G.lastSeq ?? 0, G._emptyRoundPresentingSeq ?? 0);
     if (!staleLiveSetSnapshot && liveSetPlacementInProgress(s)
         && (G._liveRoundPlaybackActive || G._perfSpectacleActive || G._liveSpectacleGateRunning || G._livePollHold)) {
       TCG_DEBUG.warn('live', 'abort stuck presentation during live_set placement');
@@ -1681,6 +1691,10 @@
 
   global.flushPendingState = function flushPendingState() {
     if (typeof global.isReplayViewing === 'function' && global.isReplayViewing() && !G._replayForwardApply) return;
+    // A round with no Lives is being shown. Its helpers drop G.animating between steps, and a
+    // flush then (the CPU's next action asks for one) painted the next turn's board over it:
+    // the storage cards blinked and vanished at once. The round flushes the queue when it ends.
+    if (G._emptyRoundPresentingSeq != null && (G._emptyLiveRoundHoldUntil || 0) > Date.now()) return;
     const q = G._pendingStateQueue;
     if (!q?.length) {
       // Do NOT schedule a sync pull on every empty flush — that re-arms poll=0 forever
@@ -1695,6 +1709,8 @@
     const forceAdvance = !!(G._actionApplyEpoch
       && !((G._emptyLiveRoundHoldUntil || 0) > Date.now())
       && !tutorialOwesLiveShow(next)
+      // An owed "No Lives" round is shown, not forced in (see onState).
+      && !emptyLiveRoundOwed(G.gameState, next)
       && guards?.isTurnAdvanceSnapshot?.(G.gameState, next)
       && guards?.mayForceApplyHeldSnapshot?.(G.gameState, next, holdFlags));
     if (isPresentationSuperseded() && !forceAdvance) return;
@@ -1829,6 +1845,13 @@
   /** #369: clear wedged Live chrome when the server board already moved on (no reload). */
   global.forceAbortStuckPostLivePresentation = function forceAbortStuckPostLivePresentation(reason) {
     const G_ = global.G;
+    // A round with no Lives is still being shown (time-boxed, so a real hang heals after it).
+    // A finished match or a Tour result still gets through.
+    if ((G_?._emptyLiveRoundHoldUntil || 0) > Date.now() && G_?.gameState?.status !== 'finished'
+        && !/^tour:/.test(reason || '')) {
+      TCG_DEBUG.log('state', 'skip post-Live abort: empty round still showing', { reason: reason || '' });
+      return;
+    }
     TCG_DEBUG.warn('state', 'force abort stuck post-Live presentation', { reason: reason || '', phase: G_?.gameState?.phase });
     try {
       if (typeof global.abortStuckLiveRoundPlayback === 'function') {
