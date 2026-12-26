@@ -1,4 +1,33 @@
 {
+  "archive": {
+    "title": "Past Tours",
+    "sub": "Every Tour you complete is kept here, with the deck that got you there.",
+    "empty": "No completed Tours yet. Complete a Tour and its deck is kept here.",
+    "signIn": "Sign in to keep your completed Tours.",
+    "rowLine": "{won} won · {lost} lost · Maps: {n}",
+    "fromCode": "From a code",
+    "date": "Completed",
+    "won": "Matches won",
+    "lost": "Matches lost",
+    "turns": "Turns played",
+    "medalsEarned": "Tour Medals earned",
+    "medalsSpent": "Tour Medals spent",
+    "coins": "Coins earned",
+    "swapped": "Cards swapped in",
+    "changed": "Card changes",
+    "upgrades": "Upgrades in use",
+    "level": "Lv. {n}",
+    "matches": "Matches",
+    "map": "Map {n}",
+    "resultWon": "Won",
+    "resultLost": "Lost",
+    "turnsN": "Turns: {n}",
+    "deck": "Final deck",
+    "saved": "This Tour is saved in Past Tours.",
+    "saving": "Saving this Tour to Past Tours…",
+    "savedGuest": "Sign in before your next Tour to keep completed Tours in Past Tours.",
+    "notFound": "This Tour is no longer kept."
+  },
   "title": "Live Tour",
   "tagline": "Choose your way across the map. One deck. Keep your Stamina to the Dome.",
   "common": {
@@ -20,7 +49,7 @@
     "upgrades": "Upgrades",
     "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour.",
     "how7": "Gacha, Workshop and Event stops change your deck along the way. A Skill Studio teaches one Member a skill from another card. Elite matches are harder and win you items to use against an opponent.",
-    "how8": "Live Tour is experimental. For now, cards, skills and Tour Medals stay inside Live Tour. Only the Coins you earn reach the main game."
+    "how8": "Live Tour is experimental. Cards, skills and Tour Medals stay inside Live Tour. Only the Coins you earn reach the main game."
   },
   "setup": {
     "title": "Choose your deck",

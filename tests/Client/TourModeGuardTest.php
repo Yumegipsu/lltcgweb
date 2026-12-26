@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 final class TourModeGuardTest extends TestCase
 {
     private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
-        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
+        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_archive', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
     /** Members of the text families that are looked up by a value the server sends. */
     private const SERVER_VALUES = [
         'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'studio', 'event'],
@@ -160,14 +160,14 @@ final class TourModeGuardTest extends TestCase
         $this->assertSame(['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick'], $buckets[1], 'the Tour buckets of config/rate_limit.php');
         $tourApi = $this->read('src/Game/Tour/TourApi.php');
         preg_match_all('/tcgRateLimitForAction\(\'(tour_\w+)\', \$body\)/', $tourApi, $limited);
-        $this->assertSame(8, count($limited[1]), 'every Tour action checks its rate limit');
+        $this->assertSame(9, count($limited[1]), 'every Tour action checks its rate limit');
         $this->assertSame([], array_values(array_diff($limited[1], $buckets[1])), 'a Tour action asks for a bucket config/rate_limit.php does not have');
         // Seven functions check a limit themselves; the route choice and the two shop actions do it
         // through their shared step helper.
         $limitOf = [
             'apiTourNew' => 'tour_new', 'apiTourState' => 'tour_state', 'apiTourMatchStart' => 'tour_match_start',
             'apiTourDraftPick' => 'tour_draft_pick', 'apiTourForfeitStop' => 'tour_draft_pick', 'apiTourAbandon' => 'tour_draft_pick',
-            'tourApiStep' => 'tour_draft_pick', 'apiTourMeta' => 'tour_draft_pick',
+            'tourApiStep' => 'tour_draft_pick', 'apiTourMeta' => 'tour_draft_pick', 'apiTourArchive' => 'tour_draft_pick',
         ];
         foreach ($limitOf as $fn => $bucket) {
             $this->assertMatchesRegularExpression('/\bfunction ' . $fn . '\([^{]*\{\s*tcgRateLimitForAction\(\'' . $bucket . '\', \$body\);/', $tourApi, $fn . ' must start with its rate limit (' . $bucket . ')');

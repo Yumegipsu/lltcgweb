@@ -709,9 +709,70 @@ function tourRunView(array $run): array {
             'balance' => isset($coins['balance']) ? intval($coins['balance']) : null,
             'run_cap' => TOUR_COIN_RUN_CAP,
         ],
+        // '' (nothing to keep), 'pending' (a completed Tour still to be saved) or 'saved'.
+        'archive' => (string)($run['archive'] ?? ''),
         'created_at' => intval($run['created_at'] ?? 0),
         'updated_at' => intval($run['updated_at'] ?? 0),
     ];
+}
+
+/**
+ * What is kept of a completed Tour: the build that got there and how each match went. Made from
+ * the run view (so it holds nothing the player could not already see) plus every map's results.
+ */
+function tourRunArchiveEntry(array $run): array {
+    $view = tourRunView($run);
+    $results = [];
+    foreach ($run['results'] ?? [] as $res) {
+        if (!is_array($res)) {
+            continue;
+        }
+        $results[] = [
+            'leg' => intval($res['leg'] ?? 0),
+            'stop' => intval($res['stop'] ?? 0),
+            'kind' => (string)($res['kind'] ?? ''),
+            'won' => !empty($res['won']),
+            'turns' => max(0, intval($res['turns'] ?? 0)),
+        ];
+    }
+    $entry = ['v' => 1, 'ended_at' => intval($run['updated_at'] ?? 0) ?: time(), 'results' => $results];
+    foreach (['run_id', 'seed', 'seed_display', 'from_code', 'starter', 'group', 'deck_label', 'legs', 'stamina',
+        'stamina_max', 'mods', 'relics', 'curses', 'spotlight', 'sets', 'items', 'perks', 'meta', 'wallet', 'bank',
+        'deck', 'swaps', 'created_at'] as $key) {
+        $entry[$key] = $view[$key] ?? null;
+    }
+    $entry['status'] = 'cleared';
+    $entry['coins'] = ['earned' => intval($view['coins']['earned'] ?? 0), 'granted' => intval($view['coins']['granted'] ?? 0)];
+    return $entry;
+}
+
+/**
+ * Save a completed run to its account's archive when that is still "pending". Call it with NO lock
+ * held (the account host is asked over HTTP on a two-host install). Never throws. Returns the run
+ * as stored afterwards, or null when nothing was done.
+ */
+function tourRunDeliverArchive(string $runId): ?array {
+    try {
+        $run = tourRunLoad($runId);
+        $uid = is_array($run) ? trim((string)($run['uid'] ?? '')) : '';
+        if ($run === null || $uid === '' || ($run['archive'] ?? '') !== 'pending' || ($run['status'] ?? '') !== 'cleared') {
+            return null;
+        }
+        $res = tourMetaCall(['op' => 'archive_put', 'discord_id' => $uid, 'run_id' => $runId, 'entry' => tourRunArchiveEntry($run)]);
+        if (!is_array($res) || empty($res['success'])) {
+            return null;
+        }
+        return tourRunWithLock($runId, static function () use ($runId): ?array {
+            $fresh = tourRunLoad($runId);
+            if ($fresh !== null && ($fresh['archive'] ?? '') === 'pending') {
+                $fresh['archive'] = 'saved';
+                tourRunSave($fresh);
+            }
+            return $fresh;
+        });
+    } catch (Throwable $e) {
+        return null;
+    }
 }
 
 /**
@@ -740,6 +801,10 @@ function tourViewerOwns(array $run): bool {
 function tourRunMarkPayoutDue(array &$run): void {
     if (!is_array($run['coins'] ?? null)) {
         $run['coins'] = tourRunCoinsBlank();
+    }
+    // A completed Tour of a signed-in player is kept in the account's archive (tourRunDeliverArchive).
+    if (($run['status'] ?? '') === 'cleared' && trim((string)($run['uid'] ?? '')) !== '' && empty($run['archive'])) {
+        $run['archive'] = 'pending';
     }
     if (($run['coins']['state'] ?? '') === 'paid') {
         return;

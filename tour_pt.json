@@ -1,4 +1,33 @@
 {
+  "archive": {
+    "title": "Turnês anteriores",
+    "sub": "Toda Turnê que você completa fica guardada aqui, com o deck que levou você até o fim.",
+    "empty": "Nenhuma Turnê completa ainda. Complete uma e o deck dela fica guardado aqui.",
+    "signIn": "Entre na conta para guardar suas Turnês completas.",
+    "rowLine": "{won} vitórias · {lost} derrotas · Mapas: {n}",
+    "fromCode": "De um código",
+    "date": "Completada",
+    "won": "Partidas vencidas",
+    "lost": "Partidas perdidas",
+    "turns": "Turnos jogados",
+    "medalsEarned": "Medalhas da Turnê ganhas",
+    "medalsSpent": "Medalhas da Turnê gastas",
+    "coins": "Moedas ganhas",
+    "swapped": "Cartas trocadas",
+    "changed": "Alterações em cartas",
+    "upgrades": "Melhorias em uso",
+    "level": "Nv. {n}",
+    "matches": "Partidas",
+    "map": "Mapa {n}",
+    "resultWon": "Vitória",
+    "resultLost": "Derrota",
+    "turnsN": "Turnos: {n}",
+    "deck": "Deck final",
+    "saved": "Esta Turnê está guardada em Turnês anteriores.",
+    "saving": "Guardando esta Turnê em Turnês anteriores…",
+    "savedGuest": "Entre na conta antes da próxima Turnê para guardar as Turnês completas em Turnês anteriores.",
+    "notFound": "Esta Turnê não está mais guardada."
+  },
   "title": "Turnê ao vivo",
   "tagline": "Escolha seu caminho pelo mapa. Um deck. Guarde seu Fôlego até o Dome.",
   "common": {
@@ -20,7 +49,7 @@
     "upgrades": "Melhorias",
     "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê.",
     "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. Um Estúdio de habilidades ensina a 1 Membro uma habilidade de outra carta. As partidas de elite são mais difíceis e dão itens para usar contra um oponente.",
-    "how8": "A Turnê ao vivo é experimental. Por enquanto, cartas, habilidades e Medalhas da Turnê ficam dentro da Turnê ao vivo. Só as Moedas que você ganha chegam ao jogo principal."
+    "how8": "A Turnê ao vivo é experimental. Cartas, habilidades e Medalhas da Turnê ficam dentro da Turnê ao vivo. Só as Moedas que você ganha chegam ao jogo principal."
   },
   "setup": {
     "title": "Escolha seu deck",

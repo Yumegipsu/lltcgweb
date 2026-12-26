@@ -560,3 +560,25 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-skilllist li{display:flex;align-items:flex-start;gap:8px}
 .tour-skilllist .tour-mod{flex:none;animation:none;margin-top:1px}
 .tour-modline .tour-skilltext{font-weight:600}
+
+/* Past Tours: the list of completed Tours and one Tour's build. */
+.tour-arch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tour-arch-row{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.tour-arch-row:hover,.tour-arch-row:focus-visible{border-color:var(--pink)}
+.tour-arch-row-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.tour-arch-name{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.tour-arch-date{flex:none;font-size:12px;opacity:.8}
+.tour-arch-row .tour-note{margin:0}
+.tour-arch-row-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tour-arch-code{font-family:ui-monospace,Consolas,monospace;font-size:12px;letter-spacing:.06em;opacity:.85}
+.tour-arch-stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px 14px}
+.tour-arch-stat{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tour-arch-val{font-size:16px;font-weight:800}
+.tour-arch-codeline{margin:12px 0 0}
+.tour-arch-kit .tour-perks:first-child{margin-top:0}
+.tour-arch-results{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.tour-arch-results li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tour-arch-results .tour-ico{width:18px;height:18px;flex:none}
+.tour-arch-kind{font-weight:700;flex:1 1 auto;min-width:0}
+.tour-arch-results .is-lost .tour-chip{background:rgba(255,255,255,.14);color:inherit}
+.tour-arch-results .tour-note{margin:0}

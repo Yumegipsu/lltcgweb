@@ -1,4 +1,33 @@
 {
+  "archive": {
+    "title": "Giras anteriores",
+    "sub": "Cada Gira que completes se guarda aquí, con el mazo que te llevó hasta el final.",
+    "empty": "Aún no has completado ninguna Gira. Completa una y su mazo se guardará aquí.",
+    "signIn": "Inicia sesión para guardar tus Giras completadas.",
+    "rowLine": "{won} ganadas · {lost} perdidas · Mapas: {n}",
+    "fromCode": "Desde un código",
+    "date": "Completada",
+    "won": "Partidas ganadas",
+    "lost": "Partidas perdidas",
+    "turns": "Turnos jugados",
+    "medalsEarned": "Medallas de Gira ganadas",
+    "medalsSpent": "Medallas de Gira gastadas",
+    "coins": "Monedas ganadas",
+    "swapped": "Cartas incorporadas",
+    "changed": "Cambios en cartas",
+    "upgrades": "Mejoras en uso",
+    "level": "Nv. {n}",
+    "matches": "Partidas",
+    "map": "Mapa {n}",
+    "resultWon": "Ganada",
+    "resultLost": "Perdida",
+    "turnsN": "Turnos: {n}",
+    "deck": "Mazo final",
+    "saved": "Esta Gira está guardada en Giras anteriores.",
+    "saving": "Guardando esta Gira en Giras anteriores…",
+    "savedGuest": "Inicia sesión antes de tu próxima Gira para guardar las Giras completadas en Giras anteriores.",
+    "notFound": "Esta Gira ya no está guardada."
+  },
   "title": "Gira en vivo",
   "tagline": "Elige tu camino por el mapa. Un mazo. Que tu Aguante dure hasta el Domo.",
   "common": {
@@ -20,7 +49,7 @@
     "upgrades": "Mejoras",
     "how6": "Una Gira tiene {n} mapas, cada uno más difícil que el anterior. Entre mapas, un Intermedio te deja mejorar 1 carta para el resto de la Gira.",
     "how7": "Las paradas de Gacha, Taller y Evento cambian tu mazo por el camino. Un Estudio de habilidades enseña a 1 Miembro una habilidad de otra carta. Las partidas de élite son más difíciles y te dan objetos para usar contra un rival.",
-    "how8": "La Gira en vivo es experimental. Por ahora, las cartas, las habilidades y las Medallas de Gira se quedan dentro de la Gira en vivo. Solo las monedas que consigas llegan al juego principal."
+    "how8": "La Gira en vivo es experimental. Las cartas, las habilidades y las Medallas de Gira se quedan dentro de la Gira en vivo. Solo las monedas que consigas llegan al juego principal."
   },
   "setup": {
     "title": "Elige tu mazo",

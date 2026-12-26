@@ -209,7 +209,113 @@ function tcgTourMetaOp(array $body): array {
     if (($body['op'] ?? '') === 'meta_buy') {
         return tcgTourMetaBuy($discordId, is_scalar($body['id'] ?? null) ? (string)$body['id'] : '');
     }
+    $runId = is_scalar($body['run_id'] ?? null) ? strtoupper(trim((string)$body['run_id'])) : '';
+    switch ((string)($body['op'] ?? '')) {
+        case 'archive_put':
+            return tcgTourArchivePut($discordId, $runId, is_array($body['entry'] ?? null) ? $body['entry'] : []);
+        case 'archive_list':
+            return ['success' => true, 'archive' => tcgTourArchiveList($discordId)];
+        case 'archive_get':
+            $entry = tcgTourArchiveGet($discordId, $runId);
+            return $entry === null ? ['success' => false, 'code' => 'run_not_found'] : ['success' => true, 'entry' => $entry];
+    }
     return ['success' => true] + tcgTourMetaRow($discordId);
+}
+
+/** Completed Tours kept per account, and the largest one entry may be. */
+const TOUR_ARCHIVE_KEEP = 50;
+const TOUR_ARCHIVE_MAX_BYTES = 60000;
+
+function tcgTourArchiveEnsureSchema(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    tcgDb()->exec('CREATE TABLE IF NOT EXISTS tcg_tour_archive (
+        discord_id TEXT NOT NULL,
+        run_id TEXT NOT NULL,
+        ended_at INTEGER NOT NULL DEFAULT 0,
+        data TEXT NOT NULL,
+        PRIMARY KEY (discord_id, run_id)
+    )');
+    $done = true;
+}
+
+/**
+ * Keep one completed Tour. The first write for a run wins (asking twice is harmless), and only the
+ * newest TOUR_ARCHIVE_KEEP of an account stay.
+ */
+function tcgTourArchivePut(string $discordId, string $runId, array $entry): array {
+    if (!tourRunIdValid($runId) || ($entry['status'] ?? '') !== 'cleared') {
+        return ['success' => false, 'code' => 'run_not_found'];
+    }
+    $entry['run_id'] = $runId;
+    $json = json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!is_string($json) || strlen($json) > TOUR_ARCHIVE_MAX_BYTES) {
+        return ['success' => false, 'code' => 'run_not_found'];
+    }
+    tcgTourArchiveEnsureSchema();
+    $db = tcgDb();
+    $endedAt = intval($entry['ended_at'] ?? 0) ?: time();
+    $db->prepare('INSERT OR IGNORE INTO tcg_tour_archive (discord_id, run_id, ended_at, data) VALUES (?, ?, ?, ?)')
+        ->execute([$discordId, $runId, $endedAt, $json]);
+    $db->prepare('DELETE FROM tcg_tour_archive WHERE discord_id = ? AND run_id NOT IN (
+        SELECT run_id FROM tcg_tour_archive WHERE discord_id = ? ORDER BY ended_at DESC, run_id DESC LIMIT ' . TOUR_ARCHIVE_KEEP . ')')
+        ->execute([$discordId, $discordId]);
+    return ['success' => true];
+}
+
+/** One kept Tour in full, or null. */
+function tcgTourArchiveGet(string $discordId, string $runId): ?array {
+    if (!tourRunIdValid($runId)) {
+        return null;
+    }
+    tcgTourArchiveEnsureSchema();
+    $stmt = tcgDb()->prepare('SELECT data FROM tcg_tour_archive WHERE discord_id = ? AND run_id = ?');
+    $stmt->execute([$discordId, $runId]);
+    $data = $stmt->fetchColumn();
+    $entry = is_string($data) ? json_decode($data, true) : null;
+    return is_array($entry) ? $entry : null;
+}
+
+/** The kept Tours of an account, newest first, as short rows for the list. */
+function tcgTourArchiveList(string $discordId): array {
+    tcgTourArchiveEnsureSchema();
+    $stmt = tcgDb()->prepare('SELECT data FROM tcg_tour_archive WHERE discord_id = ? ORDER BY ended_at DESC, run_id DESC LIMIT ' . TOUR_ARCHIVE_KEEP);
+    $stmt->execute([$discordId]);
+    $out = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $data) {
+        $e = json_decode((string)$data, true);
+        if (!is_array($e)) {
+            continue;
+        }
+        $won = 0;
+        $lost = 0;
+        foreach (is_array($e['results'] ?? null) ? $e['results'] : [] as $res) {
+            if (!empty($res['won'])) {
+                $won++;
+            } else {
+                $lost++;
+            }
+        }
+        $out[] = [
+            'run_id' => (string)($e['run_id'] ?? ''),
+            'ended_at' => intval($e['ended_at'] ?? 0),
+            'starter' => (string)($e['starter'] ?? ''),
+            'group' => (string)($e['group'] ?? ''),
+            'deck_label' => (string)($e['deck_label'] ?? ''),
+            'seed_display' => (string)($e['seed_display'] ?? ''),
+            'from_code' => !empty($e['from_code']),
+            'legs' => intval($e['legs'] ?? 0),
+            'stamina' => intval($e['stamina'] ?? 0),
+            'stamina_max' => intval($e['stamina_max'] ?? 0),
+            'won' => $won,
+            'lost' => $lost,
+            'relics' => count(is_array($e['relics'] ?? null) ? $e['relics'] : []),
+            'changed' => count(is_array($e['mods'] ?? null) ? $e['mods'] : []),
+        ];
+    }
+    return $out;
 }
 
 /** Won stops of a run. */
@@ -334,7 +440,7 @@ function tcgTourPostPayout(array &$run): void {
 function tcgApiTourApplyResult(array $body): array {
     require_once __DIR__ . '/match_bridge.php';
     tcgRequireInternalMatchSecret();
-    if (in_array($body['op'] ?? '', ['meta_get', 'meta_buy'], true)) {
+    if (in_array($body['op'] ?? '', ['meta_get', 'meta_buy', 'archive_put', 'archive_list', 'archive_get'], true)) {
         return tcgTourMetaOp($body);
     }
     $runId = is_scalar($body['run_id'] ?? null) ? strtoupper(trim((string)$body['run_id'])) : '';

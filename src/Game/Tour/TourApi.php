@@ -138,14 +138,27 @@ function tourApiWithRunLocked(string $runId, string $token, callable $fn, bool &
  */
 function tourApiSettleCoins(array $body, array $out): array {
     $view = $out['run'] ?? null;
-    if (!is_array($view) || ($view['status'] ?? 'active') === 'active'
-        || ($view['coins']['state'] ?? '') !== 'pending') {
+    if (!is_array($view) || ($view['status'] ?? 'active') === 'active') {
+        return $out;
+    }
+    $payDue = ($view['coins']['state'] ?? '') === 'pending';
+    $keepDue = ($view['archive'] ?? '') === 'pending';
+    if (!$payDue && !$keepDue) {
         return $out;
     }
     [$runId] = tourApiCredentials($body);
-    $run = tourRunDeliverPayout($runId);
+    $run = null;
+    if ($payDue) {
+        $run = tourRunDeliverPayout($runId);
+        if (is_array($run)) {
+            tourRunSyncOwed($run);
+        }
+    }
+    // After the payout, so the archive holds what the run really paid.
+    if ($keepDue) {
+        $run = tourRunDeliverArchive($runId) ?? $run;
+    }
     if (is_array($run)) {
-        tourRunSyncOwed($run);
         $out['run'] = tourRunView($run);
     }
     return $out;
@@ -611,5 +624,38 @@ function apiTourMeta(array $body): array {
             $out['meta'] = tourMetaView(intval($res['balance']), tourMetaLevels($res['upgrades'] ?? []));
         }
         return $out;
+    }, $body);
+}
+
+/**
+ * tour_archive: the completed Tours kept for the signed-in account.
+ *
+ * Request:  {} for the list, {"run": "<run id>"} for one Tour in full
+ * Response: {"success": true, "archive": [summary, ...]} or {"success": true, "entry": {...}}
+ * Failures: sign_in_required, tour_unavailable (the account host did not answer), run_not_found
+ */
+function apiTourArchive(array $body): array {
+    tcgRateLimitForAction('tour_draft_pick', $body);
+    return tourApiGuard(static function () use ($body): array {
+        $uid = trim((string)($GLOBALS['__tcg_tour_viewer'] ?? ''));
+        if ($uid === '') {
+            return tourApiFail('sign_in_required');
+        }
+        $runId = is_scalar($body['run'] ?? null) ? strtoupper(trim((string)$body['run'])) : '';
+        if ($runId !== '' && !tourRunIdValid($runId)) {
+            return tourApiFail('run_not_found');
+        }
+        $res = tourMetaCall($runId !== ''
+            ? ['op' => 'archive_get', 'discord_id' => $uid, 'run_id' => $runId]
+            : ['op' => 'archive_list', 'discord_id' => $uid]);
+        if (!is_array($res) || !isset($res['success'])) {
+            return tourApiFail('tour_unavailable');
+        }
+        if (empty($res['success'])) {
+            return tourApiFail((string)($res['code'] ?? 'tour_unavailable'));
+        }
+        return $runId !== ''
+            ? ['success' => true, 'entry' => is_array($res['entry'] ?? null) ? $res['entry'] : null]
+            : ['success' => true, 'archive' => array_values(is_array($res['archive'] ?? null) ? $res['archive'] : [])];
     }, $body);
 }

@@ -64,7 +64,7 @@ final class TourRunFlowTest extends TestCase
         $this->assertSame([
             'run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label',
             'stamina', 'stamina_max', 'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank',
-            'perks', 'meta', 'deck', 'swaps', 'draft', 'room', 'last_result', 'coins', 'created_at', 'updated_at',
+            'perks', 'meta', 'deck', 'swaps', 'draft', 'room', 'last_result', 'coins', 'archive', 'created_at', 'updated_at',
         ], array_keys($run));
         $this->assertMatchesRegularExpression('/^[0-9A-F]{12}$/', $run['run_id']);
         // The first layer has one node, so the run already stands on it.

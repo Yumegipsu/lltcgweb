@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 5;
+  const PACK_VERSION = 6;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -125,6 +125,9 @@
   /** The Upgrades screen: state 'idle' | 'loading' | 'ready' | 'signin' | 'error'; data = the last "meta" answer. */
   let metaUi = { state: 'idle', data: null, code: '' };
   let metaSeq = 0;
+  // Past Tours: the list, and the one being looked at.
+  let archUi = { state: 'idle', list: null, entry: null, code: '' };
+  let archSeq = 0;
   let lastMapKey = '';
   /** The change being chosen at the Intermission: { runId, leg, rolls, card, choice }. */
   let modUi = null;
@@ -1264,7 +1267,9 @@
       // Permanent upgrades belong to an account: a guest has none to look at.
       + (signedIn() ? '<section class="tour-card tour-home-up"><span class="tour-medal tour-medal--lg" aria-hidden="true"></span>'
         + '<p class="tour-note">' + esc(tx(['meta', 'sub'])) + '</p>'
-        + btnHtml(tx(['home', 'upgrades']), 'to-meta', 'ghost') + '</section>' : '')
+        + btnHtml(tx(['home', 'upgrades']), 'to-meta', 'ghost') + '</section>'
+        + '<section class="tour-card tour-home-up"><p class="tour-note">' + esc(tx(['archive', 'sub'])) + '</p>'
+        + btnHtml(tx(['archive', 'title']), 'to-archive', 'ghost') + '</section>' : '')
       + '<div class="tour-bar">'
       + btnHtml(tx(['home', 'start']), 'to-setup', 'primary') + '</div>'
       + '</div>';
@@ -2452,6 +2457,212 @@
     void loadMeta('');
   }
 
+  // ── Past Tours (completed Tours kept for the account) ─────────
+
+  function archDate(sec) {
+    const t = Number(sec) || 0;
+    if (!t) return '';
+    try { return new Date(t * 1000).toLocaleDateString(locale() || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+    catch (e) { return new Date(t * 1000).toISOString().slice(0, 10); }
+  }
+
+  /** Draw with a kept Tour standing in for the run, so the deck and chip helpers read it. */
+  function withRun(entry, fn) {
+    const keep = run;
+    run = entry;
+    try { return fn(); } finally { run = keep; }
+  }
+
+  function archStat(label, valueHtml) {
+    return '<li class="tour-arch-stat"><span class="tour-label">' + esc(label) + '</span><span class="tour-arch-val">' + valueHtml + '</span></li>';
+  }
+
+  function archWait() {
+    return '<div class="tour-wait" role="status"><span class="tour-spinner" aria-hidden="true"></span>'
+      + '<span>' + esc(tx(['common', 'loading'])) + '</span></div>';
+  }
+
+  function renderArchive() {
+    const st = archUi.state;
+    const list = archUi.list;
+    let body;
+    let bar = '';
+    if (st === 'signin') {
+      body = '<p class="tour-note" role="status">' + esc(tx(['archive', 'signIn'])) + '</p>';
+    } else if (st === 'error') {
+      body = '<div class="tour-wait" role="alert"><p>' + esc(failText(archUi.code || 'generic')) + '</p></div>';
+      bar = '<div class="tour-bar">' + btnHtml(tx(['common', 'retry']), 'arch-retry', 'primary') + '</div>';
+    } else if (!list) {
+      body = archWait();
+    } else if (!list.length) {
+      body = '<p class="tour-note" role="status">' + esc(tx(['archive', 'empty'])) + '</p>';
+    } else {
+      body = '<ul class="tour-arch-list">' + list.map((r) => {
+        const name = deckName(r.starter, r.deck_label);
+        const line = tx(['archive', 'rowLine'], { won: Number(r.won) || 0, lost: Number(r.lost) || 0, n: Number(r.legs) || 1 });
+        return '<li><button type="button" class="tour-card tour-arch-row" data-tour-act="arch-open" data-tour-run="' + esc(r.run_id) + '" data-tour-lock>'
+          + '<span class="tour-arch-row-main"><span class="tour-arch-name">' + esc(name) + '</span>'
+          + '<span class="tour-arch-date">' + esc(archDate(r.ended_at)) + '</span></span>'
+          + '<span class="tour-note">' + esc(line) + '</span>'
+          + '<span class="tour-arch-row-foot">' + heartsHtml(r.stamina, r.stamina_max, false)
+          + (r.from_code ? '<span class="tour-chip">' + esc(tx(['archive', 'fromCode'])) + '</span>' : '')
+          + (r.seed_display ? '<span class="tour-arch-code">' + esc(r.seed_display) + '</span>' : '')
+          + '</span></button></li>';
+      }).join('') + '</ul>';
+    }
+    return '<div class="tour-view tour-view--archive">'
+      + headHtml(tx(['archive', 'title']), 'arch-back', tx(['setup', 'back']))
+      + '<p class="tour-tagline">' + esc(tx(['archive', 'sub'])) + '</p>'
+      + body + bar + '</div>';
+  }
+
+  function renderArchiveOne() {
+    const e = archUi.entry;
+    let body;
+    let bar = '';
+    if (archUi.state === 'error') {
+      body = '<div class="tour-wait" role="alert"><p>' + esc(archUi.code === 'run_not_found' ? tx(['archive', 'notFound']) : failText(archUi.code || 'generic')) + '</p></div>';
+    } else if (!e) {
+      body = archWait();
+    } else {
+      wantCatalog();
+      body = withRun(e, () => {
+        const results = Array.isArray(e.results) ? e.results.filter(Boolean) : [];
+        const won = results.filter((r) => r.won).length;
+        const lost = results.length - won;
+        const turns = results.reduce((n, r) => n + (Number(r.turns) || 0), 0);
+        const wallet = e.wallet || {};
+        const swaps = Array.isArray(e.swaps) ? e.swaps : [];
+        const mods = Array.isArray(e.mods) ? e.mods : [];
+        const coins = Number(e.coins && e.coins.granted) || 0;
+        let h = '<section class="tour-card"><ul class="tour-arch-stats">'
+          + archStat(tx(['archive', 'date']), esc(archDate(e.ended_at)))
+          + archStat(tx(['archive', 'won']), esc(String(won)))
+          + archStat(tx(['archive', 'lost']), esc(String(lost)))
+          + archStat(tx(['archive', 'turns']), esc(String(turns)))
+          + archStat(tx(['route', 'stamina']), heartsHtml(e.stamina, e.stamina_max, false))
+          + archStat(tx(['archive', 'medalsEarned']), medalHtml(Number(wallet.earned) || 0))
+          + archStat(tx(['archive', 'medalsSpent']), medalHtml(Number(wallet.spent) || 0))
+          + (coins > 0 ? archStat(tx(['archive', 'coins']), esc(String(coins))) : '')
+          + archStat(tx(['archive', 'swapped']), esc(String(swaps.length)))
+          + archStat(tx(['archive', 'changed']), esc(String(mods.length)))
+          + '</ul>'
+          + (e.seed_display ? '<p class="tour-note tour-arch-codeline"><span class="tour-label">' + esc(tx(['route', 'seed'])) + '</span> '
+            + '<span class="tour-arch-code">' + esc(e.seed_display) + '</span>'
+            + (e.from_code ? ' <span class="tour-chip">' + esc(tx(['archive', 'fromCode'])) + '</span>' : '') + '</p>' : '')
+          + '</section>';
+        // What the build was made of besides cards.
+        let kit = tipRowHtml(tx(['relics', 'label']), 'tour-relic', runRelics().map((id) => ({ text: tx(['relicName', String(id)]), tip: tx(['relicDesc', String(id)]) })));
+        const spot = runSpot();
+        if (spot.length) {
+          kit += tipRowHtml(tx(['spotlight', 'label']), 'tour-spotchip', spot.map((id) => ({ text: tx(['spotName', String(id)]), tip: tx(['spotDesc', String(id)]) })));
+        }
+        const perks = Array.isArray(e.perks) ? e.perks.filter(Boolean) : [];
+        if (perks.length) {
+          kit += tipRowHtml(tx(['route', 'perks']), 'tour-perk', perks.map((id) => ({ text: upgradeName(id), tip: tx(['upgradeDesc', String(id)]) })));
+        }
+        const meta = e.meta && typeof e.meta === 'object' ? e.meta : {};
+        const ups = Object.keys(meta).filter((id) => id !== 'rehearsal_pct' && Number(meta[id]) > 0 && tx(['upgradeName', id]));
+        if (ups.length) {
+          kit += tipRowHtml(tx(['archive', 'upgrades']), 'tour-perk', ups.map((id) => ({
+            text: upgradeName(id) + ' ' + tx(['archive', 'level'], { n: Number(meta[id]) }), tip: tx(['upgradeDesc', id]),
+          })));
+        }
+        if (kit) h += '<section class="tour-card tour-arch-kit">' + kit + '</section>';
+        // Every match, map by map.
+        if (results.length) {
+          const legs = {};
+          results.forEach((r) => { const k = Number(r.leg) || 0; (legs[k] = legs[k] || []).push(r); });
+          h += '<section class="tour-card"><h3 class="tour-h3">' + esc(tx(['archive', 'matches'])) + '</h3>';
+          Object.keys(legs).map(Number).sort((a, b) => a - b).forEach((k) => {
+            h += '<h4 class="tour-h4">' + esc(tx(['archive', 'map'], { n: k + 1 })) + '</h4><ul class="tour-arch-results">'
+              + legs[k].map((r) => '<li class="' + (r.won ? 'is-won' : 'is-lost') + '">' + iconHtml(r.kind)
+                + '<span class="tour-arch-kind">' + esc(tx(['kind', String(r.kind || '')]) || String(r.kind || '')) + '</span>'
+                + '<span class="tour-chip">' + esc(r.won ? tx(['archive', 'resultWon']) : tx(['archive', 'resultLost'])) + '</span>'
+                + (Number(r.turns) > 0 ? '<span class="tour-note">' + esc(tx(['archive', 'turnsN'], { n: Number(r.turns) })) + '</span>' : '')
+                + '</li>').join('') + '</ul>';
+          });
+          h += '</section>';
+        }
+        // The deck that finished the Tour.
+        const g = deckGroups();
+        const grid = (rows, live) => '<div class="tour-grid' + (live ? ' tour-grid--live' : '') + '">' + rows.map((r) => cardBtnHtml(r.no, {
+          count: r.count, badge: r.fresh ? tx(['deck', 'newBadge']) : '', mods: r.mods,
+        })).join('') + '</div>';
+        h += '<section class="tour-card tour-arch-deck"><h3 class="tour-h3">' + esc(tx(['archive', 'deck'])) + '</h3>';
+        if (!catalogLoaded()) {
+          h += grid(g.members.concat(g.lives), false);
+        } else {
+          h += '<h4 class="tour-h4">' + esc(tx(['deck', 'members'], { n: g.memberCount })) + '</h4>' + grid(g.members, false);
+          if (g.lives.length) h += '<h4 class="tour-h4">' + esc(tx(['deck', 'lives'], { n: g.liveCount })) + '</h4>' + grid(g.lives, true);
+          h += skillLinesHtml(g.members);
+        }
+        h += '</section>';
+        if (swaps.length) {
+          h += '<section class="tour-card"><h3 class="tour-h3">' + esc(tx(['summary', 'changes'])) + '</h3><ul class="tour-changes">'
+            + swaps.map((sw) => '<li>' + cardBtnHtml(sw.in, { cls: 'tour-change-face' })
+              + '<span class="tour-change-text">' + esc(tx(['summary', 'swapLine'], { in: cardName(sw.in), out: cardName(sw.out) })) + '</span></li>').join('')
+            + '</ul></section>';
+        }
+        return h;
+      });
+    }
+    const title = e ? deckName(e.starter, e.deck_label) : tx(['archive', 'title']);
+    return '<div class="tour-view tour-view--archive tour-view--archive-one">'
+      + headHtml(title, 'arch-list', tx(['setup', 'back']))
+      + body + bar + '</div>';
+  }
+
+  /** tour_archive is about the login, not a run. With a run id it reads one kept Tour in full. */
+  async function loadArchive(runId) {
+    const mine = ++archSeq;
+    let d = null;
+    let code = '';
+    try {
+      if (typeof global.apiPost !== 'function') throw new Error('api client missing');
+      d = await global.apiPost('tour_archive', runId ? { run: runId } : {}, { silent: true });
+    } catch (e) {
+      code = Number(e && e.httpStatus) === 429 ? 'busy' : 'network';
+    }
+    if (mine !== archSeq) return;
+    if (!code && (!d || typeof d !== 'object')) code = 'generic';
+    if (!code && d.success !== true) code = String(d.code || 'generic');
+    if (!code && runId && !(d.entry && typeof d.entry === 'object')) code = 'run_not_found';
+    if (code === 'sign_in_required') {
+      archUi = { state: 'signin', list: null, entry: null, code: '' };
+      view = 'archive';
+    } else if (code) {
+      archUi.state = 'error';
+      archUi.code = code;
+    } else if (runId) {
+      archUi.state = 'ready';
+      archUi.entry = d.entry;
+    } else {
+      archUi.state = 'ready';
+      archUi.list = Array.isArray(d.archive) ? d.archive.filter((r) => r && r.run_id) : [];
+    }
+    if (tourActive() && (view === 'archive' || view === 'archive-one')) render();
+  }
+
+  function openArchive() {
+    if (busy) return;
+    closeSheet();
+    view = 'archive';
+    archUi = { state: 'loading', list: null, entry: null, code: '' };
+    render();
+    void loadArchive('');
+  }
+
+  function openArchiveOne(runId) {
+    if (busy || !runId) return;
+    view = 'archive-one';
+    archUi.state = 'loading';
+    archUi.entry = null;
+    archUi.code = '';
+    render();
+    void loadArchive(String(runId));
+  }
+
   /** Tour Medals a finished run keeps on the account. */
   function medalsLines() {
     const c = run.coins || {};
@@ -2495,6 +2706,16 @@
       + '</section>';
   }
 
+  /** On the summary of a completed Tour: where its build is kept. */
+  function archiveNoteHtml() {
+    if (!run || run.status !== 'cleared') return '';
+    if (run.signed_in === false) return '<p class="tour-note">' + esc(tx(['archive', 'savedGuest'])) + '</p>';
+    if (run.mine === false || !run.archive) return '';
+    return '<section class="tour-card tour-home-up"><p class="tour-note">'
+      + esc(run.archive === 'saved' ? tx(['archive', 'saved']) : tx(['archive', 'saving'])) + '</p>'
+      + (run.archive === 'saved' ? btnHtml(tx(['archive', 'title']), 'to-archive', 'ghost') : '') + '</section>';
+  }
+
   function renderSummary() {
     wantCatalog();
     let title = tx(['summary', 'abandonedTitle']);
@@ -2519,6 +2740,7 @@
         ? '<section class="tour-card tour-mapbox"><h3 class="tour-h3">' + esc(tx(['map', 'title'])) + '</h3>' + mapHtml(false) + '</section>'
         : stopsHtml(false))
       + coinsHtml()
+      + archiveNoteHtml()
       + changes
       + '<section class="tour-card">' + codeHtml() + '</section>'
       + '<div class="tour-bar tour-bar--stack">'
@@ -2629,6 +2851,8 @@
         case 'studio': html = renderStudio(); break;
         case 'event': html = renderEvent(); break;
         case 'meta': html = renderMeta(); break;
+        case 'archive': html = renderArchive(); break;
+        case 'archive-one': html = renderArchiveOne(); break;
         case 'summary': html = renderSummary(); break;
         default: view = 'home'; html = renderHome(); break;
       }
@@ -3792,7 +4016,7 @@
     syncHubTiles();
     if (!tourActive() || busy || opening || result) return;
     // The Upgrades screen is not about the run: it stays until the player goes back.
-    if (view === 'meta') return;
+    if (view === 'meta' || view === 'archive' || view === 'archive-one') return;
     if (!pointer || runSignature() !== before || view === 'loading' || view === 'error') showRunView();
   }
 
@@ -3806,6 +4030,8 @@
   function onAuthReady() {
     // Whose upgrades these are may have changed with the login.
     if (view === 'meta' && tourActive() && !busy) { metaUi = { state: 'loading', data: null, code: '' }; render(); void loadMeta(''); }
+    // So may whose Past Tours these are.
+    if ((view === 'archive' || view === 'archive-one') && tourActive() && !busy) openArchive();
     if (!pointer) return;
     // A different login than the one the run view was fetched under: whose run it is may have changed.
     if (run && Date.now() - lastStateAt < STATE_FRESH_MS && stateAuth === authKey()) { syncHubTiles(); return; }
@@ -3896,6 +4122,25 @@
       case 'shop-buy': void shopBuy(btn.getAttribute('data-tour-item')); break;
       case 'shop-leave': askLeaveShop(); break;
       case 'to-meta': openMeta(); break;
+      case 'to-archive': openArchive(); break;
+      case 'arch-retry': openArchive(); break;
+      case 'arch-open': openArchiveOne(btn.getAttribute('data-tour-run')); break;
+      case 'arch-list':
+        // Back from one Tour to the list (kept as loaded).
+        archSeq++;
+        view = 'archive';
+        archUi.entry = null;
+        if (!archUi.list) { openArchive(); break; }
+        archUi.state = 'ready';
+        render();
+        break;
+      case 'arch-back':
+        if (busy) break;
+        archSeq++;
+        lastRendered = null;
+        if (run) showRunView();
+        else { view = 'home'; render(); }
+        break;
       case 'meta-retry': metaUi = { state: 'loading', data: null, code: '' }; render(); void loadMeta(''); break;
       case 'meta-buy': void loadMeta(btn.getAttribute('data-tour-item')); break;
       case 'meta-back':

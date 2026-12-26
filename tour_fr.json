@@ -1,4 +1,33 @@
 {
+  "archive": {
+    "title": "Tournées passées",
+    "sub": "Chaque Tournée terminée est conservée ici, avec le deck qui vous a mené au bout.",
+    "empty": "Aucune Tournée terminée pour l'instant. Terminez-en une et son deck sera conservé ici.",
+    "signIn": "Connectez-vous pour conserver vos Tournées terminées.",
+    "rowLine": "{won} gagnés · {lost} perdus · Cartes du parcours : {n}",
+    "fromCode": "Depuis un code",
+    "date": "Terminée le",
+    "won": "Matchs gagnés",
+    "lost": "Matchs perdus",
+    "turns": "Tours joués",
+    "medalsEarned": "Médailles de Tournée gagnées",
+    "medalsSpent": "Médailles de Tournée dépensées",
+    "coins": "Pièces gagnées",
+    "swapped": "Cartes ajoutées par échange",
+    "changed": "Modifications de cartes",
+    "upgrades": "Améliorations utilisées",
+    "level": "Niv. {n}",
+    "matches": "Matchs",
+    "map": "Carte {n}",
+    "resultWon": "Gagné",
+    "resultLost": "Perdu",
+    "turnsN": "Tours : {n}",
+    "deck": "Deck final",
+    "saved": "Cette Tournée est enregistrée dans Tournées passées.",
+    "saving": "Enregistrement de cette Tournée dans Tournées passées…",
+    "savedGuest": "Connectez-vous avant votre prochaine Tournée pour conserver vos Tournées terminées dans Tournées passées.",
+    "notFound": "Cette Tournée n'est plus conservée."
+  },
   "title": "Tournée Live",
   "tagline": "Choisissez votre chemin sur la carte. Un deck. Gardez votre Endurance jusqu'au Dôme.",
   "common": {
@@ -20,7 +49,7 @@
     "upgrades": "Améliorations",
     "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée.",
     "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Un Studio de compétences apprend à 1 Membre une compétence d'une autre carte. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire.",
-    "how8": "La Tournée Live est expérimentale. Pour l'instant, les cartes, les compétences et les Médailles de Tournée restent dans la Tournée Live. Seules les Pièces gagnées arrivent dans le jeu principal."
+    "how8": "La Tournée Live est expérimentale. Les cartes, les compétences et les Médailles de Tournée restent dans la Tournée Live. Seules les Pièces gagnées arrivent dans le jeu principal."
   },
   "setup": {
     "title": "Choisissez votre deck",
