@@ -24,6 +24,8 @@ require_once __DIR__ . '/../SeededRng.php';
 require_once __DIR__ . '/TourRun.php';
 
 /** Cards dealt as the opening hand. The newest drafted card is placed among them. */
+require_once __DIR__ . '/TourCharmMatch.php';
+
 const TOUR_OPENING_HAND = 6;
 /** Cards the Stage Fright item takes out of the opponent's opening hand. */
 const TOUR_ITEM_STAGE_FRIGHT_CARDS = 2;
@@ -430,6 +432,7 @@ function tourBuildRoom(array $run, array $cardsData): array {
     }
 
     $state = tourApplyRoomFields($state, $run, $ps, false, null);
+    $state = tourCharmRoomSetup($state, $run, $ps, $allCards, $seed);
     $state['seq']++;
 
     return ['state' => $state, 'room_id' => $roomId, 'p1_token' => $p1Token, 'cpu_token' => $cpuToken];
@@ -635,6 +638,7 @@ function tourBuildEncoreRoom(array $run, array $cardsData): array {
     $state['turn_limit'] = TOUR_ENCORE_TURN;
     $state['turn_limit_loser'] = 'p1';
     $state = tourApplyRoomFields($state, $run, $ps, true, (string)$enc['live']);
+    $state = tourCharmRoomSetup($state, $run, $ps, $allCards, '', true);
     $state = addLog($state, '--- Turn ' . TOUR_ENCORE_TURN . ' ---');
     $state = addLog($state, possessiveName($name) . ' turn — Main Phase (Active · Energy · Draw complete).');
     $state['seq']++;

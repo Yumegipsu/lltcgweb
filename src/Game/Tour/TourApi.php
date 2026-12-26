@@ -143,7 +143,8 @@ function tourApiSettleCoins(array $body, array $out): array {
     }
     $payDue = ($view['coins']['state'] ?? '') === 'pending';
     $keepDue = ($view['archive'] ?? '') === 'pending';
-    if (!$payDue && !$keepDue) {
+    $charmDue = ($view['charms'] ?? '') === 'pending';
+    if (!$payDue && !$keepDue && !$charmDue) {
         return $out;
     }
     [$runId] = tourApiCredentials($body);
@@ -157,6 +158,10 @@ function tourApiSettleCoins(array $body, array $out): array {
     // After the payout, so the archive holds what the run really paid.
     if ($keepDue) {
         $run = tourRunDeliverArchive($runId) ?? $run;
+    }
+    // What the run earned towards idol charms (bond, charm wins): the answer says what it unlocked.
+    if ($charmDue) {
+        $run = tourRunDeliverCharms($runId) ?? $run;
     }
     if (is_array($run)) {
         $out['run'] = tourRunView($run);
@@ -294,6 +299,10 @@ function apiTourMatchStart(array $body): array {
                 ];
                 $run['room'] = $ref;
                 $run['stage'] = 'match';
+                // Battery (charm): each match started drains one charge until the next rest.
+                if (tourCharmLv($run, 'rurino') > 0) {
+                    $run['charm_st']['charge'] = tourCharmCount($run, 'charge') + 1;
+                }
                 $dirty = true;
             }
 
@@ -457,13 +466,13 @@ function tourApiStep(array $body, callable $step): array {
             if (tourRunSettle($run)) {
                 $dirty = true;
             }
-            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0]);
+            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0, $run['charm_st'] ?? [], $run['charm_mods'] ?? [], $run['results'] ?? [], $run['draft2'] ?? null, $run['plan']['stops'][intval($run['stop'] ?? 0)]['offer'] ?? null]);
             try {
                 $step($run);
             } catch (TourFail $e) {
                 throw new TourFail($e->tourCode, $run);
             }
-            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0])) {
+            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0, $run['charm_st'] ?? [], $run['charm_mods'] ?? [], $run['results'] ?? [], $run['draft2'] ?? null, $run['plan']['stops'][intval($run['stop'] ?? 0)]['offer'] ?? null])) {
                 $dirty = true;
             }
             return ['success' => true, 'run' => tourRunView($run)];
@@ -519,8 +528,9 @@ function apiTourShopLeave(array $body): array {
  * tour_mod_pick — Backstage: take one offered change to a card (or none with card -1) and start the
  * next map.
  * Request:  {"run_id": "...", "run_token": "...", "leg": 0, "card": 1, "choice": 0}
+ *           optional "charm": the idol charm to carry on the next map ("" for none); signed-in runs only
  * Response: {"success": true, "run": {...}}
- * Failures: run_not_found, stage_mismatch, pick_invalid
+ * Failures: run_not_found, stage_mismatch, pick_invalid, charm_invalid, tour_unavailable
  *
  * A repeat for a map the run has already left changes nothing.
  */
@@ -530,7 +540,33 @@ function apiTourModPick(array $body): array {
         if ($leg === null) {
             throw new TourFail('stage_mismatch');
         }
-        tourRunModPick($run, $leg, tourApiInt($body['card'] ?? null) ?? -99, tourApiInt($body['choice'] ?? null) ?? -1, tourApiInt($body['relic'] ?? null) ?? 0);
+        if ($leg < tourRunLeg($run)) {
+            return;
+        }
+        // "charm": the charm to carry on the next map ("" for none; left out, the charm stays).
+        $swap = null;
+        $want = is_scalar($body['charm'] ?? null) ? trim((string)$body['charm']) : null;
+        $has = tourCharm($run);
+        if ($want !== null && $want !== ($has !== null ? $has['id'] : '')) {
+            tourRunBackstageCheck($run, $leg);
+            $uid = trim((string)($run['uid'] ?? ''));
+            if (!tourCharmEarns($run) || $uid === '' || $uid !== trim((string)($GLOBALS['__tcg_tour_viewer'] ?? ''))) {
+                throw new TourFail('charm_invalid');
+            }
+            $swap = ['id' => '', 'lv' => 1];
+            if ($want !== '') {
+                // Asked while the run is held: a short read of the account, as when a Tour begins.
+                $fetched = tourMetaFetch($uid);
+                if ($fetched === null) {
+                    throw new TourFail('tour_unavailable');
+                }
+                if (!tourCharmUnlocked($fetched['charms'], $want)) {
+                    throw new TourFail('charm_invalid');
+                }
+                $swap = ['id' => $want, 'lv' => tourCharmLevelFor(intval($fetched['charms']['use'][$want] ?? 0))];
+            }
+        }
+        tourRunModPick($run, $leg, tourApiInt($body['card'] ?? null) ?? -99, tourApiInt($body['choice'] ?? null) ?? -1, tourApiInt($body['relic'] ?? null) ?? 0, $swap);
     });
 }
 
@@ -577,6 +613,8 @@ function apiTourStopAct(array $body): array {
             case 'studio_roll': tourRunStudioRoll($run, $stop); break;
             case 'studio_take': tourRunStudioTake($run, $stop, tourApiInt($body['card'] ?? null) ?? -1, $choice); break;
             case 'event': tourRunEventPick($run, $stop, $choice); break;
+            // Pillow (charm): sleep through the match about to start; it counts as won.
+            case 'charm_skip': tourRunCharmSkip($run, $stop); break;
             default: throw new TourFail('stage_mismatch');
         }
     });
@@ -622,6 +660,10 @@ function apiTourMeta(array $body): array {
             : ['success' => true];
         if (isset($res['balance'])) {
             $out['meta'] = tourMetaView(intval($res['balance']), tourMetaLevels($res['upgrades'] ?? []));
+            // Idol charms: every charm with the account's bond, level and numbers.
+            if (is_array($res['charms'] ?? null)) {
+                $out['meta']['charms'] = tourCharmAccountView($res['charms']);
+            }
         }
         return $out;
     }, $body);

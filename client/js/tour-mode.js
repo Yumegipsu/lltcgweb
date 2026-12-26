@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 6;
+  const PACK_VERSION = 7;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -98,7 +98,7 @@
   let pendingCode = '';
   /** Spotlight levels (handicaps chosen before a run) and the percent of Tour Medals each adds. The server holds the same table. */
   const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20 };
-  let setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [] };
+  let setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '' };
   let draftUi = null;
   let freshIn = null;
   let sheetKind = null;
@@ -147,6 +147,7 @@
     gacha: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z',
     workshop: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
     studio: 'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
+    hidden: 'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
     event: 'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
   };
 
@@ -427,6 +428,7 @@
     noteVoided();
     noteRest();
     noteEvent();
+    if (packReady() && !result) charms()?.notePop(run);
     syncHubTiles();
   }
 
@@ -501,6 +503,7 @@
       case 'medals_short': return tx(['error', 'medalsShort']);
       case 'replace_invalid': return tx(['error', 'replaceInvalid']);
       case 'upgrade_maxed': return tx(['error', 'upgradeMaxed']);
+      case 'charm_invalid': return tx(['error', 'charmInvalid']);
       case 'pick_invalid': return (view === 'backstage' || view === 'workshop' || view === 'gacha' || view === 'event' || view === 'studio') ? tx(['error', 'pickInvalid']) : tx(['error', 'generic']);
       case 'sign_in_required': return tx(['meta', 'signIn']);
       case 'network': return tx(['error', 'network']);
@@ -795,6 +798,11 @@
       + '</div>';
   }
 
+  /** The idol charm screens and pieces (client/js/tour-charms.js), or null when that file did not load. */
+  function charms() {
+    return global.TourCharms || null;
+  }
+
   function btnHtml(label, act, kind, extra) {
     return '<button type="button" class="tl-btn ' + (kind === 'ghost' ? 'tl-btn-ghost' : 'tl-btn-primary') + ' tour-btn"'
       + ' data-tour-act="' + act + '" data-tour-lock' + (extra || '') + '>' + esc(label) + '</button>';
@@ -910,6 +918,7 @@
       chips.push({ text: tx(['spotlight', 'bonus'], { n: Number(run.spotlight.pct) || 0 }), tip: tx(['spotlight', 'total'], { n: Number(run.spotlight.pct) || 0 }) });
       h += tipRowHtml(tx(['spotlight', 'label']), 'tour-spotchip', chips);
     }
+    h += charms()?.hudHtml(run) || '';
     const sets = run.sets;
     const need = sets && Array.isArray(sets.need) ? sets.need.map(Number) : [];
     if (sets && sets.unit && need.length === 2 && need[0] > 0) {
@@ -1114,7 +1123,7 @@
             + '" y2="' + yOf(i + 1) + '" vector-effect="non-scaling-stroke"/>';
         });
         const name = venueName(node.venue, kind);
-        let cls = 'tour-node is-' + esc(state) + ' is-kind-' + esc(kind);
+        let cls = 'tour-node is-' + esc(state) + ' is-kind-' + esc(kind) + (node.free ? ' is-free' : '');
         let stateText = tx(['route', 'stateLocked']);
         let badge = '';
         if (state === 'done') {
@@ -1215,6 +1224,8 @@
     } else if (kind === 'event') {
       body += '<p class="tour-stakes">' + esc(tx(['map', 'eventDesc'])) + '</p>';
     }
+    // A stop the Sailor Cap charm lets the run step onto: say that it costs a use.
+    if (node.free && run.charm) body = '<p class="tour-note tour-prize">' + esc((charms()?.name(run.charm.id) || '') + ' \u00b7 ' + tx(['charms', 'usesLeft'], { n: Number(run.charm.uses && run.charm.uses.left) || 0 })) + '</p>' + body;
     return '<section class="tour-stop tour-stop--card tour-preview" id="tour-preview" aria-live="polite">'
       + '<span class="tour-stop-mark" aria-hidden="true">' + iconHtml(kind) + '</span>'
       + '<div class="tour-stop-body">'
@@ -1268,6 +1279,8 @@
       + (signedIn() ? '<section class="tour-card tour-home-up"><span class="tour-medal tour-medal--lg" aria-hidden="true"></span>'
         + '<p class="tour-note">' + esc(tx(['meta', 'sub'])) + '</p>'
         + btnHtml(tx(['home', 'upgrades']), 'to-meta', 'ghost') + '</section>'
+        + (charms() ? '<section class="tour-card tour-home-up tour-home-charms">' + charms().iconHtml('chika', 'is-md') + '<p class="tour-note">' + esc(tx(['charms', 'homeSub'])) + '</p>'
+          + btnHtml(tx(['charms', 'title']), 'to-charms', 'ghost') + '</section>' : '')
         + '<section class="tour-card tour-home-up"><p class="tour-note">' + esc(tx(['archive', 'sub'])) + '</p>'
         + btnHtml(tx(['archive', 'title']), 'to-archive', 'ghost') + '</section>' : '')
       + '<div class="tour-bar">'
@@ -1277,7 +1290,8 @@
 
   function startSetup(code) {
     const raw = String(code || '');
-    setupUi = { starter: setupUi.starter || null, code: raw, check: seedNormalize(raw) ? seedCheck(raw) : null, serverCode: '', spot: setupUi.spot || [] };
+    setupUi = { starter: setupUi.starter || null, code: raw, check: seedNormalize(raw) ? seedCheck(raw) : null, serverCode: '', spot: setupUi.spot || [], charm: setupUi.charm || '' };
+    void charms()?.load();
     if (setupUi.check && setupUi.check.ok) setupUi.starter = setupUi.check.starter;
     view = 'setup';
   }
@@ -1320,6 +1334,7 @@
         + '</button></li>').join('') + '</ul>'
       + '<p class="tour-spot-total" id="tour-spot-total" role="status" aria-live="polite"></p>'
       + '</section>'
+      + (charms()?.pickerHtml(setupUi.charm) || '')
       + '<div class="tour-bar">' + btnHtml(tx(['setup', 'begin']), 'begin', 'primary', ' id="tour-begin"') + '</div>'
       + '</div>';
   }
@@ -1445,7 +1460,10 @@
         + mapHtml(true)
         + '</section>'
         + (choosing ? routePreviewHtml() : '')
-        + (playing ? stopCardHtml(cur) + itemsPanelHtml(cur) : '');
+        + (playing ? stopCardHtml(cur) + itemsPanelHtml(cur) : '')
+        + (playing && run.charm_can && run.charm_can.retry ? '<p class="tour-note tour-rested" role="status">' + esc(tx(['charms', 'retry'])) + '</p>' : '')
+        + (playing && run.charm_can && run.charm_can.skip ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="charm-skip" data-tour-lock>'
+          + esc(tx(['charms', 'skip'])) + '</button></p>' : '');
     } else {
       middle = stopsHtml(true);
     }
@@ -1500,9 +1518,12 @@
     const b = run.backstage;
     const rolls = Number(b.rolls) || 0;
     if (!modUi || modUi.runId !== run.run_id || modUi.leg !== b.leg || modUi.rolls !== rolls) {
-      const keep = modUi && modUi.runId === run.run_id && modUi.leg === b.leg ? modUi.relic : 0;
-      modUi = { runId: run.run_id, leg: b.leg, rolls, card: null, choice: null, relic: keep || 0 };
+      const same = modUi && modUi.runId === run.run_id && modUi.leg === b.leg;
+      const keep = same ? modUi.relic : 0;
+      // The charm for the next map: the one carried now until the player picks another.
+      modUi = { runId: run.run_id, leg: b.leg, rolls, card: null, choice: null, relic: keep || 0, charm: same ? modUi.charm : (run.charm ? String(run.charm.id) : '') };
     }
+    if (b.charm_swap) void charms()?.load();
     const relics = Array.isArray(b.relics) ? b.relics.filter(Boolean) : [];
     if (!relics[modUi.relic]) modUi.relic = 0;
     let relicBox = '';
@@ -1550,6 +1571,7 @@
       + '<p class="tour-tagline">' + esc(tx(['intermission', 'sub'], { n: (Number(b.leg) || 0) + 1, total: legsTotal() })) + '</p>'
       + '<section class="tour-card tour-status"><ul class="tour-gains">' + gains + '</ul>' + hudHtml(false) + '</section>'
       + relicBox
+      + (b.charm_swap ? (charms()?.pickerHtml(modUi.charm, 'swap') || '') : '')
       + '<section class="tour-card tour-modbox">'
       + '<h3 class="tour-h3">' + esc(tx(['intermission', 'choose'])) + '</h3>'
       + '<p class="tour-note">' + esc(tx(['intermission', 'chooseSub'])) + '</p>'
@@ -1581,6 +1603,9 @@
     const picked = skip ? null : modChosen();
     if (!skip && !picked) return;
     const body = { leg: run.backstage.leg, card: skip ? -1 : modUi.card, choice: skip ? 0 : modUi.choice, relic: Number(modUi.relic) || 0 };
+    // Another charm for the next map (only one the account has; '' carries none).
+    const wantCharm = String(modUi.charm || '');
+    if (run.backstage.charm_swap && wantCharm !== (run.charm ? String(run.charm.id) : '') && (wantCharm === '' || charms()?.isUnlocked(wantCharm))) body.charm = wantCharm;
     const relicId = Array.isArray(run.backstage.relics) ? run.backstage.relics[body.relic] : null;
     const said = [relicId ? tx(['relics', 'got'], { name: tx(['relicName', String(relicId)]) }) : '',
       picked ? tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) }) : ''].filter(Boolean).join(' \u00b7 ');
@@ -1701,7 +1726,7 @@
     const ready = draftUi.pick != null && draftUi.replace != null;
     return '<div class="tour-view tour-view--draft">'
       + '<div class="tour-head tour-head--plain"><h2 class="tour-title" tabindex="-1">' + esc(tx(['draft', 'title'])) + '</h2></div>'
-      + '<p class="tour-tagline">' + esc(tx(['draft', 'sub'])) + '</p>'
+      + '<p class="tour-tagline">' + esc(d.second ? tx(['charms', 'second']) : tx(['draft', 'sub'])) + '</p>'
       + '<div class="tour-offers" role="group" aria-label="' + esc(tx(['draft', 'title'])) + '">' + cards + '</div>'
       + swap
       + '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="draft-skip" data-tour-lock>'
@@ -2741,6 +2766,7 @@
         : stopsHtml(false))
       + coinsHtml()
       + archiveNoteHtml()
+      + (charms()?.summaryHtml(run) || '')
       + changes
       + '<section class="tour-card">' + codeHtml() + '</section>'
       + '<div class="tour-bar tour-bar--stack">'
@@ -2762,7 +2788,9 @@
     const c = run.coins || {};
     if (summaryPolls.runId !== run.run_id) summaryPolls = { runId: run.run_id, n: 0 };
     if (run.mine === false) return;
-    if (c.state === 'pending' && summaryPolls.n < 3) {
+    // The bond the Tour earned has arrived: show what it unlocked, once, with its sound.
+    if (run.charm_news && !result) charms()?.celebrate(run);
+    if ((c.state === 'pending' || run.charms === 'pending') && summaryPolls.n < 3) {
       const forRun = run.run_id;
       summaryTimer = setTimeout(async () => {
         summaryTimer = null;
@@ -2851,6 +2879,7 @@
         case 'studio': html = renderStudio(); break;
         case 'event': html = renderEvent(); break;
         case 'meta': html = renderMeta(); break;
+        case 'charms': html = charms() ? charms().galleryHtml() : renderHome(); break;
         case 'archive': html = renderArchive(); break;
         case 'archive-one': html = renderArchiveOne(); break;
         case 'summary': html = renderSummary(); break;
@@ -3229,6 +3258,9 @@
       if (check) body.seed = check.code;
       const spot = setupSpot();
       if (spot.length) body.spotlight = spot;
+      // The charm taken along: the one chosen on Setup, or for "same code again" the one this Tour carried.
+      const charm = seedAgain ? String((run && run.charm && run.charm.id) || '') : String(setupUi.charm || '');
+      if (charm && signedIn()) body.charm = charm;
       const res = await call('tour_new', body);
       const d = res.data;
       if (!res.ok) {
@@ -3251,7 +3283,7 @@
       adoptRun(d.run);
       pendingCode = '';
       stripTourParam();
-      setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [] };
+      setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '' };
       if (tourActive()) showRunView();
     } finally {
       setBusy(false);
@@ -3768,6 +3800,7 @@
       if (medals > 0 && run) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['result', 'medals'], { n: medals })) + '</p>';
       if (won && lr && lr.gain && lr.gain.item) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['event', 'gotItem'], { name: toolName(lr.gain.item) })) + '</p>';
       if (!won && lr && lr.gain && lr.gain.saved) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['relics', 'saved'])) + '</p>';
+      if (run && lr) body += charms()?.resultHtml(run, lr) || '';
       if (!won && !ended && result.kind === 'boss') body += '<p class="tour-result-text">' + esc(tx(['stakes', 'bossRetry'])) + '</p>';
       body += '<div class="tour-result-actions">' + btnHtml(next, 'result-continue', 'primary') + '</div>';
     }
@@ -4030,6 +4063,8 @@
   function onAuthReady() {
     // Whose upgrades these are may have changed with the login.
     if (view === 'meta' && tourActive() && !busy) { metaUi = { state: 'loading', data: null, code: '' }; render(); void loadMeta(''); }
+    charms()?.forget();
+    if ((view === 'charms' || view === 'setup') && tourActive()) { void charms()?.load(true); render(); }
     // So may whose Past Tours these are.
     if ((view === 'archive' || view === 'archive-one') && tourActive() && !busy) openArchive();
     if (!pointer) return;
@@ -4054,6 +4089,15 @@
         break;
       case 'to-setup': startSetup(pendingCode); render(); break;
       case 'to-home': if (!busy) { view = 'home'; render(); } break;
+      case 'to-charms': if (!busy) { closeSheet(); view = 'charms'; render(); void charms()?.load(); } break;
+      case 'charms-retry': void charms()?.load(true); render(); break;
+      case 'charm-pick': if (!busy) { setupUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;
+      case 'charm-swap': if (!busy && view === 'backstage' && modUi) { modUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;
+      case 'charm-skip':
+        if (busy || !run || !run.charm_can || !run.charm_can.skip) break;
+        askConfirm(tx(['charms', 'skipTitle']), tx(['charms', 'skipBody']), tx(['charms', 'skipYes']), tx(['charms', 'cancel']),
+          () => { void stopAct({ stop: Number(run.stop) || 0, act: 'charm_skip' }); });
+        break;
       case 'cards-retry':
         catalogFailed = false;
         void ensureCatalog().then(() => { if (tourActive() && view === 'setup') render(); });
@@ -4224,6 +4268,7 @@
   }
 
   function init() {
+    charms()?.bind({ tx, esc, btnHtml, headHtml, toolName, notifyOk, signedIn, rerender: () => { if (tourActive() && (view === 'charms' || view === 'setup' || view === 'home' || view === 'summary' || view === 'route' || view === 'backstage')) render(); } });
     pointer = readPointer();
     pendingCode = readUrlCode();
     const root = $('tour-root');

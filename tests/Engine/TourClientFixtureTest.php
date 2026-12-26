@@ -88,6 +88,9 @@ final class TourClientFixtureTest extends TestCase
 
         $this->assertMatchesFixture('fail_deck_required', $this->tourApiNew(['name' => 'Aki'] + $auth));
         $this->assertMatchesFixture('fail_seed_invalid', $this->tourApiNew(['seed' => '1C15-NM'] + $auth));
+        \tcgTourCharmEnsureSchema();
+        \tcgDb()->prepare('DELETE FROM tcg_tour_charms WHERE discord_id = ?')->execute([$uid]);
+        $this->assertMatchesFixture('fail_charm_invalid', $this->tourApiNew(['deck' => 'muse', 'name' => 'Aki', 'charm' => 'kotori'] + $auth));
         $this->assertMatchesFixture('fail_seed_checksum', $this->tourApiNew(['seed' => substr($good, 0, -1) . (substr($good, -1) === '2' ? '3' : '2')] + $auth));
         $this->assertMatchesFixture('fail_seed_version', $this->tourApiNew(['seed' => '9' . substr($good, 1)] + $auth));
 
@@ -196,6 +199,8 @@ final class TourClientFixtureTest extends TestCase
         \tcgEnsureUser($uid, ['username' => 'LocalDev']);
         \tcgDb()->prepare('INSERT INTO tcg_tour_meta (discord_id, balance, upgrades, updated_at) VALUES (?, ?, ?, 0)
             ON CONFLICT(discord_id) DO UPDATE SET balance = excluded.balance, upgrades = excluded.upgrades')->execute([$uid, $fx['meta']['balance'], '{}']);
+        \tcgTourCharmEnsureSchema();
+        \tcgDb()->prepare('DELETE FROM tcg_tour_charms WHERE discord_id = ?')->execute([$uid]);
         try {
             $this->assertMatchesFixture('tour_meta', \apiTourMeta($auth));
             $this->assertMatchesFixture('tour_meta_buy', \apiTourMeta(['buy' => 'stamina'] + $auth));
@@ -241,7 +246,12 @@ final class TourClientFixtureTest extends TestCase
                 $this->assertSame($fx['run']['stage'] === 'shop', $fx['run']['shop'] !== null, $name);
                 $this->assertSame($fx['run']['stage'] === 'draft', $fx['run']['draft'] !== null, $name);
             } elseif (isset($fx['meta'])) {
-                $this->assertSame(['balance', 'upgrades'], array_keys($fx['meta']), $name);
+                // A plain read also lists the idol charms; a purchase and a refusal do not.
+                $this->assertSame(['balance', 'upgrades'], array_slice(array_keys($fx['meta']), 0, 2), $name);
+                $this->assertSame([], array_values(array_diff(array_keys($fx['meta']), ['balance', 'upgrades', 'charms'])), $name);
+                if (isset($fx['meta']['charms'])) {
+                    $this->assertSame(array_keys(\TOUR_CHARMS), array_column($fx['meta']['charms'], 'id'), $name);
+                }
                 $this->assertSame(array_keys(\TOUR_META_UPGRADES), array_column($fx['meta']['upgrades'], 'id'), $name);
             }
             foreach (['run_token', 'player_token', 'cpu_token'] as $secret) {
@@ -252,7 +262,7 @@ final class TourClientFixtureTest extends TestCase
         }
         sort($codes);
         $this->assertSame([
-            'deck_required', 'item_invalid', 'medals_short', 'pick_invalid', 'replace_invalid', 'room_busy', 'route_invalid',
+            'charm_invalid', 'deck_required', 'item_invalid', 'medals_short', 'pick_invalid', 'replace_invalid', 'room_busy', 'route_invalid',
             'run_not_found', 'run_over', 'seed_checksum', 'seed_invalid', 'seed_version', 'sign_in_required', 'stage_mismatch',
             'stop_in_progress', 'stop_settled', 'tour_unavailable', 'upgrade_maxed',
         ], $codes, 'one fixture per failure code');

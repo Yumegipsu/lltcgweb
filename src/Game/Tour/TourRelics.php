@@ -131,11 +131,12 @@ function tourRunPrice(array $run, int $base): int {
 }
 
 /** Tour Medals a won match gives this run, from what its node pays. */
-function tourRunMedalsFor(array $run, int $base): int {
+function tourRunMedalsFor(array $run, int $base, string $kind = ''): int {
     if ($base <= 0) {
         return 0;
     }
-    $medals = (int)round($base * (100 + tourRunSpotPct($run)) / 100);
+    // The run's charm can raise or cut what a win pays (for some, only wins of one kind).
+    $medals = (int)round($base * (100 + tourRunSpotPct($run) + tourCharmPayPct($run, $kind)) / 100);
     if (tourRunHasCurse($run, 'short_pay')) {
         $medals = (int)round($medals * (100 - TOUR_CURSE_SHORT_PAY_PCT) / 100);
     }
@@ -252,7 +253,9 @@ function tourRunSets(array $run): array {
     }
     $unit = (string)(array_key_first($counts) ?? '');
     $count = $unit !== '' ? $counts[$unit] : 0;
-    $need = array_map(static fn(int $step): int => $base + $step, TOUR_SET_STEPS);
+    // Hot Plate (charm): each step needs fewer Members.
+    $less = tourCharmP($run, 'ai', 'n');
+    $need = array_map(static fn(int $step): int => $base + max(1, $step - $less), TOUR_SET_STEPS);
     $tier = 0;
     if ($base > 0) {
         foreach ($need as $n) {

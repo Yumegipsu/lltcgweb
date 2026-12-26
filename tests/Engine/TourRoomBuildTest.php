@@ -146,6 +146,11 @@ final class TourRoomBuildTest extends TestCase
             'legs' => 1,
             'passive_cpu' => $ps['kind'] === 'encore',
             'goal_live' => $ps['kind'] === 'encore' ? $ps['encore']['live'] : null,
+            // What the idol charms read at the end: the Success Lives each side began with, the idols
+            // on Stage for each Live won, and the surplus Hearts of those Lives.
+            'head' => ['p1' => count($state['players']['p1']['success_lives']), 'p2' => count($state['players']['p2']['success_lives'])],
+            'bond' => [],
+            'surplus' => 0,
         ], $state['tour'], $label);
         $this->assertSame(['v' => 1, 'seed' => $run['seed'] . '#' . $run['stop'] . '#' . $run['attempt'], 'c' => []], $state['rng'], $label);
         $this->assertTrue($state['_missions_applied'], $label);

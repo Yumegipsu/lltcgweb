@@ -96,6 +96,10 @@ final class TourReviewPayoutFlowTest extends TestCase
         $prevPost = $GLOBALS['__tcg_tour_payout_post'] ?? null;
         $prevStore = getenv('TCG_GAME_STORE');
         $GLOBALS['__tcg_tour_payout_post'] = static function (array $payload) use (&$posts, &$lockWasFree, &$deliver, $secret): ?array {
+            // Only the Coin delivery is counted here (bond towards charms is delivered apart from it).
+            if (($payload['op'] ?? '') === 'charm_put') {
+                return null;
+            }
             $posts++;
             // The run lock is not re-entrant: taking it here only works when the caller does not hold it.
             $t0 = microtime(true);

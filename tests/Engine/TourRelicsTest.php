@@ -206,7 +206,7 @@ final class TourRelicsTest extends TestCase
         });
         $this->tourPlayStop($cred, true);
         $bs = \apiTourState($cred)['run']['backstage'];
-        $this->assertSame(['leg', 'rolls', 'rerolls', 'stamina_delta', 'medals_delta', 'offer', 'relics'], array_keys($bs));
+        $this->assertSame(['leg', 'rolls', 'rerolls', 'stamina_delta', 'medals_delta', 'offer', 'charm_swap', 'relics'], array_keys($bs));
         $this->assertCount(TOUR_RELIC_OFFER, $bs['relics']);
         $this->assertSame($bs['relics'], array_values(array_unique($bs['relics'])));
         $this->assertSame([], array_diff($bs['relics'], TOUR_RELICS));

@@ -15,9 +15,16 @@ final class TourModeGuardTest extends TestCase
     private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
         'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_archive', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
     /** Members of the text families that are looked up by a value the server sends. */
+    /** Every idol with a charm (src/Game/Tour/TourCharms.php). */
+    private const CHARMS = ['honoka', 'eli', 'kotori', 'umi', 'rin', 'maki', 'nozomi', 'hanayo', 'nico', 'chika', 'riko', 'kanan', 'dia', 'you', 'yoshiko', 'hanamaru', 'mari', 'ruby', 'ayumu', 'kasumi', 'shizuku', 'karin', 'ai', 'kanata', 'setsuna', 'emma', 'rina', 'shioriko', 'mia', 'lanzhu', 'kanon', 'keke', 'chisato', 'sumire', 'ren', 'kinako', 'mei', 'shiki', 'natsumi', 'margarete', 'tomari', 'kaho', 'sayaka', 'rurino', 'kozue', 'tsuzuri', 'megumi', 'ginko', 'kosuzu', 'hime', 'ceras', 'izumi', 'tsubasa', 'anju', 'erena', 'sarah', 'leah', 'mao', 'yuna'];
+
     private const SERVER_VALUES = [
         'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'studio', 'event'],
-        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'studio', 'event'],
+        'charmName' => self::CHARMS, 'charmDesc' => self::CHARMS, 'idol' => self::CHARMS,
+        'charmL2' => ['nozomi', 'hanayo', 'chika', 'ruby', 'shizuku', 'shioriko', 'kanon', 'keke', 'ren', 'mei', 'margarete', 'ginko', 'erena'],
+        'charmL3' => ['honoka', 'kotori', 'riko', 'hanamaru', 'mari', 'kanata', 'mia', 'lanzhu', 'kanon', 'keke', 'mei', 'ginko', 'kosuzu', 'erena', 'leah'],
+        'charmNote' => ['medals', 'stamina', 'grow', 'close', 'encore', 'double', 'revive', 'retry', 'skip'],
+        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'studio', 'event', 'hidden'],
         'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossEven', 'bossRetry', 'bossNoRetry', 'elite'],
         'tier' => ['common', 'rare', 'top'],
         'eventTitle' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
@@ -233,7 +240,8 @@ final class TourModeGuardTest extends TestCase
             $this->assertNotSame('', trim($value), $path . ' must not be empty');
         }
 
-        $js = $this->module();
+        // The idol charm screens are part of the module's text too (client/js/tour-charms.js).
+        $js = $this->module() . "\n" . file_get_contents(dirname(__DIR__, 2) . '/client/js/tour-charms.js');
         $this->assertGreaterThan(50, preg_match_all('/\btx\(\[([^\]]*)\]/', $js, $calls));
         $used = [];
         $families = [];
@@ -261,7 +269,7 @@ final class TourModeGuardTest extends TestCase
             $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
         }
         ksort($families);
-        $this->assertSame(['color', 'curseDesc', 'curseName', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'kind', 'mod', 'relicDesc', 'relicName', 'spotDesc', 'spotName', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $this->assertSame(['charmDesc', 'charmL2', 'charmL3', 'charmName', 'charmNote', 'color', 'curseDesc', 'curseName', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'idol', 'kind', 'mod', 'relicDesc', 'relicName', 'spotDesc', 'spotName', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
         $expected = array_keys(self::SERVER_VALUES);
         sort($expected);
         $this->assertSame($expected, array_keys($families), 'SERVER_VALUES lists every family looked up by a server value');

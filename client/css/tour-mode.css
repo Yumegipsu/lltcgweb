@@ -582,3 +582,99 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-arch-kind{font-weight:700;flex:1 1 auto;min-width:0}
 .tour-arch-results .is-lost .tour-chip{background:rgba(255,255,255,.14);color:inherit}
 .tour-arch-results .tour-note{margin:0}
+
+/* ── Idol charms (client/js/tour-charms.js) ─────────── */
+.tour-charm-ico{display:inline-block;width:64px;height:64px;flex:0 0 auto;vertical-align:middle;overflow:visible;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.tour-charm-ico.is-sm{width:34px;height:34px}
+.tour-charm-ico.is-md{width:52px;height:52px}
+.tour-charm-ico.is-xl{width:150px;height:150px}
+.tour-charm-ico.is-plain{border-radius:50%;overflow:hidden;background:#fff}
+.tour-charm-ico.is-plain img{width:100%;height:100%;object-fit:cover;display:block}
+.tour-charm-ico.is-empty{border-radius:50%;border:2px dashed rgba(255,255,255,.45);filter:none;box-sizing:border-box}
+.tour-charm-lv{background:rgba(255,210,63,.9);color:#3b2a00}
+.tour-charm-name{margin:0 0 4px;font-weight:800;font-size:14px;line-height:1.3}
+.tour-charm-desc{margin:0;font-size:13px;line-height:1.45}
+.tour-charm-more{margin:6px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.4}
+.tour-charm-more li{margin-top:3px}
+.tour-charm-more li.is-off{opacity:.6}
+.tour-charm-lvtag{font-weight:800;color:#ffd23f}
+.tour-charm-foot{margin:6px 0 0;font-size:12px;opacity:.9}
+.tour-charm-bondn{font-weight:800}
+.tour-charm-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:8px}
+.tour-charm-bar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ff7eb6,#ffd23f)}
+.tour-charm-count{text-align:center;margin:0 0 4px}
+.tour-charm-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tour-charm-card{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;background:rgba(6,14,28,.42);
+  border:1px solid rgba(186,228,255,.22)}
+.tour-charm-card.is-open{border-color:rgba(255,210,63,.55)}
+.tour-charm-card.is-locked .tour-charm-ico{filter:grayscale(1) brightness(.72) drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.tour-charm-card.is-locked .tour-charm-lv{background:rgba(255,255,255,.14);color:#fff}
+.tour-charm-body{min-width:0;flex:1}
+.tour-home-charms{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tour-charm-picks{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;-webkit-overflow-scrolling:touch}
+.tour-charm-pick{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;min-height:44px;
+  border-radius:12px;background:rgba(6,14,28,.42);border:2px solid rgba(186,228,255,.25);color:#fff;font:inherit;cursor:pointer}
+.tour-charm-pick.is-on{border-color:var(--pink);background:rgba(255,107,168,.2);box-shadow:0 0 0 2px rgba(255,107,168,.4)}
+.tour-charm-pick-name{font-size:11px;font-weight:700;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.tour-charm-chosen{padding:10px;border-radius:12px;background:rgba(6,14,28,.42)}
+.tour-charm-hud .tour-charm-chipbox{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tour-charm-hudname{font-weight:800;font-size:13px}
+.tour-result-charm{color:#b7791f}
+.tour-node.is-free .tour-node-mark{box-shadow:0 0 0 2px #ffd23f,0 0 12px rgba(255,210,63,.6)}
+.tour-bond-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tour-bond-row{display:flex;align-items:center;gap:10px}
+.tour-bond-text{flex:1;min-width:0}
+.tour-bond-name{font-size:13px;font-weight:700}
+.tour-bond-row .tour-charm-bar{margin-top:4px}
+.tour-bond-row.is-done .tour-chip{background:rgba(255,210,63,.9);color:#3b2a00}
+
+/* Unlocked / level up */
+.tour-charm-pop{position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(8,10,24,.78);opacity:0;transition:opacity .25s ease}
+.tour-charm-pop[hidden]{display:none}
+.tour-charm-pop.show{opacity:1}
+.tour-charm-popcard{position:relative;width:min(400px,100%);max-height:calc(100dvh - 32px);overflow:hidden auto;padding:22px 18px 18px;
+  border-radius:20px;text-align:center;color:#fff;background:linear-gradient(160deg,#3a2a6b,#1b2550 60%,#12203f);
+  border:2px solid #ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.25),0 24px 60px rgba(0,0,0,.6);transform:scale(.8)}
+.tour-charm-pop.show .tour-charm-popcard{animation:tourCharmIn .55s cubic-bezier(.2,1.5,.4,1) forwards}
+.tour-charm-popcard.is-level{border-color:#7fd4ff;box-shadow:0 0 0 4px rgba(127,212,255,.25),0 24px 60px rgba(0,0,0,.6)}
+.tour-charm-popkick{margin:0 0 8px;font-size:20px;font-weight:900;letter-spacing:.02em;color:#ffd23f;text-shadow:0 2px 0 rgba(0,0,0,.35);position:relative}
+.tour-charm-popcard.is-level .tour-charm-popkick{color:#9fe0ff}
+.tour-charm-popart{position:relative;display:flex;justify-content:center;margin:6px 0 10px}
+.tour-charm-pop.show .tour-charm-popart .tour-charm-ico{animation:tourCharmBob 2.4s ease-in-out .55s infinite}
+.tour-charm-popname{margin:0 0 8px;font-size:17px;font-weight:800;position:relative}
+.tour-charm-popcard .tour-charm-desc,.tour-charm-popcard .tour-charm-more,.tour-charm-popcard .tour-note{position:relative;text-align:left}
+.tour-charm-popcard .tour-note{text-align:center;margin-top:10px}
+.tour-charm-popcard .tour-result-actions{position:relative;margin-top:14px}
+.tour-charm-rays{position:absolute;left:50%;top:128px;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(255,210,63,.22) 0 10deg,transparent 10deg 20deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%);
+  animation:tourCharmSpin 14s linear infinite}
+.tour-charm-popcard.is-level .tour-charm-rays{background:repeating-conic-gradient(from 0deg,rgba(127,212,255,.22) 0 10deg,transparent 10deg 20deg)}
+@keyframes tourCharmIn{0%{transform:scale(.6) rotate(-4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes tourCharmBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes tourCharmSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .tour-charm-pop.show .tour-charm-popcard,.tour-charm-pop.show .tour-charm-popart .tour-charm-ico,.tour-charm-rays{animation:none}
+  .tour-charm-popcard{transform:none}
+}
+
+/* Use the charm during a match */
+.tour-charm-match{position:fixed;left:14px;bottom:16px;z-index:900;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px}
+@media (max-width:820px){.tour-charm-match{left:6px;bottom:auto;top:50%;flex-direction:column;transform:translateY(-50%)}}
+.tour-charm-match[hidden]{display:none}
+.tour-charm-fab{position:relative;width:60px;height:60px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+  background:rgba(10,18,40,.78);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tour-charm-fab .tour-charm-ico{width:50px;height:50px}
+.tour-charm-fab:disabled{opacity:.5;cursor:default}
+.tour-charm-fab.is-ready{border-color:#ffd23f;animation:tourCharmPulse 1.8s ease-in-out infinite}
+.tour-charm-fabn{position:absolute;right:-4px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;
+  background:#ffd23f;color:#3b2a00;font-size:12px;font-weight:900;line-height:20px;text-align:center}
+.tour-charm-menu{order:-1;display:flex;flex-direction:column;gap:6px;width:min(250px,calc(100vw - 20px));padding:10px;border-radius:14px;
+  background:rgba(14,22,48,.96);border:1px solid rgba(255,210,63,.6);box-shadow:0 12px 30px rgba(0,0,0,.5);color:#fff}
+.tour-charm-menuname{margin:0;font-weight:800;font-size:14px}
+.tour-charm-menuhint{margin:0;font-size:12px;opacity:.85}
+.tour-charm-menu .tour-btn{width:100%;min-height:40px;font-size:13px}
+@keyframes tourCharmPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.55)}50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}
+@media (prefers-reduced-motion:reduce){.tour-charm-fab.is-ready{animation:none}}

@@ -41,6 +41,8 @@ require_once __DIR__ . '/TourMeta.php';
 require_once __DIR__ . '/TourStops.php';
 require_once __DIR__ . '/TourRelics.php';
 require_once __DIR__ . '/TourGrafts.php';
+require_once __DIR__ . '/TourCharms.php';
+require_once __DIR__ . '/TourCharmRun.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -177,6 +179,7 @@ function tourRunEnter(array &$run, int $stop): void {
     $run['attempt'] = 0;
     $run['shop'] = null;
     $run['visit'] = null;
+    unset($run['retry'], $run['draft2']);
     $options = tourRunOptions($run, $stop);
     // Only the first and the last node are stepped onto without asking; everywhere else the player
     // confirms the step on the map, also when a single path leads on.
@@ -196,6 +199,7 @@ function tourRunTakeNode(array &$run, int $stop, int $lane): void {
     $run['path'][$stop] = $lane;
     $run['plan']['stops'][$stop] = $node;
     $kind = (string)($node['kind'] ?? '');
+    tourCharmOnVisit($run, $kind);
     if ($kind === 'shop') {
         $run['stage'] = 'shop';
         $run['shop'] = ['stop' => $stop, 'bought' => []];
@@ -210,17 +214,23 @@ function tourRunTakeNode(array &$run, int $stop, int $lane): void {
     if ($kind === 'rest') {
         $staminaDelta = 0;
         $medalsDelta = 0;
-        if (intval($run['stamina'] ?? 0) < intval($run['stamina_max'] ?? TOUR_STAMINA)) {
+        // Rice Ball (charm): a rest can lift Stamina one above its maximum.
+        if (intval($run['stamina'] ?? 0) < intval($run['stamina_max'] ?? TOUR_STAMINA) + tourCharmP($run, 'hanayo', 'over')) {
             $run['stamina'] = intval($run['stamina'] ?? 0) + 1;
             $staminaDelta = 1;
         } else {
             $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + TOUR_REST_MEDALS;
             $medalsDelta = TOUR_REST_MEDALS;
         }
+        $restExtra = tourCharmOnRest($run);
+        $medalsDelta += $restExtra;
         $run['last_result'] = [
             'stop' => $stop, 'kind' => 'rest', 'won' => true, 'stamina_delta' => $staminaDelta,
             'coins_delta' => 0, 'medals_delta' => $medalsDelta, 'turns' => 0, 'voided' => false,
         ];
+        if ($restExtra > 0) {
+            $run['last_result']['charm'] = ['medals' => $restExtra];
+        }
         tourRunEnter($run, $stop + 1);
         return;
     }
@@ -245,7 +255,11 @@ function tourRunChoose(array &$run, int $stop, int $lane): void {
         throw new TourFail('stage_mismatch');
     }
     if (!in_array($lane, tourRunOptions($run, $stop), true)) {
-        throw new TourFail('route_invalid');
+        // Sailor Cap (charm): any stop of the row, while it has a use left on this map.
+        if (!in_array($lane, tourCharmFreeLanes($run, $stop), true)) {
+            throw new TourFail('route_invalid');
+        }
+        tourCharmSpend($run);
     }
     tourRunTakeNode($run, $stop, $lane);
 }
@@ -294,12 +308,23 @@ function tourRunNew(array $body): array {
     // A signed-in run starts with the account's permanent upgrades. When they cannot be read the run
     // is not created, so an upgrade is never silently missing from a run.
     $meta = tourMetaLevels([]);
+    $charm = null;
+    $wantCharm = is_scalar($body['charm'] ?? null) ? trim((string)$body['charm']) : '';
     if ($uid !== null && $uid !== '') {
         $fetched = tourMetaFetch((string)$uid);
         if ($fetched === null) {
             throw new TourFail('tour_unavailable');
         }
         $meta = $fetched['upgrades'];
+        // The charm taken along: one the account has unlocked, at the level it has reached.
+        if ($wantCharm !== '') {
+            if (!tourCharmUnlocked($fetched['charms'], $wantCharm)) {
+                throw new TourFail('charm_invalid');
+            }
+            $charm = ['id' => $wantCharm, 'lv' => tourCharmLevelFor(intval($fetched['charms']['use'][$wantCharm] ?? 0))];
+        }
+    } elseif ($wantCharm !== '') {
+        throw new TourFail('charm_invalid');
     }
 
     $cardsData = tcgLoadCardsData();
@@ -329,7 +354,8 @@ function tourRunNew(array $body): array {
             tourSpotlightRaiseCpu($later[$m]);
         }
     }
-    $stamina = max(1, TOUR_STAMINA + $meta['stamina'] - (in_array('low_stamina', $spot, true) ? 1 : 0));
+    $stamina = max(1, TOUR_STAMINA + $meta['stamina'] - (in_array('low_stamina', $spot, true) ? 1 : 0)
+        + (($charm['id'] ?? '') === 'kanan' ? 1 : 0) - (($charm['id'] ?? '') === 'setsuna' ? 1 : 0));
     $unitCounts = tourUnitCounts(array_values(array_map('strval', $plan['deck']['main'])));
 
     require_once __DIR__ . '/TourMatchSetup.php';
@@ -383,9 +409,17 @@ function tourRunNew(array $body): array {
         'curses' => [],
         'spotlight' => $spot,
         'set_base' => $unitCounts ? max($unitCounts) : 0,
+        'charm' => $charm,
+        'charm_st' => [],
+        'charm_mods' => [],
+        'charm_wins' => [],
+        'bond' => [],
+        'charms' => '',
+        'charm_news' => null,
         'created_at' => $now,
         'updated_at' => $now,
     ];
+    tourCharmRunStart($run);
     tourRunEnter($run, 0);
     for ($try = 0; $try < 8; $try++) {
         $id = strtoupper(bin2hex(random_bytes(6)));
@@ -479,8 +513,8 @@ function tourRunView(array $run): array {
         }
         if ($state === 'current' && tourPlanIsMatchKind($rowKind)) {
             $row['pay'] = [
-                'coins' => intval($ps['pay']['coins'] ?? 0),
-                'medals' => tourRunMedalsFor($run, intval($ps['pay']['medals'] ?? 0)),
+                'coins' => tourCharmCoinsFor($run, intval($ps['pay']['coins'] ?? 0)),
+                'medals' => tourRunMedalsFor($run, intval($ps['pay']['medals'] ?? 0), $rowKind),
             ];
             $row['stage'] = [];
             foreach ($ps['stage'] ?? [] as $st) {
@@ -547,6 +581,13 @@ function tourRunView(array $run): array {
         if (is_array($lr['gain'] ?? null)) {
             $last['gain'] = $lr['gain'];
         }
+        // What the run's charm added to this result ({medals, stamina, notes[]}).
+        if (is_array($lr['charm'] ?? null)) {
+            $last['charm'] = $lr['charm'];
+        }
+        if (!empty($lr['skipped'])) {
+            $last['skipped'] = true;
+        }
     }
 
     // The map: every node with where it leads and how it stands for this run.
@@ -556,6 +597,11 @@ function tourRunView(array $run): array {
     $layers = array_values($run['plan']['layers'] ?? []);
     $path = is_array($run['path'] ?? null) ? $run['path'] : [];
     $options = ($active && $stage === 'route') ? tourRunOptions($run, $stopNow) : [];
+    // Sailor Cap (charm): the other stops of the row can be stepped onto too, for one use each.
+    $freeLanes = ($active && $stage === 'route') ? tourCharmFreeLanes($run, $stopNow) : [];
+    $options = array_values(array_merge($options, $freeLanes));
+    // Compass (charm): what lies beyond the next row is not shown.
+    $hideFrom = tourCharmLv($run, 'karin') > 0 && $active ? $stopNow + ($stage === 'route' ? 1 : 2) : PHP_INT_MAX;
     $reach = [];
     if (isset($path[$stopNow])) {
         $reach[$stopNow] = [intval($path[$stopNow]) => true];
@@ -586,15 +632,19 @@ function tourRunView(array $run): array {
             } else {
                 $nodeState = 'ahead';
             }
+            $hidden = $i >= $hideFrom && $i < count($layers) - 1 && !$taken;
             $n = [
                 'id' => (string)($node['id'] ?? ($i . '-' . $lane)),
                 'index' => $i,
                 'lane' => $lane,
-                'kind' => $kind,
-                'venue' => (string)($node['venue'] ?? ''),
+                'kind' => $hidden ? 'hidden' : $kind,
+                'venue' => $hidden ? '' : (string)($node['venue'] ?? ''),
                 'next' => array_values(array_map('intval', $node['next'] ?? [])),
                 'state' => $nodeState,
             ];
+            if ($nodeState === 'open' && in_array($lane, $freeLanes, true)) {
+                $n['free'] = true;
+            }
             if ($taken && tourPlanIsMatchKind($kind)) {
                 $n['won'] = false;
                 foreach ($byStop[$i] ?? [] as $res) {
@@ -604,7 +654,7 @@ function tourRunView(array $run): array {
             if ($nodeState === 'open' && tourPlanIsMatchKind($kind)) {
                 $n['cpu_difficulty'] = (string)($node['cpu_difficulty'] ?? 'easy');
                 $n['head'] = ['p1' => intval($node['head']['p1'] ?? 0), 'p2' => intval($node['head']['p2'] ?? 0)];
-                $n['pay'] = ['coins' => intval($node['pay']['coins'] ?? 0), 'medals' => tourRunMedalsFor($run, intval($node['pay']['medals'] ?? 0))];
+                $n['pay'] = ['coins' => tourCharmCoinsFor($run, intval($node['pay']['coins'] ?? 0)), 'medals' => tourRunMedalsFor($run, intval($node['pay']['medals'] ?? 0), $kind)];
                 if ($kind !== 'encore') {
                     $n['opp'] = [
                         'group' => (string)($node['opp']['group'] ?? ''),
@@ -667,7 +717,7 @@ function tourRunView(array $run): array {
         'backstage' => tourRunBackstageView($run),
         'stops' => $stops,
         'map' => ['layers' => $map],
-        'route' => ($active && $stage === 'route') ? ['stop' => $stopNow, 'options' => $options] : null,
+        'route' => ($active && $stage === 'route') ? ['stop' => $stopNow, 'options' => $options] + ($freeLanes ? ['free' => $freeLanes] : []) : null,
         'shop' => tourRunShopView($run),
         'gacha' => tourRunGachaView($run),
         'workshop' => tourRunWorkshopView($run),
@@ -679,6 +729,15 @@ function tourRunView(array $run): array {
         'curses' => tourRunCurses($run),
         'spotlight' => ['levels' => tourRunSpot($run), 'pct' => tourRunSpotPct($run)],
         'sets' => tourRunSets($run),
+        // The idol charm the run carries, what it last did outside a match, and after the run has
+        // ended what it earned ('' | 'pending' | 'saved', and the news of the delivery).
+        'charm' => tourCharmRunView($run),
+        'charm_pop' => is_array($run['charm_pop'] ?? null) ? $run['charm_pop'] : null,
+        'charm_can' => tourCharmCanView($run),
+        'charms' => (string)($run['charms'] ?? ''),
+        'charm_news' => is_array($run['charm_news'] ?? null) ? $run['charm_news'] : null,
+        'bond' => tourCharmBondView($run),
+        'item_max' => tourRunItemMax($run),
         'wallet' => [
             'have' => tourRunWallet($run),
             'earned' => intval($wallet['earned'] ?? 0),
@@ -806,6 +865,8 @@ function tourRunMarkPayoutDue(array &$run): void {
     if (($run['status'] ?? '') === 'cleared' && trim((string)($run['uid'] ?? '')) !== '' && empty($run['archive'])) {
         $run['archive'] = 'pending';
     }
+    // What the run earned towards idol charms is delivered too, however it ended (tourRunDeliverCharms).
+    tourCharmMarkDue($run);
     if (($run['coins']['state'] ?? '') === 'paid') {
         return;
     }
@@ -904,9 +965,26 @@ function tourRunDeliverOwed(string $uid, string $exceptRunId = '', int $max = 2)
 function tourRunApplyResult(array &$run, array $result): void {
     $stop = intval($result['stop']);
     $won = !empty($result['won']);
-    $result['leg'] = tourRunLeg($run);
+    $skipped = $won && !empty($result['skipped']);
+    $stats = is_array($result['stats'] ?? null) ? $result['stats'] : [];
+    unset($result['stats']);
+    $leg = tourRunLeg($run);
+    $kind = (string)($result['kind'] ?? '');
+    $isLast = $stop >= tourRunLastStop($run);
+    $result['leg'] = $leg;
+    // What the charm does with this result ({medals, stamina, notes}); shown with the result.
+    $charm = ['medals' => 0, 'stamina' => 0, 'notes' => []];
+    // Bond, uses spent in the room and a card taken from the opponent come from the room itself.
+    tourCharmTakeStats($run, $stats, $kind, $stop);
+    $before = is_array($run['results'] ?? null) ? $run['results'] : [];
     $run['results'][] = $result;
+    // A match won counts towards the level of the charm carried at the time.
+    $carried = tourCharm($run);
+    if ($won && empty($result['skipped']) && $carried !== null) {
+        $run['charm_wins'][$carried['id']] = intval($run['charm_wins'][$carried['id']] ?? 0) + 1;
+    }
     $run['room'] = null;
+    unset($run['retry']);
     $staminaDelta = 0;
     $coinsDelta = 0;
     $medalsDelta = 0;
@@ -915,15 +993,30 @@ function tourRunApplyResult(array &$run, array $result): void {
     $run['armed'] = [];
     if ($won) {
         $pay = $run['plan']['stops'][$stop]['pay'] ?? [];
-        $coinsDelta = empty($run['from_code']) ? intval($pay['coins'] ?? 0) : 0;
-        $medalsDelta = tourRunMedalsFor($run, intval($pay['medals'] ?? 0));
+        $coinsDelta = empty($run['from_code']) ? tourCharmCoinsFor($run, intval($pay['coins'] ?? 0)) : 0;
+        $medalsDelta = tourRunMedalsFor($run, intval($pay['medals'] ?? 0), $kind);
+        if ($skipped) {
+            // Pillow (charm): a match slept through pays no Coins and a share of its Medals.
+            $coinsDelta = 0;
+            $medalsDelta = (int)round($medalsDelta * tourCharmP($run, 'kanata', 'pct') / 100);
+            $charm['notes'][] = 'skip';
+        } else {
+            $medalsDelta += tourCharmWinMedals($run, $before, $result, $stats, $charm);
+        }
         $run['coins']['earned'] = intval($run['coins']['earned'] ?? 0) + $coinsDelta;
         $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $medalsDelta;
         $prize = (string)($run['plan']['stops'][$stop]['elite']['item'] ?? '');
-        if ($prize !== '' && tourRunGiveItem($run, $prize)) {
+        if (!$skipped && $prize !== '' && tourRunGiveItem($run, $prize)) {
             $gain = ['item' => $prize];
         }
-        if ($stop >= tourRunLastStop($run)) {
+        if (!$skipped) {
+            tourCharmAfterWin($run, $before, $kind, $charm);
+        }
+        if ($isLast) {
+            // The map is cleared: what a charm pays for that comes before Backstage.
+            $extra = tourCharmMapClear($run, $charm);
+            $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $extra;
+            $medalsDelta += $extra;
             if (tourRunLeg($run) < tourRunLegs($run) - 1) {
                 // A map is cleared and another follows: Backstage first.
                 tourRunBackstageOpen($run);
@@ -931,36 +1024,66 @@ function tourRunApplyResult(array &$run, array $result): void {
                 $run['status'] = 'cleared';
                 $run['stage'] = 'done';
             }
+        } elseif ($skipped && tourCharmP($run, 'kanata', 'draft') <= 0) {
+            tourRunEnter($run, $stop + 1);
         } else {
+            tourCharmExtendOffer($run, $stop);
             $run['stage'] = 'draft';
         }
     } else {
         // Second Wind: the first loss on each map costs no Stamina.
-        $leg = tourRunLeg($run);
         if (tourRunHasRelic($run, 'second_wind') && !in_array($leg, array_map('intval', is_array($run['second_wind'] ?? null) ? $run['second_wind'] : []), true)) {
             $run['second_wind'][] = $leg;
             $gain = ['saved' => 'second_wind'];
         } else {
-            $staminaDelta = -1;
-            $run['stamina'] = intval($run['stamina'] ?? 0) - 1;
+            $staminaDelta = -tourCharmLossCost($run, $kind, $isLast, $stats, $charm);
+            $run['stamina'] = intval($run['stamina'] ?? 0) + $staminaDelta;
         }
-        if ($run['stamina'] <= 0 || ($stop >= tourRunLastStop($run) && tourRunSpotHas($run, 'no_retry'))) {
+        tourCharmAfterLoss($run, $charm);
+        // Game Console (charm): once per Tour, the Tour goes on when Stamina has run out.
+        if ($run['stamina'] <= 0 && tourCharmLv($run, 'ren') > 0 && tourCharmCount($run, 'revived') <= 0) {
+            $run['charm_st']['revived'] = 1;
+            $back = tourCharmP($run, 'ren', 'n') - intval($run['stamina']);
+            $run['stamina'] = tourCharmP($run, 'ren', 'n');
+            $staminaDelta += $back;
+            $bonus = tourCharmP($run, 'ren', 'medals');
+            $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $bonus;
+            $medalsDelta += $bonus;
+            $charm['medals'] += $bonus;
+            $charm['notes'][] = 'revive';
+        }
+        if ($run['stamina'] <= 0 || ($isLast && tourRunSpotHas($run, 'no_retry'))) {
             // Out of Stamina, or the headliner match of a run that gave up its second try.
             $run['stamina'] = max(0, intval($run['stamina']));
             $run['status'] = 'failed';
             $run['stage'] = 'done';
-        } elseif ($stop >= tourRunLastStop($run)) {
+        } elseif ($isLast) {
             // The last stop is played again, with a new seeded shuffle.
             $run['attempt'] = intval($run['attempt'] ?? 0) + 1;
             $run['stage'] = 'ready';
+        } elseif (tourCharmLv($run, 'kosuzu') > 0 && tourCharmUses($run)[1] > 0 && $kind !== 'encore' && ($result['end_reason'] ?? '') !== 'forfeit') {
+            // Challenge Flag (charm): the match can be played again (or passed up, see tourRunForfeitCurrent).
+            tourCharmSpend($run);
+            $run['attempt'] = intval($run['attempt'] ?? 0) + 1;
+            $run['stage'] = 'ready';
+            $run['retry'] = ['stop' => $stop, 'leg' => $leg];
+            $charm['notes'][] = 'retry';
         } else {
             tourRunEnter($run, $stop + 1);
         }
     }
+    // Pink Ribbon (charm): surplus Hearts of the Lives won pay Medals, win or lose.
+    $ribbon = tourCharmSurplusMedals($run, $stats);
+    if ($ribbon > 0) {
+        $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $ribbon;
+        $medalsDelta += $ribbon;
+        $charm['medals'] += $ribbon;
+        $charm['notes'][] = 'hearts';
+    }
     $run['last_result'] = [
         'stop' => $stop,
         'leg' => intval($result['leg']),
-        'kind' => (string)($result['kind'] ?? ''),
+        'kind' => $kind,
         'won' => $won,
         'stamina_delta' => $staminaDelta,
         'coins_delta' => $coinsDelta,
@@ -968,8 +1091,14 @@ function tourRunApplyResult(array &$run, array $result): void {
         'turns' => intval($result['turns'] ?? 0),
         'voided' => false,
     ];
+    if ($skipped) {
+        $run['last_result']['skipped'] = true;
+    }
     if ($gain !== null) {
         $run['last_result']['gain'] = $gain;
+    }
+    if ($charm['medals'] !== 0 || $charm['stamina'] !== 0 || $charm['notes']) {
+        $run['last_result']['charm'] = $charm;
     }
     if (!tourRunIsActive($run)) {
         tourRunMarkPayoutDue($run);
@@ -1076,6 +1205,7 @@ function tourRunSettle(array &$run, ?array $roomState = null): bool {
         'end_reason' => (string)($room['end_reason'] ?? ''),
         'room_id' => $roomId,
         'at' => time(),
+        'stats' => tourCharmRoomStats($room),
     ]);
     return true;
 }
@@ -1129,6 +1259,11 @@ function tourRunForfeitCurrent(array &$run): bool {
         return false;
     }
     $stop = intval($run['stop'] ?? 0);
+    // Challenge Flag (charm): passing up the second try costs nothing, the run just moves on.
+    if (is_array($run['retry'] ?? null) && intval($run['retry']['stop'] ?? -1) === $stop) {
+        tourRunEnter($run, $stop + 1);
+        return true;
+    }
     tourRunApplyResult($run, [
         'stop' => $stop,
         'attempt' => intval($run['attempt'] ?? 0),
@@ -1170,7 +1305,8 @@ function tourRunDraftView(array $run): ?array {
     }
     $offer = array_values(array_map('strval', $offer));
     [$legal, $suggest] = tourRunSwapOptions($run, $offer);
-    return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal];
+    // "second": this is the second card of the same offer (Edelweiss charm).
+    return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal] + (intval($run['draft2'] ?? -1) === $stop ? ['second' => true] : []);
 }
 
 /**
@@ -1272,16 +1408,19 @@ function tourRunSwapIn(array &$run, int $stop, string $in, int $replaceIndex, ar
     $run['deck']['main'] = $main;
     $run['swaps'][] = ['stop' => $stop, 'in' => $in, 'out' => $out, 'index' => $replaceIndex];
     // The changes made to a card leave the deck with it.
-    $run['mods'] = array_values(array_filter(
-        is_array($run['mods'] ?? null) ? $run['mods'] : [],
-        static fn($m): bool => is_array($m) && intval($m['index'] ?? -1) !== $replaceIndex
-    ));
+    foreach (['mods', 'charm_mods'] as $key) {
+        $run[$key] = array_values(array_filter(
+            is_array($run[$key] ?? null) ? $run[$key] : [],
+            static fn($m): bool => is_array($m) && intval($m['index'] ?? -1) !== $replaceIndex
+        ));
+    }
 }
 
 /** The changes the run has made to its cards, as the client may see them. */
 function tourRunModsView(array $run): array {
     $out = [];
-    foreach (is_array($run['mods'] ?? null) ? $run['mods'] : [] as $m) {
+    // The changes a charm gave are shown with the others; they do not count against a card's limit.
+    foreach (array_merge(is_array($run['mods'] ?? null) ? $run['mods'] : [], is_array($run['charm_mods'] ?? null) ? $run['charm_mods'] : []) as $m) {
         if (!is_array($m)) {
             continue;
         }
@@ -1292,6 +1431,9 @@ function tourRunModsView(array $run): array {
             'value' => intval($m['value'] ?? 0),
             'color' => (string)($m['color'] ?? ''),
         ];
+        if (!empty($m['charm'])) {
+            $row['charm'] = true;
+        }
         // A learned skill also names the card and the line its text is read from.
         if ($row['type'] === 'skill') {
             $graft = tourGraftPool()[(string)($m['skill'] ?? '')] ?? null;
@@ -1389,9 +1531,12 @@ function tourRunModRoll(array $run, int $roll): array {
     tcgRngShuffle($pools['live'], $seed, $stream, $c);
     $picked = [];
     $seen = [];
-    $take = static function (array $from, int $count) use (&$picked, &$seen, $main): void {
+    // Book (charm): more cards are offered, and at its top level one more change for each.
+    $offerCards = TOUR_MOD_OFFER_CARDS + tourCharmP($run, 'hanamaru', 'n');
+    $offerChoices = TOUR_MOD_OFFER_CHOICES + tourCharmP($run, 'hanamaru', 'more');
+    $take = static function (array $from, int $count) use (&$picked, &$seen, $main, $offerCards): void {
         foreach ($from as $idx) {
-            if ($count <= 0 || count($picked) >= TOUR_MOD_OFFER_CARDS) {
+            if ($count <= 0 || count($picked) >= $offerCards) {
                 return;
             }
             $id = tcgDeckCopyIdentity($main[$idx]);
@@ -1404,10 +1549,10 @@ function tourRunModRoll(array $run, int $roll): array {
             $count--;
         }
     };
-    $take($pools['member'], TOUR_MOD_OFFER_CARDS - 1);
+    $take($pools['member'], $offerCards - 1);
     $take($pools['live'], 1);
-    $take($pools['member'], TOUR_MOD_OFFER_CARDS);
-    $take($pools['live'], TOUR_MOD_OFFER_CARDS);
+    $take($pools['member'], $offerCards);
+    $take($pools['live'], $offerCards);
 
     $offer = [];
     foreach ($picked as $idx) {
@@ -1416,7 +1561,7 @@ function tourRunModRoll(array $run, int $roll): array {
         $kinds = tourModKindsFor($card, $have);
         tcgRngShuffle($kinds, $seed, $stream, $c);
         $mods = [];
-        foreach (array_slice($kinds, 0, TOUR_MOD_OFFER_CHOICES) as $kind) {
+        foreach (array_slice($kinds, 0, $offerChoices) as $kind) {
             $mod = ['type' => $kind, 'value' => 1, 'color' => ''];
             if ($kind === 'heart') {
                 $mod['color'] = $colors[tcgRngDraw($seed, $stream, $c, count($colors))];
@@ -1457,7 +1602,7 @@ function tourRunBackstageOpen(array &$run): void {
     $run['mod'] = [
         'leg' => tourRunLeg($run),
         // The headliner's gift: one of these relics goes with the run.
-        'relics' => tourRunRelicDraw($run, 'relic:' . tourRunLeg($run), TOUR_RELIC_OFFER),
+        'relics' => tourRunRelicDraw($run, 'relic:' . tourRunLeg($run), TOUR_RELIC_OFFER + tourCharmRelicExtra($run)),
         'rolls' => 0,
         'stamina_delta' => $staminaDelta,
         'medals_delta' => TOUR_BACKSTAGE_MEDALS,
@@ -1486,6 +1631,8 @@ function tourRunBackstageView(array $run): ?array {
         'stamina_delta' => intval($mod['stamina_delta'] ?? 0),
         'medals_delta' => intval($mod['medals_delta'] ?? 0),
         'offer' => $offer,
+        // A signed-in run may carry another charm on the next map (tour_mod_pick "charm").
+        'charm_swap' => tourCharmEarns($run),
         'relics' => array_values(array_filter(array_map('strval', is_array($mod['relics'] ?? null) ? $mod['relics'] : []), static fn(string $id): bool => in_array($id, TOUR_RELICS, true))),
     ];
 }
@@ -1504,7 +1651,7 @@ function tourRunBackstageCheck(array $run, int $leg): void {
  *
  * @throws TourFail stage_mismatch, pick_invalid
  */
-function tourRunModPick(array &$run, int $leg, int $card, int $choice, int $relic = 0): void {
+function tourRunModPick(array &$run, int $leg, int $card, int $choice, int $relic = 0, ?array $swap = null): void {
     if ($leg >= 0 && $leg < tourRunLeg($run)) {
         return;
     }
@@ -1546,6 +1693,11 @@ function tourRunModPick(array &$run, int $leg, int $card, int $choice, int $reli
     $run['path'] = [];
     $run['reroll'] = [];
     $run['mod'] = null;
+    // The charm for the next map ($swap = ['id' => '' for none, 'lv' => n]), then what it does as a map begins.
+    if ($swap !== null) {
+        tourCharmSwap($run, ($swap['id'] ?? '') === '' ? null : $swap);
+    }
+    tourCharmMapStart($run);
     tourRunEnter($run, 0);
 }
 
@@ -1581,10 +1733,21 @@ function tourRunDraftPick(array &$run, int $stop, int $pick, int $replaceIndex):
     }
     $draft = tourRunDraftView($run);
     if ($pick !== -1) {
-        if ($draft === null || $pick < 0 || $pick > 2 || !isset($draft['offer'][$pick])) {
+        if ($draft === null || $pick < 0 || !isset($draft['offer'][$pick])) {
             throw new TourFail('pick_invalid');
         }
         tourRunSwapIn($run, $stop, $draft['offer'][$pick], $replaceIndex, $draft['legal'][$pick]);
+        // Edelweiss (charm): one more card of the same offer, while it has a use left on this map.
+        $second = intval($run['draft2'] ?? -1) === $stop;
+        if ($second) {
+            tourCharmSpend($run);
+        } elseif (tourCharmLv($run, 'ceras') > 0 && tourCharmUses($run)[1] > 0 && count($draft['offer']) > 1) {
+            $rest = $draft['offer'];
+            array_splice($rest, $pick, 1);
+            $run['plan']['stops'][$stop]['offer'] = $rest;
+            $run['draft2'] = $stop;
+            return;
+        }
     }
     tourRunEnter($run, $stop + 1);
 }
@@ -1608,7 +1771,7 @@ function tourRunShopView(array $run): ?array {
         $cards[] = [
             'item' => 'card' . $i,
             'no' => (string)($it['no'] ?? ''),
-            'price' => tourRunPrice($run, intval($it['price'] ?? 0)),
+            'price' => tourCharmShopCardPrice($run, tourRunPrice($run, intval($it['price'] ?? 0)), $bought),
             'sold' => !empty($bought['card' . $i]) || !$legal[$i],
             'legal' => $legal[$i],
             'suggest' => $suggest[$i],
@@ -1640,11 +1803,12 @@ function tourRunShopView(array $run): ?array {
             'item' => 'tool',
             'tool' => (string)$stock['item']['id'],
             'price' => tourRunPrice($run, intval($stock['item']['price'] ?? 0)),
-            'sold' => !empty($bought['tool']) || count(tourRunItems($run)) + count(tourRunArmed($run)) >= TOUR_ITEM_MAX,
+            'sold' => !empty($bought['tool']) || count(tourRunItems($run)) + count(tourRunArmed($run)) >= tourRunItemMax($run),
         ];
     }
     if (isset($stock['reroll'])) {
-        $out['reroll'] = ['item' => 'reroll', 'price' => tourRunPrice($run, intval($stock['reroll'])), 'sold' => !empty($bought['reroll'])];
+        // Sketch Board (charm): rerolls cost less here.
+        $out['reroll'] = ['item' => 'reroll', 'price' => (int)(round(tourRunPrice($run, intval($stock['reroll'])) * (100 - tourCharmP($run, 'rina', 'pct')) / 100 / 5) * 5), 'sold' => !empty($bought['reroll'])];
     }
     if (isset($stock['remove'])) {
         $removable = tourRunRemovable($run);

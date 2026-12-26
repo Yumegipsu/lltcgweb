@@ -1872,6 +1872,14 @@ function applyActionCore(array $state, string $playerId, string $type, array $da
         case 'end_main':
             return actionEndMain($state, $playerId);
 
+        // Live Tour: the player uses the idol charm of the run (src/Game/Tour/TourCharmMatch.php).
+        case 'tour_charm':
+            if (!is_array($state['tour'] ?? null)) {
+                throw new Exception('Unknown action');
+            }
+            require_once __DIR__ . '/src/Game/Tour/TourMatchSetup.php';
+            return tourCharmMatchAction($state, $playerId, $data);
+
         // ── LIVE PHASE ─────────────────────
         case 'set_live_cards':
             return actionSetLiveCards($state, $playerId, $data);
@@ -4445,6 +4453,11 @@ function liveJudgePlaceSuccessLive(array $state, string $winnerId, array $toAdd,
     $ctx = &$state['_live_judge_ctx'];
     if ($ctx && !in_array($winnerId, $ctx['success_placed_by'] ?? [], true)) {
         $ctx['success_placed_by'][] = $winnerId;
+    }
+    // Live Tour: who stood on the player's Stage counts towards idol charms.
+    if (is_array($state['tour'] ?? null)) {
+        require_once __DIR__ . '/src/Game/Tour/TourMatchSetup.php';
+        tourCharmNoteLiveWon($state, $winnerId);
     }
     $winName = $state['players'][$winnerId]['name'];
     $cardName = $toAdd['name_en'] ?? $toAdd['name'];

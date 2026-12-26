@@ -88,5 +88,10 @@ function tourMetaFetch(string $uid): ?array {
     if (!is_array($res) || empty($res['success'])) {
         return null;
     }
-    return ['balance' => max(0, intval($res['balance'] ?? 0)), 'upgrades' => tourMetaLevels($res['upgrades'] ?? [])];
+    return [
+        'balance' => max(0, intval($res['balance'] ?? 0)),
+        'upgrades' => tourMetaLevels($res['upgrades'] ?? []),
+        // What the account has earned towards idol charms (empty from an account host that knows none yet).
+        'charms' => tourCharmDataClean($res['charms'] ?? null),
+    ];
 }

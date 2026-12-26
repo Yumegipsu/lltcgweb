@@ -211,6 +211,11 @@ function tcgTourMetaOp(array $body): array {
     }
     $runId = is_scalar($body['run_id'] ?? null) ? strtoupper(trim((string)$body['run_id'])) : '';
     switch ((string)($body['op'] ?? '')) {
+        case 'charm_put':
+            if (!tourRunIdValid($runId)) {
+                return ['success' => false, 'code' => 'run_not_found'];
+            }
+            return tcgTourCharmPut($discordId, $runId, is_array($body['delta'] ?? null) ? $body['delta'] : []);
         case 'archive_put':
             return tcgTourArchivePut($discordId, $runId, is_array($body['entry'] ?? null) ? $body['entry'] : []);
         case 'archive_list':
@@ -219,7 +224,60 @@ function tcgTourMetaOp(array $body): array {
             $entry = tcgTourArchiveGet($discordId, $runId);
             return $entry === null ? ['success' => false, 'code' => 'run_not_found'] : ['success' => true, 'entry' => $entry];
     }
-    return ['success' => true] + tcgTourMetaRow($discordId);
+    return ['success' => true] + tcgTourMetaRow($discordId) + ['charms' => tcgTourCharmData($discordId)];
+}
+
+// ── Idol charms: what an account has earned (TourCharms.php holds the rules) ─────────
+
+function tcgTourCharmEnsureSchema(): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    tcgDb()->exec('CREATE TABLE IF NOT EXISTS tcg_tour_charms (
+        discord_id TEXT PRIMARY KEY,
+        data TEXT NOT NULL DEFAULT \'{}\',
+        updated_at INTEGER NOT NULL DEFAULT 0
+    )');
+    $done = true;
+}
+
+/** {bond, use, runs} of an account (empty when it has no row yet). */
+function tcgTourCharmData(string $discordId): array {
+    tcgTourCharmEnsureSchema();
+    $stmt = tcgDb()->prepare('SELECT data FROM tcg_tour_charms WHERE discord_id = ?');
+    $stmt->execute([$discordId]);
+    $raw = $stmt->fetchColumn();
+    return tourCharmDataClean(is_string($raw) ? json_decode($raw, true) : null);
+}
+
+/**
+ * Add what a run earned (bond per idol, wins of the charm it carried). At most once per run: a
+ * repeat answers success with empty news.
+ *
+ * @return array{success:bool, news:array, charms:array}
+ */
+function tcgTourCharmPut(string $discordId, string $runId, array $delta): array {
+    tcgTourCharmEnsureSchema();
+    return tcgDbRetry(static function () use ($discordId, $runId, $delta): array {
+        $db = tcgDb();
+        $db->exec('BEGIN IMMEDIATE');
+        try {
+            [$data, $news] = tourCharmApply(tcgTourCharmData($discordId), $runId, $delta);
+            $db->prepare('INSERT INTO tcg_tour_charms (discord_id, data, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(discord_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
+                ->execute([$discordId, json_encode($data), time()]);
+            $db->exec('COMMIT');
+            return ['success' => true, 'news' => $news, 'charms' => $data];
+        } catch (Throwable $e) {
+            try {
+                $db->exec('ROLLBACK');
+            } catch (Throwable $ignored) {
+                // nothing left to roll back
+            }
+            throw $e;
+        }
+    });
 }
 
 /** Completed Tours kept per account, and the largest one entry may be. */
@@ -440,7 +498,7 @@ function tcgTourPostPayout(array &$run): void {
 function tcgApiTourApplyResult(array $body): array {
     require_once __DIR__ . '/match_bridge.php';
     tcgRequireInternalMatchSecret();
-    if (in_array($body['op'] ?? '', ['meta_get', 'meta_buy', 'archive_put', 'archive_list', 'archive_get'], true)) {
+    if (in_array($body['op'] ?? '', ['meta_get', 'meta_buy', 'archive_put', 'archive_list', 'archive_get', 'charm_put'], true)) {
         return tcgTourMetaOp($body);
     }
     $runId = is_scalar($body['run_id'] ?? null) ? strtoupper(trim((string)$body['run_id'])) : '';

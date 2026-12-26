@@ -72,7 +72,7 @@ function tourRunArmed(array $run): array {
 
 /** Put an item in the bag. False when the bag is full or the item is unknown. */
 function tourRunGiveItem(array &$run, string $id): bool {
-    if (!isset(TOUR_PLAN_ITEMS[$id]) || count(tourRunItems($run)) + count(tourRunArmed($run)) >= TOUR_ITEM_MAX) {
+    if (!isset(TOUR_PLAN_ITEMS[$id]) || count(tourRunItems($run)) + count(tourRunArmed($run)) >= tourRunItemMax($run)) {
         return false;
     }
     $run['items'] = array_merge(tourRunItems($run), [$id]);
@@ -156,7 +156,7 @@ function tourRunRemoveCard(array &$run, int $index): string {
     array_splice($origin, $index, 1);
     $run['deck']['main'] = $main;
     $run['deck']['origin'] = $origin;
-    foreach (['mods', 'swaps'] as $key) {
+    foreach (['mods', 'swaps', 'charm_mods'] as $key) {
         $rows = [];
         foreach (is_array($run[$key] ?? null) ? $run[$key] : [] as $row) {
             $at = is_array($row) ? intval($row['index'] ?? -1) : -1;
@@ -196,8 +196,15 @@ function tourGachaDraw(array $run, int $stop, int $roll): ?array {
     $cardMap = tourCardMap();
 
     $tier = 'common';
-    $r = tcgRngDraw($seed, $stream, $c, array_sum(array_column(TOUR_GACHA_TIERS, 'weight')));
-    foreach (TOUR_GACHA_TIERS as $id => $t) {
+    // Shiny Star (charm): the top rarity comes up more often, at the cost of the common one.
+    $tiers = TOUR_GACHA_TIERS;
+    $topPct = tourCharmP($run, 'mari', 'pct');
+    if ($topPct > $tiers['top']['weight']) {
+        $tiers['common']['weight'] -= $topPct - $tiers['top']['weight'];
+        $tiers['top']['weight'] = $topPct;
+    }
+    $r = tcgRngDraw($seed, $stream, $c, array_sum(array_column($tiers, 'weight')));
+    foreach ($tiers as $id => $t) {
         if ($r < $t['weight']) {
             $tier = (string)$id;
             break;
@@ -206,7 +213,8 @@ function tourGachaDraw(array $run, int $stop, int $roll): ?array {
     }
     $group = (string)$starter['group'];
     $others = array_values(array_filter(array_keys($pool['groups'] ?? []), static fn($g): bool => (string)$g !== $group));
-    $guest = tcgRngDraw($seed, $stream, $c, 100) < TOUR_GACHA_GUEST_PCT && $others;
+    // Suitcase (charm, top level): guests come up far more often.
+    $guest = tcgRngDraw($seed, $stream, $c, 100) < max(TOUR_GACHA_GUEST_PCT, tourCharmP($run, 'keke', 'guest')) && $others;
     $isLive = false;
     if ($guest) {
         $list = array_values($pool['groups'][$others[tcgRngDraw($seed, $stream, $c, count($others))]]['members'] ?? []);
@@ -271,7 +279,8 @@ function tourRunGachaView(array $run): ?array {
         'stop' => $stop,
         'rolls' => $rolls,
         'left' => max(0, $max - $rolls),
-        'price' => $rolls === 0 ? 0 : tourRunPrice($run, intval($g['price'] ?? 0)),
+        // The first roll is free (Shiny Star charm at its top level: the second too).
+        'price' => $rolls <= tourCharmP($run, 'mari', 'free') ? 0 : tourRunPrice($run, intval($g['price'] ?? 0)),
         'card' => $card,
     ];
 }
@@ -339,7 +348,8 @@ function tourModOptionsAt(array $run, int $index, array $colors): array {
     }
     $out = [];
     foreach (tourModKindsFor($card, $have) as $kind) {
-        $price = tourRunPrice($run, intval(TOUR_WORKSHOP_PRICES[$kind] ?? 0));
+        // Birdhouse (charm): workshops charge less.
+        $price = (int)(round(tourRunPrice($run, intval(TOUR_WORKSHOP_PRICES[$kind] ?? 0)) * (100 - tourCharmP($run, 'kotori', 'pct')) / 100 / 5) * 5);
         if ($kind === 'heart') {
             foreach ($colors as $col) {
                 $out[] = ['type' => 'heart', 'value' => 1, 'color' => (string)$col, 'price' => $price];
@@ -370,7 +380,7 @@ function tourRunWorkshopView(array $run): ?array {
         return null;
     }
     $stop = intval($run['stop'] ?? 0);
-    $max = intval($run['plan']['stops'][$stop]['workshop']['max'] ?? TOUR_PLAN_WORKSHOP_MAX);
+    $max = intval($run['plan']['stops'][$stop]['workshop']['max'] ?? TOUR_PLAN_WORKSHOP_MAX) + tourCharmP($run, 'kotori', 'more');
     $colors = tourRunHeartColors($run);
     $cards = [];
     $seen = [];
@@ -463,7 +473,7 @@ function tourRunEventPlan(array $run): ?array {
     } elseif ($id === 'vendor') {
         $ids = array_keys(TOUR_PLAN_ITEMS);
         $a['item'] = (string)$ids[tcgRngDraw($seed, $stream, $c, count($ids))];
-        $a['ok'] = $wallet >= tourRunPrice($run, TOUR_EVENT_VENDOR_PRICE) && count(tourRunItems($run)) + count(tourRunArmed($run)) < TOUR_ITEM_MAX;
+        $a['ok'] = $wallet >= tourRunPrice($run, TOUR_EVENT_VENDOR_PRICE) && count(tourRunItems($run)) + count(tourRunArmed($run)) < tourRunItemMax($run);
     } elseif ($id === 'wager') {
         $a['win'] = tcgRngDraw($seed, $stream, $c, 2) === 1;
         $a['ok'] = $wallet >= TOUR_EVENT_WAGER_STAKE;
@@ -496,7 +506,7 @@ function tourRunEventPlan(array $run): ?array {
             $a['curse'] = tourRunCurseDraw($run, $stream . ':curse');
             $a['ok'] = $a['ok'] && $a['curse'] !== '';
         } else {
-            $a['ok'] = $a['ok'] && $wallet >= tourRunPrice($run, TOUR_EVENT_CHARM_PRICE);
+            $a['ok'] = $a['ok'] && $wallet >= tourRunStallPrice($run);
         }
     }
     return ['id' => $id, 'a' => $a, 'b' => $b];
@@ -514,7 +524,7 @@ function tourRunEventView(array $run): ?array {
         'overtime' => [1, TOUR_EVENT_OVERTIME_MEDALS],
         'vendor' => [tourRunPrice($run, TOUR_EVENT_VENDOR_PRICE), 0],
         'promoter' => [0, 0],
-        'charm' => [tourRunPrice($run, TOUR_EVENT_CHARM_PRICE), 0],
+        'charm' => [tourRunStallPrice($run), 0],
         'wager' => [TOUR_EVENT_WAGER_STAKE, 0],
         'clearout' => [0, TOUR_EVENT_CLEAROUT_MEDALS],
     ][$plan['id']];
@@ -598,7 +608,7 @@ function tourRunEventPick(array &$run, int $stop, int $choice): void {
             $gain['curse'] = $o['curse'];
             break;
         case 'charm:a':
-            $medals = -tourRunPrice($run, TOUR_EVENT_CHARM_PRICE);
+            $medals = -tourRunStallPrice($run);
             tourRunGiveRelic($run, $o['relic']);
             $gain['relic'] = $o['relic'];
             break;
@@ -620,4 +630,9 @@ function tourRunEventPick(array &$run, int $stop, int $choice): void {
         'coins_delta' => 0, 'medals_delta' => $medals, 'turns' => 0, 'voided' => false, 'gain' => $gain,
     ];
     tourRunEnter($run, $stop + 1);
+}
+
+/** What the relic stall event charges (Paper Lantern charm: less from its second level). */
+function tourRunStallPrice(array $run): int {
+    return (int)(round(tourRunPrice($run, TOUR_EVENT_CHARM_PRICE) * (100 - tourCharmP($run, 'ginko', 'stall')) / 100 / 5) * 5);
 }

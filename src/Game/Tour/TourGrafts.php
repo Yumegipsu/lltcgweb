@@ -138,7 +138,8 @@ function tourRunStudioView(array $run): ?array {
             'src' => $g['src'],
             'line' => $g['line'],
             'trigger' => $g['trigger'],
-            'price' => tourRunPrice($run, TOUR_GRAFT_PRICES[$g['tier']]),
+            // Sketchbook (charm): skills cost less.
+            'price' => (int)(round(tourRunPrice($run, TOUR_GRAFT_PRICES[$g['tier']]) * (100 - tourCharmP($run, 'riko', 'pct')) / 100 / 5) * 5),
         ];
     }
     $cards = [];
@@ -158,7 +159,7 @@ function tourRunStudioView(array $run): ?array {
         'stop' => $stop,
         'done' => $done,
         'left' => $done ? 0 : max(0, TOUR_GRAFT_REROLL['max'] - $rolls),
-        'price' => tourRunPrice($run, TOUR_GRAFT_REROLL['price']),
+        'price' => tourCharmP($run, 'riko', 'free') > 0 ? 0 : tourRunPrice($run, TOUR_GRAFT_REROLL['price']),
         'offer' => $offer,
         'cards' => $done ? [] : $cards,
     ];
