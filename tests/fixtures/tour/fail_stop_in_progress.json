@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_in_progress",
     "run": {
-        "run_id": "6DED34817233",
+        "run_id": "BCEA87319859",
         "status": "active",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -143,8 +143,8 @@
                         "id": "1-2",
                         "index": 1,
                         "lane": 2,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             2
                         ],
@@ -297,6 +297,11 @@
         },
         "route": null,
         "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [],
+        "armed": [],
         "wallet": {
             "have": 0,
             "earned": 0,
@@ -396,7 +401,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "5427FB7E",
+            "room_id": "168B8307",
             "stop": 0,
             "attempt": 0,
             "status": "playing"
@@ -408,9 +413,9 @@
             "granted": 0,
             "capped": false,
             "balance": null,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242575,
-        "updated_at": 1798242575
+        "created_at": 1798246095,
+        "updated_at": 1798246095
     }
 }

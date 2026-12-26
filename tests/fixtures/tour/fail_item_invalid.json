@@ -2,7 +2,7 @@
     "success": false,
     "code": "item_invalid",
     "run": {
-        "run_id": "6DED34817233",
+        "run_id": "BCEA87319859",
         "status": "active",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -118,8 +118,8 @@
                         "id": "1-2",
                         "index": 1,
                         "lane": 2,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             2
                         ],
@@ -433,8 +433,79 @@
                 "item": "stamina",
                 "price": 50,
                 "sold": true
+            },
+            "tool": {
+                "item": "tool",
+                "tool": "late_arrival",
+                "price": 45,
+                "sold": false
+            },
+            "reroll": {
+                "item": "reroll",
+                "price": 35,
+                "sold": false
+            },
+            "remove": {
+                "item": "remove",
+                "price": 40,
+                "sold": false,
+                "removable": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    45,
+                    46,
+                    47
+                ]
             }
         },
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [],
+        "armed": [],
         "wallet": {
             "have": 10,
             "earned": 125,
@@ -565,9 +636,9 @@
             "granted": 0,
             "capped": false,
             "balance": null,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242575,
-        "updated_at": 1798242575
+        "created_at": 1798246095,
+        "updated_at": 1798246095
     }
 }

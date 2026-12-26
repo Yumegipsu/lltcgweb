@@ -373,7 +373,7 @@ trait TourTestKit
     /** Node kinds a walk steps onto, most wanted first: matches before anything else. */
     protected static function tourMatchesFirst(): array
     {
-        return ['sprint', 'head', 'boss', 'encore', 'rest', 'shop'];
+        return ['sprint', 'head', 'boss', 'encore', 'elite', 'rest', 'shop', 'gacha', 'workshop', 'event'];
     }
 
     /**
@@ -547,11 +547,15 @@ trait TourTestKit
         for ($i = 0; $i < 30; $i++) {
             $run = $this->tourRun($cred);
             $stage = (string)$run['stage'];
-            if ($run['status'] !== 'active' || !in_array($stage, ['route', 'shop'], true)) {
+            if ($run['status'] !== 'active' || !in_array($stage, ['route', 'shop', 'gacha', 'workshop', 'event'], true)) {
                 return $run;
             }
             if ($stage === 'route') {
                 $this->tourRoute($cred, $this->tourPickLane($run, $prefer));
+            } elseif ($stage === 'event') {
+                // The second option of every event can always be taken.
+                $resp = \apiTourStopAct($cred + ['stop' => $run['stop'], 'act' => 'event', 'choice' => 1] + $this->tourActionExtra);
+                $this->assertTrue($resp['success'] ?? false, 'tour_stop_act: ' . json_encode($resp['code'] ?? null));
             } else {
                 $resp = \apiTourShopLeave($cred + ['stop' => $run['stop']] + $this->tourActionExtra);
                 $this->assertTrue($resp['success'] ?? false, 'tour_shop_leave: ' . json_encode($resp['code'] ?? null));

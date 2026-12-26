@@ -1,10 +1,10 @@
 {
     "success": true,
     "run": {
-        "run_id": "2947C04B0C31",
+        "run_id": "A99F51BE40EC",
         "status": "active",
-        "seed": "1400002X",
-        "seed_display": "1400-002X",
+        "seed": "14000092",
+        "seed_display": "1400-0092",
         "gen": 1,
         "signed_in": false,
         "mine": true,
@@ -94,8 +94,7 @@
                         "kind": "sprint",
                         "venue": "livehouse",
                         "next": [
-                            0,
-                            1
+                            0
                         ],
                         "state": "off"
                     },
@@ -106,8 +105,7 @@
                         "kind": "sprint",
                         "venue": "livehouse",
                         "next": [
-                            1,
-                            2
+                            1
                         ],
                         "state": "off"
                     },
@@ -140,8 +138,8 @@
                         "id": "2-1",
                         "index": 2,
                         "lane": 1,
-                        "kind": "head",
-                        "venue": "hall",
+                        "kind": "rest",
+                        "venue": "rest",
                         "next": [
                             1
                         ],
@@ -154,6 +152,7 @@
                         "kind": "head",
                         "venue": "hall",
                         "next": [
+                            1,
                             2
                         ],
                         "state": "ahead"
@@ -167,7 +166,8 @@
                         "kind": "head",
                         "venue": "arena",
                         "next": [
-                            0
+                            0,
+                            1
                         ],
                         "state": "off"
                     },
@@ -175,20 +175,19 @@
                         "id": "3-1",
                         "index": 3,
                         "lane": 1,
-                        "kind": "sprint",
-                        "venue": "arena",
+                        "kind": "shop",
+                        "venue": "shop",
                         "next": [
-                            0,
                             1
                         ],
-                        "state": "off"
+                        "state": "ahead"
                     },
                     {
                         "id": "3-2",
                         "index": 3,
                         "lane": 2,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "head",
+                        "venue": "arena",
                         "next": [
                             1,
                             2
@@ -201,11 +200,10 @@
                         "id": "4-0",
                         "index": 4,
                         "lane": 0,
-                        "kind": "head",
-                        "venue": "stadium",
+                        "kind": "shop",
+                        "venue": "shop",
                         "next": [
-                            0,
-                            1
+                            0
                         ],
                         "state": "off"
                     },
@@ -213,8 +211,8 @@
                         "id": "4-1",
                         "index": 4,
                         "lane": 1,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "head",
+                        "venue": "stadium",
                         "next": [
                             1
                         ],
@@ -224,7 +222,7 @@
                         "id": "4-2",
                         "index": 4,
                         "lane": 2,
-                        "kind": "head",
+                        "kind": "elite",
                         "venue": "stadium",
                         "next": [
                             1
@@ -271,6 +269,11 @@
         },
         "route": null,
         "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [],
+        "armed": [],
         "wallet": {
             "have": 45,
             "earned": 45,
@@ -371,9 +374,9 @@
         "draft": {
             "stop": 1,
             "offer": [
-                "PL!S-bp3-017-N",
-                "PL!S-bp5-014-N",
-                "PL!S-pb1-019-L"
+                "PL!S-PR-039-PR",
+                "PL!S-bp6-011-N",
+                "PL!S-bp6-020-L"
             ],
             "suggest": [
                 18,
@@ -514,9 +517,9 @@
             "granted": 0,
             "capped": false,
             "balance": null,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242576,
-        "updated_at": 1798242576
+        "created_at": 1798246096,
+        "updated_at": 1798246096
     }
 }

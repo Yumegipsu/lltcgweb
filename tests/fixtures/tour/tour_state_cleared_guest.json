@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "FFF7E570F347",
+        "run_id": "79A2B4BBEBCB",
         "status": "cleared",
         "seed": "1400005P",
         "seed_display": "1400-005P",
@@ -52,7 +52,7 @@
             },
             {
                 "index": 4,
-                "kind": "head",
+                "kind": "elite",
                 "venue": "stadium",
                 "state": "won",
                 "turns": 1
@@ -94,8 +94,8 @@
                         "id": "1-0",
                         "index": 1,
                         "lane": 0,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             0
                         ],
@@ -179,7 +179,7 @@
                         "id": "3-1",
                         "index": 3,
                         "lane": 1,
-                        "kind": "head",
+                        "kind": "sprint",
                         "venue": "arena",
                         "next": [
                             1,
@@ -216,8 +216,8 @@
                         "id": "4-1",
                         "index": 4,
                         "lane": 1,
-                        "kind": "head",
-                        "venue": "stadium",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             1
                         ],
@@ -227,7 +227,7 @@
                         "id": "4-2",
                         "index": 4,
                         "lane": 2,
-                        "kind": "head",
+                        "kind": "elite",
                         "venue": "stadium",
                         "next": [
                             1
@@ -276,14 +276,21 @@
         },
         "route": null,
         "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [
+            "power_cut"
+        ],
+        "armed": [],
         "wallet": {
-            "have": 255,
-            "earned": 255,
+            "have": 305,
+            "earned": 305,
             "spent": 0,
             "advance": 0
         },
         "bank": {
-            "amount": 255,
+            "amount": 305,
             "granted": 0,
             "balance": null
         },
@@ -391,9 +398,9 @@
             "granted": 0,
             "capped": false,
             "balance": null,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242577,
-        "updated_at": 1798242578
+        "created_at": 1798246097,
+        "updated_at": 1798246099
     }
 }

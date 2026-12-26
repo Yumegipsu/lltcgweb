@@ -2,7 +2,7 @@
     "success": false,
     "code": "run_over",
     "run": {
-        "run_id": "6DED34817233",
+        "run_id": "BCEA87319859",
         "status": "cleared",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -119,8 +119,8 @@
                         "id": "1-2",
                         "index": 1,
                         "lane": 2,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             2
                         ],
@@ -275,6 +275,11 @@
         },
         "route": null,
         "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [],
+        "armed": [],
         "wallet": {
             "have": 110,
             "earned": 225,
@@ -405,9 +410,9 @@
             "granted": 190,
             "capped": false,
             "balance": 190,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242575,
-        "updated_at": 1798242576
+        "created_at": 1798246095,
+        "updated_at": 1798246096
     }
 }

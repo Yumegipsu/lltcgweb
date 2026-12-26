@@ -272,7 +272,7 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->tourSignedOut();
         $this->tourFreshIp();
         $this->put('fail_sign_in_required', \apiTourMeta([]));
-        $encoreCode = \tourSeedEncode(1, 'sunshine', 2);
+        $encoreCode = \tourSeedEncode(1, 'sunshine', 9);
         $new = \apiTourNew(['seed' => $encoreCode, 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->tourPlayStop($gcred, true);
@@ -311,9 +311,9 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_cleared_guest', $this->tourPlayRunToClear($gcred));
 
         // ── A guest run short of Stamina in a shop, then a room that is gone, and ending a run early ──
-        // Map: sprint / sprint shop sprint / sprint head sprint / shop rest head / ...
+        // Map: sprint / sprint gacha shop / sprint head event / shop sprint head / head gacha shop / ...
         $this->tourFreshIp();
-        $new = \apiTourNew(['seed' => \tourSeedEncode(1, 'hasunosora', 3), 'name' => 'Guest']);
+        $new = \apiTourNew(['seed' => \tourSeedEncode(1, 'hasunosora', 2), 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->tourPlayStop($gcred, true);
         $this->tourSkipDraft($gcred);
@@ -345,6 +345,32 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_backstage', \apiTourState($bcred));
         $this->put('tour_mod_reroll', \apiTourModReroll($bcred + ['leg' => 0]));
         $this->put('tour_mod_pick', \apiTourModPick($bcred + ['leg' => 0, 'card' => 0, 'choice' => 0]));
+
+        // ── The other stops: a guest run on a map of one gacha, workshop, event, elite match and boss ──
+        $this->tourFreshIp();
+        $stopLayers = [self::tourLayer(['gacha']), self::tourLayer(['workshop']), self::tourLayer(['event']), self::tourLayer(['elite']), self::tourLayer(['boss'])];
+        [$scred] = $this->tourNewOnMap(['seed' => \tourSeedEncode(1, 'muse', 11), 'name' => 'Guest'], $stopLayers, static function (array &$run): void {
+            $run['plan']['layers'][2][0]['event'] = ['id' => 'overtime'];
+            $run['wallet']['earned'] = 300;
+            $run['items'] = ['power_cut'];
+        });
+        $this->put('tour_state_gacha', \apiTourState($scred));
+        $rolled = \apiTourStopAct($scred + ['stop' => 0, 'act' => 'gacha_roll']);
+        $this->put('tour_gacha_roll', $rolled);
+        $this->put('tour_gacha_take', \apiTourStopAct($scred + ['stop' => 0, 'act' => 'gacha_take', 'replace_index' => $rolled['run']['gacha']['card']['suggest']]));
+        \apiTourShopLeave($scred + ['stop' => 0]);
+        $work = $this->step($scred, 1, 0, 'workshop');
+        $this->put('tour_state_workshop', $work);
+        $this->put('tour_workshop_buy', \apiTourStopAct($scred + ['stop' => 1, 'act' => 'workshop', 'card' => $work['run']['workshop']['cards'][0]['index'], 'choice' => 0]));
+        \apiTourShopLeave($scred + ['stop' => 1]);
+        $this->tourFreshIp();
+        $this->put('tour_state_event', $this->step($scred, 2, 0, 'event'));
+        $this->put('tour_event_pick', \apiTourStopAct($scred + ['stop' => 2, 'act' => 'event', 'choice' => 0]));
+        $this->put('tour_state_items', $this->step($scred, 3, 0, 'elite'));
+        $this->put('tour_item_use', \apiTourItemUse($scred + ['stop' => 3, 'item' => 'power_cut']));
+        $this->tourFreshIp();
+        $this->tourPlayStop($scred, true);
+        $this->put('tour_state_elite_won', \apiTourState($scred));
 
         // ── The account host's webhook ──
         if (\tcgInternalMatchSecret() === '') {

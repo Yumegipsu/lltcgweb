@@ -1,0 +1,322 @@
+{
+    "success": true,
+    "run": {
+        "run_id": "4B12688A0EF1",
+        "status": "active",
+        "seed": "100000BM",
+        "seed_display": "1000-00BM",
+        "gen": 1,
+        "signed_in": false,
+        "mine": true,
+        "starter": "muse",
+        "group": "μ's",
+        "deck_label": "μ's Start Deck",
+        "stamina": 2,
+        "stamina_max": 3,
+        "stop": 3,
+        "attempt": 0,
+        "stage": "ready",
+        "total": 5,
+        "leg": 0,
+        "legs": 1,
+        "mods": [
+            {
+                "index": 0,
+                "no": "PL!-sd1-001-SD",
+                "type": "blade",
+                "value": 1,
+                "color": ""
+            },
+            {
+                "index": 55,
+                "no": "PL!-sd1-020-SD",
+                "type": "score",
+                "value": 1,
+                "color": ""
+            }
+        ],
+        "mod_rerolls": 1,
+        "backstage": null,
+        "stops": [
+            {
+                "index": 0,
+                "kind": "gacha",
+                "venue": "gacha",
+                "state": "visited"
+            },
+            {
+                "index": 1,
+                "kind": "workshop",
+                "venue": "workshop",
+                "state": "visited"
+            },
+            {
+                "index": 2,
+                "kind": "event",
+                "venue": "event",
+                "state": "visited"
+            },
+            {
+                "index": 3,
+                "kind": "elite",
+                "venue": "hall",
+                "state": "current",
+                "pay": {
+                    "coins": 10,
+                    "medals": 60
+                },
+                "stage": [
+                    {
+                        "slot": "center",
+                        "card": "PL!SP-sd1-008-SD"
+                    },
+                    {
+                        "slot": "left",
+                        "card": "PL!SP-sd1-008-SD"
+                    }
+                ],
+                "my_stage": {
+                    "sure": false,
+                    "chance": 0
+                },
+                "cpu_difficulty": "normal",
+                "head": {
+                    "p1": 1,
+                    "p2": 1
+                },
+                "opp": {
+                    "group": "Superstar",
+                    "starter": "liella",
+                    "deck_label": "Liella! Start Deck",
+                    "aces": [
+                        "PL!SP-bp5-003-AR",
+                        "PL!SP-bp7-005-P",
+                        "PL!SP-bp7-013-N"
+                    ]
+                },
+                "elite": {
+                    "item": "power_cut"
+                }
+            },
+            {
+                "index": 4,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            }
+        ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "gacha",
+                        "venue": "gacha",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "workshop",
+                        "venue": "workshop",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "event",
+                        "venue": "event",
+                        "next": [
+                            0
+                        ],
+                        "state": "done"
+                    }
+                ],
+                [
+                    {
+                        "id": "3-0",
+                        "index": 3,
+                        "lane": 0,
+                        "kind": "elite",
+                        "venue": "hall",
+                        "next": [
+                            0
+                        ],
+                        "state": "current",
+                        "won": false
+                    }
+                ],
+                [
+                    {
+                        "id": "4-0",
+                        "index": 4,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "hall",
+                        "next": [],
+                        "state": "ahead"
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [
+            "power_cut"
+        ],
+        "armed": [],
+        "wallet": {
+            "have": 240,
+            "earned": 300,
+            "spent": 60,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 240,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "deck": {
+            "main": [
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-009-SD",
+                "PL!-sd1-009-SD",
+                "PL!-bp3-007-P",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-022-SD",
+                "PL!-sd1-022-SD"
+            ],
+            "energy": [
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD"
+            ]
+        },
+        "swaps": [
+            {
+                "stop": 0,
+                "in": "PL!-bp3-007-P",
+                "out": "PL!-sd1-010-SD",
+                "index": 24
+            }
+        ],
+        "draft": null,
+        "room": null,
+        "last_result": {
+            "stop": 2,
+            "kind": "event",
+            "won": true,
+            "stamina_delta": -1,
+            "coins_delta": 0,
+            "medals_delta": 0,
+            "turns": 0,
+            "voided": false,
+            "gain": {
+                "event": "overtime",
+                "choice": "a",
+                "card": "PL!-sd1-020-SD",
+                "change": {
+                    "type": "score",
+                    "value": 1,
+                    "color": ""
+                }
+            }
+        },
+        "coins": {
+            "earned": 0,
+            "state": "none",
+            "granted": 0,
+            "capped": false,
+            "balance": null,
+            "run_cap": 600
+        },
+        "created_at": 1798246100,
+        "updated_at": 1798246100
+    }
+}

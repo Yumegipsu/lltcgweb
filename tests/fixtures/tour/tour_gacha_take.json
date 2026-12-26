@@ -1,0 +1,257 @@
+{
+    "success": true,
+    "run": {
+        "run_id": "4B12688A0EF1",
+        "status": "active",
+        "seed": "100000BM",
+        "seed_display": "1000-00BM",
+        "gen": 1,
+        "signed_in": false,
+        "mine": true,
+        "starter": "muse",
+        "group": "μ's",
+        "deck_label": "μ's Start Deck",
+        "stamina": 3,
+        "stamina_max": 3,
+        "stop": 0,
+        "attempt": 0,
+        "stage": "gacha",
+        "total": 5,
+        "leg": 0,
+        "legs": 1,
+        "mods": [],
+        "mod_rerolls": 1,
+        "backstage": null,
+        "stops": [
+            {
+                "index": 0,
+                "kind": "gacha",
+                "venue": "gacha",
+                "state": "current"
+            },
+            {
+                "index": 1,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 2,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 3,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 4,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            }
+        ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "gacha",
+                        "venue": "gacha",
+                        "next": [
+                            0
+                        ],
+                        "state": "current"
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "workshop",
+                        "venue": "workshop",
+                        "next": [
+                            0
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "event",
+                        "venue": "event",
+                        "next": [
+                            0
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "3-0",
+                        "index": 3,
+                        "lane": 0,
+                        "kind": "elite",
+                        "venue": "hall",
+                        "next": [
+                            0
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "4-0",
+                        "index": 4,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "hall",
+                        "next": [],
+                        "state": "ahead"
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": null,
+        "gacha": {
+            "stop": 0,
+            "rolls": 1,
+            "left": 2,
+            "price": 40,
+            "card": null
+        },
+        "workshop": null,
+        "event": null,
+        "items": [
+            "power_cut"
+        ],
+        "armed": [],
+        "wallet": {
+            "have": 300,
+            "earned": 300,
+            "spent": 0,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 300,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "deck": {
+            "main": [
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-009-SD",
+                "PL!-sd1-009-SD",
+                "PL!-bp3-007-P",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-022-SD",
+                "PL!-sd1-022-SD"
+            ],
+            "energy": [
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD"
+            ]
+        },
+        "swaps": [
+            {
+                "stop": 0,
+                "in": "PL!-bp3-007-P",
+                "out": "PL!-sd1-010-SD",
+                "index": 24
+            }
+        ],
+        "draft": null,
+        "room": null,
+        "last_result": null,
+        "coins": {
+            "earned": 0,
+            "state": "none",
+            "granted": 0,
+            "capped": false,
+            "balance": null,
+            "run_cap": 600
+        },
+        "created_at": 1798246100,
+        "updated_at": 1798246100
+    }
+}

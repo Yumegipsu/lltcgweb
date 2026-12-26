@@ -78,6 +78,8 @@ const NEEDED = [
   'tour_state_shop', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave',
   'fail_item_invalid', 'fail_medals_short', 'tour_meta', 'tour_meta_buy', 'fail_upgrade_maxed', 'fail_sign_in_required',
   'tour_state_backstage', 'tour_mod_reroll', 'tour_mod_pick',
+  'tour_state_gacha', 'tour_gacha_roll', 'tour_gacha_take', 'tour_state_workshop', 'tour_workshop_buy', 'tour_state_event', 'tour_event_pick',
+  'tour_state_items', 'tour_item_use', 'tour_state_elite_won',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -91,13 +93,16 @@ if (missingFx.length) {
 const serverSrc = ['src/Game/Tour/TourApi.php', 'src/Game/Tour/TourRun.php', 'config/rate_limit.php'].map(read).join('\n');
 const SERVER_BODY_KEYS = new Set([...serverSrc.matchAll(/\$body\['(\w+)'\]/g)].map((m) => m[1]));
 const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
-  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll'];
+  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
 /** tour_new starts a run and tour_meta is about the login: neither carries a run id or its secret. */
 const ACTIONS_WITHOUT_RUN = ['tour_new', 'tour_meta'];
 const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'deck_required', 'run_not_found', 'run_over',
   'stage_mismatch', 'stop_in_progress', 'stop_settled', 'pick_invalid', 'replace_invalid', 'room_busy', 'tour_unavailable',
   'route_invalid', 'item_invalid', 'medals_short', 'upgrade_invalid', 'upgrade_maxed', 'sign_in_required'];
-const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
+const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
+const VISIT_KINDS = ['shop', 'rest', 'gacha', 'workshop', 'event'];
+const TOOLS = ['stage_fright', 'power_cut', 'late_arrival'];
+const EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'];
 const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
 const BODY_KEYS = {
   tour_new: ['deck', 'name', 'seed'],
@@ -111,6 +116,8 @@ const BODY_KEYS = {
   tour_shop_leave: ['run_id', 'run_token', 'stop'],
   tour_mod_pick: ['run_id', 'run_token', 'leg', 'card', 'choice'],
   tour_mod_reroll: ['run_id', 'run_token', 'leg'],
+  tour_stop_act: ['run_id', 'run_token', 'stop', 'act', 'replace_index', 'card', 'choice'],
+  tour_item_use: ['run_id', 'run_token', 'stop', 'item'],
   tour_meta: ['buy'],
 };
 
@@ -705,8 +712,12 @@ function checkHud(run, where, tr) {
     eq(wallet.getAttribute('aria-label'), tr('route.medalsAria', { n: run.wallet.have }), where + ': Tour Medals are announced');
     ok(has(wallet, tr('route.medals')), where + ': Tour Medals are labeled');
   }
-  eq(JSON.stringify(box.querySelectorAll('.tour-perk').map(textOf)), JSON.stringify(run.perks.map((id) => tr('upgradeName.' + id))), where + ': the upgrades owned this Tour');
-  box.querySelectorAll('.tour-perk').forEach((chip, i) => eq(chip.getAttribute('title'), tr('upgradeDesc.' + run.perks[i]), where + ': an owned upgrade says what it does'));
+  const chips = box.querySelectorAll('.tour-perk').filter((chip) => !chip.classList.contains('tour-bag-item'));
+  eq(JSON.stringify(chips.map(textOf)), JSON.stringify(run.perks.map((id) => tr('upgradeName.' + id))), where + ': the upgrades owned this Tour');
+  chips.forEach((chip, i) => eq(chip.getAttribute('title'), tr('upgradeDesc.' + run.perks[i]), where + ': an owned upgrade says what it does'));
+  const bag = box.querySelectorAll('.tour-bag-item');
+  eq(JSON.stringify(bag.map(textOf)), JSON.stringify((run.items || []).map((id) => tr('toolName.' + id))), where + ': the items the run carries');
+  bag.forEach((chip, i) => eq(chip.getAttribute('title'), tr('toolDesc.' + run.items[i]), where + ': a carried item says what it does'));
 }
 
 /** The Upgrades screen against a "meta" answer. */
@@ -776,7 +787,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'event', 'items', 'armed', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
@@ -820,9 +831,10 @@ async function fixtureChecks() {
         const r = fx.run;
         const active = r.status === 'active';
         ok(['active', 'cleared', 'failed', 'abandoned'].includes(r.status), name + ': status');
-        ok(['route', 'ready', 'match', 'draft', 'shop', 'mod', 'done'].includes(r.stage), name + ': stage');
+        ok(['route', 'ready', 'match', 'draft', 'shop', 'mod', 'gacha', 'workshop', 'event', 'done'].includes(r.stage), name + ': stage');
         // The Intermission fixtures come from a run on maps of one boss each.
-        const shortMap = /^tour_(state_backstage|mod_)/.test(name);
+        // So do the fixtures of the other stops: a map of five single nodes.
+        const shortMap = /^tour_(state_backstage|mod_)/.test(name) ? 1 : (/^tour_(state_gacha|gacha_|state_workshop|workshop_|state_event|event_|state_items|item_|state_elite)/.test(name) ? 5 : 0);
         ok(whole(r.leg) && whole(r.legs) && r.legs >= 1 && r.leg < r.legs && whole(r.mod_rerolls) && Array.isArray(r.mods), name + ': maps, rerolls and card changes');
         eq(r.backstage !== null, active && r.stage === 'mod', name + ': the Intermission offer is present exactly while the run stands there');
         r.mods.forEach((m) => {
@@ -835,7 +847,7 @@ async function fixtureChecks() {
             && row.mods.every((m) => named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)))), name + ': every offered change is for a deck card and has its text');
         }
         ok(['none', 'guest', 'pending', 'paid'].includes(r.coins.state), name + ': coins.state');
-        eq(r.total, shortMap ? 1 : 7, name + ': seven layers');
+        eq(r.total, shortMap || 7, name + ': seven layers');
         eq(r.stops.length, r.total, name + ': one row per layer');
         ok([3, 4].includes(r.stamina_max) && whole(r.stamina) && r.stamina <= r.stamina_max, name + ': Stamina');
         eq(r.deck.main.length, 60, name + ': 60 main-deck cards');
@@ -853,8 +865,13 @@ async function fixtureChecks() {
         ok(Array.isArray(r.perks) && r.perks.every((id) => named('upgradeName', id) && named('upgradeDesc', id)), name + ': every run upgrade owned has a name and a description in the text pack');
         eq(Object.keys(r.meta).join(','), 'rehearsal,stamina,advance,rehearsal_pct', name + ': meta keys');
         if (r.last_result) {
-          eq(Object.keys(r.last_result).join(','), 'stop,kind,won,stamina_delta,coins_delta,medals_delta,turns,voided', name + ': last_result keys');
-          ok(MATCH_KINDS.concat('rest').includes(r.last_result.kind), name + ': last_result.kind');
+          eq(Object.keys(r.last_result).filter((k) => k !== 'gain').join(','), 'stop,kind,won,stamina_delta,coins_delta,medals_delta,turns,voided', name + ': last_result keys');
+          ok(MATCH_KINDS.concat('rest', 'event').includes(r.last_result.kind), name + ': last_result.kind');
+          const gain = r.last_result.gain;
+          if (gain) {
+            ok(Object.keys(gain).every((k) => ['event', 'choice', 'reroll', 'item', 'card', 'change', 'removed', 'wager'].includes(k)), name + ': last_result.gain keys');
+            ok((!gain.item || named('toolName', gain.item)) && (!gain.event || named('eventTitle', gain.event)) && (!gain.card || !!ALL_CARDS[gain.card]), name + ': what was gained has a name');
+          }
         }
         r.stops.forEach((st, i) => {
           eq(st.index, i, name + ': stop index');
@@ -867,7 +884,8 @@ async function fixtureChecks() {
           ok(named('kind', st.kind), name + ': kind "' + st.kind + '" has a name in the text pack');
           const isMatch = MATCH_KINDS.includes(st.kind);
           if (isMatch) ok(named('stakes', st.kind), name + ': kind "' + st.kind + '" has a stakes line in the text pack');
-          else ok(['shop', 'rest'].includes(st.kind) && ['visited', 'current'].includes(st.state), name + ': a shop or rest row');
+          else ok(VISIT_KINDS.includes(st.kind) && ['visited', 'current'].includes(st.state), name + ': a shop or rest row');
+          if (st.kind === 'elite' && st.state === 'current') ok(!!st.elite && named('toolName', st.elite.item) && named('toolDesc', st.elite.item), name + ': an elite row names its prize');
           if (st.state === 'current' && isMatch) {
             ok(named('difficulty', st.cpu_difficulty), name + ': difficulty "' + st.cpu_difficulty + '" has a name in the text pack');
             ok(whole(st.pay.coins) && whole(st.pay.medals), name + ': what the stop pays');
@@ -881,7 +899,7 @@ async function fixtureChecks() {
         eq(r.stops.filter((st) => st.state === 'current').length, active && r.stage !== 'draft' && r.stage !== 'mod' ? 1 : 0, name + ': one current row while a stop is to be chosen or played');
         // The map.
         const layers = r.map.layers;
-        eq(layers.map((row) => row.length).join(','), shortMap ? '1' : '1,3,3,3,3,2,1', name + ': the map has 1, 3, 3, 3, 3, 2, 1 nodes');
+        eq(layers.map((row) => row.length).join(','), shortMap ? Array(shortMap).fill(1).join(',') : '1,3,3,3,3,2,1', name + ': the map has 1, 3, 3, 3, 3, 2, 1 nodes');
         layers.forEach((row, i) => row.forEach((n, lane) => {
           const at = name + ': node ' + i + '-' + lane;
           ok(n.id === i + '-' + lane && n.index === i && n.lane === lane, at + ' id, index, lane');
@@ -906,7 +924,12 @@ async function fixtureChecks() {
         });
         if (r.shop) {
           const shop = r.shop;
-          eq(Object.keys(shop).join(','), 'stop,bought,cards,perks,stamina', name + ': shop keys');
+          eq(Object.keys(shop).join(','), 'stop,bought,cards,perks,stamina,tool,reroll,remove', name + ': shop keys');
+          eq(Object.keys(shop.tool).join(','), 'item,tool,price,sold', name + ': shop item keys');
+          ok(shop.tool.item === 'tool' && named('toolName', shop.tool.tool) && named('toolDesc', shop.tool.tool) && whole(shop.tool.price) && shop.tool.price > 0, name + ': the shop item has a name and a price');
+          eq(Object.keys(shop.reroll).join(','), 'item,price,sold', name + ': shop reroll keys');
+          eq(Object.keys(shop.remove).join(','), 'item,price,sold,removable', name + ': shop removal keys');
+          ok(shop.remove.removable.every((x) => Number.isInteger(x) && x >= 0 && x < r.deck.main.length && ALL_CARDS[r.deck.main[x]].card_type !== 'ライブ'), name + ': only Members of the deck can be removed');
           eq(shop.stop, r.stop, name + ': shop.stop');
           eq(shop.cards.length + '/' + shop.perks.length, '3/2', name + ': three cards and two upgrades');
           shop.cards.forEach((c, i) => {
@@ -919,9 +942,41 @@ async function fixtureChecks() {
             ok(named('upgradeName', p.id) && named('upgradeDesc', p.id) && whole(p.price) && p.price > 0, name + ': shop upgrade "' + p.id + '"');
           });
           eq(Object.keys(shop.stamina).join(','), 'item,price,sold', name + ': shop Stamina keys');
-          const items = shop.cards.concat(shop.perks, [shop.stamina]);
+          const items = shop.cards.concat(shop.perks, [shop.stamina, shop.tool, shop.reroll, shop.remove]);
           eq(new Set(items.map((it) => it.item)).size, items.length, name + ': shop item names are unique');
           ok(shop.bought.every((id) => items.some((it) => it.item === id && it.sold)), name + ': everything bought here is an item of the shop, marked sold');
+        }
+        eq(r.gacha !== null, active && r.stage === 'gacha', name + ': gacha is present exactly while the run stands there');
+        eq(r.workshop !== null, active && r.stage === 'workshop', name + ': workshop is present exactly while the run stands there');
+        eq(r.event !== null, active && r.stage === 'event', name + ': event is present exactly while the run stands there');
+        ok(Array.isArray(r.items) && Array.isArray(r.armed) && r.items.concat(r.armed).every((id) => named('toolName', id) && named('toolDesc', id)) && r.items.length + r.armed.length <= 3, name + ': every item carried or set has its text');
+        if (r.gacha) {
+          eq(Object.keys(r.gacha).join(','), 'stop,rolls,left,price,card', name + ': gacha keys');
+          ok(r.gacha.stop === r.stop && whole(r.gacha.rolls) && whole(r.gacha.left) && whole(r.gacha.price), name + ': gacha numbers');
+          eq(r.gacha.price === 0, r.gacha.rolls === 0, name + ': only the first roll is free');
+          if (r.gacha.card) {
+            eq(Object.keys(r.gacha.card).join(','), 'no,tier,guest,legal,suggest', name + ': gacha card keys');
+            ok(!!ALL_CARDS[r.gacha.card.no] && named('tier', r.gacha.card.tier) && typeof r.gacha.card.guest === 'boolean', name + ': the rolled card is in the catalog and its rarity has a name');
+            swapOk(name, 'gacha card', r.deck.main, r.gacha.card.legal, r.gacha.card.suggest);
+          }
+        }
+        if (r.workshop) {
+          eq(Object.keys(r.workshop).join(','), 'stop,bought,left,cards', name + ': workshop keys');
+          ok(r.workshop.stop === r.stop && whole(r.workshop.bought) && whole(r.workshop.left), name + ': workshop numbers');
+          r.workshop.cards.forEach((row) => {
+            eq(Object.keys(row).join(','), 'index,no,mods', name + ': workshop card keys');
+            ok(r.deck.main[row.index] === row.no && row.mods.length > 0 && row.mods.every((m) => Object.keys(m).join(',') === 'type,value,color,price' && named('mod', m.type) && whole(m.price) && m.price > 0
+              && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color))), name + ': every workshop change is for a deck card, has its text and a price');
+          });
+        }
+        if (r.event) {
+          eq(Object.keys(r.event).join(','), 'stop,id,options', name + ': event keys');
+          ok(r.event.stop === r.stop && EVENTS.includes(r.event.id) && ['eventTitle', 'eventText', 'eventA', 'eventB'].every((f) => named(f, r.event.id)), name + ': the event has its text');
+          eq(r.event.options.map((o) => o.id).join(','), 'a,b', name + ': two options');
+          r.event.options.forEach((o) => {
+            eq(Object.keys(o).join(','), 'id,can,card,item,n,prize', name + ': event option keys');
+            ok(typeof o.can === 'boolean' && (o.card === '' || !!ALL_CARDS[o.card]) && (o.item === '' || named('toolName', o.item)) && whole(o.n) && whole(o.prize), name + ': event option ' + o.id);
+          });
         }
         if (r.draft) {
           eq(r.draft.offer.length, 3, name + ': three offers');
@@ -956,7 +1011,8 @@ async function fixtureChecks() {
     // Every text the server can select by a value has an entry, in every language.
     for (const loc of LOCALES) {
       const pack = JSON.parse(read('tour_' + loc + '.json'));
-      const want = { venue: ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest'], kind: MATCH_KINDS.concat('shop', 'rest'),
+      const want = { venue: ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore'].concat(VISIT_KINDS), kind: MATCH_KINDS.concat(VISIT_KINDS),
+        tier: ['common', 'rare', 'top'], eventTitle: EVENTS, eventText: EVENTS, eventA: EVENTS, eventB: EVENTS, toolName: TOOLS, toolDesc: TOOLS,
         stakes: MATCH_KINDS.concat('bossRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
         upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'], upgradeEffect: ['rehearsal', 'stamina', 'advance'] };
       Object.keys(want).forEach((family) => want[family].forEach((id) => {
@@ -2044,7 +2100,9 @@ async function run() {
     // The shop node of the same layer.
     click('node', { 'data-tour-i': 2 });
     pv = $id('tour-preview');
-    ok(has(pv, T('venue.shop')) && has(pv, T('kind.shop')) && has(pv, T('map.shopDesc')) && !pv.querySelector('.tour-rewards'), 'the preview of a shop says what it sells, and promises no match reward');
+    const n2 = row[2];
+    ok(VISIT_KINDS.includes(n2.kind), 'the third node of this layer is a stop without a match (' + n2.kind + ')');
+    ok(has(pv, T('venue.' + n2.venue)) && has(pv, T('kind.' + n2.kind)) && has(pv, T('map.' + n2.kind + 'Desc')) && !pv.querySelector('.tour-rewards'), 'the preview of a stop without a match says what it is for, and promises no match reward');
     eq(findAct('node', { 'data-tour-i': 1 }).getAttribute('aria-pressed') + '/' + findAct('node', { 'data-tour-i': 2 }).getAttribute('aria-pressed'), 'false/true', 'the choice moved to the other node');
     audit('route choice with the shop chosen');
     eq(sentTo('tour_route_pick').length, 0, 'looking at nodes sends nothing');
@@ -2189,7 +2247,11 @@ async function run() {
     ok(!rootEl().querySelector('.tour-coins'), 'the shop shows Tour Medals, not the Coin total');
     const offers = () => rootEl().querySelectorAll('.tour-offer');
     const rows = () => rootEl().querySelectorAll('.tour-shop-item');
-    eq(offers().length + '/' + rows().length, shop.cards.length + '/' + (1 + shop.perks.length), 'three cards; the Stamina refill and two upgrades');
+    eq(offers().length + '/' + rows().length, shop.cards.length + '/' + (4 + shop.perks.length), 'three cards; the Stamina refill, two upgrades, an item, a reroll and a card removal');
+    const xr = 1 + shop.perks.length;
+    checkShopRow(rows()[xr], shop.tool, T('toolName.' + shop.tool.tool), T('toolDesc.' + shop.tool.tool), '', 'shop item');
+    checkShopRow(rows()[xr + 1], shop.reroll, T('shop.rerollName'), T('shop.rerollDesc', { n: fx.run.mod_rerolls }), '', 'shop reroll');
+    checkShopRow(rows()[xr + 2], shop.remove, T('shop.removeName'), T('shop.removeDesc'), '', 'shop card removal');
     shop.cards.forEach((c, i) => checkShopCard(offers()[i], c, '', 'shop card ' + i));
     // Stamina is full: the refill is marked sold by the server without having been bought.
     eq(fx.run.stamina + '/' + shop.stamina.sold, fx.run.stamina_max + '/true', 'the fixture run has full Stamina');
@@ -2435,6 +2497,253 @@ async function run() {
     click('mod-apply');
     await idle();
     ok(view() === 'backstage' && findAct('mod-apply').disabled, 'a refused change leaves the Intermission open, with nothing chosen');
+  });
+
+  await scenario('shop: buy the item and the reroll; take a card out of the deck', async () => {
+    const fx = clone(FX.tour_state_shop);
+    fx.run.wallet.have = 500;
+    fx.run.wallet.earned = 500 + fx.run.wallet.spent;
+    const shop = fx.run.shop;
+    await openWithRun(fx, { signedIn: true });
+    const after = clone(fx);
+    after.run.shop.tool.sold = true;
+    after.run.shop.bought = ['tool'];
+    after.run.items = [shop.tool.tool];
+    prepare('tour_shop_buy', (body) => {
+      eq(JSON.stringify([body.stop, body.item]) + '/' + ('replace_index' in body), JSON.stringify([shop.stop, 'tool']) + '/false', 'the item is bought by item name, with no deck position');
+      return after;
+    });
+    click('shop-buy', { 'data-tour-item': 'tool' });
+    await idle();
+    ok(view() === 'shop' && has(rootEl().querySelector('.tour-bag'), T('toolName.' + shop.tool.tool)), 'the bought item is in the bag shown with the run');
+    audit('shop after buying an item');
+
+    // Removal: the picker lists the Members that can go, then asks once.
+    click('shop-buy', { 'data-tour-item': 'remove' });
+    await idle();
+    const sheet = $id('tour-sheet');
+    ok(sheet.shown && has(sheet, T('shop.removePick')), 'the picker for the card to take out opens');
+    const picks = sheet.querySelectorAll('[data-tour-act="remove-pick"]');
+    eq(picks.length > 0 && picks.length <= shop.remove.removable.length, true, 'it lists removable cards');
+    eq(sentTo('tour_shop_buy').length, 1, 'opening the picker sends nothing');
+    audit('shop removal picker');
+    const idx = Number(picks[0].getAttribute('data-tour-i'));
+    ok(shop.remove.removable.includes(idx), 'a tile names a deck position the server allows');
+    fire(picks[0], 'click');
+    await idle();
+    ok($id('overlay-tour-confirm').shown && has($id('overlay-tour-confirm'), T('shop.removeTitle')), 'taking a card out is asked about');
+    audit('shop removal question');
+    const gone = clone(after);
+    gone.run.shop.remove.sold = true;
+    gone.run.shop.bought = ['tool', 'remove'];
+    prepare('tour_shop_buy', (body) => {
+      eq(JSON.stringify([body.stop, body.item, body.replace_index]), JSON.stringify([shop.stop, 'remove', idx]), 'the removal names the shop and the deck position');
+      return gone;
+    });
+    click('confirm-yes');
+    await idle();
+    ok(view() === 'shop' && sentTo('tour_shop_buy').length === 2, 'one request, and the shop stays open');
+    eq(textOf(rootEl().querySelectorAll('.tour-shop-item')[3 + shop.perks.length].querySelector('.tour-shop-why')), T('shop.sold'), 'the removal is marked sold');
+    audit('shop after a removal');
+  });
+
+  await scenario('gacha: free roll, take the card, paid roll, leave', async () => {
+    const fx = FX.tour_state_gacha;
+    await openWithRun(fx, {});
+    eq(view(), 'gacha', 'a run on a gacha stop opens there');
+    ok(textOf(rootEl().querySelector('.tour-title')) === T('venue.gacha') && has(rootEl(), T('gacha.sub')) && has(rootEl(), T('gacha.hint')), 'title, purpose and hint');
+    ok(has(findAct('gacha-roll'), T('gacha.rollFree')) && !findAct('gacha-roll').disabled && !findAct('gacha-take'), 'the first roll is free; nothing to take yet');
+    ok(has(rootEl(), T('gacha.left', { n: fx.run.gacha.left })), 'how many rolls are left');
+    checkHud(fx.run, 'gacha');
+    audit('gacha');
+
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act]), JSON.stringify([fx.run.gacha.stop, 'gacha_roll']), 'tour_stop_act names the stop and the roll');
+      eq(Object.keys(body).sort().join(','), 'act,run_id,run_token,stop', 'a roll sends nothing else');
+      return FX.tour_gacha_roll;
+    });
+    click('gacha-roll');
+    await idle();
+    const g = FX.tour_gacha_roll.run.gacha;
+    ok(view() === 'gacha' && has(rootEl(), T('tier.' + g.card.tier)) && has(rootEl().querySelector('.tour-gacha-card'), cardName(g.card.no)), 'the rolled card and its rarity are shown');
+    ok(has(findAct('gacha-roll'), T('gacha.rollAgain')) && textOf(findAct('gacha-roll').querySelector('.tour-medals-n')) === String(g.price), 'the next roll shows its price');
+    eq(findAct('gacha-roll').disabled, g.price > FX.tour_gacha_roll.run.wallet.have, 'and can be bought exactly when the Medals are there');
+    ok(has(rootEl().querySelector('.tour-swap'), cardName(FX.tour_gacha_roll.run.deck.main[g.card.suggest])), 'the suggested card to replace is shown');
+    audit('gacha with a card');
+
+    // Leaving with the card on the table is asked about.
+    click('stop-leave');
+    ok($id('overlay-tour-confirm').shown && has($id('overlay-tour-confirm'), T('gacha.leaveTitle')), 'leaving a rolled card is asked about');
+    eq(sentTo('tour_shop_leave').length, 0, 'nothing sent yet');
+    audit('gacha leave question');
+    click('confirm-no');
+
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act, body.replace_index]), JSON.stringify([g.stop, 'gacha_take', g.card.suggest]), 'taking names the stop and the deck position to replace');
+      return FX.tour_gacha_take;
+    });
+    click('gacha-take');
+    await idle();
+    ok(view() === 'gacha' && !findAct('gacha-take') && has(rootEl(), T('gacha.again')), 'after taking, the stop is still open for another roll');
+    ok(lastToast() === T('draft.added', { in: cardName(g.card.no), out: cardName(FX.tour_gacha_roll.run.deck.main[g.card.suggest]) }), 'the swap is said once');
+    audit('gacha after taking');
+
+    prepare('tour_shop_leave', (body) => {
+      eq(JSON.stringify(body.stop), JSON.stringify(g.stop), 'leaving names the stop');
+      return FX.tour_state_workshop;
+    });
+    click('stop-leave');
+    await idle();
+    eq(view(), 'workshop', 'the next stop of this short map is the workshop');
+    endScenario();
+
+    // No rolls left, and a roll the run cannot pay for.
+    const dry = clone(FX.tour_gacha_take);
+    dry.run.gacha.left = 0;
+    await openWithRun(dry, {});
+    ok(findAct('gacha-roll').disabled && has(rootEl(), T('gacha.none')), 'with no roll left the button is off and says so');
+    endScenario();
+    const poor = clone(FX.tour_gacha_take);
+    poor.run.wallet.have = 0;
+    await openWithRun(poor, {});
+    ok(findAct('gacha-roll').disabled, 'a roll that costs more than the run has is off');
+    endScenario();
+    await openWithRun(fx, {});
+    prepare('tour_stop_act', Object.assign({}, FX.fail_medals_short, { run: fx.run }));
+    click('gacha-roll');
+    await idle();
+    ok(view() === 'gacha' && lastToast() === T('error.medalsShort'), 'a refused roll says why and stays');
+  });
+
+  await scenario('workshop: choose a card, choose a change, buy, leave', async () => {
+    const fx = FX.tour_state_workshop;
+    const w = fx.run.workshop;
+    await openWithRun(fx, {});
+    eq(view(), 'workshop', 'a run on a workshop stop opens there');
+    ok(textOf(rootEl().querySelector('.tour-title')) === T('venue.workshop') && has(rootEl(), T('workshop.sub')) && has(rootEl(), T('workshop.left', { n: w.left })), 'title, purpose and how many changes are left');
+    eq(rootEl().querySelectorAll('[data-tour-act="work-card"]').length, w.cards.length, 'one tile per card that can be changed');
+    ok(findAct('work-buy').disabled && !rootEl().querySelector('.tour-workpanel'), 'nothing to buy before a card is chosen');
+    checkHud(fx.run, 'workshop');
+    audit('workshop');
+
+    click('work-card', { 'data-tour-i': '0' });
+    const row = w.cards[0];
+    const modLine = (m) => T('mod.' + m.type, { n: m.value, color: m.color ? T('color.' + (m.color === 'gray' ? 'any' : m.color)) : '' });
+    const picks = rootEl().querySelectorAll('[data-tour-act="work-choose"]');
+    eq(picks.length, row.mods.length, 'one button per change of the chosen card');
+    row.mods.forEach((m, j) => {
+      ok(has(picks[j], modLine(m)) && textOf(picks[j].querySelector('.tour-medals-n')) === String(m.price), 'the change "' + modLine(m) + '" is named with its price');
+      eq(picks[j].disabled, m.price > fx.run.wallet.have, 'and can be chosen exactly when the Medals are there');
+    });
+    ok(findAct('work-buy').disabled, 'a card alone cannot be bought');
+    audit('workshop with a card chosen');
+    click('work-choose', { 'data-tour-i': '0' });
+    ok(!findAct('work-buy').disabled && findAct('work-choose', { 'data-tour-i': '0' }).getAttribute('aria-pressed') === 'true', 'a chosen change is marked and can be bought');
+    eq(sentTo('tour_stop_act').length, 0, 'choosing sends nothing');
+
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act, body.card, body.choice]), JSON.stringify([w.stop, 'workshop', row.index, 0]), 'the purchase names the stop, the deck position and the change');
+      eq(Object.keys(body).sort().join(','), 'act,card,choice,run_id,run_token,stop', 'workshop body keys');
+      return FX.tour_workshop_buy;
+    });
+    click('work-buy');
+    await idle();
+    const after = FX.tour_workshop_buy.run;
+    ok(view() === 'workshop' && has(rootEl(), T('workshop.left', { n: after.workshop.left })) && findAct('work-buy').disabled, 'one change fewer, and nothing chosen');
+    eq(lastToast(), T('intermission.applied', { card: cardName(row.no), change: modLine(row.mods[0]) }), 'the change is said once');
+    ok(rootEl().querySelectorAll('[data-tour-act="work-card"]').some((el) => !!el.querySelector('.tour-mod.is-' + after.mods[0].type)), 'the changed card carries its badge');
+    audit('workshop after a purchase');
+
+    const done = clone(FX.tour_workshop_buy);
+    done.run.workshop.left = 0;
+    await openWithRun(done, {});
+    ok(has(rootEl(), T('workshop.none')) && !findAct('work-card') && findAct('work-buy').disabled, 'with no change left the cards are gone and the stop says so');
+    prepare('tour_shop_leave', FX.tour_state_event);
+    click('stop-leave');
+    await idle();
+    eq(sentTo('tour_shop_leave').length + '/' + view(), '1/event', 'leaving is one request; the next stop of this map is the event');
+  });
+
+  await scenario('event: two options, one chosen, what it gave', async () => {
+    const fx = FX.tour_state_event;
+    const ev = fx.run.event;
+    await openWithRun(fx, {});
+    eq(view(), 'event', 'a run on an event stop opens there');
+    ok(textOf(rootEl().querySelector('.tour-title')) === T('venue.event') && has(rootEl(), T('eventTitle.' + ev.id)) && has(rootEl(), T('eventText.' + ev.id)), 'the event is named and told');
+    const opts = rootEl().querySelectorAll('.tour-event-opt');
+    eq(opts.length, 2, 'two options');
+    const vars = (o) => ({ n: o.n, prize: o.prize, item: o.item ? T('toolName.' + o.item) : '', card: o.card ? cardName(o.card) : '' });
+    ok(has(opts[0], T('eventA.' + ev.id, vars(ev.options[0]))) && has(opts[1], T('eventB.' + ev.id, vars(ev.options[1]))), 'each option says what it does');
+    ok(!findAct('stop-leave') && !findAct('start-stop'), 'an event is left by choosing');
+    checkHud(fx.run, 'event');
+    audit('event');
+
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act, body.choice]), JSON.stringify([ev.stop, 'event', 0]), 'the choice names the stop and the option');
+      eq(Object.keys(body).sort().join(','), 'act,choice,run_id,run_token,stop', 'event body keys');
+      return FX.tour_event_pick;
+    });
+    click('event-pick', { 'data-tour-i': '0' });
+    await idle();
+    const lr = FX.tour_event_pick.run.last_result;
+    eq(view(), 'route', 'then the Route');
+    ok(world.toasts.length === 1 && has({ textContent: lastToast() }, T('event.lostStamina')) && has({ textContent: lastToast() }, cardName(lr.gain.card)), 'what the event did is said once (' + lastToast() + ')');
+    audit('route after an event');
+    endScenario();
+
+    // An option that cannot be taken, and each event in turn.
+    for (const id of EVENTS) {
+      const odd = clone(fx);
+      odd.run.event.id = id;
+      odd.run.event.options[0] = { id: 'a', can: false, card: id === 'clearout' ? fx.run.deck.main[0] : '', item: id === 'vendor' ? 'late_arrival' : '', n: 40, prize: 100 };
+      odd.run.event.options[1] = { id: 'b', can: true, card: '', item: '', n: 20, prize: 0 };
+      await openWithRun(odd, {});
+      ok(has(rootEl(), T('eventTitle.' + id)) && findAct('event-pick', { 'data-tour-i': '0' }).disabled && !findAct('event-pick', { 'data-tour-i': '1' }).disabled, id + ': an option that cannot be taken is off');
+      ok(has(rootEl(), T('event.cannot')), id + ': and says so');
+      audit('event ' + id);
+      endScenario();
+    }
+  });
+
+  await scenario('items: set one against the opponent, take it back; elite prize', async () => {
+    const fx = FX.tour_state_items;
+    await openWithRun(fx, {});
+    eq(view(), 'route', 'a match stop is on the Route');
+    const st = fx.run.stops[fx.run.stop];
+    eq(st.kind, 'elite', 'the fixture stands before an elite match');
+    ok(has(rootEl(), T('kind.elite')), 'the elite match is named');
+    ok(has(rootEl(), T('stakes.elite')), 'the elite match names its stakes');
+    ok(has(rootEl(), T('reward.elitePrize', { name: T('toolName.' + st.elite.item) })), 'the elite match names its prize');
+    const panel = rootEl().querySelector('.tour-tools');
+    ok(!!panel && has(panel, T('items.title')) && has(panel, T('items.sub')), 'the items panel is shown before the match');
+    const id = fx.run.items[0];
+    const btn = findAct('item-toggle', { 'data-tour-item': id });
+    ok(!!btn && btn.getAttribute('aria-pressed') === 'false' && has(btn, T('toolName.' + id)) && has(btn, T('toolDesc.' + id)) && has(btn, T('items.use')), 'an item is named, described and off');
+    audit('route with items');
+
+    prepare('tour_item_use', (body) => {
+      eq(JSON.stringify([body.stop, body.item]), JSON.stringify([fx.run.stop, id]), 'tour_item_use names the stop and the item');
+      eq(Object.keys(body).sort().join(','), 'item,run_id,run_token,stop', 'tour_item_use body keys');
+      return FX.tour_item_use;
+    });
+    click('item-toggle', { 'data-tour-item': id });
+    await idle();
+    const on = findAct('item-toggle', { 'data-tour-item': id });
+    ok(view() === 'route' && on.getAttribute('aria-pressed') === 'true' && has(on, T('items.on')), 'the item is set against this opponent');
+    ok(!!findAct('start-stop') && !findAct('start-stop').disabled, 'the match can still be started');
+    audit('route with an item set');
+    prepare('tour_item_use', fx);
+    click('item-toggle', { 'data-tour-item': id });
+    await idle();
+    eq(findAct('item-toggle', { 'data-tour-item': id }).getAttribute('aria-pressed'), 'false', 'a second tap takes it back');
+    endScenario();
+
+    // After the win: the draft, and the prize is in the bag.
+    const won = FX.tour_state_elite_won;
+    await openWithRun(won, {});
+    eq(view(), 'draft', 'a won elite match is followed by the draft');
+    ok(won.run.items.includes(won.run.last_result.gain.item), 'the prize is among the items of the run');
+    audit('draft after an elite win');
   });
 
   await scenario('tour_shop_buy and tour_shop_leave failures', async () => {

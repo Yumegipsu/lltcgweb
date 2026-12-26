@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "7753D92BDD5D",
+        "run_id": "064576D82528",
         "status": "active",
         "seed": "10000078",
         "seed_display": "1000-0078",
@@ -105,6 +105,11 @@
         },
         "route": null,
         "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [],
+        "armed": [],
         "wallet": {
             "have": 60,
             "earned": 60,
@@ -220,9 +225,9 @@
             "granted": 0,
             "capped": false,
             "balance": null,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242580,
-        "updated_at": 1798242580
+        "created_at": 1798246100,
+        "updated_at": 1798246100
     }
 }

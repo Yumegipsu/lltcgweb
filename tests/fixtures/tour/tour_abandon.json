@@ -1,10 +1,10 @@
 {
     "success": true,
     "run": {
-        "run_id": "A8B027CC42E1",
+        "run_id": "1A235333F2FE",
         "status": "abandoned",
-        "seed": "1G00003C",
-        "seed_display": "1G00-003C",
+        "seed": "1G00002S",
+        "seed_display": "1G00-002S",
         "gen": 1,
         "signed_in": false,
         "mine": true,
@@ -95,7 +95,8 @@
                         "kind": "sprint",
                         "venue": "livehouse",
                         "next": [
-                            0
+                            0,
+                            1
                         ],
                         "state": "done",
                         "won": false
@@ -104,8 +105,8 @@
                         "id": "1-1",
                         "index": 1,
                         "lane": 1,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             1,
                             2
@@ -116,8 +117,8 @@
                         "id": "1-2",
                         "index": 1,
                         "lane": 2,
-                        "kind": "sprint",
-                        "venue": "livehouse",
+                        "kind": "shop",
+                        "venue": "shop",
                         "next": [
                             2
                         ],
@@ -132,7 +133,8 @@
                         "kind": "sprint",
                         "venue": "hall",
                         "next": [
-                            0
+                            0,
+                            1
                         ],
                         "state": "done",
                         "won": true
@@ -144,7 +146,6 @@
                         "kind": "head",
                         "venue": "hall",
                         "next": [
-                            0,
                             1
                         ],
                         "state": "off"
@@ -153,10 +154,9 @@
                         "id": "2-2",
                         "index": 2,
                         "lane": 2,
-                        "kind": "sprint",
-                        "venue": "hall",
+                        "kind": "event",
+                        "venue": "event",
                         "next": [
-                            1,
                             2
                         ],
                         "state": "off"
@@ -178,11 +178,11 @@
                         "id": "3-1",
                         "index": 3,
                         "lane": 1,
-                        "kind": "rest",
-                        "venue": "rest",
+                        "kind": "sprint",
+                        "venue": "arena",
                         "next": [
-                            1,
-                            2
+                            0,
+                            1
                         ],
                         "state": "off"
                     },
@@ -193,6 +193,7 @@
                         "kind": "head",
                         "venue": "arena",
                         "next": [
+                            1,
                             2
                         ],
                         "state": "off"
@@ -206,7 +207,8 @@
                         "kind": "head",
                         "venue": "stadium",
                         "next": [
-                            0
+                            0,
+                            1
                         ],
                         "state": "done",
                         "won": false
@@ -215,8 +217,8 @@
                         "id": "4-1",
                         "index": 4,
                         "lane": 1,
-                        "kind": "rest",
-                        "venue": "rest",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             1
                         ],
@@ -226,8 +228,8 @@
                         "id": "4-2",
                         "index": 4,
                         "lane": 2,
-                        "kind": "head",
-                        "venue": "stadium",
+                        "kind": "shop",
+                        "venue": "shop",
                         "next": [
                             1
                         ],
@@ -273,6 +275,11 @@
         },
         "route": null,
         "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "event": null,
+        "items": [],
+        "armed": [],
         "wallet": {
             "have": 0,
             "earned": 50,
@@ -388,9 +395,9 @@
             "granted": 0,
             "capped": false,
             "balance": null,
-            "run_cap": 300
+            "run_cap": 600
         },
-        "created_at": 1798242578,
-        "updated_at": 1798242580
+        "created_at": 1798246099,
+        "updated_at": 1798246100
     }
 }
