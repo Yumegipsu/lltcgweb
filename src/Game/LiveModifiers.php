@@ -84,7 +84,8 @@ function clearLiveModifiers(array $state): array {
     unset(
         $state['_last_yell_score_icons'],
         $state['_last_yell_live_count'],
-        $state['_last_yell_cards']
+        $state['_last_yell_cards'],
+        $state['_plspb2_opp_surplus_wipe']
     );
     foreach (['p1', 'p2'] as $pid) {
         unset($state['_last_yell_live_count_' . $pid], $state['_last_yell_score_icons_' . $pid]);

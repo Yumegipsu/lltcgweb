@@ -3480,7 +3480,7 @@ try {
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
 <script src="client/js/rule-text-icons.js?v=2"></script>
-<script src="client/js/prompt-renderer.js?v=131"></script>
+<script src="client/js/prompt-renderer.js?v=132"></script>
 <script src="client/js/tutorial-interactive.js?v=33"></script>
 <script src="client/js/tutorial-lessons.js?v=7"></script>
 <script src="client/js/tour-mode.js?v=9"></script>
@@ -33145,6 +33145,23 @@ function clientMemberContinuousBladeBonus(member, state, pid, slot) {
       const diff = Number(ab.threshold ?? 7) - (p.hand || []).length;
       bonus += Math.max(0, diff);
     }
+    if (type === 'blade_equal_waiting_side_group_if_live_zone_all_subunit') {
+      const slots = ab.slots || ['center'];
+      const memberSlot = slot || tcgClientMemberStageSlot(p, member);
+      if (!slots.includes(memberSlot)) continue;
+      const subunit = ab.subunit || 'Guilty Kiss';
+      const zoneOk = (p.live_zone || []).every((c) => {
+        if (!c) return true;
+        return typeof cardMatchesSubunit === 'function' ? cardMatchesSubunit(c, subunit) : true;
+      });
+      if (!zoneOk) continue;
+      const group = ab.group || 'Sunshine';
+      ['left', 'right'].forEach((side) => {
+        const m = p.stage?.[side];
+        if (!m || !m.in_wait || !tcgClientCardInGroup(m, group)) return;
+        bonus += clientMemberPrintedBlade(m, state, pid);
+      });
+    }
   }
   return bonus;
 }
@@ -39498,7 +39515,7 @@ function mkNoImg(card){
 <script src="client/js/cpu-eval.js?v=9"></script>
 <script src="client/js/cpu-expert.js?v=8"></script>
 <script src="client/js/cpu-live-odds.js?v=1"></script>
-<script src="client/js/cpu-loop.js?v=62"></script>
+<script src="client/js/cpu-loop.js?v=63"></script>
 <script src="client/js/cpu-ai.js?v=14"></script>
 <script src="client/js/portrait-bridge.js?v=35"></script>
 <script src="client/js/match-chat.js?v=7"></script>

@@ -115,6 +115,14 @@ function finishPromptEffects(array $state): array {
             return $state;
         }
     }
+    // Resume remaining Live Zone → Waiting Room autos (Chika stack / Riko deck place).
+    if (empty($state['pending_prompt']) && !empty($state['_plspb2_live_wr_rest'])
+        && function_exists('plSPb2FlushLiveWrRest')) {
+        $state = plSPb2FlushLiveWrRest($state);
+        if (!empty($state['pending_prompt'])) {
+            return $state;
+        }
+    }
     // Resume PBLS02 Ruby-style sequential WR Live adds (controller then opponent).
     if (empty($state['pending_prompt']) && !empty($state['_resume_plspb2_wr_lives'])
         && function_exists('plSPb2ContinueWrLiveAdds')) {

@@ -930,7 +930,8 @@ global.openWrMembersDeckTopPick = function openWrMembersDeckTopPick(pr){
   const need=pr.pick_count||2;
   const upTo = !!pr.up_to || /up to/i.test(String(pr.prompt || '')) || !!pr.allow_skip;
   const minPick = upTo ? 0 : need;
-  const isLivePick = pr.type==='plspb2_wr_lives_deck_top' || pr.type==='plspb2_wr_lives_deck_bottom_energy';
+  const isLivePick = pr.type==='plspb2_wr_lives_deck_top' || pr.type==='plspb2_wr_lives_deck_bottom_energy'
+    || pr.type==='plspb2_unstack_lives_deck_top';
   const isDnaMember = pr.type==='plspb2_wr_member_deck_bottom_green';
   G.pickCtx={count:need, min:minPick, onConfirm:(ids)=>sendAct('resolve_prompt',{
     choice: ids.length ? 'pick' : 'skip',
@@ -1992,6 +1993,7 @@ function promptDiscardCount(pr, choice){
     if(pr.free_cost || pr.ability?.free_cost) return 0;
     return pr.ability?.discard||1;
   }
+  if(pr.type==='plspb2_optional_discard_look') return pr.ability?.discard||1;
   // Copied On Enter (17c Ginko) waives this discard: ability.discard is 0 (#401).
   if(pr.type==='optional_discard_mill_add_wr_subunit_live'){
     if(pr.free_cost || pr.ability?.free_cost) return 0;
@@ -3270,7 +3272,10 @@ global.renderPrompt = function renderPrompt(s, myId){
   if(pr?.responder===myId
       && (pr.type==='plspb2_wr_lives_deck_top'
         || pr.type==='plspb2_wr_lives_deck_bottom_energy'
-        || pr.type==='plspb2_wr_member_deck_bottom_green')){
+        || pr.type==='plspb2_wr_member_deck_bottom_green'
+        || pr.type==='plspb2_unstack_lives_deck_top'
+        || (pr.type==='plspb2_mari_wr_bottom' && pr.step==='pick')
+        || (pr.type==='plspb2_sailors' && pr.step==='wait_pick'))){
     ovl.classList.remove('open');
     openWrMembersDeckTopPick(pr);
     return;

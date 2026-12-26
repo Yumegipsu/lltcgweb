@@ -4111,14 +4111,33 @@ function resolvePerformanceHeartCheck(array $state, string $pid, bool $continueA
         $state['live_perf_success'][$pid] = [];
     }
 
-    if (!empty($livesToWrNow) && function_exists('sBp6ResolveAutoOnLiveWr')) {
+    if (!empty($livesToWrNow) && (function_exists('sBp6ResolveAutoOnLiveWr')
+        || function_exists('plSPb2ResolveAutoOnLiveWr'))) {
         // Release the &$p alias: the resolver returns a new $state (copy-on-write).
         unset($p);
-        foreach ($livesToWrNow as $movedLive) {
+        $rest = [];
+        foreach ($livesToWrNow as $i => $movedLive) {
             if (!empty($state['pending_prompt'])) {
+                $rest = array_values(array_slice($livesToWrNow, $i));
                 break;
             }
-            $state = sBp6ResolveAutoOnLiveWr($state, $pid, $movedLive);
+            if (function_exists('plSPb2ResolveAutoOnLiveWr')) {
+                $state = plSPb2ResolveAutoOnLiveWr($state, $pid, $movedLive);
+            }
+            if (!empty($state['pending_prompt'])) {
+                $rest = array_values(array_slice($livesToWrNow, $i + 1));
+                break;
+            }
+            if (function_exists('sBp6ResolveAutoOnLiveWr')) {
+                $state = sBp6ResolveAutoOnLiveWr($state, $pid, $movedLive);
+            }
+            if (!empty($state['pending_prompt'])) {
+                $rest = array_values(array_slice($livesToWrNow, $i + 1));
+                break;
+            }
+        }
+        if ($rest !== []) {
+            $state['_plspb2_live_wr_rest'] = ['pid' => $pid, 'lives' => $rest];
         }
         $p = &$state['players'][$pid];
     }
@@ -4183,6 +4202,11 @@ function resolvePerformanceHeartCheck(array $state, string $pid, bool $continueA
 }
 
 function continuePerformancePhase(array $state, string $justPlayed): array {
+    // Mari PL!S-pb2-017: opponent loses surplus at the end of their Performance Phase,
+    // after that seat's Live Success abilities have already seen the surplus.
+    if (function_exists('plSPb2WipeSurplusAtPerformanceEnd')) {
+        $state = plSPb2WipeSurplusAtPerformanceEnd($state, $justPlayed);
+    }
     $first  = $state['first_player'];
     $second = ($first === 'p1') ? 'p2' : 'p1';
     $attempting = $state['live_attempt'] ?? ['p1', 'p2'];
@@ -4633,13 +4657,34 @@ function drainLiveStorageLeftovers(array $state, array &$leftoverAnims): array {
             continue;
         }
         $remaining = [];
+        $paused = false;
         foreach ($zone as $lc) {
             if (!is_array($lc)) {
                 continue; // empty Live storage slot
             }
+            if ($paused || !empty($state['pending_prompt'])) {
+                $remaining[] = $lc;
+                continue;
+            }
+            if (function_exists('plSPb2ResolveAutoOnLiveWr')) {
+                $state = plSPb2ResolveAutoOnLiveWr($state, $pid, $lc);
+            }
+            if (!empty($state['pending_prompt'])) {
+                if (plSPb2LiveStillInZone($state, $pid, (string)($lc['instance_id'] ?? ''))) {
+                    $remaining[] = $lc;
+                }
+                $paused = true;
+                continue;
+            }
+            if (!plSPb2LiveStillInZone($state, $pid, (string)($lc['instance_id'] ?? ''))) {
+                continue; // stacked under Chika instead of going to the Waiting Room
+            }
             $state = sBp6ResolveAutoOnLiveWr($state, $pid, $lc);
             if (!empty($state['pending_prompt'])) {
-                $remaining[] = $lc;
+                if (plSPb2LiveStillInZone($state, $pid, (string)($lc['instance_id'] ?? ''))) {
+                    $remaining[] = $lc;
+                }
+                $paused = true;
                 continue;
             }
             $leftoverAnims = array_merge($leftoverAnims, liveZoneDiscardAnims([$lc], $pid));

@@ -2003,6 +2003,15 @@ function cardMatchesLookPick(array $card, array $cfg): bool {
             return false;
         }
     }
+    $needHeart = (string)($cfg['required_heart_color'] ?? '');
+    if ($needHeart !== '') {
+        if (!isLiveTypeCard($card) || liveRequiredHeartColorCount($card, $needHeart) <= 0) {
+            return false;
+        }
+    }
+    if (!empty($cfg['no_blade_heart']) && !empty($card['blade_hearts'])) {
+        return false;
+    }
     $subunit = $cfg['subunit'] ?? '';
     if ($subunit !== '' && !cardMatchesSubunit($card, $subunit)) {
         return false;
@@ -5149,6 +5158,9 @@ function getMemberBlade(array $member, array $state, string $pid, string $slot =
             }
             if (function_exists('plMusePb2IsEffectType') && plMusePb2IsEffectType($ab['type'] ?? '')) {
                 $blade = plMusePb2ApplyContinuousBlade($blade, $member, $state, $pid, $ab);
+            }
+            if (function_exists('plSPb2ApplyContinuousBlade')) {
+                $blade = plSPb2ApplyContinuousBlade($blade, $member, $state, $pid, $ab, $slot);
             }
             if (plSpSd2IsEffectType($ab['type'] ?? '')) {
                 $blade = plSpSd2ApplyContinuousBlade($blade, $member, $state, $pid, $ab);

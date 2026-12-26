@@ -1228,6 +1228,8 @@ const CPU_NO_GENERIC_YESNO = new Set([
   'sbp5_pick_yell_members', 'sbp5_wr_lives_deck_top',
   'plspb2_wr_lives_deck_top', 'plspb2_wr_lives_deck_bottom_energy',
   'plspb2_wr_member_deck_bottom_green',
+  'plspb2_optional_discard_look', 'plspb2_chika_stack', 'plspb2_unstack_lives_deck_top',
+  'plspb2_mari_wr_bottom', 'plspb2_pick_opp_member', 'plspb2_mari_choice', 'plspb2_sailors',
   'spbp5_wait_discard_surveil', 'bp5_wait_discard_look_reveal', 'bp5_discard_pay_wr_live_score',
   'optional_wait_self_look_reveal',
   'optional_wait_group_member_blade', 'optional_wait_up_to_group_live_score',
@@ -2189,6 +2191,64 @@ function cpuResolveHangRiskPrompts(pr, cpu, tier, read, s) {
       if (low?.instance_id) { cpuAct('resolve_prompt', { card_id: low.instance_id }); return true; }
     }
     cpuAct('resolve_prompt', { card_id: '' });
+    return true;
+  }
+  if (pr.type === 'plspb2_optional_discard_look') {
+    const hand = cpu.hand || [];
+    if (tier === 'easy' || !hand.length) { cpuAct('resolve_prompt', { choice: 'no' }); return true; }
+    cpuAct('resolve_prompt', { choice: 'yes', discard_ids: [hand[0].instance_id] });
+    return true;
+  }
+  if (pr.type === 'plspb2_chika_stack') {
+    cpuAct('resolve_prompt', { choice: tier === 'easy' ? 'no' : 'yes' });
+    return true;
+  }
+  if (pr.type === 'plspb2_mari_choice') {
+    cpuAct('resolve_prompt', { choice: 'draw' });
+    return true;
+  }
+  if (pr.type === 'plspb2_pick_opp_member') {
+    const id = (pr.choices || []).find(c => c && c !== 'skip' && c !== 'no');
+    if (id) { cpuAct('resolve_prompt', { choice: id }); return true; }
+    cpuAct('resolve_prompt', { choice: 'skip' });
+    return true;
+  }
+  if (pr.type === 'plspb2_sailors') {
+    if (pr.step === 'wait_confirm') {
+      const ids = (pr.candidates || []).map(c => c.instance_id).filter(Boolean);
+      if (tier === 'easy' || ids.length < 2) { cpuAct('resolve_prompt', { choice: 'no' }); return true; }
+      cpuAct('resolve_prompt', { choice: 'yes', card_ids: ids.slice(0, 2) });
+      return true;
+    }
+    if (pr.step === 'wait_pick') {
+      const ids = (pr.candidates || []).map(c => c.instance_id).filter(Boolean).slice(0, 2);
+      if (ids.length < 2) { cpuAct('resolve_prompt', { choice: 'skip' }); return true; }
+      cpuAct('resolve_prompt', { choice: 'pick', card_ids: ids });
+      return true;
+    }
+    const id = (pr.choices || []).find(c => c && c !== 'skip');
+    cpuAct('resolve_prompt', { choice: id || 'skip' });
+    return true;
+  }
+  if (pr.type === 'plspb2_mari_wr_bottom') {
+    if (pr.step === 'confirm' && tier === 'easy') { cpuAct('resolve_prompt', { choice: 'no' }); return true; }
+    const cands = (pr.candidates || []).filter(c => c?.instance_id);
+    const picked = [];
+    const names = new Set();
+    for (const c of cands) {
+      const key = c.name_en || c.instance_id;
+      if (names.has(key)) continue;
+      names.add(key);
+      picked.push(c.instance_id);
+      if (picked.length >= Number(pr.pick_count || 3)) break;
+    }
+    if (picked.length < Number(pr.pick_count || 3)) { cpuAct('resolve_prompt', { choice: 'no' }); return true; }
+    cpuAct('resolve_prompt', { choice: 'pick', card_ids: picked });
+    return true;
+  }
+  if (pr.type === 'plspb2_unstack_lives_deck_top') {
+    const ids = (pr.candidates || []).map(c => c.instance_id).filter(Boolean);
+    cpuAct('resolve_prompt', { choice: 'pick', card_ids: ids });
     return true;
   }
   // PBLS02 Kanamari / Riko / Amazing Travel DNA WR picks (#391/#395).
