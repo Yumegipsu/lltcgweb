@@ -1,10 +1,11 @@
 {
     "success": true,
     "run": {
-        "run_id": "BBD782901051",
+        "run_id": "413BD325C605",
         "status": "active",
-        "seed": "100000DT",
-        "seed_display": "1000-00DT",
+        "seed": "",
+        "seed_display": "",
+        "from_code": false,
         "gen": 1,
         "signed_in": false,
         "mine": true,
@@ -270,7 +271,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798256468,
-        "updated_at": 1798256468
+        "created_at": 1798262193,
+        "updated_at": 1798262193
     }
 }

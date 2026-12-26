@@ -1,12 +1,12 @@
 {
-    "room_id": "D8184F64",
+    "room_id": "11293FE2",
     "status": "setup",
     "turn": 1,
     "phase": "setup",
     "first_player": "p1",
     "active_player": "p1",
     "tour": {
-        "run_id": "5668676D6602",
+        "run_id": "FA75E3CC529A",
         "stop": 6,
         "attempt": 0,
         "kind": "boss",
@@ -32,7 +32,7 @@
         "p2": {
             "name": "CPU (Hard)",
             "deck_choice": "cpu:hard",
-            "success_lives": 1,
+            "success_lives": 0,
             "hand": 6
         }
     },

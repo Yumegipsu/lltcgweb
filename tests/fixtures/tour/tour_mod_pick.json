@@ -1,10 +1,11 @@
 {
     "success": true,
     "run": {
-        "run_id": "106C5CBAC62A",
+        "run_id": "4F23E6BD5BB6",
         "status": "active",
-        "seed": "10000078",
-        "seed_display": "1000-0078",
+        "seed": "",
+        "seed_display": "",
+        "from_code": false,
         "gen": 1,
         "signed_in": false,
         "mine": true,
@@ -53,7 +54,7 @@
                 "cpu_difficulty": "easy",
                 "head": {
                     "p1": 0,
-                    "p2": 1
+                    "p2": 0
                 },
                 "opp": {
                     "group": "Superstar",
@@ -244,7 +245,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798256467,
-        "updated_at": 1798256467
+        "created_at": 1798262192,
+        "updated_at": 1798262193
     }
 }

@@ -1,5 +1,5 @@
 {
-    "room_id": "D80F4822",
+    "room_id": "F651B799",
     "status": "finished",
     "turn": 1,
     "phase": "live_judge",
@@ -8,7 +8,7 @@
     "winner": "p1",
     "end_reason": "game",
     "tour": {
-        "run_id": "5668676D6602",
+        "run_id": "FA75E3CC529A",
         "stop": 6,
         "attempt": 1,
         "kind": "boss",
@@ -34,7 +34,7 @@
         "p2": {
             "name": "CPU (Hard)",
             "deck_choice": "cpu:hard",
-            "success_lives": 1,
+            "success_lives": 0,
             "hand": 7
         }
     },

@@ -1,10 +1,11 @@
 {
     "success": true,
     "run": {
-        "run_id": "7B736E677640",
+        "run_id": "B5F77B0C433A",
         "status": "active",
-        "seed": "100000H6",
-        "seed_display": "1000-00H6",
+        "seed": "",
+        "seed_display": "",
+        "from_code": false,
         "gen": 1,
         "signed_in": false,
         "mine": true,
@@ -246,7 +247,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798256468,
-        "updated_at": 1798256468
+        "created_at": 1798262193,
+        "updated_at": 1798262193
     }
 }

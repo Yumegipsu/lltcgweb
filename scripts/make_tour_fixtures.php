@@ -128,15 +128,14 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
 
         // ── Failures of tour_new ──
         $good = \tourSeedEncode(1, 'liella', 4242);
-        $this->put('fail_deck_required', \apiTourNew(['name' => 'Aki'] + $auth));
-        $this->put('fail_seed_invalid', \apiTourNew(['seed' => '1C15-NM'] + $auth));
-        $this->put('fail_seed_checksum', \apiTourNew(['seed' => substr($good, 0, -1) . (substr($good, -1) === '2' ? '3' : '2')] + $auth));
-        $this->put('fail_seed_version', \apiTourNew(['seed' => '9' . substr($good, 1)] + $auth));
+        $this->put('fail_deck_required', $this->tourApiNew(['name' => 'Aki'] + $auth));
+        $this->put('fail_seed_invalid', $this->tourApiNew(['seed' => '1C15-NM'] + $auth));
+        $this->put('fail_seed_checksum', $this->tourApiNew(['seed' => substr($good, 0, -1) . (substr($good, -1) === '2' ? '3' : '2')] + $auth));
+        $this->put('fail_seed_version', $this->tourApiNew(['seed' => '9' . substr($good, 1)] + $auth));
 
-        // ── A signed-in run, from a code, played to the end ──
-        // Its map: sprint / sprint sprint shop / rest sprint shop / head shop sprint / rest head head /
-        // shop rest / boss. The way taken: 0-0, 1-0, 2-0 (rest), 3-0, 4-0 (rest), 5-0 (shop), 6-0.
-        $new = \apiTourNew(['seed' => \tourSeedDisplay($good), 'name' => 'Aki'] + $auth);
+        // ── A signed-in run, played to the end ──
+        // The way taken: 0-0, 1-0, 2-0 (rest), 3-0, 4-0 (rest), 5-0 (shop), 6-0.
+        $new = $this->tourNewClassic(['seed' => \tourSeedDisplay($good), 'name' => 'Aki'] + $auth, self::TOUR_CLASSIC_MAIN);
         $this->put('tour_new', $new);
         $cred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $call = $cred + $auth;
@@ -262,6 +261,15 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_cleared', \apiTourState($call));
         $this->put('fail_run_over', \apiTourMatchStart($call));
 
+        // ── A run started from a typed-in code: the code shows, and nothing leaves the run ──
+        $this->tourFreshIp();
+        $typed = $this->tourApiNew(['seed' => \tourSeedDisplay($good), 'name' => 'Aki', 'typed' => true] + $auth);
+        $this->put('tour_new_code', $typed);
+        $tcred = ['run_id' => $typed['run']['run_id'], 'run_token' => $typed['run_token']];
+        $this->tourPlayStop($tcred, true);
+        $this->tourSkipDraft($tcred);
+        $this->put('tour_abandon_code', \apiTourAbandon($tcred + $auth));
+
         // ── The account's Tour Medals and permanent upgrades ──
         $this->tourFreshIp();
         $this->put('tour_meta', \apiTourMeta($auth));
@@ -273,7 +281,7 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->tourFreshIp();
         $this->put('fail_sign_in_required', \apiTourMeta([]));
         $encoreCode = \tourSeedEncode(1, 'sunshine', 22);
-        $new = \apiTourNew(['seed' => $encoreCode, 'name' => 'Guest']);
+        $new = $this->tourNewClassic(['seed' => $encoreCode, 'name' => 'Guest'], [['sprint'], ['encore', 'gacha', 'sprint'], ['head', 'shop', 'rest'], ['elite', 'elite', 'workshop'], ['rest', 'elite', 'shop'], ['shop', 'rest'], ['boss']]);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->tourPlayStop($gcred, true);
         $this->tourSkipDraft($gcred);
@@ -288,7 +296,7 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
 
         // ── A guest run that fails: a stop given up, the Encore missed, one more lost stop ──
         $this->tourFreshIp();
-        $new = \apiTourNew(['seed' => $encoreCode, 'name' => 'Guest']);
+        $new = $this->tourNewClassic(['seed' => $encoreCode, 'name' => 'Guest'], [['sprint'], ['encore', 'gacha', 'sprint'], ['head', 'shop', 'rest'], ['elite', 'elite', 'workshop'], ['rest', 'elite', 'shop'], ['shop', 'rest'], ['boss']]);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->put('tour_new_guest', $new);
         $start = \apiTourMatchStart($gcred);
@@ -306,14 +314,15 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
 
         // ── A guest run that is cleared (nothing is written for a guest) ──
         $this->tourFreshIp();
-        $new = \apiTourNew(['seed' => \tourSeedEncode(1, 'sunshine', 5), 'name' => 'Guest']);
+        $new = $this->tourApiNew(['seed' => \tourSeedEncode(1, 'sunshine', 5), 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->put('tour_state_cleared_guest', $this->tourPlayRunToClear($gcred));
 
         // ── A guest run short of Stamina in a shop, then a room that is gone, and ending a run early ──
         // Map: sprint / sprint gacha shop / sprint head event / shop sprint head / head gacha shop / ...
         $this->tourFreshIp();
-        $new = \apiTourNew(['seed' => \tourSeedEncode(1, 'hasunosora', 2), 'name' => 'Guest']);
+        $new = $this->tourNewClassic(['seed' => \tourSeedEncode(1, 'hasunosora', 2), 'name' => 'Guest'], [['sprint'], ['sprint', 'gacha', 'shop'],
+            ['sprint', 'head', 'studio'], ['shop', 'elite', 'head'], ['head', 'gacha', 'shop'], ['shop', 'rest'], ['boss']]);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->tourPlayStop($gcred, true);
         $this->tourSkipDraft($gcred);

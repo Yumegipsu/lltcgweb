@@ -81,7 +81,7 @@ const NEEDED = [
   'tour_state_gacha', 'tour_gacha_roll', 'tour_gacha_take', 'tour_state_workshop', 'tour_workshop_buy', 'tour_state_event', 'tour_event_pick',
   'tour_state_items', 'tour_item_use', 'tour_state_elite_won',
   'tour_state_promoter', 'tour_promoter_pick', 'tour_state_relics',
-  'tour_state_studio', 'tour_studio_roll', 'tour_studio_take', 'tour_studio_leave', 'tour_state_skill',
+  'tour_new_code', 'tour_abandon_code', 'tour_state_studio', 'tour_studio_roll', 'tour_studio_take', 'tour_studio_leave', 'tour_state_skill',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -805,7 +805,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
-    const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
+    const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
       'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
@@ -867,8 +867,12 @@ async function fixtureChecks() {
           ok(r.backstage.offer.length > 0 && r.backstage.offer.every((row) => r.deck.main[row.index] === row.no && row.mods.length > 0
             && row.mods.every((m) => named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)))), name + ': every offered change is for a deck card and has its text');
         }
-        ok(['none', 'guest', 'pending', 'paid'].includes(r.coins.state), name + ': coins.state');
-        eq(r.total, shortMap || 7, name + ': seven layers');
+        ok(['none', 'guest', 'pending', 'paid', 'code'].includes(r.coins.state), name + ': coins.state');
+        // A new Tour keeps its code to itself until it is over; a Tour started from a code shows it and pays nothing.
+        eq(r.seed !== '', r.status !== 'active' || r.from_code, name + ': the code is sent only once the run is over, or when the player typed it');
+        if (r.from_code) ok(r.coins.earned === 0 && (r.status === 'active' || (r.coins.state === 'code' && r.bank.amount === 0)), name + ': a Tour from a code earns nothing outside the run');
+        const realMap = /cleared_guest|_code$/.test(name);
+        eq(r.total, shortMap || (realMap ? 10 : 7), name + ': layers');
         eq(r.stops.length, r.total, name + ': one row per layer');
         ok([3, 4].includes(r.stamina_max) && whole(r.stamina) && r.stamina <= r.stamina_max, name + ': Stamina');
         eq(r.deck.main.length, 60, name + ': 60 main-deck cards');
@@ -920,7 +924,7 @@ async function fixtureChecks() {
         eq(r.stops.filter((st) => st.state === 'current').length, active && r.stage !== 'draft' && r.stage !== 'mod' ? 1 : 0, name + ': one current row while a stop is to be chosen or played');
         // The map.
         const layers = r.map.layers;
-        eq(layers.map((row) => row.length).join(','), shortMap ? Array(shortMap).fill(1).join(',') : '1,3,3,3,3,2,1', name + ': the map has 1, 3, 3, 3, 3, 2, 1 nodes');
+        eq(layers.map((row) => row.length).join(','), shortMap ? Array(shortMap).fill(1).join(',') : (/cleared_guest|_code$/.test(name) ? '1,3,3,3,3,3,3,3,2,1' : '1,3,3,3,3,2,1'), name + ': nodes per layer');
         layers.forEach((row, i) => row.forEach((n, lane) => {
           const at = name + ': node ' + i + '-' + lane;
           ok(n.id === i + '-' + lane && n.index === i && n.lane === lane, at + ' id, index, lane');
@@ -1042,7 +1046,7 @@ async function fixtureChecks() {
       if (s.status === 'finished') ok(['p1', 'p2'].includes(s.winner) && !!s.end_reason, name + ': a finished room names its winner');
     }
     eq(FX.room_state_sprint.players.p1.success_lives + ':' + FX.room_state_sprint.players.p2.success_lives, '2:2', 'Sprint starts at 2 Success Lives each');
-    eq(FX.room_state_boss.players.p1.success_lives + ':' + FX.room_state_boss.players.p2.success_lives, '0:1', 'the last stop starts at 0 against 1');
+    eq(FX.room_state_boss.players.p1.success_lives + ':' + FX.room_state_boss.players.p2.success_lives, '0:0', 'the last stop of the first map starts level');
     eq(FX.room_state_encore_lost.end_reason, 'turn_limit', 'a missed Encore ends at the turn limit');
     const start = FX.tour_match_start;
     eq(Object.keys(start).join(','), 'success,room_id,player_token,cpu_token,player_id,cpu_difficulty,run,sync_enabled', 'tour_match_start keys');
@@ -1115,7 +1119,7 @@ async function run() {
     eq(view(), 'route', 'Route after Begin');
     const ptr = storedPointer();
     ok(ptr && ptr.run_id === fx.run.run_id && ptr.run_token === fx.run_token && ptr.seed === fx.run.seed && ptr.room_id === null, 'the run is remembered on this device');
-    ok(has(rootEl(), fx.run.seed_display), 'the code is shown');
+    ok(fx.run.seed === '' && !findAct('copy') && !has(rootEl(), T('route.seed')), 'a new Tour does not show its code while it is played');
     checkMap(fx.run, 'route', true);
     ok(has(rootEl(), T('map.title')) && has(rootEl(), T('map.progress', { n: 1, total: 7 })), 'the map is titled and says how far the run is');
     eq(rootEl().querySelectorAll('.tour-stop').length, 1, 'the stop to play has its card');
@@ -1146,9 +1150,6 @@ async function run() {
     audit('deck sheet');
     click('sheet-close');
     ok(!$id('tour-sheet').shown, 'deck sheet closes');
-    click('copy');
-    await idle();
-    ok(world.calls.includes('clipboard:' + fx.run.seed_display) && lastToast() === T('route.copied'), 'the code is copied in its display form');
     click('card', { 'data-tour-card': cur.opp.aces[0] });
     ok(world.calls.includes('card:' + cur.opp.aces[0]), 'a card face opens the card view');
     click('leave');
@@ -1156,8 +1157,26 @@ async function run() {
     ok(storedPointer() !== null, 'leaving the Route keeps the run');
   });
 
+  await scenario('a Tour started from a code: the code shows, it can be copied, and nothing leaves the run', async () => {
+    const fx = FX.tour_new_code;
+    await openWithRun(fx, { signedIn: true });
+    eq(view(), 'route', 'Route');
+    ok(fx.run.from_code && has(rootEl(), fx.run.seed_display) && has(rootEl(), T('route.fromCode')), 'the code and the note that this Tour pays nothing outside itself');
+    ok(!has(rootEl(), T('route.coins', { n: 0 })) && !rootEl().querySelector('.tour-coins'), 'no Coins counter');
+    click('copy');
+    await idle();
+    ok(world.calls.includes('clipboard:' + fx.run.seed_display) && lastToast() === T('route.copied'), 'the code is copied in its display form');
+    audit('route from a code');
+    endScenario();
+    const over = FX.tour_abandon_code;
+    await openWithRun(over, { signedIn: true });
+    eq(view(), 'summary', 'Summary');
+    ok(has(rootEl(), T('summary.coinsCode')) && !has(rootEl(), T('summary.coinsPending')) && !has(rootEl(), T('summary.medalsNone')) && !rootEl().querySelector('.tour-medals-main'), 'the Summary says why there are no Coins and no Tour Medals to keep');
+    audit('summary from a code');
+  });
+
   await scenario('tour_new failures', async () => {
-    const good = FX.tour_new.run.seed_display;
+    const good = FX.tour_state_cleared.run.seed_display;
     makeWorld({ signedIn: true });
     await TM().open();
     await idle();
@@ -1181,7 +1200,7 @@ async function run() {
       eq(storedPointer(), null, fxName + ': no run is remembered');
       typeCode(good);
     }
-    eq(world.net.log[0].body.seed, FX.tour_new.run.seed, 'the code is sent in its canonical form');
+    eq(world.net.log[0].body.seed, FX.tour_state_cleared.run.seed, 'the code is sent in its canonical form');
     prepare('tour_new', FX.fail_deck_required);
     click('begin');
     await idle();
@@ -1264,7 +1283,7 @@ async function run() {
     await openWithRun(fx, { signedIn: true });
     eq(view(), 'route', 'Route');
     eq(textOf($id('tour-start')), T('route.retryBoss'), 'main button reads Try again');
-    ok(has(rootEl(), T('stakes.boss')) && has(rootEl(), T('stakes.bossRetry')) && has(rootEl(), T('reward.winBossPay', { coins: cur.pay.coins, medals: cur.pay.medals })), 'stakes of the last stop');
+    ok(has(rootEl(), T('stakes.bossEven')) && has(rootEl(), T('stakes.bossRetry')) && has(rootEl(), T('reward.winBossPay', { coins: cur.pay.coins, medals: cur.pay.medals })), 'stakes of the last stop');
     ok(cur.attempts_lost > 0 && has(rootEl(), T('route.attempt', { n: cur.attempts_lost + 1 })), 'the attempt is numbered');
     ok(has(rootEl(), T('route.bossStage')) && !!rootEl().querySelector('[data-tour-card="' + cur.boss.stage_card + '"]'), 'the Member already on Stage is shown');
     eq(cur.stage.length, 2, 'the fixture has two Members on the opponent\'s Stage');
@@ -1470,15 +1489,16 @@ async function run() {
 
   await scenario('full first stop: Begin with a code, match, result, draft pick (signed in)', async () => {
     const fx = FX.tour_new;
-    makeWorld({ signedIn: true, local: { tcg_cpu_difficulty: 'hard' }, search: '?debug&tour=' + fx.run.seed });
+    const shared = FX.tour_state_cleared.run;
+    makeWorld({ signedIn: true, local: { tcg_cpu_difficulty: 'hard' }, search: '?debug&tour=' + shared.seed });
     await advance(700);
     eq(view(), 'setup', 'a shared link opens Setup');
-    eq($id('tour-seed-input').value, fx.run.seed_display, 'with the code filled in');
+    eq($id('tour-seed-input').value, shared.seed_display, 'with the code filled in');
     eq(world.net.log.length, 0, 'and starts nothing');
     prepare('tour_new', fx);
     click('begin');
     await idle();
-    eq(world.net.log[0].body.seed, fx.run.seed, 'tour_new carries the code');
+    eq(world.net.log[0].body.seed, shared.seed, 'tour_new carries the code');
     eq(view(), 'route', 'Route');
     ok(!world.w.location.search.includes('tour='), 'the code is taken out of the address');
 
@@ -1661,7 +1681,7 @@ async function run() {
     click('start-stop');
     await idle();
     eq(world.w.G.cpuDifficulty, 'hard', 'hard CPU');
-    eq(lastToast(), T('stakes.boss'), 'stakes');
+    eq(lastToast(), T('stakes.bossEven'), 'stakes');
     world.w.G.gameState = finished(FX.room_state_boss_lost);
     prepare('tour_state', FX.tour_state_boss_retry);
     eq(TM().onMatchFinished(world.w.G.gameState, {}), true, 'taken over');
@@ -1968,7 +1988,7 @@ async function run() {
   });
 
   await scenario('a shared link with a code that is too long is not cut down to a valid one', async () => {
-    const good = FX.tour_new.run.seed;
+    const good = FX.tour_state_cleared.run.seed;
     makeWorld({ search: '?tour=' + good + 'X' });
     await TM().open();
     await idle();
@@ -1978,7 +1998,7 @@ async function run() {
     makeWorld({ search: '?tour=' + good.toLowerCase() });
     await TM().open();
     await idle();
-    eq($id('tour-seed-input').value, FX.tour_new.run.seed_display, 'a proper code is shown the usual way');
+    eq($id('tour-seed-input').value, FX.tour_state_cleared.run.seed_display, 'a proper code is shown the usual way');
     ok(has($id('tour-seed-status'), T('setup.seedOk', { deck: deckLabel(FX.tour_new.run.starter) })), 'and accepted');
   });
 
@@ -2427,7 +2447,7 @@ async function run() {
     ok(!$id('overlay-tour-confirm')?.classList.contains('open'), 'no question after a purchase');
     const after = FX.tour_shop_leave.run;
     eq(view(), 'route', 'Route');
-    ok(textOf($id('tour-start')) === T('route.start') && has(rootEl().querySelector('.tour-stop'), T('venue.dome')) && has(rootEl(), T('stakes.boss')), 'the Dome is the stop to play');
+    ok(textOf($id('tour-start')) === T('route.start') && has(rootEl().querySelector('.tour-stop'), T('venue.dome')) && has(rootEl(), T('stakes.bossEven')), 'the Dome is the stop to play');
     checkMap(after, 'route after the shop', true);
     checkHud(after, 'route after the shop');
     audit('route after the shop');
@@ -3144,7 +3164,7 @@ async function run() {
       const tr = (keyPath, vars) => textIn(pack, keyPath, vars);
       await openWithRun(FX.tour_state_boss_retry, { locale: loc, signedIn: true });
       ok(world.calls.some((c) => c.includes('tour_' + loc + '.json')), loc + ': its pack is requested');
-      ok(has(rootEl(), pack.stakes.boss) && has(rootEl(), pack.venue.dome) && textOf($id('tour-start')) === pack.route.retryBoss, loc + ': Route is in that language');
+      ok(has(rootEl(), pack.stakes.bossEven) && has(rootEl(), pack.venue.dome) && textOf($id('tour-start')) === pack.route.retryBoss, loc + ': Route is in that language');
       checkMap(FX.tour_state_boss_retry.run, loc + ' route', true, tr);
       checkHud(FX.tour_state_boss_retry.run, loc + ' route', tr);
       audit(loc + ' route');

@@ -87,10 +87,38 @@ trait TourTestKit
         return $this->tourActionExtra;
     }
 
+    /**
+     * tour_new as the tests want it: a "seed" in the body is the map of a NEW Tour (the code is pinned,
+     * the request names only the deck), so the run earns like any new Tour. With "typed" => true the
+     * seed is sent as a player would type it in, which starts a run that pays nothing outside itself.
+     */
+    protected function tourApiNew(array $body): array
+    {
+        $typed = !empty($body['typed']);
+        unset($body['typed']);
+        $seed = is_scalar($body['seed'] ?? null) ? (string)$body['seed'] : '';
+        if ($typed || $seed === '') {
+            return \apiTourNew($body);
+        }
+        try {
+            $decoded = \tourSeedDecode($seed);
+            $deck = (string)(\tourPoolLoad(\TOUR_GEN)['starter_order'][$decoded['deck_index']] ?? '');
+        } catch (\Throwable $e) {
+            return \apiTourNew($body);
+        }
+        unset($body['seed']);
+        \tourRunPinCode($decoded['code']);
+        try {
+            return \apiTourNew($body + ['deck' => $deck]);
+        } finally {
+            \tourRunPinCode(null);
+        }
+    }
+
     /** @return array{0: array{run_id:string, run_token:string}, 1: array} credentials and the tour_new answer */
     protected function tourNew(array $body): array
     {
-        $resp = \apiTourNew($body + $this->tourActionExtra);
+        $resp = $this->tourApiNew($body + $this->tourActionExtra);
         $this->assertTrue($resp['success'] ?? false, 'tour_new: ' . json_encode($resp));
         return [['run_id' => $resp['run']['run_id'], 'run_token' => $resp['run_token']], $resp];
     }
@@ -396,6 +424,50 @@ trait TourTestKit
             $layers[] = self::tourLayer([$i === $matches - 1 ? 'boss' : 'sprint'], ['coins' => $coins]);
         }
         return $layers;
+    }
+
+    /** Node kinds of the map the main fixture run is played on (see tourClassicLayers). */
+    protected const TOUR_CLASSIC_MAIN = [['sprint'], ['sprint', 'sprint', 'gacha'], ['rest', 'sprint', 'studio'], ['head', 'studio', 'elite'],
+        ['rest', 'head', 'head'], ['shop', 'rest'], ['boss']];
+
+    /**
+     * The seven-layer map these fixtures were first written on, with the kind of every node given, so
+     * the steps below keep meaning the same stops whatever the real layer table becomes.
+     */
+    protected static function tourClassicLayers(array $kinds): array
+    {
+        $rows = [
+            ['venue' => 'street', 'cpu' => 'easy', 'upgrades' => 0, 'stage' => [4], 'shape' => ['M', 'M', 'M'], 'band' => [0.30, 0.70], 'coins' => 20, 'medals' => 20],
+            ['venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 2, 'stage' => [5], 'shape' => ['M', 'M', 'L'], 'band' => [0.25, 0.60], 'coins' => 25, 'medals' => 25],
+            ['venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7], 'shape' => ['M', 'M', 'M'], 'band' => [0.20, 0.55], 'coins' => 30, 'medals' => 30],
+            ['venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4], 'shape' => ['M', 'M', 'L'], 'band' => [0.10, 0.40], 'coins' => 35, 'medals' => 40],
+            ['venue' => 'stadium', 'cpu' => 'hard', 'upgrades' => 8, 'stage' => [9, 4], 'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 40, 'medals' => 50],
+            ['venue' => 'backstage', 'cpu' => 'normal', 'upgrades' => 0, 'stage' => [], 'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 0, 'medals' => 0],
+            ['venue' => 'dome', 'cpu' => 'hard', 'upgrades' => 10, 'stage' => [9, 6], 'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 110, 'medals' => 100],
+        ];
+        $out = [];
+        foreach ($rows as $i => $row) {
+            $out[] = self::tourLayer($kinds[$i], $row);
+        }
+        return $out;
+    }
+
+    /** tour_new for a new Tour with a pinned code, put on a classic map: the answer the client would get. */
+    protected function tourNewClassic(array $body, array $kinds): array
+    {
+        $new = $this->tourApiNew($body);
+        $cred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
+        $layers = self::tourClassicLayers($kinds);
+        $this->tourPatchRun($cred, static function (array &$run) use ($layers): void {
+            $plan = \tourPlanBuild((string)$run['seed'], \tourPoolLoad(1), \tcgLoadCardsData(), $layers);
+            $run['plan'] = ['layers' => $plan['layers'], 'stops' => self::tourBlankStops($plan['layers'])];
+            $run['path'] = [];
+            $run['last_result'] = null;
+            \tourRunEnter($run, 0);
+        });
+        $extra = array_intersect_key($body, ['auth_token' => 1, 'discord_id' => 1]);
+        $new['run'] = \apiTourState($cred + $extra)['run'];
+        return $new;
     }
 
     /** The "not chosen yet" rows a run starts with, one per layer. */

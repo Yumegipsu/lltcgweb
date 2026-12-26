@@ -1,15 +1,16 @@
 {
     "success": true,
-    "room_id": "D80F4822",
+    "room_id": "F651B799",
     "player_token": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
     "cpu_token": "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
     "player_id": "p1",
     "cpu_difficulty": "hard",
     "run": {
-        "run_id": "5668676D6602",
+        "run_id": "FA75E3CC529A",
         "status": "active",
-        "seed": "1C0044JD",
-        "seed_display": "1C00-44JD",
+        "seed": "",
+        "seed_display": "",
+        "from_code": false,
         "gen": 1,
         "signed_in": true,
         "mine": true,
@@ -93,7 +94,7 @@
                 "cpu_difficulty": "hard",
                 "head": {
                     "p1": 0,
-                    "p2": 1
+                    "p2": 0
                 },
                 "opp": {
                     "group": "Hasunosora",
@@ -465,7 +466,7 @@
         ],
         "draft": null,
         "room": {
-            "room_id": "D80F4822",
+            "room_id": "F651B799",
             "stop": 6,
             "attempt": 1,
             "status": "playing"
@@ -488,8 +489,8 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798256462,
-        "updated_at": 1798256463
+        "created_at": 1798262186,
+        "updated_at": 1798262187
     },
     "sync_enabled": false
 }
