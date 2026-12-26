@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "530D5ED15BCC",
+        "run_id": "120A5120EA29",
         "status": "abandoned",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -458,7 +458,19 @@
             "rehearsal": 0,
             "stamina": 0,
             "advance": 0,
-            "rehearsal_pct": 0
+            "fan_mail": 0,
+            "loose_change": 0,
+            "encore_tips": 0,
+            "collector": 0,
+            "warmup": 0,
+            "charm_pocket": 0,
+            "reroll_token": 0,
+            "trainee": 0,
+            "souvenir": 0,
+            "scout": 0,
+            "polish": 0,
+            "rehearsal_pct": 0,
+            "rerolls": 0
         },
         "deck": {
             "main": [
@@ -560,7 +572,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798321852,
-        "updated_at": 1798321853
+        "created_at": 1798326817,
+        "updated_at": 1798326817
     }
 }

@@ -757,13 +757,13 @@ function checkMeta(meta, where, tr) {
     ok(has(row, name) && has(row, tr('upgradeDesc.' + u.id)), at + ' is named and described');
     eq(row.querySelectorAll('.tour-pip').length + '/' + row.querySelectorAll('.tour-pip.is-on').length, u.max + '/' + u.level, at + ' level (steps / reached)');
     eq(row.querySelector('.tour-pips').getAttribute('aria-label'), tr('meta.levelAria', { n: u.level, max: u.max }), at + ' level is announced');
-    ok(has(row, tr('meta.now')) && has(row, u.level > 0 ? tr('upgradeEffect.' + u.id, { n: u.now }) : tr('meta.notOwned')), at + ' says what it gives now');
+    ok(has(row, tr('meta.now')) && has(row, u.level > 0 ? tr('upgradeEffect.' + (u.id === 'warmup' ? 'warmup' + u.now : u.id), { n: u.now }) : tr('meta.notOwned')), at + ' says what it gives now');
     const btn = row.querySelector('[data-tour-act="meta-buy"]');
     if (u.cost === null) {
       ok(!btn && has(row, tr('meta.max')) && !has(row, tr('meta.next')), at + ' is at its top level: no price, nothing to buy');
       return;
     }
-    ok(has(row, tr('meta.next')) && has(row, tr('upgradeEffect.' + u.id, { n: u.next })), at + ' says what the next level gives');
+    ok(has(row, tr('meta.next')) && has(row, tr('upgradeEffect.' + (u.id === 'warmup' ? 'warmup' + u.next : u.id), { n: u.next })), at + ' says what the next level gives');
     if (!ok(!!btn, at + ' can be bought')) return;
     eq(btn.getAttribute('data-tour-item'), u.id, at + ' buy button names the upgrade');
     eq(textOf(btn.querySelector('.tour-medals-n')), String(u.cost), at + ' price');
@@ -839,7 +839,7 @@ async function fixtureChecks() {
         ok(Array.isArray(fx.meta.upgrades) && fx.meta.upgrades.length > 0, name + ': meta.upgrades');
         fx.meta.upgrades.forEach((u) => {
           eq(Object.keys(u).join(','), 'id,level,max,cost,now,next', name + ': upgrade keys');
-          ok(named('upgradeName', u.id) && named('upgradeDesc', u.id) && named('upgradeEffect', u.id), name + ': upgrade "' + u.id + '" has a name, a description and an effect line in the text pack');
+          ok(named('upgradeName', u.id) && named('upgradeDesc', u.id) && named('upgradeEffect', u.id === 'warmup' ? 'warmup1' : u.id), name + ': upgrade "' + u.id + '" has a name, a description and an effect line in the text pack');
           ok(whole(u.level) && whole(u.max) && u.level <= u.max, name + ': ' + u.id + ' level');
           eq(u.cost === null, u.level === u.max, name + ': ' + u.id + ' has no price exactly at its top level');
           eq(u.next === null, u.level === u.max, name + ': ' + u.id + ' has no next level exactly at its top level');
@@ -889,7 +889,7 @@ async function fixtureChecks() {
         ok(whole(r.bank.amount) && whole(r.bank.granted) && (r.bank.balance === null || whole(r.bank.balance)), name + ': bank amounts');
         ok(r.coins.state === 'paid' || r.bank.balance === null, name + ': the account total is only known once paid');
         ok(Array.isArray(r.perks) && r.perks.every((id) => named('upgradeName', id) && named('upgradeDesc', id)), name + ': every run upgrade owned has a name and a description in the text pack');
-        eq(Object.keys(r.meta).join(','), 'rehearsal,stamina,advance,rehearsal_pct', name + ': meta keys');
+        eq(Object.keys(r.meta).join(','), 'rehearsal,stamina,advance,fan_mail,loose_change,encore_tips,collector,warmup,charm_pocket,reroll_token,trainee,souvenir,scout,polish,rehearsal_pct,rerolls', name + ': meta keys');
         if (r.last_result) {
           eq(Object.keys(r.last_result).filter((k) => k !== 'gain').join(','), 'stop,kind,won,stamina_delta,coins_delta,medals_delta,turns,voided', name + ': last_result keys');
           ok(MATCH_KINDS.concat('rest', 'event').includes(r.last_result.kind), name + ': last_result.kind');
@@ -1062,8 +1062,8 @@ async function fixtureChecks() {
       const want = { venue: ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore'].concat(VISIT_KINDS), kind: MATCH_KINDS.concat(VISIT_KINDS),
         tier: ['common', 'rare', 'top'], eventTitle: EVENTS, eventText: EVENTS, eventA: EVENTS, eventB: EVENTS, toolName: TOOLS, toolDesc: TOOLS, relicName: RELICS, relicDesc: RELICS, curseName: CURSES, curseDesc: CURSES,
         spotName: Object.keys(SPOTLIGHT), spotDesc: Object.keys(SPOTLIGHT),
-        stakes: MATCH_KINDS.concat('bossRetry', 'bossNoRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
-        upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'], upgradeEffect: ['rehearsal', 'stamina', 'advance'] };
+        stakes: MATCH_KINDS.concat('bossRetry', 'bossNoRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
+        upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'], upgradeEffect: ['rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup1', 'warmup2', 'warmup3', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'] };
       Object.keys(want).forEach((family) => want[family].forEach((id) => {
         const v = (pack[family] || {})[id];
         ok(typeof v === 'string' && v.trim() !== '', 'tour_' + loc + '.json has ' + family + '.' + id);

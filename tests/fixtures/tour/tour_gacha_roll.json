@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "384D40C7DA43",
+        "run_id": "D34C312CF083",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -248,7 +248,19 @@
             "rehearsal": 0,
             "stamina": 0,
             "advance": 0,
-            "rehearsal_pct": 0
+            "fan_mail": 0,
+            "loose_change": 0,
+            "encore_tips": 0,
+            "collector": 0,
+            "warmup": 0,
+            "charm_pocket": 0,
+            "reroll_token": 0,
+            "trainee": 0,
+            "souvenir": 0,
+            "scout": 0,
+            "polish": 0,
+            "rehearsal_pct": 0,
+            "rerolls": 0
         },
         "deck": {
             "main": [
@@ -341,7 +353,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798321859,
-        "updated_at": 1798321859
+        "created_at": 1798326823,
+        "updated_at": 1798326823
     }
 }

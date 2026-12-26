@@ -26,6 +26,94 @@
                 "cost": 100,
                 "now": 0,
                 "next": 20
+            },
+            {
+                "id": "fan_mail",
+                "level": 0,
+                "max": 5,
+                "cost": 40,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "loose_change",
+                "level": 0,
+                "max": 4,
+                "cost": 50,
+                "now": 0,
+                "next": 5
+            },
+            {
+                "id": "encore_tips",
+                "level": 0,
+                "max": 4,
+                "cost": 40,
+                "now": 0,
+                "next": 5
+            },
+            {
+                "id": "collector",
+                "level": 0,
+                "max": 5,
+                "cost": 60,
+                "now": 0,
+                "next": 3
+            },
+            {
+                "id": "warmup",
+                "level": 0,
+                "max": 3,
+                "cost": 80,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "charm_pocket",
+                "level": 0,
+                "max": 1,
+                "cost": 300,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "reroll_token",
+                "level": 0,
+                "max": 2,
+                "cost": 150,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "trainee",
+                "level": 0,
+                "max": 1,
+                "cost": 200,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "souvenir",
+                "level": 0,
+                "max": 2,
+                "cost": 150,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "scout",
+                "level": 0,
+                "max": 1,
+                "cost": 200,
+                "now": 0,
+                "next": 1
+            },
+            {
+                "id": "polish",
+                "level": 0,
+                "max": 2,
+                "cost": 500,
+                "now": 0,
+                "next": 25
             }
         ]
     }

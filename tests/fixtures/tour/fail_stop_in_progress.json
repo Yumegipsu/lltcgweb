@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_in_progress",
     "run": {
-        "run_id": "533B73E7D548",
+        "run_id": "9ABDEE2792E9",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -359,7 +359,19 @@
             "rehearsal": 0,
             "stamina": 0,
             "advance": 0,
-            "rehearsal_pct": 0
+            "fan_mail": 0,
+            "loose_change": 0,
+            "encore_tips": 0,
+            "collector": 0,
+            "warmup": 0,
+            "charm_pocket": 0,
+            "reroll_token": 0,
+            "trainee": 0,
+            "souvenir": 0,
+            "scout": 0,
+            "polish": 0,
+            "rehearsal_pct": 0,
+            "rerolls": 0
         },
         "deck": {
             "main": [
@@ -442,7 +454,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "F7B2FC50",
+            "room_id": "FE5C6405",
             "stop": 0,
             "attempt": 0,
             "status": "playing"
@@ -457,7 +469,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798321850,
-        "updated_at": 1798321851
+        "created_at": 1798326815,
+        "updated_at": 1798326816
     }
 }
