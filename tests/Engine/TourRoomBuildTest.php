@@ -72,7 +72,7 @@ final class TourRoomBuildTest extends TestCase
         $out = [];
         foreach ($doc['plan']['layers'] as $i => $nodes) {
             foreach ($nodes as $lane => $node) {
-                if (in_array($node['kind'], ['sprint', 'head', 'boss'], true)) {
+                if (in_array($node['kind'], ['sprint', 'head', 'boss', 'elite'], true)) {
                     $out[] = $this->tourDocAt($doc, $i, $lane);
                 }
             }
@@ -171,15 +171,15 @@ final class TourRoomBuildTest extends TestCase
     /** Item 11 and item 4: Sprint, head start and boss rooms, on every match node of real maps. */
     public function testMatchRoomsForEveryNodeKind(): void
     {
-        $head = ['sprint' => [2, 2], 'head' => [1, 1], 'boss' => [0, 1]];
-        $built = ['sprint' => 0, 'head' => 0, 'boss' => 0];
+        $head = ['sprint' => [2, 2], 'head' => [1, 1], 'boss' => [0, 1], 'elite' => [1, 1]];
+        $built = ['sprint' => 0, 'head' => 0, 'boss' => 0, 'elite' => 0];
         $twoOnStage = 0;
         foreach (TOUR_SEED_STARTERS as $s => $starter) {
             foreach ([31337 + $s * 7919, 90001 + $s * 104729] as $n) {
                 foreach ($this->docsOnEveryMatchNode($starter, $n) as $run) {
                     $stop = $run['stop'];
                     $ps = $run['plan']['stops'][$stop];
-                    $want = ['kind' => $ps['kind'], 'head' => $head[$ps['kind']], 'diff' => TOUR_PLAN_LAYERS[$stop]['cpu']];
+                    $want = ['kind' => $ps['kind'], 'head' => $head[$ps['kind']], 'diff' => $ps['kind'] === 'elite' ? TOUR_PLAN_MAP_CPU[TOUR_PLAN_LAYERS[$stop]['cpu']] : TOUR_PLAN_LAYERS[$stop]['cpu']];
                     $label = "$starter {$run['seed']} node {$ps['id']} ({$ps['kind']})";
                     $state = $this->assertCommonRoom($this->build($run), $run, $label);
                     $built[$ps['kind']]++;
@@ -272,7 +272,8 @@ final class TourRoomBuildTest extends TestCase
             }
         }
         $this->assertGreaterThan(40, $built['sprint'], json_encode($built));
-        $this->assertGreaterThan(40, $built['head'], json_encode($built));
+        $this->assertGreaterThan(25, $built['head'], json_encode($built));
+        $this->assertGreaterThan(5, $built['elite'], json_encode($built));
         $this->assertSame(14, $built['boss']);
         $this->assertGreaterThan(40, $twoOnStage, 'nodes with two starting Members were built');
     }

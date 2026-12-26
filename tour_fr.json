@@ -18,7 +18,8 @@
     "how4": "Au Stand de merch, dépensez vos Médailles de Tournée en cartes, Endurance et améliorations. Un passage en Coulisses rend 1 Endurance.",
     "how5": "Les Médailles de Tournée qu'il vous reste à la fin d'une Tournée sont conservées. Elles servent à acheter des améliorations durables.",
     "upgrades": "Améliorations",
-    "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée."
+    "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée.",
+    "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire."
   },
   "setup": {
     "title": "Choisissez votre deck",
@@ -90,7 +91,10 @@
     "oppStage": "L'adversaire commence avec {n} Membres sur la Scène.",
     "shopDesc": "Dépensez vos Médailles de Tournée en nouvelles cartes, Endurance et améliorations pour cette Tournée.",
     "restDesc": "Récupérez 1 Endurance. Si votre Endurance est au maximum, vous recevez des Médailles de Tournée à la place.",
-    "leg": "Carte {n} sur {total}"
+    "leg": "Carte {n} sur {total}",
+    "gachaDesc": "Tirez une carte de rareté aléatoire. Le premier tirage est gratuit.",
+    "workshopDesc": "Payez des Médailles de Tournée pour améliorer la carte de votre choix.",
+    "eventDesc": "Il se passe quelque chose ici. Vous choisissez entre deux options."
   },
   "venue": {
     "street": "Live de rue",
@@ -101,22 +105,30 @@
     "hall": "Salle de concert",
     "stadium": "Stade",
     "shop": "Stand de merch",
-    "rest": "Coulisses"
+    "rest": "Coulisses",
+    "gacha": "Coin Gacha",
+    "workshop": "Atelier",
+    "event": "Surprise"
   },
   "kind": {
     "sprint": "Match rapide",
     "head": "Match",
     "encore": "Défi du Rappel",
-    "boss": "Match final",
+    "boss": "Match contre la tête d'affiche",
     "shop": "Boutique",
-    "rest": "Pause"
+    "rest": "Pause",
+    "elite": "Match d'élite",
+    "gacha": "Gacha",
+    "workshop": "Atelier",
+    "event": "Événement"
   },
   "stakes": {
     "sprint": "Chaque camp commence avec 2 Lives réussis. Le prochain Live réussi donne la victoire.",
     "encore": "Un seul tour. Jouez un Membre de votre main, puis réussissez le Live de votre main.",
     "head": "Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne.",
     "boss": "La tête d'affiche commence avec 1 Live réussi et 1 Énergie supplémentaire. Le premier à 3 gagne.",
-    "bossRetry": "Vous pouvez retenter le Dôme tant qu'il vous reste de l'Endurance."
+    "bossRetry": "Vous pouvez retenter le Dôme tant qu'il vous reste de l'Endurance.",
+    "elite": "Un adversaire plus fort, avec 1 Membre de plus sur la Scène. Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne."
   },
   "reward": {
     "win": "Victoire : choisissez 1 nouvelle carte parmi 3",
@@ -125,7 +137,8 @@
     "winPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et 1 nouvelle carte parmi 3",
     "winPayGuest": "Victoire : {medals} Médailles de Tournée et 1 nouvelle carte parmi 3",
     "winBossPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et votre Tournée est réussie",
-    "winBossPayGuest": "Victoire : {medals} Médailles de Tournée et votre Tournée est réussie"
+    "winBossPayGuest": "Victoire : {medals} Médailles de Tournée et votre Tournée est réussie",
+    "elitePrize": "En cas de victoire, vous recevez aussi un objet : {name}"
   },
   "rest": {
     "stamina": "Coulisses : +1 Endurance",
@@ -175,10 +188,10 @@
     "details": "Détails de la carte"
   },
   "shop": {
-    "sub": "Dépensez vos Médailles de Tournée en cartes, Endurance et améliorations pour cette Tournée.",
+    "sub": "Dépensez vos Médailles de Tournée en cartes, Endurance, améliorations et objets pour cette Tournée.",
     "cards": "Cartes",
     "cardsHint": "Une carte achetée remplace une carte de votre deck.",
-    "extras": "Endurance et améliorations",
+    "extras": "Endurance, améliorations et objets",
     "buy": "Acheter",
     "buyCard": "Acheter cette carte",
     "buyAria": "Acheter {name} pour {n} Médailles de Tournée",
@@ -195,7 +208,20 @@
     "leave": "Quitter la boutique",
     "leaveTitle": "Partir sans rien acheter ?",
     "leaveBody": "Vous avez assez de Médailles de Tournée pour acheter quelque chose ici. Vous ne pourrez pas revenir à ce Stand de merch.",
-    "stay": "Continuer mes achats"
+    "stay": "Continuer mes achats",
+    "rerollName": "Nouveau tirage",
+    "rerollDesc": "1 nouveau tirage de plus pour l'Entracte. Vous en avez {n}.",
+    "boughtReroll": "+1 nouveau tirage",
+    "removeName": "Retirer une carte",
+    "removeDesc": "Retirez 1 Membre de votre deck jusqu'à la fin de cette Tournée.",
+    "removePick": "Choisissez la carte à retirer",
+    "removeTitle": "Retirer cette carte ?",
+    "removeBody": "{card} quitte votre deck jusqu'à la fin de cette Tournée.",
+    "removeYes": "Retirer",
+    "removeNo": "La garder",
+    "removed": "{card} a été retirée de votre deck.",
+    "bagFull": "Vous ne pouvez pas porter plus d'objets",
+    "removeNone": "Votre deck ne peut pas être réduit davantage"
   },
   "intermission": {
     "title": "Entracte",
@@ -317,5 +343,91 @@
     "replaceInvalid": "Cette carte ne peut pas être remplacée. Choisissez-en une autre.",
     "upgradeMaxed": "Cette amélioration est déjà au niveau maximum.",
     "pickInvalid": "Cette amélioration n'est plus proposée."
+  },
+  "tier": {
+    "common": "Commune",
+    "rare": "Rare",
+    "top": "Rareté maximale"
+  },
+  "gacha": {
+    "sub": "Tirez une carte. Mettez-la dans votre deck à la place d'une autre, ou retirez.",
+    "hint": "Votre premier tirage ici est gratuit.",
+    "again": "Retirez, ou partez.",
+    "roll": "Tirer",
+    "rollFree": "Tirer (gratuit)",
+    "rollAgain": "Retirer",
+    "rollNote": "Si vous retirez, cette carte est perdue.",
+    "left": "Tirages restants : {n}.",
+    "none": "Plus de tirages ici.",
+    "guest": "Invitée d'un autre groupe",
+    "take": "Ajouter au deck",
+    "leave": "Partir",
+    "leaveTitle": "Partir sans cette carte ?",
+    "leaveBody": "La carte tirée est perdue si vous partez.",
+    "stay": "Rester"
+  },
+  "workshop": {
+    "sub": "Achetez une amélioration pour n'importe quelle carte de votre deck. Elle dure jusqu'à la fin de cette Tournée.",
+    "left": "Améliorations restantes ici : {n}.",
+    "hint": "Touchez une carte, puis choisissez son amélioration.",
+    "none": "Cet Atelier n'a plus rien à vendre.",
+    "buy": "Acheter l'amélioration",
+    "leave": "Partir"
+  },
+  "event": {
+    "choose": "Choisir",
+    "cannot": "Vous ne pouvez pas choisir cela pour l'instant.",
+    "gotStamina": "+1 Endurance",
+    "lostStamina": "−1 Endurance",
+    "gotMedals": "+{n} Médailles de Tournée",
+    "lostMedals": "−{n} Médailles de Tournée",
+    "gotItem": "Nouvel objet : {name}",
+    "wagerWin": "Vous avez gagné le pari !",
+    "wagerLose": "Vous avez perdu le pari."
+  },
+  "eventTitle": {
+    "fan_letter": "Une lettre de fan",
+    "overtime": "Répétition supplémentaire",
+    "vendor": "Vendeur de rue",
+    "wager": "Pari en coulisses",
+    "clearout": "Voyager léger"
+  },
+  "eventText": {
+    "fan_letter": "Une lettre de fan vous attend sur place.",
+    "overtime": "La salle est libre une heure de plus. Répéter encore fatigue, mais rendrait l'un de vos Lives plus fort.",
+    "vendor": "Un vendeur devant la salle propose de quoi gêner votre adversaire.",
+    "wager": "Un machiniste vous propose un pari à pile ou face.",
+    "clearout": "Le bus de tournée est plein. Vous pourriez laisser une carte derrière vous."
+  },
+  "eventA": {
+    "fan_letter": "Elle vous donne du courage : +1 Endurance ({n} Médailles de Tournée si votre Endurance est pleine)",
+    "overtime": "Répéter : −1 Endurance, et {card} rapporte 1 point de plus",
+    "vendor": "Acheter {item} pour {n} Médailles de Tournée",
+    "wager": "Parier {n} Médailles de Tournée : vous en recevez {prize} si vous gagnez, vous les perdez sinon",
+    "clearout": "Laisser {card} : elle quitte votre deck jusqu'à la fin de cette Tournée"
+  },
+  "eventB": {
+    "fan_letter": "Elle vous inspire : +1 nouveau tirage pour l'Entracte",
+    "overtime": "Se reposer : +{n} Médailles de Tournée",
+    "vendor": "Passer son chemin",
+    "wager": "Refuser",
+    "clearout": "Tout garder : +{n} Médailles de Tournée"
+  },
+  "toolName": {
+    "stage_fright": "Trac",
+    "power_cut": "Coupure de courant",
+    "late_arrival": "Arrivée tardive"
+  },
+  "toolDesc": {
+    "stage_fright": "L'adversaire commence avec 2 cartes de moins en main.",
+    "power_cut": "L'adversaire commence avec 1 Énergie de moins.",
+    "late_arrival": "L'adversaire commence avec 1 Membre de moins sur la Scène."
+  },
+  "items": {
+    "title": "Vos objets",
+    "sub": "Utilisez un objet contre cet adversaire. Il est consommé à la fin du match.",
+    "use": "Utiliser",
+    "on": "Activé",
+    "bag": "Objets"
   }
 }

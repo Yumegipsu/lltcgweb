@@ -18,7 +18,8 @@
     "how4": "在周边摊位可用巡演奖章购买卡牌、体力和强化。在后台停留可恢复 1 点体力。",
     "how5": "巡演结束时剩下的巡演奖章会保留下来，可用来购买长期有效的强化。",
     "upgrades": "强化",
-    "how6": "一次巡演共有 {n} 张地图，一张比一张难。在地图之间的幕间，可以强化 1 张卡，效果持续到巡演结束。"
+    "how6": "一次巡演共有 {n} 张地图，一张比一张难。在地图之间的幕间，可以强化 1 张卡，效果持续到巡演结束。",
+    "how7": "扭蛋、工坊和事件格可以在途中改变你的牌组。精英战更难，但获胜能得到可对对手使用的道具。"
   },
   "setup": {
     "title": "选择牌组",
@@ -90,7 +91,10 @@
     "oppStage": "对手开局时舞台上已有 {n} 位成员。",
     "shopDesc": "用巡演奖章购买本次巡演使用的新卡、体力和强化。",
     "restDesc": "恢复 1 点体力。体力已满时，改为获得巡演奖章。",
-    "leg": "地图 {n}/{total}"
+    "leg": "地图 {n}/{total}",
+    "gachaDesc": "抽取一张随机稀有度的卡。第一次免费。",
+    "workshopDesc": "支付巡演奖章，强化你选择的一张卡。",
+    "eventDesc": "这里会发生一些事。你要在两个选项中选一个。"
   },
   "venue": {
     "street": "街头 Live",
@@ -101,22 +105,30 @@
     "hall": "音乐厅",
     "stadium": "体育场",
     "shop": "周边摊位",
-    "rest": "后台"
+    "rest": "后台",
+    "gacha": "扭蛋角",
+    "workshop": "服装工坊",
+    "event": "突发事件"
   },
   "kind": {
     "sprint": "速战",
     "head": "对战",
     "encore": "安可挑战",
-    "boss": "最终战",
+    "boss": "压轴战",
     "shop": "商店",
-    "rest": "休息"
+    "rest": "休息",
+    "elite": "精英战",
+    "gacha": "扭蛋",
+    "workshop": "工坊",
+    "event": "事件"
   },
   "stakes": {
     "sprint": "双方开局各有 2 张成功的 Live。先拿到下一张的一方获胜。",
     "encore": "只有一个回合。先从手牌打出一位成员，再让手牌中的 Live 成功。",
     "head": "双方开局各有 1 张成功的 Live。先拿到 3 张的一方获胜。",
     "boss": "压轴对手开局就有 1 张成功的 Live，还多 1 张能量。先拿到 3 张的一方获胜。",
-    "bossRetry": "只要还有体力，就能再次挑战巨蛋。"
+    "bossRetry": "只要还有体力，就能再次挑战巨蛋。",
+    "elite": "对手更强，开局时舞台上多 1 位成员。双方开局各有 1 张成功的 Live。先拿到 3 张的一方获胜。"
   },
   "reward": {
     "win": "获胜：从 3 张新卡中选 1 张",
@@ -125,7 +137,8 @@
     "winPay": "获胜：{coins} 金币、{medals} 枚巡演奖章，并从 3 张新卡中选 1 张",
     "winPayGuest": "获胜：{medals} 枚巡演奖章，并从 3 张新卡中选 1 张",
     "winBossPay": "获胜：{coins} 金币、{medals} 枚巡演奖章，巡演圆满完成",
-    "winBossPayGuest": "获胜：{medals} 枚巡演奖章，巡演圆满完成"
+    "winBossPayGuest": "获胜：{medals} 枚巡演奖章，巡演圆满完成",
+    "elitePrize": "获胜还能得到道具：{name}"
   },
   "rest": {
     "stamina": "后台：体力 +1",
@@ -175,10 +188,10 @@
     "details": "卡牌详情"
   },
   "shop": {
-    "sub": "用巡演奖章购买本次巡演使用的卡牌、体力和强化。",
+    "sub": "用巡演奖章购买本次巡演使用的卡、体力、强化和道具。",
     "cards": "卡牌",
     "cardsHint": "买下的卡会替换牌组中的一张卡。",
-    "extras": "体力与强化",
+    "extras": "体力、强化与道具",
     "buy": "购买",
     "buyCard": "购买这张卡",
     "buyAria": "用 {n} 枚巡演奖章购买{name}",
@@ -195,7 +208,20 @@
     "leave": "离开商店",
     "leaveTitle": "什么都不买就离开吗？",
     "leaveBody": "你的巡演奖章足够在这里买东西。离开后无法再回到这个周边摊位。",
-    "stay": "继续逛逛"
+    "stay": "继续逛逛",
+    "rerollName": "重抽",
+    "rerollDesc": "幕间的重抽次数 +1。现有 {n} 次。",
+    "boughtReroll": "重抽次数 +1",
+    "removeName": "移除一张卡",
+    "removeDesc": "将 1 张成员卡移出牌组，直到本次巡演结束。",
+    "removePick": "选择要移除的卡",
+    "removeTitle": "移除这张卡吗？",
+    "removeBody": "「{card}」将离开牌组，直到本次巡演结束。",
+    "removeYes": "移除",
+    "removeNo": "保留",
+    "removed": "已将「{card}」移出牌组。",
+    "bagFull": "道具已经带满了",
+    "removeNone": "牌组不能再减少了"
   },
   "intermission": {
     "title": "幕间",
@@ -317,5 +343,91 @@
     "replaceInvalid": "无法替换那张卡，请另选一张。",
     "upgradeMaxed": "该强化已满级。",
     "pickInvalid": "这个强化已经不能选了。"
+  },
+  "tier": {
+    "common": "普通",
+    "rare": "稀有",
+    "top": "顶级稀有"
+  },
+  "gacha": {
+    "sub": "抽一张卡，用它替换牌组里的一张卡，或者再抽一次。",
+    "hint": "在这里的第一次抽取免费。",
+    "again": "再抽一次，或者离开。",
+    "roll": "抽取",
+    "rollFree": "抽取（免费）",
+    "rollAgain": "再抽一次",
+    "rollNote": "再抽一次会失去这张卡。",
+    "left": "剩余次数：{n}",
+    "none": "这里已经不能再抽了。",
+    "guest": "来自其他团体的嘉宾",
+    "take": "加入牌组",
+    "leave": "离开",
+    "leaveTitle": "不带走这张卡就离开吗？",
+    "leaveBody": "离开后，抽到的卡会消失。",
+    "stay": "留下"
+  },
+  "workshop": {
+    "sub": "为牌组中任意一张卡购买强化，持续到本次巡演结束。",
+    "left": "这里还可购买的强化：{n} 个",
+    "hint": "点一张卡，然后选择强化。",
+    "none": "这家工坊已经没有可买的了。",
+    "buy": "购买强化",
+    "leave": "离开"
+  },
+  "event": {
+    "choose": "选择",
+    "cannot": "现在无法选择这一项。",
+    "gotStamina": "体力 +1",
+    "lostStamina": "体力 −1",
+    "gotMedals": "+{n} 枚巡演奖章",
+    "lostMedals": "−{n} 枚巡演奖章",
+    "gotItem": "获得道具：{name}",
+    "wagerWin": "你赌赢了！",
+    "wagerLose": "你赌输了。"
+  },
+  "eventTitle": {
+    "fan_letter": "粉丝来信",
+    "overtime": "加时排练",
+    "vendor": "街边小摊",
+    "wager": "后台赌局",
+    "clearout": "轻装上路"
+  },
+  "eventText": {
+    "fan_letter": "会场里有一封粉丝寄来的信在等你。",
+    "overtime": "场馆还能再用一小时。加练很累，但能让你的一张 Live 变强。",
+    "vendor": "会场外的小摊在卖能给对手添麻烦的东西。",
+    "wager": "一位工作人员提议和你赌一次抛硬币。",
+    "clearout": "巡演大巴已经装满了。你可以留下一张卡。"
+  },
+  "eventA": {
+    "fan_letter": "受到鼓舞：体力 +1（体力已满时改为 +{n} 枚巡演奖章）",
+    "overtime": "加练：体力 −1，「{card}」的得分 +1",
+    "vendor": "花 {n} 枚巡演奖章购买「{item}」",
+    "wager": "押上 {n} 枚巡演奖章：赢了拿回 {prize} 枚，输了全部失去",
+    "clearout": "留下「{card}」：直到本次巡演结束都不在牌组中"
+  },
+  "eventB": {
+    "fan_letter": "获得灵感：幕间的重抽次数 +1",
+    "overtime": "休息：+{n} 枚巡演奖章",
+    "vendor": "走开",
+    "wager": "拒绝",
+    "clearout": "全部带上：+{n} 枚巡演奖章"
+  },
+  "toolName": {
+    "stage_fright": "怯场",
+    "power_cut": "停电",
+    "late_arrival": "迟到"
+  },
+  "toolDesc": {
+    "stage_fright": "对手开局时手牌少 2 张。",
+    "power_cut": "对手开局时少 1 张能量。",
+    "late_arrival": "对手开局时舞台上少 1 位成员。"
+  },
+  "items": {
+    "title": "你的道具",
+    "sub": "可以对这位对手使用道具。对战结束后道具会消耗掉。",
+    "use": "使用",
+    "on": "使用中",
+    "bag": "道具"
   }
 }

@@ -18,7 +18,8 @@
     "how4": "En un Puesto de merch gastas Medallas de Gira en cartas, Aguante y mejoras. Una parada en Camerinos te devuelve 1 de Aguante.",
     "how5": "Las Medallas de Gira que te queden al terminar una Gira se guardan. Sirven para comprar mejoras permanentes.",
     "upgrades": "Mejoras",
-    "how6": "Una Gira tiene {n} mapas, cada uno más difícil que el anterior. Entre mapas, un Intermedio te deja mejorar 1 carta para el resto de la Gira."
+    "how6": "Una Gira tiene {n} mapas, cada uno más difícil que el anterior. Entre mapas, un Intermedio te deja mejorar 1 carta para el resto de la Gira.",
+    "how7": "Las paradas de Gacha, Taller y Evento cambian tu mazo por el camino. Las partidas de élite son más difíciles y te dan objetos para usar contra un rival."
   },
   "setup": {
     "title": "Elige tu mazo",
@@ -90,7 +91,10 @@
     "oppStage": "El rival empieza con {n} Miembros en el Escenario.",
     "shopDesc": "Gasta Medallas de Gira en cartas nuevas, Aguante y mejoras para esta Gira.",
     "restDesc": "Recuperas 1 de Aguante. Si tu Aguante está completo, recibes Medallas de Gira.",
-    "leg": "Mapa {n} de {total}"
+    "leg": "Mapa {n} de {total}",
+    "gachaDesc": "Tira para conseguir una carta de rareza aleatoria. La primera tirada es gratis.",
+    "workshopDesc": "Paga Medallas de Gira para mejorar la carta que elijas.",
+    "eventDesc": "Aquí pasa algo. Eliges entre dos opciones."
   },
   "venue": {
     "street": "Live callejero",
@@ -101,22 +105,30 @@
     "hall": "Sala de conciertos",
     "stadium": "Estadio",
     "shop": "Puesto de merch",
-    "rest": "Camerinos"
+    "rest": "Camerinos",
+    "gacha": "Rincón del Gacha",
+    "workshop": "Taller",
+    "event": "Sorpresa"
   },
   "kind": {
     "sprint": "Partida rápida",
     "head": "Partida",
     "encore": "Desafío de Encore",
-    "boss": "Partida final",
+    "boss": "Partida contra la cabeza de cartel",
     "shop": "Tienda",
-    "rest": "Descanso"
+    "rest": "Descanso",
+    "elite": "Partida de élite",
+    "gacha": "Gacha",
+    "workshop": "Taller",
+    "event": "Evento"
   },
   "stakes": {
     "sprint": "Ambos empiezan con 2 Lives exitosos. El siguiente Live exitoso gana.",
     "encore": "Un solo turno. Juega un Miembro de tu mano y luego completa el Live de tu mano.",
     "head": "Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3.",
     "boss": "La cabeza de cartel empieza con 1 Live exitoso y 1 de Energía extra. Gana quien llegue primero a 3.",
-    "bossRetry": "Puedes volver a intentar el Domo mientras te quede Aguante."
+    "bossRetry": "Puedes volver a intentar el Domo mientras te quede Aguante.",
+    "elite": "Un rival más fuerte, con 1 Miembro más en el Escenario. Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3."
   },
   "reward": {
     "win": "Si ganas: elige 1 de 3 cartas nuevas",
@@ -125,7 +137,8 @@
     "winPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y 1 de 3 cartas nuevas",
     "winPayGuest": "Si ganas: {medals} Medallas de Gira y 1 de 3 cartas nuevas",
     "winBossPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y completas tu Gira",
-    "winBossPayGuest": "Si ganas: {medals} Medallas de Gira y completas tu Gira"
+    "winBossPayGuest": "Si ganas: {medals} Medallas de Gira y completas tu Gira",
+    "elitePrize": "Si ganas, también recibes un objeto: {name}"
   },
   "rest": {
     "stamina": "Camerinos: +1 de Aguante",
@@ -175,10 +188,10 @@
     "details": "Detalles de la carta"
   },
   "shop": {
-    "sub": "Gasta Medallas de Gira en cartas, Aguante y mejoras para esta Gira.",
+    "sub": "Gasta Medallas de Gira en cartas, Aguante, mejoras y objetos para esta Gira.",
     "cards": "Cartas",
     "cardsHint": "La carta que compres reemplaza una carta de tu mazo.",
-    "extras": "Aguante y mejoras",
+    "extras": "Aguante, mejoras y objetos",
     "buy": "Comprar",
     "buyCard": "Comprar esta carta",
     "buyAria": "Comprar {name} por {n} Medallas de Gira",
@@ -195,7 +208,20 @@
     "leave": "Salir de la tienda",
     "leaveTitle": "¿Salir sin comprar?",
     "leaveBody": "Tienes Medallas de Gira suficientes para comprar algo aquí. No podrás volver a este Puesto de merch.",
-    "stay": "Seguir comprando"
+    "stay": "Seguir comprando",
+    "rerollName": "Nueva oferta",
+    "rerollDesc": "1 nueva oferta más para el Intermedio. Tienes {n}.",
+    "boughtReroll": "+1 nueva oferta",
+    "removeName": "Quitar una carta",
+    "removeDesc": "Saca 1 Miembro de tu mazo durante el resto de esta Gira.",
+    "removePick": "Elige la carta que quieres quitar",
+    "removeTitle": "¿Quitar esta carta?",
+    "removeBody": "{card} sale de tu mazo durante el resto de esta Gira.",
+    "removeYes": "Quitar",
+    "removeNo": "Conservarla",
+    "removed": "{card} ha salido de tu mazo.",
+    "bagFull": "No puedes llevar más objetos",
+    "removeNone": "Tu mazo no puede reducirse más"
   },
   "intermission": {
     "title": "Intermedio",
@@ -317,5 +343,91 @@
     "replaceInvalid": "Esa carta no se puede reemplazar. Elige otra.",
     "upgradeMaxed": "Esa mejora ya está en su nivel máximo.",
     "pickInvalid": "Esa mejora ya no está disponible."
+  },
+  "tier": {
+    "common": "Común",
+    "rare": "Rara",
+    "top": "Rareza máxima"
+  },
+  "gacha": {
+    "sub": "Tira para conseguir una carta. Ponla en tu mazo en lugar de otra, o vuelve a tirar.",
+    "hint": "Tu primera tirada aquí es gratis.",
+    "again": "Vuelve a tirar o sal.",
+    "roll": "Tirar",
+    "rollFree": "Tirar (gratis)",
+    "rollAgain": "Tirar otra vez",
+    "rollNote": "Si vuelves a tirar, pierdes esta carta.",
+    "left": "Tiradas restantes: {n}.",
+    "none": "No quedan tiradas aquí.",
+    "guest": "Invitada de otro grupo",
+    "take": "Añadir al mazo",
+    "leave": "Salir",
+    "leaveTitle": "¿Salir sin esta carta?",
+    "leaveBody": "La carta que has sacado se pierde al salir.",
+    "stay": "Quedarme"
+  },
+  "workshop": {
+    "sub": "Compra una mejora para cualquier carta de tu mazo. Dura el resto de esta Gira.",
+    "left": "Mejoras disponibles aquí: {n}.",
+    "hint": "Toca una carta y luego elige su mejora.",
+    "none": "Este Taller ya no tiene nada más que vender.",
+    "buy": "Comprar mejora",
+    "leave": "Salir"
+  },
+  "event": {
+    "choose": "Elegir",
+    "cannot": "Ahora no puedes elegir esto.",
+    "gotStamina": "+1 de Aguante",
+    "lostStamina": "−1 de Aguante",
+    "gotMedals": "+{n} Medallas de Gira",
+    "lostMedals": "−{n} Medallas de Gira",
+    "gotItem": "Nuevo objeto: {name}",
+    "wagerWin": "¡Has ganado la apuesta!",
+    "wagerLose": "Has perdido la apuesta."
+  },
+  "eventTitle": {
+    "fan_letter": "Una carta de una fan",
+    "overtime": "Ensayo extra",
+    "vendor": "Puesto callejero",
+    "wager": "Apuesta entre bastidores",
+    "clearout": "Equipaje ligero"
+  },
+  "eventText": {
+    "fan_letter": "En el recinto te espera una carta de una fan.",
+    "overtime": "La sala está libre una hora más. Ensayar de más cansa, pero haría más fuerte uno de tus Lives.",
+    "vendor": "Un puesto junto al recinto vende algo que pondría en apuros a tu rival.",
+    "wager": "Un tramoyista te propone una apuesta a cara o cruz.",
+    "clearout": "El autobús de la gira va lleno. Podrías dejar una carta atrás."
+  },
+  "eventA": {
+    "fan_letter": "Te da ánimos: +1 de Aguante ({n} Medallas de Gira si tu Aguante está completo)",
+    "overtime": "Ensayar: −1 de Aguante y {card} da 1 punto más",
+    "vendor": "Comprar {item} por {n} Medallas de Gira",
+    "wager": "Apostar {n} Medallas de Gira: recibes {prize} si ganas, las pierdes si no",
+    "clearout": "Dejar {card}: sale de tu mazo durante el resto de esta Gira"
+  },
+  "eventB": {
+    "fan_letter": "Te inspira: +1 nueva oferta para el Intermedio",
+    "overtime": "Descansar: +{n} Medallas de Gira",
+    "vendor": "Pasar de largo",
+    "wager": "Rechazar",
+    "clearout": "Llevarlo todo: +{n} Medallas de Gira"
+  },
+  "toolName": {
+    "stage_fright": "Miedo escénico",
+    "power_cut": "Apagón",
+    "late_arrival": "Llegada tardía"
+  },
+  "toolDesc": {
+    "stage_fright": "El rival empieza con 2 cartas menos en la mano.",
+    "power_cut": "El rival empieza con 1 de Energía menos.",
+    "late_arrival": "El rival empieza con 1 Miembro menos en el Escenario."
+  },
+  "items": {
+    "title": "Tus objetos",
+    "sub": "Usa un objeto contra este rival. Se gasta cuando termina la partida.",
+    "use": "Usar",
+    "on": "En uso",
+    "bag": "Objetos"
   }
 }

@@ -559,7 +559,7 @@ final class TourMetaTest extends TestCase
         $resp = \apiTourState($cred + $this->tourActionExtra);
         $this->assertTrue($resp['success']);
         $this->assertSame(['abandoned', 'done'], [$resp['run']['status'], $resp['run']['stage']]);
-        $this->assertSame(['earned' => 30, 'state' => 'paid', 'granted' => 30, 'capped' => false, 'balance' => $before + 30, 'run_cap' => 300], $resp['run']['coins']);
+        $this->assertSame(['earned' => 30, 'state' => 'paid', 'granted' => 30, 'capped' => false, 'balance' => $before + 30, 'run_cap' => 600], $resp['run']['coins']);
         $this->assertSame(30, $grant($cred));
         $this->assertSame($before + 30, tcgGetCoins($uid));
         $this->assertSame(0, tcgTourMetaRow($uid)['balance'], 'an old run has no Medals');

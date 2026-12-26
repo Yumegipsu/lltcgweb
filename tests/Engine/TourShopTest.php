@@ -79,7 +79,7 @@ final class TourShopTest extends TestCase
 
         $shop = $view['shop'];
         $stock = $run['plan']['stops'][0]['stock'];
-        $this->assertSame(['stop', 'bought', 'cards', 'perks', 'stamina'], array_keys($shop));
+        $this->assertSame(['stop', 'bought', 'cards', 'perks', 'stamina', 'tool', 'reroll', 'remove'], array_keys($shop));
         $this->assertSame(0, $shop['stop']);
         $this->assertSame([], $shop['bought']);
         $this->assertSame(['card0', 'card1', 'card2'], array_column($shop['cards'], 'item'));

@@ -103,7 +103,7 @@
     // A Live Tour run and its rooms live on the match host: every Tour action goes there.
     tour_new: 1, tour_state: 1, tour_match_start: 1, tour_draft_pick: 1, tour_forfeit_stop: 1, tour_abandon: 1,
     tour_route_pick: 1, tour_shop_buy: 1, tour_shop_leave: 1, tour_meta: 1,
-    tour_mod_pick: 1, tour_mod_reroll: 1,
+    tour_mod_pick: 1, tour_mod_reroll: 1, tour_stop_act: 1, tour_item_use: 1,
     // Spectate must hit the same match host as live rooms (VPS Redis under match-primary).
     spectate_join: 1, spectate_list: 1, spectate_leave: 1,
   };

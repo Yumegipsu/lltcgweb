@@ -89,15 +89,15 @@ final class TourPayoutTest extends TestCase
     /** Item 29: the per-run cap. */
     public function testAmountAboveTheRunCapIsClamped(): void
     {
-        $this->assertSame(300, TOUR_COIN_RUN_CAP);
+        $this->assertSame(600, TOUR_COIN_RUN_CAP);
         $this->assertSame(600, TOUR_COIN_DAY_CAP);
         // One node per layer is won at most: the best-paying path stays under the run cap.
         $this->assertSame(260, array_sum(array_column(TOUR_PLAN_LAYERS, 'coins')), 'a full run stays under the run cap');
         $before = tcgGetCoins($this->uid);
         $res = tcgTourApplyPayout($this->runId(), $this->uid, 100000);
-        $this->assertSame(['granted' => 300, 'already' => false, 'capped' => false, 'balance' => $before + 300], array_slice($res, 0, 4, true));
+        $this->assertSame(['granted' => 600, 'already' => false, 'capped' => false, 'balance' => $before + 600], array_slice($res, 0, 4, true));
         $res = tcgTourApplyPayout($this->runId(), $this->uid, -50);
-        $this->assertSame([0, false, false, $before + 300], [$res['granted'], $res['already'], $res['capped'], $res['balance']]);
+        $this->assertSame([0, false, false, $before + 600], [$res['granted'], $res['already'], $res['capped'], $res['balance']]);
     }
 
     /** Item 29: the 24-hour cap. */
@@ -321,7 +321,7 @@ final class TourPayoutTest extends TestCase
         $this->assertGreaterThanOrEqual(110 + 20, $coins);
         $this->assertLessThanOrEqual(260, $coins);
         $this->assertSame(['cleared', 'done', 2], [$final['status'], $final['stage'], $final['stamina']]);
-        $this->assertSame(['earned' => $coins, 'state' => 'paid', 'granted' => $coins, 'capped' => false, 'balance' => $before + $coins, 'run_cap' => 300], $final['coins']);
+        $this->assertSame(['earned' => $coins, 'state' => 'paid', 'granted' => $coins, 'capped' => false, 'balance' => $before + $coins, 'run_cap' => 600], $final['coins']);
         $this->assertSame($before + $coins, tcgGetCoins($uid));
         $this->assertSame($coins, $this->grant($cred['run_id'], $uid)['amount']);
         $kept = $final['wallet']['earned'];
@@ -363,7 +363,7 @@ final class TourPayoutTest extends TestCase
         $resp = apiTourAbandon($cred);
         $this->assertSame(['amount' => 30, 'granted' => 30, 'balance' => $medalsBefore + 30], $resp['run']['bank']);
         $this->assertSame('abandoned', $resp['run']['status']);
-        $this->assertSame(['earned' => 30, 'state' => 'paid', 'granted' => 30, 'capped' => false, 'balance' => $before + 30, 'run_cap' => 300], $resp['run']['coins']);
+        $this->assertSame(['earned' => 30, 'state' => 'paid', 'granted' => 30, 'capped' => false, 'balance' => $before + 30, 'run_cap' => 600], $resp['run']['coins']);
         $this->assertSame($before + 30, tcgGetCoins($uid));
 
         // Win one stop, then lose three.

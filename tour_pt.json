@@ -18,7 +18,8 @@
     "how4": "No Estande de Produtos, gaste Medalhas da Turnê em cartas, Fôlego e melhorias. Uma parada nos Bastidores devolve 1 de Fôlego.",
     "how5": "As Medalhas da Turnê que sobrarem quando a Turnê acabar ficam guardadas. Elas compram melhorias permanentes.",
     "upgrades": "Melhorias",
-    "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê."
+    "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê.",
+    "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. As partidas de elite são mais difíceis e dão itens para usar contra um oponente."
   },
   "setup": {
     "title": "Escolha seu deck",
@@ -90,7 +91,10 @@
     "oppStage": "O oponente começa com {n} Membros no Palco.",
     "shopDesc": "Gaste Medalhas da Turnê em cartas novas, Fôlego e melhorias para esta Turnê.",
     "restDesc": "Recupere 1 de Fôlego. Com o Fôlego cheio, você recebe Medalhas da Turnê.",
-    "leg": "Mapa {n} de {total}"
+    "leg": "Mapa {n} de {total}",
+    "gachaDesc": "Sorteie uma carta de raridade aleatória. O primeiro sorteio é grátis.",
+    "workshopDesc": "Pague Medalhas da Turnê para melhorar uma carta à sua escolha.",
+    "eventDesc": "Algo acontece aqui. Você escolhe entre duas opções."
   },
   "venue": {
     "street": "Live de Rua",
@@ -101,22 +105,30 @@
     "hall": "Sala de Concertos",
     "stadium": "Estádio",
     "shop": "Estande de Produtos",
-    "rest": "Bastidores"
+    "rest": "Bastidores",
+    "gacha": "Cantinho do Gacha",
+    "workshop": "Oficina",
+    "event": "Surpresa"
   },
   "kind": {
     "sprint": "Partida rápida",
     "head": "Partida",
     "encore": "Desafio do Bis",
-    "boss": "Partida final",
+    "boss": "Partida contra a atração principal",
     "shop": "Loja",
-    "rest": "Descanso"
+    "rest": "Descanso",
+    "elite": "Partida de elite",
+    "gacha": "Gacha",
+    "workshop": "Oficina",
+    "event": "Evento"
   },
   "stakes": {
     "sprint": "Os dois lados começam com 2 Lives Bem-Sucedidas. A próxima Live Bem-Sucedida vence.",
     "encore": "Um turno. Jogue um Membro da sua mão e depois conclua a Live da sua mão.",
     "head": "Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence.",
     "boss": "A atração principal começa com 1 Live Bem-Sucedida e 1 de Energia extra. Quem chegar a 3 primeiro vence.",
-    "bossRetry": "Você pode tentar o Dome de novo enquanto tiver Fôlego."
+    "bossRetry": "Você pode tentar o Dome de novo enquanto tiver Fôlego.",
+    "elite": "Um oponente mais forte, com 1 Membro a mais no Palco. Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence."
   },
   "reward": {
     "win": "Vitória: escolha 1 de 3 cartas novas",
@@ -125,7 +137,8 @@
     "winPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e 1 de 3 cartas novas",
     "winPayGuest": "Vitória: {medals} Medalhas da Turnê e 1 de 3 cartas novas",
     "winBossPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e você completa a Turnê",
-    "winBossPayGuest": "Vitória: {medals} Medalhas da Turnê e você completa a Turnê"
+    "winBossPayGuest": "Vitória: {medals} Medalhas da Turnê e você completa a Turnê",
+    "elitePrize": "Ao vencer, você também ganha um item: {name}"
   },
   "rest": {
     "stamina": "Bastidores: +1 de Fôlego",
@@ -175,10 +188,10 @@
     "details": "Detalhes da carta"
   },
   "shop": {
-    "sub": "Gaste Medalhas da Turnê em cartas, Fôlego e melhorias para esta Turnê.",
+    "sub": "Gaste Medalhas da Turnê em cartas, Fôlego, melhorias e itens para esta Turnê.",
     "cards": "Cartas",
     "cardsHint": "A carta que você compra substitui uma carta do seu deck.",
-    "extras": "Fôlego e melhorias",
+    "extras": "Fôlego, melhorias e itens",
     "buy": "Comprar",
     "buyCard": "Comprar esta carta",
     "buyAria": "Comprar {name} por {n} Medalhas da Turnê",
@@ -195,7 +208,20 @@
     "leave": "Sair da loja",
     "leaveTitle": "Sair sem comprar?",
     "leaveBody": "Você tem Medalhas da Turnê suficientes para comprar algo aqui. Não dá para voltar a este Estande de Produtos.",
-    "stay": "Continuar comprando"
+    "stay": "Continuar comprando",
+    "rerollName": "Nova oferta",
+    "rerollDesc": "Mais 1 nova oferta para o Intervalo. Você tem {n}.",
+    "boughtReroll": "+1 nova oferta",
+    "removeName": "Remover uma carta",
+    "removeDesc": "Tire 1 Membro do deck até o fim desta Turnê.",
+    "removePick": "Escolha a carta a remover",
+    "removeTitle": "Remover esta carta?",
+    "removeBody": "{card} sai do seu deck até o fim desta Turnê.",
+    "removeYes": "Remover",
+    "removeNo": "Manter",
+    "removed": "{card} foi removida do seu deck.",
+    "bagFull": "Você não pode carregar mais itens",
+    "removeNone": "Seu deck não pode ficar menor"
   },
   "intermission": {
     "title": "Intervalo",
@@ -317,5 +343,91 @@
     "replaceInvalid": "Essa carta não pode ser substituída. Escolha outra.",
     "upgradeMaxed": "Essa melhoria já está no nível máximo.",
     "pickInvalid": "Essa melhoria não está mais disponível."
+  },
+  "tier": {
+    "common": "Comum",
+    "rare": "Rara",
+    "top": "Raridade máxima"
+  },
+  "gacha": {
+    "sub": "Sorteie uma carta. Coloque-a no deck no lugar de outra, ou sorteie de novo.",
+    "hint": "Seu primeiro sorteio aqui é grátis.",
+    "again": "Sorteie de novo ou saia.",
+    "roll": "Sortear",
+    "rollFree": "Sortear (grátis)",
+    "rollAgain": "Sortear de novo",
+    "rollNote": "Se sortear de novo, você perde esta carta.",
+    "left": "Sorteios restantes: {n}.",
+    "none": "Não há mais sorteios aqui.",
+    "guest": "Convidada de outro grupo",
+    "take": "Adicionar ao deck",
+    "leave": "Sair",
+    "leaveTitle": "Sair sem esta carta?",
+    "leaveBody": "A carta sorteada é perdida ao sair.",
+    "stay": "Ficar"
+  },
+  "workshop": {
+    "sub": "Compre uma melhoria para qualquer carta do seu deck. Ela dura até o fim desta Turnê.",
+    "left": "Melhorias restantes aqui: {n}.",
+    "hint": "Toque em uma carta e depois escolha a melhoria.",
+    "none": "Esta Oficina não tem mais nada para vender.",
+    "buy": "Comprar melhoria",
+    "leave": "Sair"
+  },
+  "event": {
+    "choose": "Escolher",
+    "cannot": "Você não pode escolher isto agora.",
+    "gotStamina": "+1 de Fôlego",
+    "lostStamina": "−1 de Fôlego",
+    "gotMedals": "+{n} Medalhas da Turnê",
+    "lostMedals": "−{n} Medalhas da Turnê",
+    "gotItem": "Novo item: {name}",
+    "wagerWin": "Você ganhou a aposta!",
+    "wagerLose": "Você perdeu a aposta."
+  },
+  "eventTitle": {
+    "fan_letter": "Uma carta de fã",
+    "overtime": "Ensaio extra",
+    "vendor": "Vendedor de rua",
+    "wager": "Aposta nos bastidores",
+    "clearout": "Mala leve"
+  },
+  "eventText": {
+    "fan_letter": "Uma carta de fã espera por você no local do show.",
+    "overtime": "O salão está livre por mais uma hora. Ensaiar mais cansa, mas deixaria uma das suas Lives mais forte.",
+    "vendor": "Um vendedor em frente ao local vende algo que atrapalharia seu oponente.",
+    "wager": "Um assistente de palco propõe uma aposta no cara ou coroa.",
+    "clearout": "O ônibus da turnê está cheio. Você poderia deixar uma carta para trás."
+  },
+  "eventA": {
+    "fan_letter": "Ela dá ânimo: +1 de Fôlego ({n} Medalhas da Turnê se o Fôlego estiver cheio)",
+    "overtime": "Ensaiar: −1 de Fôlego, e {card} vale 1 ponto a mais",
+    "vendor": "Comprar {item} por {n} Medalhas da Turnê",
+    "wager": "Apostar {n} Medalhas da Turnê: receba {prize} se ganhar, perca-as se não",
+    "clearout": "Deixar {card}: ela sai do deck até o fim desta Turnê"
+  },
+  "eventB": {
+    "fan_letter": "Ela inspira: +1 nova oferta para o Intervalo",
+    "overtime": "Descansar: +{n} Medalhas da Turnê",
+    "vendor": "Seguir em frente",
+    "wager": "Recusar",
+    "clearout": "Levar tudo: +{n} Medalhas da Turnê"
+  },
+  "toolName": {
+    "stage_fright": "Medo de Palco",
+    "power_cut": "Queda de Energia",
+    "late_arrival": "Atraso"
+  },
+  "toolDesc": {
+    "stage_fright": "O oponente começa com 2 cartas a menos na mão.",
+    "power_cut": "O oponente começa com 1 de Energia a menos.",
+    "late_arrival": "O oponente começa com 1 Membro a menos no Palco."
+  },
+  "items": {
+    "title": "Seus itens",
+    "sub": "Use um item contra este oponente. Ele é gasto quando a partida termina.",
+    "use": "Usar",
+    "on": "Em uso",
+    "bag": "Itens"
   }
 }

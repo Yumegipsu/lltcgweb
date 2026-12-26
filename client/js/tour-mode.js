@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 3;
+  const PACK_VERSION = 4;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -114,6 +114,10 @@
   let routeUi = null;
   /** The shop card being bought: { runId, stop, pick, replace }. */
   let shopUi = null;
+  /** The gacha card on the table: { runId, stop, rolls, no, pick, replace }. */
+  let gachaUi = null;
+  /** The workshop choice so far: { runId, stop, bought, card, choice }. */
+  let workUi = null;
   /** The Upgrades screen: state 'idle' | 'loading' | 'ready' | 'signin' | 'error'; data = the last "meta" answer. */
   let metaUi = { state: 'idle', data: null, code: '' };
   let metaSeq = 0;
@@ -121,7 +125,7 @@
   /** The change being chosen at the Intermission: { runId, leg, rolls, card, choice }. */
   let modUi = null;
 
-  const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
+  const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
   const MAP_ROW_PX = 88;
   const MAP_TOP_PX = 32;
   /** One 24x24 path per kind of stop: drawn shapes, no picture files. */
@@ -132,6 +136,10 @@
     boss: 'M3 18h18v2H3v-2zM3 7l4.5 4L12 4l4.5 7L21 7l-1.5 9h-15L3 7z',
     shop: 'M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 9c-2.21 0-4-1.79-4-4h2c0 1.1.9 2 2 2s2-.9 2-2h2c0 2.21-1.79 4-4 4z',
     rest: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+    elite: 'M7 2v11h3v9l7-12h-4l4-8z',
+    gacha: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z',
+    workshop: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
+    event: 'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
   };
 
   /** The game's own icon for each kind of card change (icons/), the Hearts by colour, and each badge's glow. */
@@ -410,6 +418,7 @@
     if (next.seed && pointer.seed !== next.seed) { pointer.seed = next.seed; savePointer(); }
     noteVoided();
     noteRest();
+    noteEvent();
     syncHubTiles();
   }
 
@@ -484,7 +493,7 @@
       case 'medals_short': return tx(['error', 'medalsShort']);
       case 'replace_invalid': return tx(['error', 'replaceInvalid']);
       case 'upgrade_maxed': return tx(['error', 'upgradeMaxed']);
-      case 'pick_invalid': return view === 'backstage' ? tx(['error', 'pickInvalid']) : tx(['error', 'generic']);
+      case 'pick_invalid': return (view === 'backstage' || view === 'workshop' || view === 'gacha' || view === 'event') ? tx(['error', 'pickInvalid']) : tx(['error', 'generic']);
       case 'sign_in_required': return tx(['meta', 'signIn']);
       case 'network': return tx(['error', 'network']);
       case 'busy': return tx(['error', 'busy']);
@@ -826,6 +835,12 @@
         + '<ul class="tour-perk-list">' + perks.map((id) => '<li class="tour-chip tour-perk" title="' + esc(tx(['upgradeDesc', String(id)])) + '">'
           + esc(upgradeName(id)) + '</li>').join('') + '</ul></div>';
     }
+    const bag = runArmed().concat(runItems());
+    if (bag.length) {
+      h += '<div class="tour-perks tour-bag"><span class="tour-label">' + esc(tx(['items', 'bag'])) + '</span>'
+        + '<ul class="tour-perk-list">' + bag.map((id) => '<li class="tour-chip tour-perk tour-bag-item" title="' + esc(tx(['toolDesc', String(id)])) + '">'
+          + esc(toolName(id)) + '</li>').join('') + '</ul></div>';
+    }
     return h;
   }
 
@@ -865,6 +880,7 @@
       h += '</p>';
     }
     h += rewardHtml(kind, st.pay);
+    if (st.elite && st.elite.item) h += '<p class="tour-note tour-prize">' + esc(tx(['reward', 'elitePrize'], { name: toolName(st.elite.item) })) + '</p>';
     const mine = st.my_stage;
     if (mine && mine.sure) h += '<p class="tour-headstart">' + esc(tx(['route', 'myStageSure'])) + '</p>';
     else if (mine && Number(mine.chance) > 0) h += '<p class="tour-headstart">' + esc(tx(['route', 'myStageChance'], { n: Number(mine.chance) })) + '</p>';
@@ -898,6 +914,7 @@
       + '<p class="tour-stop-head">'
       + '<span class="tour-stop-venue">' + esc(venueName(st.venue, st.kind) || tx(['route', 'stop'], { n })) + '</span>'
       + '<span class="tour-stop-num">' + esc(tx(['route', 'stop'], { n })) + '</span>'
+      + (st.kind === 'elite' ? '<span class="tour-chip tour-chip--elite">' + esc(tx(['kind', 'elite'])) + '</span>' : '')
       + '<span class="tour-stop-state">' + esc(run.room ? tx(['route', 'stateLive']) : tx(['route', 'stateCurrent'])) + '</span>'
       + '</p>'
       + stopDetailHtml(st)
@@ -1049,6 +1066,7 @@
       const stakes = tx(['stakes', kind]);
       if (stakes) body += '<p class="tour-stakes">' + esc(stakes) + '</p>';
       body += rewardHtml(kind, node.pay);
+      if (node.elite && node.elite.item) body += '<p class="tour-note tour-prize">' + esc(tx(['reward', 'elitePrize'], { name: toolName(node.elite.item) })) + '</p>';
       const tier = String(node.cpu_difficulty || '');
       if (node.opp) body += oppHtml(node.opp, tier);
       else if (tier) {
@@ -1062,6 +1080,12 @@
       body += '<p class="tour-stakes">' + esc(tx(['map', 'shopDesc'])) + '</p>';
     } else if (kind === 'rest') {
       body += '<p class="tour-stakes">' + esc(tx(['map', 'restDesc'])) + '</p>';
+    } else if (kind === 'gacha') {
+      body += '<p class="tour-stakes">' + esc(tx(['map', 'gachaDesc'])) + '</p>';
+    } else if (kind === 'workshop') {
+      body += '<p class="tour-stakes">' + esc(tx(['map', 'workshopDesc'])) + '</p>';
+    } else if (kind === 'event') {
+      body += '<p class="tour-stakes">' + esc(tx(['map', 'eventDesc'])) + '</p>';
     }
     return '<section class="tour-stop tour-stop--card tour-preview" id="tour-preview" aria-live="polite">'
       + '<span class="tour-stop-mark" aria-hidden="true">' + iconHtml(kind) + '</span>'
@@ -1107,6 +1131,7 @@
       + '<li>' + esc(tx(['home', 'how3'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how4'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how6'], { n: 3 })) + '</li>'
+      + '<li>' + esc(tx(['home', 'how7'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how5'])) + '</li>'
       + '</ol></section>'
       + (signedIn() ? '' : '<p class="tour-note">' + esc(tx(['home', 'guestNote'])) + '</p>')
@@ -1266,7 +1291,7 @@
         + mapHtml(true)
         + '</section>'
         + (choosing ? routePreviewHtml() : '')
-        + (playing ? stopCardHtml(cur) : '');
+        + (playing ? stopCardHtml(cur) + itemsPanelHtml(cur) : '');
     } else {
       middle = stopsHtml(true);
     }
@@ -1419,6 +1444,10 @@
    */
   function swapSource() {
     if (!run) return null;
+    if (view === 'gacha' && run.gacha && run.gacha.card) {
+      const c = run.gacha.card;
+      return { ui: gachaUi, offer: [c.no], legal: [c.legal], suggest: [c.suggest] };
+    }
     if (view === 'shop' && run.shop) {
       const cards = Array.isArray(run.shop.cards) ? run.shop.cards : [];
       return { ui: shopUi, offer: cards.map((c) => c && c.no), legal: cards.map((c) => c && c.legal), suggest: cards.map((c) => c && c.suggest) };
@@ -1520,7 +1549,7 @@
   function shopItems() {
     if (!run || !run.shop) return [];
     const perks = Array.isArray(run.shop.perks) ? run.shop.perks : [];
-    return shopCards().concat(run.shop.stamina ? [run.shop.stamina] : [], perks).filter(Boolean);
+    return shopCards().concat(run.shop.stamina ? [run.shop.stamina] : [], perks, [run.shop.tool, run.shop.reroll, run.shop.remove]).filter(Boolean);
   }
 
   function syncShopUi() {
@@ -1547,6 +1576,8 @@
       if (item.id) return (Array.isArray(run.perks) ? run.perks : []).indexOf(item.id) >= 0 ? tx(['shop', 'owned']) : tx(['shop', 'sold']);
       if (item.no) return tx(['shop', 'noRoom']);
       if (item.item === 'stamina') return tx(['shop', 'staminaFull']);
+      if (item.item === 'tool') return tx(['shop', 'bagFull']);
+      if (item.item === 'remove') return tx(['shop', 'removeNone']);
       return tx(['shop', 'sold']);
     }
     if ((Number(item.price) || 0) > walletHave()) return tx(['shop', 'short']);
@@ -1574,11 +1605,11 @@
     return '<img class="tour-item-icon" src="assets/ui/tour/item-' + key + '.png" alt="" aria-hidden="true" width="48" height="48" loading="lazy">';
   }
 
-  function shopRowHtml(item, name, desc, icon) {
+  function shopRowHtml(item, name, desc, icon, iconRaw) {
     const block = shopBlock(item);
     const price = Number(item.price) || 0;
     return '<li class="tour-shop-item' + (item.sold ? ' is-sold' : '') + '">'
-      + itemIconHtml(icon)
+      + (iconRaw || itemIconHtml(icon))
       + '<div class="tour-shop-text">'
       + '<span class="tour-shop-name">' + esc(name) + '</span>'
       + '<span class="tour-note">' + esc(desc) + '</span>'
@@ -1634,6 +1665,9 @@
     (Array.isArray(shop.perks) ? shop.perks : []).forEach((it) => {
       if (it) extras += shopRowHtml(it, upgradeName(it.id), tx(['upgradeDesc', String(it.id || '')]), it.id);
     });
+    if (shop.tool) extras += shopRowHtml(shop.tool, toolName(shop.tool.tool), tx(['toolDesc', String(shop.tool.tool || '')]), '', toolIconHtml(shop.tool.tool));
+    if (shop.reroll) extras += shopRowHtml(shop.reroll, tx(['shop', 'rerollName']), tx(['shop', 'rerollDesc'], { n: Math.max(0, Number(run.mod_rerolls) || 0) }), '', toolIconHtml('reroll'));
+    if (shop.remove) extras += shopRowHtml(shop.remove, tx(['shop', 'removeName']), tx(['shop', 'removeDesc']), '', toolIconHtml('remove'));
     return '<div class="tour-view tour-view--shop">'
       + headHtml(tx(['venue', 'shop']), 'leave', tx(['route', 'back']))
       + '<p class="tour-tagline">' + esc(tx(['shop', 'sub'])) + '</p>'
@@ -1654,6 +1688,377 @@
       + btnHtml(tx(['shop', 'leave']), 'shop-leave', 'primary')
       + '</div>'
       + '</div>';
+  }
+
+  // ── Items (single-use, against one opponent) ─────────
+
+  /** Drawn shapes for the items the game has no icon for (cards, a clock). Power Cut uses the Energy icon. */
+  const TOOL_ICONS = {
+    stage_fright: 'M3 7h10v14H3V7zm12-4h6v14h-4V5h-2V3z',
+    late_arrival: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 5v5.4l3.6 2.1-1 1.7L11 13V7h2z',
+    // Shop rows that are not items: a reroll, and taking a card out.
+    reroll: 'M12 5V2L7 6l5 4V7a5 5 0 1 1-4.9 6H5.07A7 7 0 1 0 12 5z',
+    remove: 'M5 3h10v4H7v12h8v-3h2v5H5V3zm9.6 5.2L17 10.6l2.4-2.4 1.4 1.4L18.4 12l2.4 2.4-1.4 1.4L17 13.4l-2.4 2.4-1.4-1.4 2.4-2.4-2.4-2.4 1.4-1.4z',
+  };
+
+  function toolName(id) {
+    return tx(['toolName', String(id || '')]) || String(id || '');
+  }
+
+  function toolIconHtml(id) {
+    if (id === 'power_cut') return '<img class="tour-tool-ico" src="icons/icon_energy.png" alt="" aria-hidden="true" width="32" height="32" loading="lazy">';
+    const d = TOOL_ICONS[String(id || '')];
+    return d ? '<svg class="tour-tool-ico tour-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>' : '';
+  }
+
+  function runItems() {
+    return run && Array.isArray(run.items) ? run.items.filter(Boolean) : [];
+  }
+
+  function runArmed() {
+    return run && Array.isArray(run.armed) ? run.armed.filter(Boolean) : [];
+  }
+
+  /** Before a match: the items the run carries, each a switch that sets it against this opponent. */
+  function itemsPanelHtml(st) {
+    const have = runItems();
+    const armed = runArmed();
+    if (!st || st.kind === 'encore' || run.stage !== 'ready' || (!have.length && !armed.length)) return '';
+    const noStage = !(Array.isArray(st.stage) && st.stage.length);
+    const row = (id, on) => {
+      const off = !on && ((id === 'late_arrival' && noStage) || armed.indexOf(id) >= 0);
+      return '<li><button type="button" class="tour-toolbtn' + (on ? ' is-on' : '') + '" data-tour-act="item-toggle" data-tour-item="' + esc(id) + '" data-tour-lock'
+        + (off ? ' data-tour-off disabled' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
+        + toolIconHtml(id)
+        + '<span class="tour-toolbtn-text"><span class="tour-shop-name">' + esc(toolName(id)) + '</span>'
+        + '<span class="tour-note">' + esc(tx(['toolDesc', String(id)])) + '</span></span>'
+        + '<span class="tour-chip">' + esc(on ? tx(['items', 'on']) : tx(['items', 'use'])) + '</span></button></li>';
+    };
+    return '<section class="tour-card tour-tools"><h3 class="tour-h3">' + esc(tx(['items', 'title'])) + '</h3>'
+      + '<p class="tour-note">' + esc(tx(['items', 'sub'])) + '</p>'
+      + '<ul class="tour-tool-list">' + armed.map((id) => row(id, true)).join('') + have.map((id) => row(id, false)).join('') + '</ul></section>';
+  }
+
+  async function itemToggle(id) {
+    if (busy || view !== 'route' || !run || run.stage !== 'ready') return;
+    setBusy(true);
+    try {
+      const res = await call('tour_item_use', { stop: Number(run.stop) || 0, item: String(id || '') });
+      if (!res.ok) { await recover(res); return; }
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** What an event or an elite win gave, in words. */
+  function gainText(lr) {
+    const g = lr && lr.gain;
+    if (!g) return '';
+    const parts = [];
+    if (g.wager) parts.push(g.wager === 'win' ? tx(['event', 'wagerWin']) : tx(['event', 'wagerLose']));
+    const st = Number(lr.stamina_delta) || 0;
+    const md = Number(lr.medals_delta) || 0;
+    if (st > 0) parts.push(tx(['event', 'gotStamina']));
+    else if (st < 0) parts.push(tx(['event', 'lostStamina']));
+    if (md > 0) parts.push(tx(['event', 'gotMedals'], { n: md }));
+    else if (md < 0) parts.push(tx(['event', 'lostMedals'], { n: -md }));
+    if (g.reroll) parts.push(tx(['intermission', 'gainReroll']));
+    if (g.item) parts.push(tx(['event', 'gotItem'], { name: toolName(g.item) }));
+    if (g.card && g.change) parts.push(tx(['intermission', 'applied'], { card: cardName(g.card), change: modText(g.change) }));
+    if (g.removed) parts.push(tx(['shop', 'removed'], { card: cardName(g.removed) }));
+    return parts.filter(Boolean).join(' \u00b7 ');
+  }
+
+  /** An event is over as soon as it is chosen: say once what it did. */
+  function noteEvent() {
+    if (!run || !pointer) return;
+    const lr = run.last_result;
+    if (!lr || lr.kind !== 'event') return;
+    const key = (Number(run.leg) || 0) + ':' + lr.stop;
+    if (pointer.event_seen === key) return;
+    pointer.event_seen = key;
+    savePointer();
+    const text = gainText(lr);
+    if (text && run.status === 'active' && !result && packReady()) notifyOk(text, 5200);
+  }
+
+  function askRemove(index) {
+    if (busy || view !== 'shop' || !run || !run.shop || !run.shop.remove) return;
+    const no = deckMain()[index];
+    if (no == null) return;
+    closeSheet();
+    askConfirm(tx(['shop', 'removeTitle']), tx(['shop', 'removeBody'], { card: cardName(no) }), tx(['shop', 'removeYes']), tx(['shop', 'removeNo']),
+      () => shopBuy('remove', index));
+  }
+
+  // ── Gacha, Workshop and Event stops ──────────────────
+
+  async function stopAct(body, after) {
+    setBusy(true);
+    try {
+      closeSheet();
+      const res = await call('tour_stop_act', body);
+      if (!res.ok) { await recover(res); return false; }
+      if (typeof after === 'function') after();
+      if (tourActive()) showRunView();
+      return true;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function syncGachaUi() {
+    const g = run && run.gacha;
+    if (!g) { gachaUi = null; return; }
+    const no = g.card ? g.card.no : null;
+    if (!gachaUi || gachaUi.runId !== run.run_id || gachaUi.stop !== g.stop || gachaUi.rolls !== g.rolls || gachaUi.no !== no) {
+      gachaUi = { runId: run.run_id, stop: g.stop, rolls: g.rolls, no, pick: no ? 0 : null, replace: null };
+      if (no) gachaUi.replace = draftDefaultOut(0);
+    }
+  }
+
+  function renderGacha() {
+    wantCatalog();
+    syncGachaUi();
+    const g = run.gacha;
+    const c = g.card;
+    const left = Math.max(0, Number(g.left) || 0);
+    const price = Math.max(0, Number(g.price) || 0);
+    let table;
+    if (c) {
+      const tier = String(c.tier || 'common');
+      table = '<div class="tour-gacha-card is-tier-' + esc(tier) + '">'
+        + '<p class="tour-gacha-tier"><span class="tour-chip tour-tier">' + esc(tx(['tier', tier]) || tier) + '</span>'
+        + (c.guest ? '<span class="tour-chip">' + esc(tx(['gacha', 'guest'])) + '</span>' : '') + '</p>'
+        + cardBtnHtml(c.no, { withName: true, cls: 'tour-gacha-face' })
+        + '</div>';
+      if (gachaUi.replace != null) {
+        table += '<section class="tour-card tour-swap">'
+          + '<span class="tour-label">' + esc(tx(['draft', 'swapOut'])) + '</span>'
+          + '<div class="tour-swap-row">'
+          + cardBtnHtml(deckMain()[gachaUi.replace], { withName: true, cls: 'tour-swap-out' })
+          + (draftOutChoices(0).length > 1 ? btnHtml(tx(['draft', 'change']), 'change', 'ghost') : '')
+          + '</div>'
+          + btnHtml(tx(['gacha', 'take']), 'gacha-take', 'primary')
+          + '</section>';
+      } else {
+        table += '<p class="tour-hint tour-hint--center">' + esc(tx(['shop', 'noRoom'])) + '</p>';
+      }
+    } else {
+      table = '<p class="tour-hint tour-hint--center">' + esc(g.rolls ? tx(['gacha', 'again']) : tx(['gacha', 'hint'])) + '</p>';
+    }
+    const canRoll = left > 0 && price <= walletHave();
+    let rollLabel = '<span>' + esc(price > 0 ? (g.rolls ? tx(['gacha', 'rollAgain']) : tx(['gacha', 'roll'])) : tx(['gacha', 'rollFree'])) + '</span>';
+    if (price > 0) rollLabel += priceHtml(price);
+    return '<div class="tour-view tour-view--gacha">'
+      + headHtml(tx(['venue', 'gacha']), 'leave', tx(['route', 'back']))
+      + '<p class="tour-tagline">' + esc(tx(['gacha', 'sub'])) + '</p>'
+      + '<section class="tour-card tour-status">' + hudHtml(false) + '</section>'
+      + '<section class="tour-card tour-gachabox">'
+      + table
+      + '<p class="tour-gacha-roll"><button type="button" class="tl-btn tl-btn-' + (c ? 'ghost' : 'primary') + ' tour-btn tour-shop-buy" data-tour-act="gacha-roll" data-tour-lock'
+      + (canRoll ? '' : ' data-tour-off disabled') + '>' + rollLabel + '</button></p>'
+      + '<p class="tour-note tour-hint--center">' + esc(left > 0 ? tx(['gacha', 'left'], { n: left }) : tx(['gacha', 'none']))
+      + (c && left > 0 ? ' ' + esc(tx(['gacha', 'rollNote'])) : '') + '</p>'
+      + '</section>'
+      + '<div class="tour-bar">'
+      + moreHtml()
+      + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
+      + btnHtml(tx(['gacha', 'leave']), 'stop-leave', c ? 'ghost' : 'primary')
+      + '</div>'
+      + '</div>';
+  }
+
+  async function gachaRoll() {
+    if (busy || view !== 'gacha' || !run || !run.gacha) return;
+    const g = run.gacha;
+    if ((Number(g.left) || 0) <= 0 || (Number(g.price) || 0) > walletHave()) return;
+    gachaUi = null;
+    await stopAct({ stop: g.stop, act: 'gacha_roll' });
+  }
+
+  async function gachaTake() {
+    if (busy || view !== 'gacha' || !run || !run.gacha || !run.gacha.card || !gachaUi || gachaUi.replace == null) return;
+    if (draftLegal(0).indexOf(gachaUi.replace) < 0) return;
+    const inNo = run.gacha.card.no;
+    const outNo = deckMain()[gachaUi.replace];
+    const body = { stop: run.gacha.stop, act: 'gacha_take', replace_index: gachaUi.replace };
+    gachaUi = null;
+    await stopAct(body, () => notifyOk(tx(['draft', 'added'], { in: cardName(inNo), out: cardName(outNo) }), 3600));
+  }
+
+  /** Leave a gacha or workshop stop. */
+  async function stopLeave() {
+    const at = run && (run.gacha || run.workshop);
+    if (busy || !at) return;
+    setBusy(true);
+    try {
+      closeSheet();
+      const res = await call('tour_shop_leave', { stop: at.stop });
+      gachaUi = null;
+      workUi = null;
+      if (!res.ok) { await recover(res); return; }
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Leaving a card that was rolled and not taken is asked about once. */
+  function askLeaveStop() {
+    if (busy || !run || (view !== 'gacha' && view !== 'workshop')) return;
+    if (view === 'gacha' && run.gacha && run.gacha.card) {
+      askConfirm(tx(['gacha', 'leaveTitle']), tx(['gacha', 'leaveBody']), tx(['gacha', 'leave']), tx(['gacha', 'stay']), stopLeave);
+      return;
+    }
+    void stopLeave();
+  }
+
+  function workCards() {
+    return run && run.workshop && Array.isArray(run.workshop.cards) ? run.workshop.cards : [];
+  }
+
+  function workChosen() {
+    if (!workUi || workUi.card == null) return null;
+    const row = workCards()[workUi.card];
+    if (!row) return null;
+    const mod = workUi.choice != null && Array.isArray(row.mods) ? row.mods[workUi.choice] : null;
+    return { row, mod: mod || null };
+  }
+
+  function renderWorkshop() {
+    wantCatalog();
+    const w = run.workshop;
+    const bought = Number(w.bought) || 0;
+    if (!workUi || workUi.runId !== run.run_id || workUi.stop !== w.stop || workUi.bought !== bought) {
+      workUi = { runId: run.run_id, stop: w.stop, bought, card: null, choice: null };
+    }
+    const left = Math.max(0, Number(w.left) || 0);
+    const rows = workCards();
+    const tile = (row, i) => {
+      const name = cardName(row.no);
+      const on = workUi.card === i;
+      const mods = modsAt(Number(row.index));
+      return '<button type="button" class="tour-cardbtn tour-out' + (on ? ' is-on' : '') + '" data-tour-act="work-card" data-tour-i="' + i + '" data-tour-lock'
+        + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(name) + '">'
+        + faceHtml(row.no)
+        + (mods.length ? modBadgesHtml(mods) : '')
+        + '<span class="tour-cardname" aria-hidden="true">' + esc(name) + '</span>'
+        + '</button>';
+    };
+    let grids = '';
+    if (left > 0 && rows.length) {
+      const members = [];
+      const lives = [];
+      rows.forEach((row, i) => { if (row) (cardIsLive(row.no) ? lives : members).push(tile(row, i)); });
+      if (lives.length) grids += '<div class="tour-grid tour-grid--live">' + lives.join('') + '</div>';
+      if (members.length) grids += '<div class="tour-grid">' + members.join('') + '</div>';
+    }
+    const picked = workChosen();
+    let panel = '';
+    if (picked && left > 0) {
+      let picks = '';
+      (Array.isArray(picked.row.mods) ? picked.row.mods : []).forEach((m, j) => {
+        const on = workUi.choice === j;
+        const short = (Number(m.price) || 0) > walletHave();
+        picks += '<button type="button" class="tour-modpick' + (on ? ' is-on' : '') + '" data-tour-act="work-choose" data-tour-i="' + j + '" data-tour-lock'
+          + (short ? ' data-tour-off disabled' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
+          + modBadgeHtml(m) + '<span class="tour-modpick-text">' + esc(modText(m)) + '</span>' + priceHtml(m.price) + '</button>';
+      });
+      const name = cardName(picked.row.no);
+      panel = '<section class="tour-card tour-workpanel" id="tour-workpanel">'
+        + '<div class="tour-modcard is-on' + (cardIsLive(picked.row.no) ? ' is-live' : '') + '">'
+        + cardBtnHtml(picked.row.no, { mods: modsAt(Number(picked.row.index)), cls: 'tour-modcard-face' })
+        + '<span class="tour-modcard-name">' + esc(name) + '</span>'
+        + '<div class="tour-modpicks" role="group" aria-label="' + esc(name) + '">' + picks + '</div>'
+        + '</div></section>';
+    }
+    let body;
+    if (left <= 0) body = '<p class="tour-hint tour-hint--center">' + esc(tx(['workshop', 'none'])) + '</p>';
+    else if (!rows.length) body = '<p class="tour-hint tour-hint--center">' + esc(tx(['intermission', 'none'])) + '</p>';
+    else body = '<p class="tour-note">' + esc(tx(['workshop', 'left'], { n: left })) + ' ' + esc(tx(['workshop', 'hint'])) + '</p>' + panel + grids;
+    return '<div class="tour-view tour-view--workshop">'
+      + headHtml(tx(['venue', 'workshop']), 'leave', tx(['route', 'back']))
+      + '<p class="tour-tagline">' + esc(tx(['workshop', 'sub'])) + '</p>'
+      + '<section class="tour-card tour-status">' + hudHtml(false) + '</section>'
+      + '<section class="tour-card tour-workbox">' + body + '</section>'
+      + '<div class="tour-bar">'
+      + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
+      + btnHtml(tx(['workshop', 'leave']), 'stop-leave', 'ghost')
+      + btnHtml(tx(['workshop', 'buy']), 'work-buy', 'primary', picked && picked.mod && left > 0 ? '' : ' data-tour-off disabled')
+      + '</div>'
+      + '</div>';
+  }
+
+  /** Choose the card to change (i) or the change for the chosen card (j). */
+  function workPick(i, j) {
+    if (busy || view !== 'workshop' || !workUi) return;
+    if (i != null) {
+      if (!workCards()[i]) return;
+      workUi.card = i;
+      workUi.choice = null;
+    } else {
+      const picked = workChosen();
+      const mod = picked && Array.isArray(picked.row.mods) ? picked.row.mods[j] : null;
+      if (!mod || (Number(mod.price) || 0) > walletHave()) return;
+      workUi.choice = j;
+    }
+    render();
+    if (i != null) {
+      try { $('tour-root')?.querySelector('#tour-workpanel')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  async function workBuy() {
+    if (busy || view !== 'workshop' || !run || !run.workshop) return;
+    const picked = workChosen();
+    if (!picked || !picked.mod || (Number(picked.mod.price) || 0) > walletHave()) return;
+    const body = { stop: run.workshop.stop, act: 'workshop', card: Number(picked.row.index), choice: workUi.choice };
+    const said = tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) });
+    workUi = null;
+    await stopAct(body, () => notifyOk(said, 3600));
+  }
+
+  function renderEvent() {
+    wantCatalog();
+    const ev = run.event;
+    const id = String(ev.id || '');
+    let opts = '';
+    (Array.isArray(ev.options) ? ev.options : []).forEach((o, i) => {
+      if (!o) return;
+      const vars = { n: Number(o.n) || 0, prize: Number(o.prize) || 0, item: o.item ? toolName(o.item) : '', card: o.card ? cardName(o.card) : '' };
+      const label = i === 0 ? tx(['eventA', id], vars) : tx(['eventB', id], vars);
+      opts += '<li class="tour-event-opt' + (o.can ? '' : ' is-off') + '">'
+        + (o.card ? cardBtnHtml(o.card, { cls: 'tour-event-face' }) : '')
+        + '<div class="tour-event-body"><span class="tour-shop-name">' + esc(label) + '</span>'
+        + (o.item ? '<span class="tour-note">' + esc(tx(['toolDesc', String(o.item)])) + '</span>' : '')
+        + (o.can ? '' : '<span class="tour-shop-why">' + esc(tx(['event', 'cannot'])) + '</span>')
+        + '</div>'
+        + '<button type="button" class="tl-btn tl-btn-primary tour-btn" data-tour-act="event-pick" data-tour-i="' + i + '" data-tour-lock'
+        + (o.can ? '' : ' data-tour-off disabled') + ' aria-label="' + esc(label) + '">' + esc(tx(['event', 'choose'])) + '</button>'
+        + '</li>';
+    });
+    return '<div class="tour-view tour-view--event">'
+      + headHtml(tx(['venue', 'event']), 'leave', tx(['route', 'back']))
+      + '<section class="tour-card tour-status">' + hudHtml(false) + '</section>'
+      + '<section class="tour-card tour-eventbox">'
+      + '<h3 class="tour-h3">' + esc(tx(['eventTitle', id])) + '</h3>'
+      + '<p class="tour-stakes">' + esc(tx(['eventText', id])) + '</p>'
+      + '<ul class="tour-event-opts">' + opts + '</ul>'
+      + '</section>'
+      + '<div class="tour-bar">'
+      + moreHtml()
+      + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
+      + '</div>'
+      + '</div>';
+  }
+
+  async function eventPick(i) {
+    if (busy || view !== 'event' || !run || !run.event) return;
+    const o = Array.isArray(run.event.options) ? run.event.options[i] : null;
+    if (!o || !o.can) return;
+    await stopAct({ stop: run.event.stop, act: 'event', choice: i });
   }
 
   // ── Upgrades (the account's permanent ones) ──────────
@@ -1888,6 +2293,9 @@
     if (run.stage === 'draft' && run.draft && Array.isArray(run.draft.offer)) return 'draft';
     if (run.stage === 'shop' && run.shop) return 'shop';
     if (run.stage === 'mod' && run.backstage) return 'backstage';
+    if (run.stage === 'gacha' && run.gacha) return 'gacha';
+    if (run.stage === 'workshop' && run.workshop) return 'workshop';
+    if (run.stage === 'event' && run.event) return 'event';
     return 'route';
   }
 
@@ -1918,11 +2326,13 @@
     if (!root || !packReady()) return;
     clearSummaryTimer();
     // A run screen is never painted without a run view.
-    if ((view === 'route' || view === 'draft' || view === 'shop' || view === 'backstage' || view === 'summary') && !run) view = pointer ? 'error' : 'home';
+    const stopView = view === 'gacha' || view === 'workshop' || view === 'event';
+    if ((view === 'route' || view === 'draft' || view === 'shop' || view === 'backstage' || view === 'summary' || stopView) && !run) view = pointer ? 'error' : 'home';
     if (view === 'draft' && !(run.draft && Array.isArray(run.draft.offer))) view = viewForRun();
     if (view === 'shop' && !run.shop) view = viewForRun();
     if (view === 'backstage' && !run.backstage) view = viewForRun();
-    if (view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage') closeSheet();
+    if ((view === 'gacha' || view === 'workshop' || view === 'event') && !run[view]) view = viewForRun();
+    if (view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage' && view !== 'gacha' && view !== 'workshop' && view !== 'event') closeSheet();
     let html;
     try {
       switch (view) {
@@ -1933,6 +2343,9 @@
         case 'draft': html = renderDraft(); break;
         case 'shop': html = renderShop(); break;
         case 'backstage': html = renderBackstage(); break;
+        case 'gacha': html = renderGacha(); break;
+        case 'workshop': html = renderWorkshop(); break;
+        case 'event': html = renderEvent(); break;
         case 'meta': html = renderMeta(); break;
         case 'summary': html = renderSummary(); break;
         default: view = 'home'; html = renderHome(); break;
@@ -2032,8 +2445,33 @@
         body = '<h4 class="tour-h4">' + esc(tx(['deck', 'members'], { n: g.memberCount })) + '</h4>' + grid(g.members, false);
         if (g.lives.length) body += '<h4 class="tour-h4">' + esc(tx(['deck', 'lives'], { n: g.liveCount })) + '</h4>' + grid(g.lives, true);
       }
+    } else if (sheetKind === 'remove') {
+      const rm = run.shop && run.shop.remove;
+      const list = rm && Array.isArray(rm.removable) ? rm.removable : [];
+      if (view !== 'shop' || !list.length) { closeSheet(); return; }
+      title = tx(['shop', 'removePick']);
+      const main = deckMain();
+      const seen = {};
+      const rows = [];
+      list.forEach((idx) => {
+        const no = main[idx];
+        const mods = modsAt(idx);
+        const key = no + (mods.length ? '|' + idx : '');
+        if (no == null) return;
+        if (!seen[key]) { seen[key] = { index: idx, no, mods, count: 0 }; rows.push(seen[key]); }
+        seen[key].count++;
+      });
+      body = '<div class="tour-grid">' + rows.map((c) => {
+        const name = cardName(c.no);
+        return '<button type="button" class="tour-cardbtn tour-out" data-tour-act="remove-pick" data-tour-i="' + c.index + '" aria-label="' + esc(name) + '">'
+          + faceHtml(c.no)
+          + (c.mods.length ? modBadgesHtml(c.mods) : '')
+          + (c.count > 1 ? '<span class="tour-count" aria-hidden="true">×' + c.count + '</span>' : '')
+          + '<span class="tour-cardname" aria-hidden="true">' + esc(name) + '</span>'
+          + '</button>';
+      }).join('') + '</div>';
     } else {
-      const src = (view === 'draft' || view === 'shop') ? swapSource() : null;
+      const src = (view === 'draft' || view === 'shop' || view === 'gacha') ? swapSource() : null;
       const ui = src && src.ui;
       if (!ui || ui.pick == null) { closeSheet(); return; }
       title = tx(['draft', 'pickOut']);
@@ -2458,7 +2896,7 @@
   }
 
   function pickOut(index) {
-    const src = (view === 'draft' || view === 'shop') ? swapSource() : null;
+    const src = (view === 'draft' || view === 'shop' || view === 'gacha') ? swapSource() : null;
     const ui = src && src.ui;
     if (busy || !ui || ui.pick == null) return;
     if (draftLegal(ui.pick).indexOf(index) < 0) return;
@@ -2506,13 +2944,20 @@
   }
 
   /** Buy one shop item. A card also names the deck card it replaces. */
-  async function shopBuy(itemId) {
+  async function shopBuy(itemId, removeIndex) {
     if (busy || view !== 'shop' || !run || !run.shop || !shopUi) return;
     const item = shopItems().find((it) => it.item === itemId);
     if (!item || shopBlock(item)) return;
     const body = { stop: run.shop.stop, item: itemId };
     let inNo = null;
     let outNo = null;
+    if (itemId === 'remove') {
+      // Which card goes is chosen first; the choice comes back here with its deck position.
+      if (removeIndex == null) { openSheet('remove'); return; }
+      if ((Array.isArray(item.removable) ? item.removable : []).indexOf(removeIndex) < 0) return;
+      body.replace_index = removeIndex;
+      outNo = deckMain()[removeIndex];
+    }
     if (item.no) {
       const i = shopCards().indexOf(item);
       if (shopUi.pick !== i || shopUi.replace == null || draftLegal(i).indexOf(shopUi.replace) < 0) return;
@@ -2529,6 +2974,9 @@
       if (!res.ok) { await recover(res); return; }
       if (item.no) notifyOk(tx(['draft', 'added'], { in: cardName(inNo), out: cardName(outNo) }), 3600);
       else if (item.id) notifyOk(tx(['shop', 'bought'], { name: upgradeName(item.id) }), 3200);
+      else if (item.tool) notifyOk(tx(['shop', 'bought'], { name: toolName(item.tool) }), 3200);
+      else if (itemId === 'reroll') notifyOk(tx(['shop', 'boughtReroll']), 3200);
+      else if (itemId === 'remove') notifyOk(tx(['shop', 'removed'], { card: cardName(outNo) }), 3600);
       else notifyOk(tx(['shop', 'boughtStamina']), 3200);
       if (tourActive()) showRunView();
     } finally {
@@ -2807,6 +3255,7 @@
       const cut = !!(ended && run && run.coins && run.coins.capped);
       if (coins > 0 && !cut && run && run.signed_in !== false && run.mine !== false) body += '<p class="tour-result-coins">' + esc(tx(['result', 'coins'], { n: coins })) + '</p>';
       if (medals > 0 && run) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['result', 'medals'], { n: medals })) + '</p>';
+      if (won && lr && lr.gain && lr.gain.item) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['event', 'gotItem'], { name: toolName(lr.gain.item) })) + '</p>';
       if (!won && !ended && result.kind === 'boss') body += '<p class="tour-result-text">' + esc(tx(['stakes', 'bossRetry'])) + '</p>';
       body += '<div class="tour-result-actions">' + btnHtml(next, 'result-continue', 'primary') + '</div>';
     }
@@ -3154,6 +3603,15 @@
       case 'mod-apply': void modPick(false); break;
       case 'mod-skip': void modPick(true); break;
       case 'mod-reroll': void modReroll(); break;
+      case 'item-toggle': void itemToggle(btn.getAttribute('data-tour-item')); break;
+      case 'remove-pick': askRemove(Number(btn.getAttribute('data-tour-i'))); break;
+      case 'gacha-roll': void gachaRoll(); break;
+      case 'gacha-take': void gachaTake(); break;
+      case 'stop-leave': askLeaveStop(); break;
+      case 'work-card': workPick(Number(btn.getAttribute('data-tour-i')), null); break;
+      case 'work-choose': workPick(null, Number(btn.getAttribute('data-tour-i'))); break;
+      case 'work-buy': void workBuy(); break;
+      case 'event-pick': void eventPick(Number(btn.getAttribute('data-tour-i'))); break;
       case 'offer': pickOffer(Number(btn.getAttribute('data-tour-i'))); break;
       case 'change': if (!busy) openSheet('out'); break;
       case 'out': pickOut(Number(btn.getAttribute('data-tour-i'))); break;

@@ -38,12 +38,13 @@ require_once __DIR__ . '/TourPool.php';
 require_once __DIR__ . '/TourPlan.php';
 require_once __DIR__ . '/TourRunStore.php';
 require_once __DIR__ . '/TourMeta.php';
+require_once __DIR__ . '/TourStops.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
 const TOUR_STAMINA = 3;
 /** Most Coins one run can pay, and most a single account can receive from runs in 24 hours. */
-const TOUR_COIN_RUN_CAP = 300;
+const TOUR_COIN_RUN_CAP = 600;
 const TOUR_COIN_DAY_CAP = 600;
 /** Tour Medals a rest stop gives instead when Stamina is already full. */
 const TOUR_REST_MEDALS = 20;
@@ -55,6 +56,27 @@ const TOUR_MOD_OFFER_CHOICES = 2;
 /** Changes one card can carry, and rerolls a run starts with (one more for every map cleared). */
 const TOUR_MOD_MAX_PER_CARD = 2;
 const TOUR_MOD_REROLLS = 1;
+/** Items a run can carry at once. */
+const TOUR_ITEM_MAX = 3;
+/** A deck keeps at least this many Members: no card can be taken out below it. */
+const TOUR_REMOVE_MIN_MEMBERS = 40;
+/** What a workshop charges for each kind of change (Tour Medals). */
+const TOUR_WORKSHOP_PRICES = ['blade' => 60, 'heart' => 60, 'discount' => 70, 'score' => 90, 'easier' => 80];
+/** Gacha rarities: chance in 100 and the share of the best-first list the card comes from. */
+const TOUR_GACHA_TIERS = [
+    'top' => ['weight' => 10, 'band' => [0.00, 0.10]],
+    'rare' => ['weight' => 30, 'band' => [0.10, 0.35]],
+    'common' => ['weight' => 60, 'band' => [0.35, 1.00]],
+];
+/** One roll in this many (percent) is a guest: a Member of another group. One own-group roll in four is a Live. */
+const TOUR_GACHA_GUEST_PCT = 20;
+/** Event numbers. */
+const TOUR_EVENT_LETTER_MEDALS = 25;
+const TOUR_EVENT_OVERTIME_MEDALS = 20;
+const TOUR_EVENT_VENDOR_PRICE = 30;
+const TOUR_EVENT_WAGER_STAKE = 40;
+const TOUR_EVENT_WAGER_WIN = 100;
+const TOUR_EVENT_CLEAROUT_MEDALS = 15;
 const TOUR_MOD_HEART_COLORS = ['pink', 'red', 'yellow', 'green', 'blue', 'purple'];
 
 /** A room lost within this many seconds of its start is rebuilt with the same opening. */
@@ -152,6 +174,7 @@ function tourRunEnter(array &$run, int $stop): void {
     $run['stop'] = $stop;
     $run['attempt'] = 0;
     $run['shop'] = null;
+    $run['visit'] = null;
     $options = tourRunOptions($run, $stop);
     // Only the first and the last node are stepped onto without asking; everywhere else the player
     // confirms the step on the map, also when a single path leads on.
@@ -174,6 +197,12 @@ function tourRunTakeNode(array &$run, int $stop, int $lane): void {
     if ($kind === 'shop') {
         $run['stage'] = 'shop';
         $run['shop'] = ['stop' => $stop, 'bought' => []];
+        return;
+    }
+    if (in_array($kind, TOUR_PLAN_VISIT_KINDS, true)) {
+        // The run stays here until it leaves (gacha, workshop) or has chosen (event).
+        $run['stage'] = $kind;
+        $run['visit'] = ['stop' => $stop, 'kind' => $kind, 'rolls' => 0, 'card' => null, 'bought' => 0];
         return;
     }
     if ($kind === 'rest') {
@@ -301,7 +330,7 @@ function tourRunNew(array $body): array {
         'stop' => 0,
         'attempt' => 0,
         'stage' => 'route',
-        'deck' => $plan['deck'],
+        'deck' => $plan['deck'] + ['origin' => array_keys($plan['deck']['main'])],
         'swaps' => [],
         'plan' => [
             'layers' => $plan['layers'],
@@ -323,6 +352,9 @@ function tourRunNew(array $body): array {
         'mods' => [],
         'mod_rerolls' => TOUR_MOD_REROLLS,
         'mod' => null,
+        'items' => [],
+        'armed' => [],
+        'visit' => null,
         'created_at' => $now,
         'updated_at' => $now,
     ];
@@ -446,6 +478,9 @@ function tourRunView(array $run): array {
                     'aces' => array_values(array_map('strval', $opp['aces'] ?? [])),
                 ];
             }
+            if ($row['kind'] === 'elite') {
+                $row['elite'] = ['item' => (string)($ps['elite']['item'] ?? '')];
+            }
             if ($row['kind'] === 'boss') {
                 $row['boss'] = [
                     'stage_card' => (string)($ps['boss']['stage_card'] ?? ''),
@@ -480,6 +515,10 @@ function tourRunView(array $run): array {
             'turns' => intval($lr['turns'] ?? 0),
             'voided' => !empty($lr['voided']),
         ];
+        // What an event or an elite win gave, when it gave something.
+        if (is_array($lr['gain'] ?? null)) {
+            $last['gain'] = $lr['gain'];
+        }
     }
 
     // The map: every node with where it leads and how it stands for this run.
@@ -545,6 +584,9 @@ function tourRunView(array $run): array {
                     ];
                     $n['stage_count'] = count($node['stage'] ?? []);
                 }
+                if ($kind === 'elite') {
+                    $n['elite'] = ['item' => (string)($node['elite']['item'] ?? '')];
+                }
             }
             $rowOut[] = $n;
         }
@@ -595,6 +637,11 @@ function tourRunView(array $run): array {
         'map' => ['layers' => $map],
         'route' => ($active && $stage === 'route') ? ['stop' => $stopNow, 'options' => $options] : null,
         'shop' => tourRunShopView($run),
+        'gacha' => tourRunGachaView($run),
+        'workshop' => tourRunWorkshopView($run),
+        'event' => tourRunEventView($run),
+        'items' => tourRunItems($run),
+        'armed' => tourRunArmed($run),
         'wallet' => [
             'have' => tourRunWallet($run),
             'earned' => intval($wallet['earned'] ?? 0),
@@ -756,12 +803,19 @@ function tourRunApplyResult(array &$run, array $result): void {
     $staminaDelta = 0;
     $coinsDelta = 0;
     $medalsDelta = 0;
+    $gain = null;
+    // Items set against this opponent are used up, whatever the result.
+    $run['armed'] = [];
     if ($won) {
         $pay = $run['plan']['stops'][$stop]['pay'] ?? [];
         $coinsDelta = intval($pay['coins'] ?? 0);
         $medalsDelta = intval($pay['medals'] ?? 0);
         $run['coins']['earned'] = intval($run['coins']['earned'] ?? 0) + $coinsDelta;
         $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $medalsDelta;
+        $prize = (string)($run['plan']['stops'][$stop]['elite']['item'] ?? '');
+        if ($prize !== '' && tourRunGiveItem($run, $prize)) {
+            $gain = ['item' => $prize];
+        }
         if ($stop >= tourRunLastStop($run)) {
             if (tourRunLeg($run) < tourRunLegs($run) - 1) {
                 // A map is cleared and another follows: Backstage first.
@@ -799,6 +853,9 @@ function tourRunApplyResult(array &$run, array $result): void {
         'turns' => intval($result['turns'] ?? 0),
         'voided' => false,
     ];
+    if ($gain !== null) {
+        $run['last_result']['gain'] = $gain;
+    }
     if (!tourRunIsActive($run)) {
         tourRunMarkPayoutDue($run);
     }
@@ -1048,7 +1105,14 @@ function tourRunSwapOptions(array $run, array $offer): array {
         $legal[$i] = $rows;
 
         $pick = null;
-        $weak = array_map('intval', $starter[$isLive ? 'weak_lives' : 'weak_members'] ?? []);
+        // The starter names its weak cards by their first position; cards taken out since move the rest up.
+        $weak = [];
+        foreach (array_map('intval', $starter[$isLive ? 'weak_lives' : 'weak_members'] ?? []) as $at) {
+            $now = tourRunOriginIndex($run, $at);
+            if ($now !== null) {
+                $weak[] = $now;
+            }
+        }
         foreach ($weak as $idx) {
             if (!isset($replaced[$idx]) && in_array($idx, $rows, true)) {
                 $pick = $idx;
@@ -1085,7 +1149,8 @@ function tourRunSwapIn(array &$run, int $stop, string $in, int $replaceIndex, ar
     $out = (string)$main[$replaceIndex];
     $main[$replaceIndex] = $in;
     require_once __DIR__ . '/../../../deck_validate.php';
-    $check = tcgValidateDeckLists($main, array_values($run['deck']['energy']), tourCardMap(), null);
+    // A deck that had cards taken out is smaller than a full one: everything else is still checked.
+    $check = tcgValidateDeckLists($main, array_values($run['deck']['energy']), tourCardMap(), null, count($main) < TCG_MAIN_DECK_SIZE);
     if (empty($check['valid'])) {
         throw new TourFail('replace_invalid');
     }
@@ -1152,6 +1217,25 @@ function tourModKindsFor(array $card, array $have): array {
     return array_values(array_diff($kinds, $have));
 }
 
+/** Heart colours worth adding to a Member: the ones the deck's own Lives ask for. */
+function tourRunHeartColors(array $run): array {
+    $cardMap = tourCardMap();
+    $colors = [];
+    foreach ($run['deck']['main'] ?? [] as $no) {
+        $card = $cardMap[(string)$no] ?? null;
+        if (!tourCardIsLive($card)) {
+            continue;
+        }
+        foreach (is_array($card['required_hearts'] ?? null) ? $card['required_hearts'] : [] as $h) {
+            $col = (string)($h['color'] ?? '');
+            if (in_array($col, TOUR_MOD_HEART_COLORS, true)) {
+                $colors[$col] = true;
+            }
+        }
+    }
+    return array_values(array_intersect(TOUR_MOD_HEART_COLORS, array_keys($colors))) ?: TOUR_MOD_HEART_COLORS;
+}
+
 /**
  * The cards and changes Backstage offers (stream "mod:<map>:<roll>" of the run code, so the same run
  * and the same choices always see the same offer): two Members and one Live of the deck where it
@@ -1166,21 +1250,7 @@ function tourRunModRoll(array $run, int $roll): array {
     $cardMap = tourCardMap();
     $main = array_values(array_map('strval', $run['deck']['main'] ?? []));
 
-    // Heart colours worth adding: the ones the deck's own Lives ask for.
-    $colors = [];
-    foreach ($main as $no) {
-        $card = $cardMap[$no] ?? null;
-        if (!tourCardIsLive($card)) {
-            continue;
-        }
-        foreach (is_array($card['required_hearts'] ?? null) ? $card['required_hearts'] : [] as $h) {
-            $col = (string)($h['color'] ?? '');
-            if (in_array($col, TOUR_MOD_HEART_COLORS, true)) {
-                $colors[$col] = true;
-            }
-        }
-    }
-    $colors = array_values(array_intersect(TOUR_MOD_HEART_COLORS, array_keys($colors))) ?: TOUR_MOD_HEART_COLORS;
+    $colors = tourRunHeartColors($run);
 
     $pools = ['member' => [], 'live' => []];
     foreach ($main as $idx => $no) {
@@ -1420,7 +1490,7 @@ function tourRunShopView(array $run): ?array {
             'sold' => tourRunHasPerk($run, (string)($it['id'] ?? '')),
         ];
     }
-    return [
+    $out = [
         'stop' => $stop,
         'bought' => array_values(array_map('strval', array_keys(array_filter($bought)))),
         'cards' => $cards,
@@ -1431,6 +1501,28 @@ function tourRunShopView(array $run): ?array {
             'sold' => !empty($bought['stamina']) || intval($run['stamina'] ?? 0) >= intval($run['stamina_max'] ?? TOUR_STAMINA),
         ],
     ];
+    // A shop planned before these existed simply does not stock them.
+    if (is_array($stock['item'] ?? null) && isset(TOUR_PLAN_ITEMS[(string)($stock['item']['id'] ?? '')])) {
+        $out['tool'] = [
+            'item' => 'tool',
+            'tool' => (string)$stock['item']['id'],
+            'price' => intval($stock['item']['price'] ?? 0),
+            'sold' => !empty($bought['tool']) || count(tourRunItems($run)) + count(tourRunArmed($run)) >= TOUR_ITEM_MAX,
+        ];
+    }
+    if (isset($stock['reroll'])) {
+        $out['reroll'] = ['item' => 'reroll', 'price' => intval($stock['reroll']), 'sold' => !empty($bought['reroll'])];
+    }
+    if (isset($stock['remove'])) {
+        $removable = tourRunRemovable($run);
+        $out['remove'] = [
+            'item' => 'remove',
+            'price' => intval($stock['remove']),
+            'sold' => !empty($bought['remove']) || !$removable,
+            'removable' => $removable,
+        ];
+    }
+    return $out;
 }
 
 /**
@@ -1445,7 +1537,13 @@ function tourRunShopBuy(array &$run, int $stop, string $item, int $replaceIndex)
         throw new TourFail('stage_mismatch');
     }
     $row = null;
-    foreach (array_merge($shop['cards'], $shop['perks'], [$shop['stamina']]) as $it) {
+    $rows = array_merge($shop['cards'], $shop['perks'], [$shop['stamina']]);
+    foreach (['tool', 'reroll', 'remove'] as $extra) {
+        if (isset($shop[$extra])) {
+            $rows[] = $shop[$extra];
+        }
+    }
+    foreach ($rows as $it) {
         if ($it['item'] === $item) {
             $row = $it;
         }
@@ -1460,6 +1558,17 @@ function tourRunShopBuy(array &$run, int $stop, string $item, int $replaceIndex)
         tourRunSwapIn($run, $stop, $row['no'], $replaceIndex, $row['legal']);
     } elseif (isset($row['id'])) {
         $run['perks'][] = $row['id'];
+    } elseif (isset($row['tool'])) {
+        if (!tourRunGiveItem($run, $row['tool'])) {
+            throw new TourFail('item_invalid');
+        }
+    } elseif ($item === 'reroll') {
+        $run['mod_rerolls'] = max(0, intval($run['mod_rerolls'] ?? 0)) + 1;
+    } elseif ($item === 'remove') {
+        if (!in_array($replaceIndex, $row['removable'], true)) {
+            throw new TourFail('replace_invalid');
+        }
+        tourRunRemoveCard($run, $replaceIndex);
     } else {
         $run['stamina'] = min(intval($run['stamina_max'] ?? TOUR_STAMINA), intval($run['stamina'] ?? 0) + 1);
     }
@@ -1476,7 +1585,7 @@ function tourRunShopLeave(array &$run, int $stop): void {
     if ($stop >= 0 && $stop < intval($run['stop'] ?? 0)) {
         return;
     }
-    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'shop' || $stop !== intval($run['stop'] ?? 0)) {
+    if (!tourRunIsActive($run) || !in_array($run['stage'] ?? '', ['shop', 'gacha', 'workshop'], true) || $stop !== intval($run['stop'] ?? 0)) {
         throw new TourFail('stage_mismatch');
     }
     tourRunEnter($run, $stop + 1);

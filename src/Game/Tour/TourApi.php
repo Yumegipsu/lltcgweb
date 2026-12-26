@@ -444,13 +444,13 @@ function tourApiStep(array $body, callable $step): array {
             if (tourRunSettle($run)) {
                 $dirty = true;
             }
-            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? []]);
+            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null]);
             try {
                 $step($run);
             } catch (TourFail $e) {
                 throw new TourFail($e->tourCode, $run);
             }
-            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? []])) {
+            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null])) {
                 $dirty = true;
             }
             return ['success' => true, 'run' => tourRunView($run)];
@@ -530,6 +530,51 @@ function apiTourModPick(array $body): array {
 function apiTourModReroll(array $body): array {
     return tourApiStep($body, static function (array &$run) use ($body): void {
         tourRunModReroll($run, tourApiInt($body['leg'] ?? null) ?? -1);
+    });
+}
+
+/**
+ * tour_stop_act — act at a gacha, workshop or event stop.
+ * Request:  {"run_id": "...", "run_token": "...", "stop": 3, "act": "gacha_roll"}
+ *           act: "gacha_roll"                              roll (the first roll of a stop is free)
+ *                "gacha_take" + replace_index              put the rolled card in the deck
+ *                "workshop" + card (deck position), choice buy that change for that card
+ *                "event" + choice (0 or 1)                 choose an option; the run moves on
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch, item_invalid (nothing left to roll or buy), pick_invalid,
+ *           medals_short, replace_invalid
+ *
+ * Gacha and workshop stops are left with tour_shop_leave. A repeat for a stop the run has left
+ * changes nothing.
+ */
+function apiTourStopAct(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        $stop = tourApiInt($body['stop'] ?? null);
+        if ($stop === null) {
+            throw new TourFail('stage_mismatch');
+        }
+        $act = is_scalar($body['act'] ?? null) ? (string)$body['act'] : '';
+        $choice = tourApiInt($body['choice'] ?? null) ?? -1;
+        switch ($act) {
+            case 'gacha_roll': tourRunGachaRoll($run, $stop); break;
+            case 'gacha_take': tourRunGachaTake($run, $stop, tourApiInt($body['replace_index'] ?? null) ?? -1); break;
+            case 'workshop': tourRunWorkshopBuy($run, $stop, tourApiInt($body['card'] ?? null) ?? -1, $choice); break;
+            case 'event': tourRunEventPick($run, $stop, $choice); break;
+            default: throw new TourFail('stage_mismatch');
+        }
+    });
+}
+
+/**
+ * tour_item_use — set an item against the opponent of the match about to start, or take it back.
+ * Request:  {"run_id": "...", "run_token": "...", "stop": 3, "item": "power_cut"}
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch (no match is about to start there), item_invalid
+ */
+function apiTourItemUse(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        $item = is_scalar($body['item'] ?? null) ? (string)$body['item'] : '';
+        tourRunItemToggle($run, tourApiInt($body['stop'] ?? null) ?? -1, $item);
     });
 }
 

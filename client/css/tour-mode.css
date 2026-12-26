@@ -462,3 +462,49 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
   .tour-modcard-name{grid-area:name;text-align:left}
   .tour-modpicks{grid-area:picks;margin-top:0}
 }
+
+/* Items, gacha, workshop and event stops */
+.tour-prize{color:#FFF3C4;font-weight:700}
+.tour-bag{margin-top:6px}
+.tour-bag-item{background:rgba(125,211,252,.16);border-color:rgba(125,211,252,.5);color:#DFF4FF}
+.tour-tool-ico{flex:none;width:32px;height:32px;object-fit:contain;fill:currentColor}
+.tour-tool-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tour-toolbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border-radius:14px;cursor:pointer;text-align:left;
+  color:inherit;font:inherit;background:rgba(6,14,28,.5);border:1px solid rgba(255,255,255,.16)}
+.tour-toolbtn:hover{background:rgba(255,255,255,.1)}
+.tour-toolbtn.is-on{border-color:var(--pink);background:rgba(255,107,168,.2);box-shadow:0 0 0 2px rgba(255,107,168,.3)}
+.tour-toolbtn:disabled{opacity:.5;cursor:default}
+.tour-toolbtn-text{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.tour-shop-item .tour-tool-ico{width:48px;height:48px;padding:6px;box-sizing:border-box}
+.tour-gachabox{display:flex;flex-direction:column;align-items:center;gap:10px}
+.tour-gachabox .tour-swap{width:100%;box-sizing:border-box}
+.tour-gacha-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:16px;border:2px solid rgba(255,255,255,.2);
+  background:rgba(6,14,28,.45);animation:tourPop .6s ease}
+.tour-gacha-card.is-tier-rare{border-color:#7dd3fc;box-shadow:0 0 18px rgba(125,211,252,.45)}
+.tour-gacha-card.is-tier-top{border-color:#ffe08a;box-shadow:0 0 24px rgba(255,224,138,.65)}
+.tour-gacha-tier{display:flex;gap:6px;margin:0}
+.is-tier-rare .tour-tier{background:rgba(125,211,252,.25);color:#DFF4FF}
+.is-tier-top .tour-tier{background:rgba(255,224,138,.3);color:#FFF3C4}
+.tour-gacha-face{max-width:180px}
+.tour-gacha-face .tour-face{width:100%}
+.tour-gacha-roll{margin:0}
+.tour-workpanel{margin:10px 0}
+.tour-workpanel .tour-modcard{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-areas:"face name" "face picks";align-items:start;gap:6px 12px}
+.tour-workpanel .tour-modcard-face{grid-area:face;max-width:96px}
+.tour-workpanel .tour-modcard-name{grid-area:name;text-align:left}
+.tour-workpanel .tour-modpicks{grid-area:picks;margin-top:0}
+.tour-modpick .tour-price{margin-left:auto;flex:none}
+.tour-workbox .tour-grid{margin-top:12px}
+.tour-workbox .tour-grid--live{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:520px){.tour-workbox .tour-grid--live{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tour-chip--elite{background:rgba(255,196,84,.18);border-color:rgba(255,196,84,.6);color:#ffe2a6}
+.tour-event-opts{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tour-event-opt{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(6,14,28,.5);border:1px solid rgba(255,255,255,.14)}
+.tour-event-opt.is-off{opacity:.7}
+.tour-event-opt>.tour-btn{flex:none;width:auto;min-width:0;white-space:nowrap}
+.tour-event-body{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.tour-event-face{flex:none;width:64px}
+.tour-event-face .tour-face{width:100%}
+@media (prefers-reduced-motion: reduce){
+  .tour-gacha-card{animation:none}
+}

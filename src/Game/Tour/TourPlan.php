@@ -42,13 +42,13 @@ require_once __DIR__ . '/../../../deck_validate.php';
 const TOUR_PLAN_LAYERS = [
     ['width' => 1, 'fixed' => ['sprint'], 'venue' => 'street', 'cpu' => 'easy', 'upgrades' => 0, 'stage' => [4],
         'shape' => ['M', 'M', 'M'], 'band' => [0.30, 0.70], 'coins' => 20, 'medals' => 20],
-    ['width' => 3, 'types' => ['sprint' => 60, 'encore' => 20, 'shop' => 20], 'venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 2, 'stage' => [5],
+    ['width' => 3, 'types' => ['sprint' => 50, 'encore' => 20, 'shop' => 15, 'gacha' => 15], 'venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 2, 'stage' => [5],
         'shape' => ['M', 'M', 'L'], 'band' => [0.25, 0.60], 'coins' => 25, 'medals' => 25],
-    ['width' => 3, 'types' => ['sprint' => 35, 'head' => 25, 'shop' => 20, 'rest' => 10, 'encore' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7],
+    ['width' => 3, 'types' => ['sprint' => 30, 'head' => 20, 'shop' => 15, 'event' => 15, 'rest' => 10, 'encore' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7],
         'shape' => ['M', 'M', 'M'], 'band' => [0.20, 0.55], 'coins' => 30, 'medals' => 30],
-    ['width' => 3, 'types' => ['head' => 40, 'sprint' => 20, 'shop' => 20, 'rest' => 20], 'venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4],
+    ['width' => 3, 'types' => ['head' => 30, 'sprint' => 15, 'elite' => 15, 'shop' => 15, 'workshop' => 15, 'rest' => 10], 'venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4],
         'shape' => ['M', 'M', 'L'], 'band' => [0.10, 0.40], 'coins' => 35, 'medals' => 40],
-    ['width' => 3, 'types' => ['head' => 45, 'shop' => 30, 'rest' => 25], 'venue' => 'stadium', 'cpu' => 'hard', 'upgrades' => 8, 'stage' => [9, 4],
+    ['width' => 3, 'types' => ['head' => 30, 'elite' => 20, 'shop' => 15, 'gacha' => 10, 'event' => 10, 'rest' => 15], 'venue' => 'stadium', 'cpu' => 'hard', 'upgrades' => 8, 'stage' => [9, 4],
         'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 40, 'medals' => 50],
     ['width' => 2, 'fixed' => ['shop', 'rest'], 'venue' => 'backstage', 'cpu' => 'normal', 'upgrades' => 0, 'stage' => [],
         'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 0, 'medals' => 0],
@@ -61,7 +61,9 @@ const TOUR_MAPS = 3;
 const TOUR_PLAN_MAP_CPU = ['easy' => 'normal', 'normal' => 'hard', 'hard' => 'hard'];
 /** ... its starter gets this many more upgrades per map, and Tour Medals pay this much more (percent per map). */
 const TOUR_PLAN_MAP_UPGRADES = 4;
-const TOUR_PLAN_MAP_MEDALS_PCT = 50;
+const TOUR_PLAN_MAP_MEDALS_PCT = 25;
+/** A later map pays this share (percent) of the first map's Coins, rounded to 5: a run of three maps pays 600 at most. */
+const TOUR_PLAN_MAP_COINS_PCT = 65;
 /** Cost cap of the one extra Member every opponent of a later map starts with on Stage. */
 const TOUR_PLAN_MAP_STAGE_EXTRA = 4;
 
@@ -75,6 +77,9 @@ function tourPlanMapLayers(int $map): array {
         foreach ($rows as $i => $row) {
             $row['cpu'] = TOUR_PLAN_MAP_CPU[(string)$row['cpu']] ?? 'hard';
             $row['medals'] = (int)round(intval($row['medals']) * (100 + TOUR_PLAN_MAP_MEDALS_PCT) / 100);
+            if ($m === 1) {
+                $row['coins'] = (int)(round(intval($row['coins']) * TOUR_PLAN_MAP_COINS_PCT / 100 / 5) * 5);
+            }
             if (!empty($row['stage']) || !isset($row['fixed']) || in_array('sprint', $row['fixed'], true)) {
                 $row['upgrades'] = intval($row['upgrades']) + TOUR_PLAN_MAP_UPGRADES;
                 if ($m === 1 && count($row['stage']) < count(TOUR_PLAN_STAGE_SLOTS)) {
@@ -82,7 +87,13 @@ function tourPlanMapLayers(int $map): array {
                 }
             }
             if (isset($row['types']['encore'])) {
-                $first = array_key_first(array_diff_key($row['types'], ['encore' => 1, 'shop' => 1, 'rest' => 1]));
+                $first = 'sprint';
+                foreach (array_keys($row['types']) as $k) {
+                    if ($k !== 'encore' && tourPlanIsMatchKind((string)$k)) {
+                        $first = (string)$k;
+                        break;
+                    }
+                }
                 $row['types'][$first] += $row['types']['encore'];
                 unset($row['types']['encore']);
             }
@@ -98,8 +109,25 @@ const TOUR_PLAN_HEAD = [
     'head' => ['p1' => 1, 'p2' => 1],
     'encore' => ['p1' => 2, 'p2' => 0],
     'boss' => ['p1' => 0, 'p2' => 1],
+    'elite' => ['p1' => 1, 'p2' => 1],
 ];
-const TOUR_PLAN_MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
+const TOUR_PLAN_MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
+/** An elite match: the CPU one tier up, this many more upgrades, one more Member on Stage; it pays this many times the Medals and an item. */
+const TOUR_PLAN_ELITE_UPGRADES = 4;
+const TOUR_PLAN_ELITE_MEDALS_X = 2;
+/** Single-use items that hinder the opponent of one match (id => shop price). */
+const TOUR_PLAN_ITEMS = ['stage_fright' => 40, 'power_cut' => 40, 'late_arrival' => 45];
+/** More shop stock: one more change reroll for the Intermission, and taking one Member out of the deck. */
+const TOUR_PLAN_SHOP_REROLL = 35;
+const TOUR_PLAN_SHOP_REMOVE = 40;
+/** A gacha stop: the first roll is free, each further roll costs this; at most this many rolls. */
+const TOUR_PLAN_GACHA = ['price' => 40, 'max' => 3];
+/** A workshop sells this many changes. */
+const TOUR_PLAN_WORKSHOP_MAX = 2;
+/** The events an event stop can hold. */
+const TOUR_PLAN_EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'];
+/** Stops that are not matches and are not used up at once: the run stays there until it leaves. */
+const TOUR_PLAN_VISIT_KINDS = ['gacha', 'workshop', 'event'];
 /** Share of a group's best-first list an opponent upgrade is drawn from. */
 const TOUR_PLAN_UPGRADE_TOP = 0.30;
 /** Redraws allowed per opponent when a pick would make the list illegal. */
@@ -178,6 +206,16 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
                 $node['stock'] = tourPlanShopStock($seed, $tag, $pool, $starterKey, $cardMap);
             } elseif ($kind === 'rest') {
                 $node['venue'] = 'rest';
+            } elseif ($kind === 'gacha') {
+                $node['venue'] = 'gacha';
+                $node['gacha'] = TOUR_PLAN_GACHA;
+            } elseif ($kind === 'workshop') {
+                $node['venue'] = 'workshop';
+                $node['workshop'] = ['max' => TOUR_PLAN_WORKSHOP_MAX];
+            } elseif ($kind === 'event') {
+                $node['venue'] = 'event';
+                $c = 0;
+                $node['event'] = ['id' => TOUR_PLAN_EVENTS[tcgRngDraw($seed, 'event:' . $tag, $c, count(TOUR_PLAN_EVENTS))]];
             } else {
                 $node['cpu_difficulty'] = (string)$row['cpu'];
                 $node['head'] = TOUR_PLAN_HEAD[$kind];
@@ -193,8 +231,21 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
                 } else {
                     $c = 0;
                     $node['first'] = tcgRngDraw($seed, 'first:' . $tag, $c, 2) === 1 ? 'p2' : 'p1';
-                    $node['opp'] = tourPlanOpponent($seed, $tag, $pool, $cardMap, $group, null, intval($row['upgrades'] ?? 0));
-                    $node['stage'] = tourPlanStageCards($node['opp']['main'], $cardMap, $row['stage'] ?? []);
+                    $upgrades = intval($row['upgrades'] ?? 0);
+                    $caps = array_values($row['stage'] ?? []);
+                    if ($kind === 'elite') {
+                        $node['cpu_difficulty'] = TOUR_PLAN_MAP_CPU[(string)$row['cpu']] ?? 'hard';
+                        $node['pay']['medals'] *= TOUR_PLAN_ELITE_MEDALS_X;
+                        $upgrades += TOUR_PLAN_ELITE_UPGRADES;
+                        if (count($caps) < count(TOUR_PLAN_STAGE_SLOTS)) {
+                            $caps[] = TOUR_PLAN_MAP_STAGE_EXTRA;
+                        }
+                        $ids = array_keys(TOUR_PLAN_ITEMS);
+                        $ci = 0;
+                        $node['elite'] = ['item' => (string)$ids[tcgRngDraw($seed, 'elite:' . $tag, $ci, count($ids))]];
+                    }
+                    $node['opp'] = tourPlanOpponent($seed, $tag, $pool, $cardMap, $group, null, $upgrades);
+                    $node['stage'] = tourPlanStageCards($node['opp']['main'], $cardMap, $caps);
                 }
                 if ($i < $last) {
                     $node['offer'] = tourPlanOffer($seed, 'offer:' . $tag, $pool, $starterKey, $cardMap, $row['shape'], $row['band'], $offered);
@@ -397,7 +448,15 @@ function tourPlanShopStock(string $seed, string $tag, array $pool, string $start
     foreach (array_slice($ids, 0, 2) as $id) {
         $perks[] = ['id' => (string)$id, 'price' => TOUR_PLAN_PERKS[$id]];
     }
-    return ['cards' => $cards, 'perks' => $perks, 'stamina' => TOUR_PLAN_SHOP_PRICES['stamina']];
+    $items = array_keys(TOUR_PLAN_ITEMS);
+    $ci = 0;
+    $item = (string)$items[tcgRngDraw($seed, 'shop:' . $tag . ':item', $ci, count($items))];
+    return [
+        'cards' => $cards, 'perks' => $perks, 'stamina' => TOUR_PLAN_SHOP_PRICES['stamina'],
+        'item' => ['id' => $item, 'price' => TOUR_PLAN_ITEMS[$item]],
+        'reroll' => TOUR_PLAN_SHOP_REROLL,
+        'remove' => TOUR_PLAN_SHOP_REMOVE,
+    ];
 }
 
 /** An opponent block for a starter exactly as printed (no upgrades). */

@@ -13,12 +13,19 @@ use PHPUnit\Framework\TestCase;
 final class TourModeGuardTest extends TestCase
 {
     private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
-        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll'];
+        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
     /** Members of the text families that are looked up by a value the server sends. */
     private const SERVER_VALUES = [
-        'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest'],
-        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest'],
-        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry'],
+        'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'event'],
+        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'event'],
+        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry', 'elite'],
+        'tier' => ['common', 'rare', 'top'],
+        'eventTitle' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
+        'eventText' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
+        'eventA' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
+        'eventB' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
+        'toolName' => ['stage_fright', 'power_cut', 'late_arrival'],
+        'toolDesc' => ['stage_fright', 'power_cut', 'late_arrival'],
         'difficulty' => ['easy', 'normal', 'hard'],
         'mod' => ['blade', 'heart', 'discount', 'score', 'easier'],
         'color' => ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'any'],
@@ -245,7 +252,7 @@ final class TourModeGuardTest extends TestCase
             $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
         }
         ksort($families);
-        $this->assertSame(['color', 'difficulty', 'kind', 'mod', 'stakes', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $this->assertSame(['color', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'kind', 'mod', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
         $expected = array_keys(self::SERVER_VALUES);
         sort($expected);
         $this->assertSame($expected, array_keys($families), 'SERVER_VALUES lists every family looked up by a server value');

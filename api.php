@@ -273,6 +273,8 @@ function tcgIsHostingerMatchWriteAction(string $action): bool {
         'tour_shop_leave' => true,
         'tour_mod_pick' => true,
         'tour_mod_reroll' => true,
+        'tour_stop_act' => true,
+        'tour_item_use' => true,
         'tour_meta' => true,
     ];
     return isset($blocked[$action]);
@@ -345,6 +347,8 @@ try {
         case 'tour_shop_leave': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourShopLeave($body)); break;
         case 'tour_mod_pick': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourModPick($body)); break;
         case 'tour_mod_reroll': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourModReroll($body)); break;
+        case 'tour_stop_act': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourStopAct($body)); break;
+        case 'tour_item_use': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourItemUse($body)); break;
         case 'tour_meta': require_once __DIR__ . '/src/Game/Tour/TourApi.php'; echo json_encode(apiTourMeta($body)); break;
         case 'replay_export': echo json_encode(apiReplayExport($body)); break;
         case 'replay_start':  echo json_encode(apiReplayStart($body)); break;

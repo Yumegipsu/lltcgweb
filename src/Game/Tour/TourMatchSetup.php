@@ -25,6 +25,8 @@ require_once __DIR__ . '/TourRun.php';
 
 /** Cards dealt as the opening hand. The newest drafted card is placed among them. */
 const TOUR_OPENING_HAND = 6;
+/** Cards the Stage Fright item takes out of the opponent's opening hand. */
+const TOUR_ITEM_STAGE_FRIGHT_CARDS = 2;
 /** Main-deck cards of the player in an Encore room: 12 stacked cards and 40 below them. */
 const TOUR_ENCORE_DECK_SIZE = 52;
 const TOUR_ENCORE_TURN = 3;
@@ -293,9 +295,15 @@ function tourBuildRoom(array $run, array $cardsData): array {
         'p2' => tourBankSuccessLives($p2Main, intval($ps['head']['p2'] ?? 0), $cardMap),
     ];
 
+    // Items set against this opponent: Late Arrival keeps its last starting Member in the deck.
+    $armed = tourRunArmed($run);
+    $oppStage = array_values($ps['stage'] ?? []);
+    if (in_array('late_arrival', $armed, true) && $oppStage) {
+        array_pop($oppStage);
+    }
     // Members the opponent starts with on Stage leave its deck list.
     $p2Stage = [];
-    foreach ($ps['stage'] ?? [] as $st) {
+    foreach ($oppStage as $st) {
         $no = (string)($st['card'] ?? '');
         $slot = (string)($st['slot'] ?? '');
         $at = $no !== '' ? array_search($no, $p2Main, true) : false;
@@ -375,6 +383,18 @@ function tourBuildRoom(array $run, array $cardsData): array {
         foreach ($drawn as $card) {
             $state['players']['p1']['hand'][] = $card;
         }
+    }
+    // Stage Fright: two cards of the opponent's opening hand go back under its deck. Power Cut: it
+    // starts with one Energy less.
+    if (in_array('stage_fright', $armed, true)) {
+        $back = array_splice($state['players']['p2']['hand'], -min(TOUR_ITEM_STAGE_FRIGHT_CARDS, count($state['players']['p2']['hand'])));
+        foreach ($back as $card) {
+            $state['players']['p2']['main_deck'][] = $card;
+        }
+    }
+    if (in_array('power_cut', $armed, true) && !empty($state['players']['p2']['energy_zone'])) {
+        $e = array_pop($state['players']['p2']['energy_zone']);
+        $state['players']['p2']['energy_deck'][] = $e;
     }
     // The CPU keeps its seeded opening hand; the match starts when the player has mulliganed.
     $state['players']['p2']['ready_mulligan'] = true;

@@ -18,7 +18,8 @@
     "how4": "Spend Tour Medals at a Merch Booth on cards, Stamina and upgrades. A Backstage stop gives 1 Stamina back.",
     "how5": "Tour Medals you still have when a Tour ends are kept. They buy upgrades that last.",
     "upgrades": "Upgrades",
-    "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour."
+    "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour.",
+    "how7": "Gacha, Workshop and Event stops change your deck along the way. Elite matches are harder and win you items to use against an opponent."
   },
   "setup": {
     "title": "Choose your deck",
@@ -90,7 +91,10 @@
     "oppStage": "The opponent starts with {n} Members on Stage.",
     "shopDesc": "Spend Tour Medals on new cards, Stamina and upgrades for this Tour.",
     "restDesc": "Get 1 Stamina back. With full Stamina you get Tour Medals instead.",
-    "leg": "Map {n} of {total}"
+    "leg": "Map {n} of {total}",
+    "gachaDesc": "Roll for a card of a random rarity. The first roll is free.",
+    "workshopDesc": "Pay Tour Medals to change a card of your choice.",
+    "eventDesc": "Something happens here. You choose between two outcomes."
   },
   "venue": {
     "street": "Street Live",
@@ -101,22 +105,30 @@
     "hall": "Concert Hall",
     "stadium": "Stadium",
     "shop": "Merch Booth",
-    "rest": "Backstage"
+    "rest": "Backstage",
+    "gacha": "Gacha Corner",
+    "workshop": "Workshop",
+    "event": "Surprise"
   },
   "kind": {
     "sprint": "Quick match",
     "head": "Match",
     "encore": "Encore challenge",
-    "boss": "Final match",
+    "boss": "Headliner match",
     "shop": "Shop",
-    "rest": "Rest stop"
+    "rest": "Rest stop",
+    "elite": "Elite match",
+    "gacha": "Gacha",
+    "workshop": "Workshop",
+    "event": "Event"
   },
   "stakes": {
     "sprint": "Both sides start with 2 Success Lives. The next Success Live wins.",
     "encore": "One turn. Play a Member from your hand, then clear the Live in your hand.",
     "head": "Both sides start with 1 Success Live. First to 3 wins.",
     "boss": "The headliner starts with 1 Success Live and 1 extra Energy. First to 3 wins.",
-    "bossRetry": "You can try the Dome again while you have Stamina."
+    "bossRetry": "You can try the Dome again while you have Stamina.",
+    "elite": "A stronger opponent with 1 more Member on Stage. Both sides start with 1 Success Live. First to 3 wins."
   },
   "reward": {
     "win": "Win: choose 1 of 3 new cards",
@@ -125,7 +137,8 @@
     "winPay": "Win: {coins} Coins, {medals} Tour Medals and 1 of 3 new cards",
     "winPayGuest": "Win: {medals} Tour Medals and 1 of 3 new cards",
     "winBossPay": "Win: {coins} Coins, {medals} Tour Medals and your Tour is complete",
-    "winBossPayGuest": "Win: {medals} Tour Medals and your Tour is complete"
+    "winBossPayGuest": "Win: {medals} Tour Medals and your Tour is complete",
+    "elitePrize": "Winning also gives you an item: {name}"
   },
   "rest": {
     "stamina": "Backstage: +1 Stamina",
@@ -175,10 +188,10 @@
     "details": "Card details"
   },
   "shop": {
-    "sub": "Spend Tour Medals on cards, Stamina and upgrades for this Tour.",
+    "sub": "Spend Tour Medals on cards, Stamina, upgrades and items for this Tour.",
     "cards": "Cards",
     "cardsHint": "A card you buy replaces one card in your deck.",
-    "extras": "Stamina and upgrades",
+    "extras": "Stamina, upgrades and items",
     "buy": "Buy",
     "buyCard": "Buy this card",
     "buyAria": "Buy {name} for {n} Tour Medals",
@@ -195,7 +208,20 @@
     "leave": "Leave shop",
     "leaveTitle": "Leave without buying?",
     "leaveBody": "You have enough Tour Medals to buy something here. You cannot come back to this Merch Booth.",
-    "stay": "Keep shopping"
+    "stay": "Keep shopping",
+    "rerollName": "Reroll",
+    "rerollDesc": "1 more reroll for the Intermission. You have {n}.",
+    "boughtReroll": "+1 reroll",
+    "removeName": "Remove a card",
+    "removeDesc": "Take 1 Member out of your deck for the rest of this Tour.",
+    "removePick": "Choose a card to remove",
+    "removeTitle": "Remove this card?",
+    "removeBody": "{card} leaves your deck for the rest of this Tour.",
+    "removeYes": "Remove",
+    "removeNo": "Keep it",
+    "removed": "{card} was removed from your deck.",
+    "bagFull": "Your item bag is full",
+    "removeNone": "Your deck cannot get any smaller"
   },
   "intermission": {
     "title": "Intermission",
@@ -317,5 +343,91 @@
     "replaceInvalid": "That card cannot be replaced. Choose another one.",
     "upgradeMaxed": "That upgrade is already at its top level.",
     "pickInvalid": "That change is no longer on offer."
+  },
+  "tier": {
+    "common": "Common",
+    "rare": "Rare",
+    "top": "Top rare"
+  },
+  "gacha": {
+    "sub": "Roll for a card. Put it in your deck in place of another card, or roll again.",
+    "hint": "Your first roll here is free.",
+    "again": "Roll again, or leave.",
+    "roll": "Roll",
+    "rollFree": "Roll (free)",
+    "rollAgain": "Roll again",
+    "rollNote": "Rolling again gives up this card.",
+    "left": "Rolls left: {n}.",
+    "none": "No rolls left here.",
+    "guest": "Guest from another group",
+    "take": "Add to deck",
+    "leave": "Leave",
+    "leaveTitle": "Leave without this card?",
+    "leaveBody": "The card you rolled is lost when you leave.",
+    "stay": "Stay"
+  },
+  "workshop": {
+    "sub": "Buy a change for any card in your deck. It lasts for the rest of this Tour.",
+    "left": "Changes left here: {n}.",
+    "hint": "Tap a card, then choose its change.",
+    "none": "This Workshop has nothing more to sell.",
+    "buy": "Buy change",
+    "leave": "Leave"
+  },
+  "event": {
+    "choose": "Choose",
+    "cannot": "You cannot choose this right now.",
+    "gotStamina": "+1 Stamina",
+    "lostStamina": "−1 Stamina",
+    "gotMedals": "+{n} Tour Medals",
+    "lostMedals": "−{n} Tour Medals",
+    "gotItem": "New item: {name}",
+    "wagerWin": "You won the bet!",
+    "wagerLose": "You lost the bet."
+  },
+  "eventTitle": {
+    "fan_letter": "A fan letter",
+    "overtime": "Overtime rehearsal",
+    "vendor": "Street vendor",
+    "wager": "Backstage bet",
+    "clearout": "Packing light"
+  },
+  "eventText": {
+    "fan_letter": "A letter from a fan is waiting for you at the venue.",
+    "overtime": "The hall is free for one more hour. Extra practice is tiring, but it would make one of your Lives stronger.",
+    "vendor": "A vendor outside the venue sells something that would trouble your next opponent.",
+    "wager": "A stagehand offers you a bet on a coin toss.",
+    "clearout": "The tour bus is full. You could leave one card behind."
+  },
+  "eventA": {
+    "fan_letter": "Take it to heart: +1 Stamina ({n} Tour Medals if your Stamina is full)",
+    "overtime": "Practice: −1 Stamina, and {card} scores 1 more",
+    "vendor": "Buy {item} for {n} Tour Medals",
+    "wager": "Bet {n} Tour Medals: get {prize} back if you win, lose them if not",
+    "clearout": "Leave {card} behind: it is out of your deck for the rest of this Tour"
+  },
+  "eventB": {
+    "fan_letter": "Get inspired: +1 reroll for the Intermission",
+    "overtime": "Rest instead: +{n} Tour Medals",
+    "vendor": "Walk past",
+    "wager": "Decline",
+    "clearout": "Keep everything: +{n} Tour Medals"
+  },
+  "toolName": {
+    "stage_fright": "Stage Fright",
+    "power_cut": "Power Cut",
+    "late_arrival": "Late Arrival"
+  },
+  "toolDesc": {
+    "stage_fright": "The opponent starts with 2 fewer cards in hand.",
+    "power_cut": "The opponent starts with 1 less Energy.",
+    "late_arrival": "The opponent starts with 1 fewer Member on Stage."
+  },
+  "items": {
+    "title": "Your items",
+    "sub": "Use an item against this opponent. It is used up when the match ends.",
+    "use": "Use",
+    "on": "In use",
+    "bag": "Items"
   }
 }

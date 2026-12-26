@@ -63,7 +63,7 @@ final class TourRunFlowTest extends TestCase
         $run = $resp['run'];
         $this->assertSame([
             'run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label',
-            'stamina', 'stamina_max', 'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'wallet', 'bank',
+            'stamina', 'stamina_max', 'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'event', 'items', 'armed', 'wallet', 'bank',
             'perks', 'meta', 'deck', 'swaps', 'draft', 'room', 'last_result', 'coins', 'created_at', 'updated_at',
         ], array_keys($run));
         $this->assertMatchesRegularExpression('/^[0-9A-F]{12}$/', $run['run_id']);
@@ -77,7 +77,7 @@ final class TourRunFlowTest extends TestCase
         $this->assertNull($run['last_result']);
         $this->assertNull($run['route']);
         $this->assertNull($run['shop']);
-        $this->assertSame(['earned' => 0, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null, 'run_cap' => 300], $run['coins']);
+        $this->assertSame(['earned' => 0, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null, 'run_cap' => 600], $run['coins']);
         $this->assertSame(['have' => 0, 'earned' => 0, 'spent' => 0, 'advance' => 0], $run['wallet']);
         $this->assertSame(['amount' => 0, 'granted' => 0, 'balance' => null], $run['bank']);
         $this->assertSame([], $run['perks']);
@@ -680,7 +680,7 @@ final class TourRunFlowTest extends TestCase
         }
         $this->assertGreaterThanOrEqual(110 + 20, $coins);
         $this->assertLessThanOrEqual(260, $coins);
-        $this->assertSame(['earned' => $coins, 'state' => 'guest', 'granted' => 0, 'capped' => false, 'balance' => null, 'run_cap' => 300], $final['coins']);
+        $this->assertSame(['earned' => $coins, 'state' => 'guest', 'granted' => 0, 'capped' => false, 'balance' => null, 'run_cap' => 600], $final['coins']);
         // Medals: the matches won, plus 20 for a rest stop taken at full Stamina. A guest keeps none.
         $rests = count(array_filter($final['stops'], static fn(array $r): bool => $r['kind'] === 'rest'));
         $this->assertSame($medals + 20 * $rests, $final['wallet']['earned']);
@@ -780,6 +780,17 @@ final class TourRunFlowTest extends TestCase
                         $this->assertTrue($check['valid'], "$label: the deck is legal after shopping");
                         \tourRunShopLeave($run, $stop);
                         $seen['shop']++;
+                    } elseif (in_array($run['stage'], ['gacha', 'workshop'], true)) {
+                        // The new stops are walked through here; TourStopsTest plays them.
+                        $this->assertSame($run['stage'], $run['plan']['stops'][$stop]['kind'], $label);
+                        $this->assertNotNull($view[$run['stage']], $label);
+                        \tourRunShopLeave($run, $stop);
+                    } elseif ($run['stage'] === 'event') {
+                        $this->assertNotNull($view['event'], $label);
+                        $before = [$run['stamina'], count($run['deck']['main'])];
+                        \tourRunEventPick($run, $stop, 1);
+                        $this->assertSame($before, [$run['stamina'], count($run['deck']['main'])], "$label: the second option never costs Stamina or a card");
+                        $medals += $run['last_result']['medals_delta'];
                     } elseif ($run['stage'] === 'draft') {
                         $pick = mt_rand(-1, 2);
                         \tourRunDraftPick($run, $stop, $pick, $pick < 0 ? -1 : $view['draft']['suggest'][$pick]);
