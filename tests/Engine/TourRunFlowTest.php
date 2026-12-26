@@ -62,13 +62,13 @@ final class TourRunFlowTest extends TestCase
         $this->tourAssertCleanAnswer($resp);
         $run = $resp['run'];
         $this->assertSame([
-            'run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label',
+            'run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label',
             'stamina', 'stamina_max', 'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank',
             'perks', 'meta', 'deck', 'swaps', 'draft', 'room', 'last_result', 'coins', 'created_at', 'updated_at',
         ], array_keys($run));
         $this->assertMatchesRegularExpression('/^[0-9A-F]{12}$/', $run['run_id']);
         // The first layer has one node, so the run already stands on it.
-        $this->assertSame(['active', 'ready', 0, 0, 3, 3, 7, false, 'liella'],
+        $this->assertSame(['active', 'ready', 0, 0, 3, 3, 10, false, 'liella'],
             [$run['status'], $run['stage'], $run['stop'], $run['attempt'], $run['stamina'], $run['stamina_max'], $run['total'], $run['signed_in'], $run['starter']]);
         $this->assertCount(60, $run['deck']['main']);
         $this->assertCount(12, $run['deck']['energy']);
@@ -84,12 +84,12 @@ final class TourRunFlowTest extends TestCase
         $this->assertSame(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0, 'rehearsal_pct' => 0], $run['meta']);
 
         // One row per layer: the node taken there, "route" while nothing is chosen.
-        $this->assertSame(['sprint', 'route', 'route', 'route', 'route', 'route', 'route'], array_column($run['stops'], 'kind'));
-        $this->assertSame(['street', '', '', '', '', '', ''], array_column($run['stops'], 'venue'));
-        $this->assertSame(['current', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked'], array_column($run['stops'], 'state'));
+        $this->assertSame(array_merge(['sprint'], array_fill(0, 9, 'route')), array_column($run['stops'], 'kind'));
+        $this->assertSame(array_merge(['street'], array_fill(0, 9, '')), array_column($run['stops'], 'venue'));
+        $this->assertSame(array_merge(['current'], array_fill(0, 9, 'locked')), array_column($run['stops'], 'state'));
         $this->assertSame(['index', 'kind', 'venue', 'state', 'pay', 'stage', 'my_stage', 'cpu_difficulty', 'head', 'opp'], array_keys($run['stops'][0]));
         $this->assertSame(['group', 'starter', 'deck_label', 'aces'], array_keys($run['stops'][0]['opp']));
-        $this->assertSame(['coins' => 20, 'medals' => 20], $run['stops'][0]['pay']);
+        $this->assertSame(['coins' => 10, 'medals' => 30], $run['stops'][0]['pay']);
         $this->assertSame(['sure' => false, 'chance' => 0], $run['stops'][0]['my_stage']);
         $this->assertSame(['index', 'kind', 'venue', 'state'], array_keys($run['stops'][1]), 'a layer not reached shows nothing of what is coming');
 
@@ -98,7 +98,7 @@ final class TourRunFlowTest extends TestCase
         $this->assertSame(2, $stored['v']);
         $this->assertSame([0], $stored['path']);
         $this->assertSame(['layers'], array_keys($run['map']));
-        $this->assertSame([1, 3, 3, 3, 3, 2, 1], array_map('count', $run['map']['layers']));
+        $this->assertSame([1, 3, 3, 3, 3, 3, 3, 3, 2, 1], array_map('count', $run['map']['layers']));
         foreach ($run['map']['layers'] as $i => $nodes) {
             foreach ($nodes as $lane => $node) {
                 $plan = $stored['plan']['layers'][$i][$lane];
@@ -134,14 +134,14 @@ final class TourRunFlowTest extends TestCase
 
     public function testNewRunFailures(): void
     {
-        $this->fail200(\apiTourNew([]), 'deck_required');
-        $this->fail200(\apiTourNew(['deck' => 'no_such_deck']), 'deck_required');
-        $this->fail200(\apiTourNew(['seed' => '!!']), 'seed_invalid');
+        $this->fail200($this->tourApiNew([]), 'deck_required');
+        $this->fail200($this->tourApiNew(['deck' => 'no_such_deck']), 'deck_required');
+        $this->fail200($this->tourApiNew(['seed' => '!!']), 'seed_invalid');
         $good = \tourSeedEncode(1, 'muse', 77);
         $last = substr($good, -1);
         $bad = substr($good, 0, -1) . ($last === '2' ? '3' : '2');
-        $this->fail200(\apiTourNew(['seed' => $bad]), 'seed_checksum');
-        $this->fail200(\apiTourNew(['seed' => '9' . substr($good, 1)]), 'seed_version');
+        $this->fail200($this->tourApiNew(['seed' => $bad]), 'seed_checksum');
+        $this->fail200($this->tourApiNew(['seed' => '9' . substr($good, 1)]), 'seed_version');
     }
 
     /** Item 2: choosing the way. Only the lanes the last node leads to are accepted. */
@@ -419,9 +419,9 @@ final class TourRunFlowTest extends TestCase
         $run = $this->tourRun($cred);
         $this->assertSame(['active', 'draft', 0, 3], [$run['status'], $run['stage'], $run['stop'], $run['stamina']]);
         $this->assertNull($run['room']);
-        $this->assertSame(['coins' => 20, 'medals' => 20], $run['plan']['stops'][0]['pay']);
-        $this->assertSame(20, $run['coins']['earned']);
-        $this->assertSame(['advance' => 0, 'earned' => 20, 'spent' => 0], $run['wallet']);
+        $this->assertSame(['coins' => 10, 'medals' => 30], $run['plan']['stops'][0]['pay']);
+        $this->assertSame(10, $run['coins']['earned']);
+        $this->assertSame(['advance' => 0, 'earned' => 30, 'spent' => 0], $run['wallet']);
         $this->assertCount(1, $run['results']);
         $this->assertSame(['stop' => 0, 'attempt' => 0, 'kind' => 'sprint', 'won' => true, 'end_reason' => 'game', 'room_id' => $start['room_id']],
             array_intersect_key($run['results'][0], array_flip(['stop', 'attempt', 'kind', 'won', 'end_reason', 'room_id'])));
@@ -432,13 +432,13 @@ final class TourRunFlowTest extends TestCase
         $this->assertSame(['success', 'run'], array_keys($state));
         $view = $state['run'];
         $this->assertSame('draft', $view['stage']);
-        $this->assertSame(['stop' => 0, 'kind' => 'sprint', 'won' => true, 'stamina_delta' => 0, 'coins_delta' => 20, 'medals_delta' => 20, 'turns' => $end['turn'], 'voided' => false], $view['last_result']);
+        $this->assertSame(['stop' => 0, 'kind' => 'sprint', 'won' => true, 'stamina_delta' => 0, 'coins_delta' => 10, 'medals_delta' => 30, 'turns' => $end['turn'], 'voided' => false], $view['last_result']);
         $this->assertSame('won', $view['stops'][0]['state']);
         $this->assertSame('locked', $view['stops'][1]['state']);
         $this->assertNull($view['room']);
         $this->assertNull($view['route'], 'the way on is chosen after the pick');
-        $this->assertSame(['have' => 20, 'earned' => 20, 'spent' => 0, 'advance' => 0], $view['wallet']);
-        $this->assertSame(['amount' => 20, 'granted' => 0, 'balance' => null], $view['bank'], 'what the run would keep if it ended now');
+        $this->assertSame(['have' => 30, 'earned' => 30, 'spent' => 0, 'advance' => 0], $view['wallet']);
+        $this->assertSame(['amount' => 30, 'granted' => 0, 'balance' => null], $view['bank'], 'what the run would keep if it ended now');
         $this->assertSame(['stop', 'offer', 'suggest', 'legal'], array_keys($view['draft']));
         $this->assertSame(0, $view['draft']['stop']);
         $this->assertCount(3, $view['draft']['offer']);
@@ -447,8 +447,8 @@ final class TourRunFlowTest extends TestCase
         // A second settle of the same finished room changes nothing.
         \tourRunSettleByRoom(\loadGame($start['room_id']));
         $this->assertSame($seq, $this->tourRun($cred)['seq']);
-        $this->assertSame(20, $this->tourRun($cred)['coins']['earned']);
-        $this->assertSame(20, $this->tourRun($cred)['wallet']['earned']);
+        $this->assertSame(10, $this->tourRun($cred)['coins']['earned']);
+        $this->assertSame(30, $this->tourRun($cred)['wallet']['earned']);
 
         // Starting the next match is refused until the pick is made.
         $this->fail200(\apiTourMatchStart($cred), 'stage_mismatch');
@@ -470,7 +470,7 @@ final class TourRunFlowTest extends TestCase
         $start = $this->tourStart($cred);
         $this->tourFinishByJudgePick($start);
         $run = $this->tourRun($cred);
-        $this->assertSame(['active', 'draft', 0, 3, 20, 20], [$run['status'], $run['stage'], $run['stop'], $run['stamina'], $run['coins']['earned'], $run['wallet']['earned']]);
+        $this->assertSame(['active', 'draft', 0, 3, 10, 30], [$run['status'], $run['stage'], $run['stop'], $run['stamina'], $run['coins']['earned'], $run['wallet']['earned']]);
         $this->assertNull($run['room']);
         $this->assertSame('game', $run['results'][0]['end_reason']);
         // Late requests for the finished room change nothing.
@@ -666,19 +666,19 @@ final class TourRunFlowTest extends TestCase
         $run = $this->tourRun($cred);
         [$coins, $medals] = $this->tourWonPay($run);
 
-        $this->assertSame(['cleared', 'done', 6, 1, 2], [$final['status'], $final['stage'], $final['stop'], $final['attempt'], $final['stamina']]);
-        $this->assertSame(7, $final['total']);
+        $this->assertSame(['cleared', 'done', 9, 1, 2], [$final['status'], $final['stage'], $final['stop'], $final['attempt'], $final['stamina']]);
+        $this->assertSame(10, $final['total']);
         foreach ($final['stops'] as $i => $row) {
             $this->assertSame(\tourPlanIsMatchKind($row['kind']) ? 'won' : 'visited', $row['state'], "layer $i ({$row['kind']})");
             $this->assertSame($run['plan']['layers'][$i][$run['path'][$i]]['kind'], $row['kind']);
         }
-        $this->assertCount(7, $run['path'], 'one node taken in every layer');
+        $this->assertCount(10, $run['path'], 'one node taken in every layer');
         foreach ($run['path'] as $i => $lane) {
             if ($i > 0) {
                 $this->assertContains($lane, $run['plan']['layers'][$i - 1][$run['path'][$i - 1]]['next'], "layer $i was reached along a path");
             }
         }
-        $this->assertGreaterThanOrEqual(110 + 20, $coins);
+        $this->assertGreaterThanOrEqual(110 + 10, $coins);
         $this->assertLessThanOrEqual(260, $coins);
         $this->assertSame(['earned' => $coins, 'state' => 'guest', 'granted' => 0, 'capped' => false, 'balance' => null, 'run_cap' => 600], $final['coins']);
         // Medals: the matches won, plus 20 for a rest stop taken at full Stamina. A guest keeps none.
@@ -690,7 +690,7 @@ final class TourRunFlowTest extends TestCase
         $this->assertNull($final['room']);
         $this->assertNull($final['draft']);
         $this->assertNull($final['route']);
-        $this->assertSame(['stop' => 6, 'kind' => 'boss', 'won' => true, 'stamina_delta' => 0, 'coins_delta' => 110, 'medals_delta' => 100], array_slice($final['last_result'], 0, 6));
+        $this->assertSame(['stop' => 9, 'kind' => 'boss', 'won' => true, 'stamina_delta' => 0, 'coins_delta' => 110, 'medals_delta' => 150], array_slice($final['last_result'], 0, 6));
         foreach ($final['map']['layers'] as $i => $nodes) {
             foreach ($nodes as $lane => $node) {
                 $this->assertSame($run['path'][$i] === $lane ? 'done' : 'off', $node['state'], "node $i-$lane of an ended run");
@@ -698,7 +698,7 @@ final class TourRunFlowTest extends TestCase
         }
 
         $this->assertSame([false, true], array_slice(array_column($run['results'], 'won'), -2));
-        $this->assertSame([6, 6], array_slice(array_column($run['results'], 'stop'), -2));
+        $this->assertSame([9, 9], array_slice(array_column($run['results'], 'stop'), -2));
         $this->assertSame([0, 1], array_slice(array_column($run['results'], 'attempt'), -2));
         $this->assertNotContains(false, array_slice(array_column($run['results'], 'won'), 0, -2));
         $this->fail200(\apiTourMatchStart($cred), 'run_over');
@@ -751,7 +751,7 @@ final class TourRunFlowTest extends TestCase
                     if ($run['stage'] === 'route') {
                         $options = \tourRunOptions($run, $stop);
                         $this->assertGreaterThanOrEqual(1, count($options), $label);
-                        $this->assertTrue($stop > 0 && $stop < 6, "$label: the first and the last node are stepped onto without asking");
+                        $this->assertTrue($stop > 0 && $stop < count($view['map']['layers']) - 1, "$label: the first and the last node are stepped onto without asking");
                         $seen['single'] += count($options) === 1 ? 1 : 0;
                         $this->assertSame($options, $view['route']['options'], $label);
                         $this->assertSame($options, $open, "$label: the open nodes of the map are the options");
@@ -834,8 +834,8 @@ final class TourRunFlowTest extends TestCase
                 $this->assertContains($run['status'], ['cleared', 'failed'], $label);
                 $this->assertSame(['done', 'guest', null], [$run['stage'], $run['coins']['state'], $run['room']], $label);
                 if ($run['status'] === 'cleared') {
-                    $this->assertSame([6, true], [$run['stop'], end($run['results'])['won']], $label);
-                    $this->assertCount(7, $run['path'], $label);
+                    $this->assertSame([9, true], [$run['stop'], end($run['results'])['won']], $label);
+                    $this->assertCount(10, $run['path'], $label);
                     $this->assertGreaterThan(0, $run['stamina'], $label);
                 } else {
                     $this->assertSame([0, false], [$run['stamina'], end($run['results'])['won']], $label);
@@ -868,7 +868,7 @@ final class TourRunFlowTest extends TestCase
         $row = $view['stops'][0];
         $this->assertSame('current', $row['state']);
         $this->assertSame(1, $row['attempts_lost']);
-        $this->assertSame(['p1' => 0, 'p2' => 1], $row['head']);
+        $this->assertSame(['p1' => 0, 'p2' => 0], $row['head'], 'the boss of the first map starts level');
         $this->assertSame(['stage_card', 'extra_energy'], array_keys($row['boss']));
         $this->assertSame(['center', 'left'], array_column($row['stage'], 'slot'));
         $this->assertSame($row['boss']['stage_card'], $row['stage'][0]['card']);
@@ -998,8 +998,8 @@ final class TourRunFlowTest extends TestCase
             }
             $run = $this->tourRun($cred);
             $this->assertCount(1, $run['results'], $via);
-            $this->assertSame(20, $run['coins']['earned'], $via);
-            $this->assertSame(20, $run['wallet']['earned'], $via);
+            $this->assertSame(10, $run['coins']['earned'], $via);
+            $this->assertSame(30, $run['wallet']['earned'], $via);
         }
     }
 
@@ -1208,10 +1208,10 @@ final class TourRunFlowTest extends TestCase
     {
         [$cred] = $this->tourNew(['deck' => 'muse']);
         for ($i = 0; $i < 19; $i++) {
-            $this->assertTrue(\apiTourNew(['deck' => 'muse'])['success']);
+            $this->assertTrue($this->tourApiNew(['deck' => 'muse'])['success']);
         }
         try {
-            \apiTourNew(['deck' => 'muse']);
+            $this->tourApiNew(['deck' => 'muse']);
             $this->fail('the 21st run from one address is refused');
         } catch (\Exception $e) {
             $this->assertSame(429, $e->getCode());

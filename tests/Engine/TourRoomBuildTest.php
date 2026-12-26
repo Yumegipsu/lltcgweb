@@ -171,7 +171,7 @@ final class TourRoomBuildTest extends TestCase
     /** Item 11 and item 4: Sprint, head start and boss rooms, on every match node of real maps. */
     public function testMatchRoomsForEveryNodeKind(): void
     {
-        $head = ['sprint' => [2, 2], 'head' => [1, 1], 'boss' => [0, 1], 'elite' => [1, 1]];
+        $head = ['sprint' => [2, 2], 'head' => [1, 1], 'boss' => [0, 0], 'elite' => [1, 1]]; // the first map's boss starts level
         $built = ['sprint' => 0, 'head' => 0, 'boss' => 0, 'elite' => 0];
         $twoOnStage = 0;
         foreach (TOUR_SEED_STARTERS as $s => $starter) {

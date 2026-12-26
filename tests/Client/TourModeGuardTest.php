@@ -18,7 +18,7 @@ final class TourModeGuardTest extends TestCase
     private const SERVER_VALUES = [
         'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'studio', 'event'],
         'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'studio', 'event'],
-        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry', 'bossNoRetry', 'elite'],
+        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossEven', 'bossRetry', 'bossNoRetry', 'elite'],
         'tier' => ['common', 'rare', 'top'],
         'eventTitle' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
         'eventText' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],

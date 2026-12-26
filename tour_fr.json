@@ -24,7 +24,7 @@
   "setup": {
     "title": "Choisissez votre deck",
     "seedLabel": "Code de Tournée (facultatif)",
-    "seedHint": "Laissez vide pour une nouvelle Tournée, ou entrez le code d'un ami pour jouer la même.",
+    "seedHint": "Laissez vide pour une nouvelle Tournée. Une Tournée commencée avec un code ne donne pas de Pièces et ne conserve pas de Médailles de Tournée. Le code d'une nouvelle Tournée s'affiche quand elle se termine.",
     "seedPlaceholder": "XXXX-XXXX",
     "seedOk": "Code accepté. Deck de cette Tournée : {deck}",
     "seedBad": "Ce code est incomplet ou contient une faute de frappe.",
@@ -73,7 +73,8 @@
     "medalsAria": "{n} Médailles de Tournée",
     "perks": "Améliorations de cette Tournée",
     "myStageSure": "Vous commencez avec un Membre sur la Scène.",
-    "myStageChance": "{n} % de chances de commencer avec un Membre sur la Scène."
+    "myStageChance": "{n} % de chances de commencer avec un Membre sur la Scène.",
+    "fromCode": "Commencée avec un code : cette Tournée ne donne pas de Pièces et ne conserve pas de Médailles de Tournée."
   },
   "map": {
     "title": "Carte de la Tournée",
@@ -130,6 +131,7 @@
     "encore": "Un seul tour. Jouez un Membre de votre main, puis réussissez le Live de votre main.",
     "head": "Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne.",
     "boss": "La tête d'affiche commence avec 1 Live réussi et 1 Énergie supplémentaire. Le premier à 3 gagne.",
+    "bossEven": "La tête d'affiche commence avec 1 Énergie supplémentaire. Le premier à 3 Lives réussis gagne.",
     "bossRetry": "Vous pouvez retenter le Dôme tant qu'il vous reste de l'Endurance.",
     "elite": "Un adversaire plus fort, avec 1 Membre de plus sur la Scène. Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne.",
     "bossNoRetry": "Projecteur : perdre ce match met fin à votre Tournée."
@@ -325,7 +327,8 @@
     "medalsBalance": "Vous avez maintenant {n} Médailles de Tournée.",
     "medalsNone": "Pas de Médailles de Tournée à conserver cette fois.",
     "medalsGuest": "Connectez-vous avant votre prochaine Tournée pour conserver vos Médailles de Tournée.",
-    "toUpgrades": "Dépenser mes Médailles de Tournée en améliorations"
+    "toUpgrades": "Dépenser mes Médailles de Tournée en améliorations",
+    "coinsCode": "Cette Tournée a été commencée avec un code : elle ne donne pas de Pièces et ne conserve pas de Médailles de Tournée."
   },
   "error": {
     "generic": "Une erreur s'est produite. Veuillez réessayer.",

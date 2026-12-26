@@ -250,6 +250,11 @@ function tourRunChoose(array &$run, int $stop, int $lane): void {
     tourRunTakeNode($run, $stop, $lane);
 }
 
+/** @internal tests fix the code the next new Tours get (null: a random code again). */
+function tourRunPinCode(?string $code): void {
+    $GLOBALS['__tcg_tour_pin_code'] = $code;
+}
+
 /**
  * Create and save a run.
  *
@@ -271,7 +276,11 @@ function tourRunNew(array $body): array {
         if ($deck === '' || !in_array($deck, $pool['starter_order'], true)) {
             throw new TourFail('deck_required');
         }
-        $seed = tourSeedEncode(TOUR_GEN, $deck, random_int(0, TOUR_SEED_N_MAX));
+        // Tests pin the code of a new Tour (tourRunPinCode); it is never read from the request.
+        $pinned = $GLOBALS['__tcg_tour_pin_code'] ?? null;
+        $seed = is_string($pinned) && $pinned !== ''
+            ? tourSeedDecode($pinned)['code']
+            : tourSeedEncode(TOUR_GEN, $deck, random_int(0, TOUR_SEED_N_MAX));
     }
 
     $uid = null;
@@ -332,6 +341,8 @@ function tourRunNew(array $body): array {
         'seq' => 0,
         'status' => 'active',
         'seed' => $seed,
+        // Started from a code the player entered: the map is known beforehand, so nothing leaves this run.
+        'from_code' => $rawSeed !== '',
         'gen' => TOUR_GEN,
         'uid' => ($uid !== null && $uid !== '') ? (string)$uid : null,
         'name' => tourCleanName(is_scalar($body['name'] ?? null) ? (string)$body['name'] : ''),
@@ -625,13 +636,17 @@ function tourRunView(array $run): array {
     }
 
     $coins = is_array($run['coins'] ?? null) ? $run['coins'] : [];
-    $seed = (string)($run['seed'] ?? '');
+    $fromCode = !empty($run['from_code']);
+    // The code of a new Tour stays hidden until the run is over: nobody restarts a map they have seen
+    // for its rewards. A run started from a code shows it (its player typed it in).
+    $seed = ((string)($run['status'] ?? 'active') !== 'active' || $fromCode) ? (string)($run['seed'] ?? '') : '';
 
     return [
         'run_id' => (string)($run['run_id'] ?? ''),
         'status' => (string)($run['status'] ?? 'active'),
         'seed' => $seed,
-        'seed_display' => tourSeedDisplay($seed),
+        'seed_display' => $seed !== '' ? tourSeedDisplay($seed) : '',
+        'from_code' => $fromCode,
         'gen' => intval($run['gen'] ?? TOUR_GEN),
         'signed_in' => !empty($run['uid']),
         // False when the request comes from another login than the one the run pays (see tourViewerSet).
@@ -730,7 +745,12 @@ function tourRunMarkPayoutDue(array &$run): void {
         return;
     }
     $run['bank'] = ['amount' => tourRunBankAmount($run), 'granted' => 0, 'balance' => null];
-    if (trim((string)($run['uid'] ?? '')) === '') {
+    if (!empty($run['from_code'])) {
+        // A run started from a code pays nothing outside the run: no Coins, no Tour Medals kept.
+        $run['bank']['amount'] = 0;
+        $run['coins']['earned'] = 0;
+        $run['coins']['state'] = 'code';
+    } elseif (trim((string)($run['uid'] ?? '')) === '') {
         $run['coins']['state'] = 'guest';
     } elseif (intval($run['coins']['earned'] ?? 0) <= 0 && $run['bank']['amount'] <= 0) {
         $run['coins']['state'] = 'none';
@@ -830,7 +850,7 @@ function tourRunApplyResult(array &$run, array $result): void {
     $run['armed'] = [];
     if ($won) {
         $pay = $run['plan']['stops'][$stop]['pay'] ?? [];
-        $coinsDelta = intval($pay['coins'] ?? 0);
+        $coinsDelta = empty($run['from_code']) ? intval($pay['coins'] ?? 0) : 0;
         $medalsDelta = tourRunMedalsFor($run, intval($pay['medals'] ?? 0));
         $run['coins']['earned'] = intval($run['coins']['earned'] ?? 0) + $coinsDelta;
         $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $medalsDelta;

@@ -41,20 +41,29 @@ require_once __DIR__ . '/../../../deck_validate.php';
  */
 const TOUR_PLAN_LAYERS = [
     ['width' => 1, 'fixed' => ['sprint'], 'venue' => 'street', 'cpu' => 'easy', 'upgrades' => 0, 'stage' => [4],
-        'shape' => ['M', 'M', 'M'], 'band' => [0.30, 0.70], 'coins' => 20, 'medals' => 20],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.30, 0.70], 'coins' => 10, 'medals' => 30],
     ['width' => 3, 'types' => ['sprint' => 50, 'encore' => 20, 'shop' => 15, 'gacha' => 15], 'venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 2, 'stage' => [5],
-        'shape' => ['M', 'M', 'L'], 'band' => [0.25, 0.60], 'coins' => 25, 'medals' => 25],
+        'shape' => ['M', 'M', 'L'], 'band' => [0.25, 0.60], 'coins' => 15, 'medals' => 35],
+    ['width' => 3, 'types' => ['sprint' => 40, 'head' => 15, 'event' => 15, 'studio' => 15, 'rest' => 15], 'venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 3, 'stage' => [5],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.25, 0.60], 'coins' => 15, 'medals' => 40],
     ['width' => 3, 'types' => ['sprint' => 20, 'head' => 20, 'shop' => 15, 'studio' => 15, 'event' => 10, 'rest' => 10, 'encore' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7],
-        'shape' => ['M', 'M', 'M'], 'band' => [0.20, 0.55], 'coins' => 30, 'medals' => 30],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.20, 0.55], 'coins' => 20, 'medals' => 45],
+    ['width' => 3, 'types' => ['head' => 30, 'sprint' => 20, 'workshop' => 15, 'gacha' => 15, 'shop' => 10, 'rest' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 5, 'stage' => [7],
+        'shape' => ['M', 'M', 'L'], 'band' => [0.15, 0.50], 'coins' => 20, 'medals' => 50],
     ['width' => 3, 'types' => ['head' => 30, 'sprint' => 10, 'elite' => 15, 'shop' => 15, 'studio' => 15, 'workshop' => 10, 'rest' => 5], 'venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4],
-        'shape' => ['M', 'M', 'L'], 'band' => [0.10, 0.40], 'coins' => 35, 'medals' => 40],
+        'shape' => ['M', 'M', 'L'], 'band' => [0.10, 0.40], 'coins' => 20, 'medals' => 60],
+    ['width' => 3, 'types' => ['head' => 35, 'elite' => 15, 'event' => 15, 'shop' => 15, 'gacha' => 10, 'rest' => 10], 'venue' => 'arena', 'cpu' => 'hard', 'upgrades' => 7, 'stage' => [7, 4],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.05, 0.30], 'coins' => 25, 'medals' => 65],
     ['width' => 3, 'types' => ['head' => 30, 'elite' => 20, 'shop' => 15, 'gacha' => 10, 'event' => 10, 'rest' => 15], 'venue' => 'stadium', 'cpu' => 'hard', 'upgrades' => 8, 'stage' => [9, 4],
-        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 40, 'medals' => 50],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 25, 'medals' => 75],
     ['width' => 2, 'fixed' => ['shop', 'rest'], 'venue' => 'backstage', 'cpu' => 'normal', 'upgrades' => 0, 'stage' => [],
         'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 0, 'medals' => 0],
-    ['width' => 1, 'fixed' => ['boss'], 'venue' => 'dome', 'cpu' => 'hard', 'upgrades' => 10, 'stage' => [9, 6],
-        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 110, 'medals' => 100],
+    // The first map's boss plays on the Normal CPU; each later map moves it one tier up like every match.
+    ['width' => 1, 'fixed' => ['boss'], 'venue' => 'dome', 'cpu' => 'normal', 'upgrades' => 10, 'stage' => [9, 6],
+        'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 110, 'medals' => 150],
 ];
+/** A path never holds more than this many stops in a row without a match. */
+const TOUR_PLAN_QUIET_MAX = 2;
 /** Maps a run plays one after the other. Each ends in a boss; the last one clears the run. */
 const TOUR_MAPS = 3;
 /** Later maps are harder: the CPU of every match is one tier up per map ... */
@@ -111,6 +120,8 @@ const TOUR_PLAN_HEAD = [
     'boss' => ['p1' => 0, 'p2' => 1],
     'elite' => ['p1' => 1, 'p2' => 1],
 ];
+/** The boss of the first map starts level with the player; later bosses start one Success Live ahead. */
+const TOUR_PLAN_HEAD_FIRST_BOSS = ['p1' => 0, 'p2' => 0];
 const TOUR_PLAN_MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
 /** An elite match: the CPU one tier up, this many more upgrades, one more Member on Stage; it pays this many times the Medals and an item. */
 const TOUR_PLAN_ELITE_UPGRADES = 4;
@@ -183,8 +194,8 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
     $cardMap = tcgBuildCardMap($cardsData);
     $last = count($layers) - 1;
 
-    $kinds = tourPlanMapKinds($seed, $layers);
     $edges = tourPlanMapEdges($seed, $layers);
+    $kinds = tourPlanMapKinds($seed, $layers, $edges);
 
     $offered = [];
     $encore = null;
@@ -220,7 +231,7 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
                 $node['event'] = ['id' => TOUR_PLAN_EVENTS[tcgRngDraw($seed, 'event:' . $tag, $c, count(TOUR_PLAN_EVENTS))]];
             } else {
                 $node['cpu_difficulty'] = (string)$row['cpu'];
-                $node['head'] = TOUR_PLAN_HEAD[$kind];
+                $node['head'] = $kind === 'boss' && $map === 0 ? TOUR_PLAN_HEAD_FIRST_BOSS : TOUR_PLAN_HEAD[$kind];
                 $node['pay'] = ['coins' => intval($row['coins']), 'medals' => intval($row['medals'])];
                 if ($kind === 'encore') {
                     // One prepared turn: the CPU went first and has nothing to do. Its deck is a plain starter.
@@ -289,9 +300,13 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
  * layer holds at most one shop and one rest stop, and every drawn layer keeps at least one match.
  * A draw that breaks a rule becomes the layer's first match kind.
  *
+ * With $edges (tourPlanMapEdges of the same table) no path holds more than TOUR_PLAN_QUIET_MAX stops
+ * in a row without a match: a drawn stop that would make such a run, counting the fixed layers right
+ * after it, becomes the layer's first match kind. Fixed layers are never changed.
+ *
  * @return array<int,array<int,string>>
  */
-function tourPlanMapKinds(string $seed, array $layers): array {
+function tourPlanMapKinds(string $seed, array $layers, ?array $edges = null): array {
     $c = 0;
     $encoreUsed = false;
     $out = [];
@@ -333,7 +348,58 @@ function tourPlanMapKinds(string $seed, array $layers): array {
         }
         $out[$i] = $lanes;
     }
+    if ($edges !== null) {
+        $out = tourPlanQuietCap($out, $layers, $edges);
+    }
     return $out;
+}
+
+/**
+ * Apply the "quiet run" rule to drawn kinds (see tourPlanMapKinds). Draws nothing.
+ *
+ * @param array<int,array<int,string>> $kinds
+ * @return array<int,array<int,string>>
+ */
+function tourPlanQuietCap(array $kinds, array $layers, array $edges): array {
+    $layers = array_values($layers);
+    $n = count($layers);
+    $quiet = static fn(array $lanes): bool => !array_filter($lanes, static fn($k) => tourPlanIsMatchKind((string)$k));
+    // $run[$lane]: the longest run of stops without a match that ends on that node of the layer before.
+    $run = [];
+    for ($i = 0; $i < $n; $i++) {
+        $fixed = isset($layers[$i]['fixed']);
+        // Fixed layers right after this one that hold no match at all: a quiet stop here runs on through them.
+        $ahead = 0;
+        for ($j = $i + 1; $j < $n && isset($layers[$j]['fixed']) && $quiet($kinds[$j]); $j++) {
+            $ahead++;
+        }
+        $fallback = '';
+        foreach (array_keys($layers[$i]['types'] ?? []) as $k) {
+            if (tourPlanIsMatchKind((string)$k) && $k !== 'encore') {
+                $fallback = (string)$k;
+                break;
+            }
+        }
+        $now = [];
+        foreach ($kinds[$i] as $lane => $kind) {
+            $before = 0;
+            if ($i > 0) {
+                foreach ($edges[$i - 1] ?? [] as $from => $list) {
+                    if (in_array($lane, $list, true)) {
+                        $before = max($before, intval($run[$from] ?? 0));
+                    }
+                }
+            }
+            if (!tourPlanIsMatchKind((string)$kind) && !$fixed && $fallback !== ''
+                && $before + 1 + $ahead > TOUR_PLAN_QUIET_MAX) {
+                $kind = $fallback;
+                $kinds[$i][$lane] = $kind;
+            }
+            $now[$lane] = tourPlanIsMatchKind((string)$kind) ? 0 : $before + 1;
+        }
+        $run = $now;
+    }
+    return $kinds;
 }
 
 /**

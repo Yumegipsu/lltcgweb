@@ -50,7 +50,7 @@ final class TourStopsTest extends TestCase
     public function testLaterMapsPayLessCoinsAndARunStaysUnderItsCap(): void
     {
         $this->assertSame(600, TOUR_COIN_RUN_CAP);
-        $this->assertSame([15, 15, 20, 25, 25, 0, 70], array_column(\tourPlanMapLayers(1), 'coins'));
+        $this->assertSame([5, 10, 10, 15, 15, 15, 15, 15, 0, 70], array_column(\tourPlanMapLayers(1), 'coins'));
         $this->assertSame(array_column(\tourPlanMapLayers(1), 'coins'), array_column(\tourPlanMapLayers(2), 'coins'), 'the cut is made once');
         $total = 0;
         for ($m = 0; $m < TOUR_MAPS; $m++) {
@@ -58,7 +58,9 @@ final class TourStopsTest extends TestCase
         }
         $this->assertSame(TOUR_COIN_RUN_CAP, $total, 'every match of three maps won pays exactly the cap');
         $this->assertSame(25, TOUR_PLAN_MAP_MEDALS_PCT);
-        $this->assertSame([25, 31, 38, 50, 63, 0, 125], array_column(\tourPlanMapLayers(1), 'medals'));
+        $this->assertSame([38, 44, 50, 56, 63, 75, 81, 94, 0, 188], array_column(\tourPlanMapLayers(1), 'medals'));
+        // The boss: Normal on the first map, one tier up on each later one.
+        $this->assertSame(['normal', 'hard', 'hard'], [\tourPlanMapLayers(0)[9]['cpu'], \tourPlanMapLayers(1)[9]['cpu'], \tourPlanMapLayers(2)[9]['cpu']]);
         // Later maps hold the new stops too, and no Encore.
         foreach (\tourPlanMapLayers(2) as $row) {
             $this->assertSame(100, array_sum($row['types'] ?? [100]));

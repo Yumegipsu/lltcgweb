@@ -812,6 +812,8 @@
   }
 
   function codeHtml() {
+    // A new Tour's code is shown once the Tour is over; until then the server does not send it.
+    if (!run.seed) return '';
     const code = run.seed_display || seedFormat(run.seed);
     return '<div class="tour-code">'
       + '<span class="tour-label">' + esc(tx(['route', 'seed'])) + '</span>'
@@ -852,7 +854,7 @@
 
   /** Coins only reach a signed-in player on their own Tour. */
   function earnsCoins() {
-    return !!run && run.signed_in !== false && run.mine !== false;
+    return !!run && run.signed_in !== false && run.mine !== false && !run.from_code;
   }
 
   function venueName(venue, kind) {
@@ -966,10 +968,17 @@
       + '</p>';
   }
 
+  /** What a match is played for. A boss that starts level with the player (the first map) reads differently. */
+  function stakesText(st) {
+    const kind = String((st && st.kind) || '');
+    if (kind === 'boss' && st.head && !(Number(st.head.p2) > 0)) return tx(['stakes', 'bossEven']) || tx(['stakes', kind]);
+    return tx(['stakes', kind]);
+  }
+
   function stopDetailHtml(st) {
     const kind = String(st.kind || '');
     let h = '<div class="tour-stop-detail">';
-    const stakes = tx(['stakes', kind]);
+    const stakes = stakesText(st);
     if (stakes) h += '<p class="tour-stakes">' + esc(stakes) + '</p>';
     if (kind === 'boss') {
       h += '<p class="tour-note">' + esc(runSpot().indexOf('no_retry') >= 0 ? tx(['stakes', 'bossNoRetry']) : tx(['stakes', 'bossRetry']));
@@ -1177,7 +1186,7 @@
     const kind = String(node.kind || '');
     let body = '';
     if (isMatchKind(kind)) {
-      const stakes = tx(['stakes', kind]);
+      const stakes = stakesText(node);
       if (stakes) body += '<p class="tour-stakes">' + esc(stakes) + '</p>';
       body += rewardHtml(kind, node.pay);
       if (node.elite && node.elite.item) body += '<p class="tour-note tour-prize">' + esc(tx(['reward', 'elitePrize'], { name: toolName(node.elite.item) })) + '</p>';
@@ -1438,6 +1447,7 @@
       + headHtml(tx(['title']), 'leave', tx(['route', 'back']))
       + '<section class="tour-card tour-status">'
       + codeHtml()
+      + (run.from_code ? '<p class="tour-note">' + esc(tx(['route', 'fromCode'])) + '</p>' : '')
       + hudHtml(true)
       + (run.mine === false ? '<p class="tour-note">' + esc(tx(['route', 'notYours'])) + '</p>' : '')
       + '</section>'
@@ -2445,7 +2455,7 @@
   function medalsLines() {
     const c = run.coins || {};
     const bank = run.bank || {};
-    if (run.mine === false || !run.wallet) return [];
+    if (run.mine === false || !run.wallet || run.from_code || c.state === 'code') return [];
     if (run.signed_in === false || c.state === 'guest') return [{ text: tx(['summary', 'medalsGuest']), note: true }];
     const lines = [];
     if (c.state === 'paid') {
@@ -2467,6 +2477,7 @@
     const lines = [];
     // Started under another login: its Coins go to that account, so no amount is shown here.
     if (run.mine === false) lines.push(tx(['route', 'notYours']));
+    else if (run.from_code || c.state === 'code') lines.push(tx(['summary', 'coinsCode']));
     else if (c.state === 'pending') lines.push(tx(['summary', 'coinsPending']));
     else if (c.state === 'guest') lines.push(tx(['summary', 'coinsGuest']));
     else if (c.state === 'paid' && granted > 0) lines.push(tx(['summary', 'coinsPaid'], { n: granted }));
@@ -3121,7 +3132,7 @@
       if (!pointer) return;
       if (applied && pointer.room_cpu_diff !== applied) { pointer.room_cpu_diff = applied; savePointer(); }
       startPillWatch();
-      const stakes = cur ? tx(['stakes', String(cur.kind || '')]) : '';
+      const stakes = cur ? stakesText(cur) : '';
       if (stakes) notify(stakes, 3500);
     } catch (e) {
       console.warn('[tour] could not start the stop', e);

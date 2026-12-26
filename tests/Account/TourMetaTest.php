@@ -195,9 +195,8 @@ final class TourMetaTest extends TestCase
     public function testMedalRunCap(): void
     {
         $this->assertSame(400, TOUR_MEDAL_RUN_CAP);
-        // The best a map can pay: every layer won, and Medals instead of Stamina at a rest stop.
-        $best = array_sum(array_column(TOUR_PLAN_LAYERS, 'medals')) + TOUR_REST_MEDALS;
-        $this->assertLessThanOrEqual(TOUR_MEDAL_RUN_CAP, $best, 'an honest run is never cut');
+        // A run that wins everything and spends nothing earns more than this: the cap is what keeps the
+        // permanent upgrades at their pace however many Medals the maps pay.
         $res = tcgTourApplyPayout($this->runId(), $this->uid, 0, 100000);
         $this->assertSame([400, 400], [$res['medals_granted'], $res['medals_balance']]);
         $res = tcgTourApplyPayout($this->runId(), $this->uid, 0, 401);
@@ -373,7 +372,7 @@ final class TourMetaTest extends TestCase
                 $answer = $reply;
                 $posts = [];
                 $this->tourFreshIp();
-                $resp = \apiTourNew(['deck' => 'muse'] + $this->tourActionExtra);
+                $resp = $this->tourApiNew(['deck' => 'muse'] + $this->tourActionExtra);
                 $this->assertSame(['success' => false, 'code' => 'tour_unavailable'], $resp, json_encode($reply));
                 $this->assertSame([['op' => 'meta_get', 'discord_id' => $uid]], $posts);
             }
@@ -381,7 +380,7 @@ final class TourMetaTest extends TestCase
             $posts = [];
             $extra = $this->tourActionExtraPublic();
             $this->tourSignedOut();
-            $resp = \apiTourNew(['deck' => 'muse']);
+            $resp = $this->tourApiNew(['deck' => 'muse']);
             $this->assertTrue($resp['success']);
             $this->assertSame([], $posts);
             $this->assertSame([3, 0], [$resp['run']['stamina_max'], $resp['run']['wallet']['advance']]);
@@ -390,7 +389,7 @@ final class TourMetaTest extends TestCase
             $this->tourLogin(1);
             $answer = fn(array $payload): array => $this->accountHost($payload);
             $this->tourFreshIp();
-            $resp = \apiTourNew(['deck' => 'muse'] + $this->tourActionExtra);
+            $resp = $this->tourApiNew(['deck' => 'muse'] + $this->tourActionExtra);
             $this->assertTrue($resp['success']);
             $this->assertSame([4, 40], [$resp['run']['stamina_max'], $resp['run']['wallet']['advance']]);
         });

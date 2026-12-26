@@ -24,7 +24,7 @@
   "setup": {
     "title": "Escolha seu deck",
     "seedLabel": "Código da Turnê (opcional)",
-    "seedHint": "Deixe em branco para uma Turnê nova ou digite o código de um amigo para jogar a mesma.",
+    "seedHint": "Deixe vazio para uma nova Turnê. Uma Turnê iniciada com um código não dá Moedas nem guarda Medalhas da Turnê. O código de uma nova Turnê aparece quando ela termina.",
     "seedPlaceholder": "XXXX-XXXX",
     "seedOk": "Código aceito. Deck desta Turnê: {deck}",
     "seedBad": "Este código está incompleto ou tem um erro de digitação.",
@@ -73,7 +73,8 @@
     "medalsAria": "{n} Medalhas da Turnê",
     "perks": "Melhorias desta Turnê",
     "myStageSure": "Você começa com um Membro no Palco.",
-    "myStageChance": "{n}% de chance de começar com um Membro no Palco."
+    "myStageChance": "{n}% de chance de começar com um Membro no Palco.",
+    "fromCode": "Iniciada com um código: esta Turnê não dá Moedas nem guarda Medalhas da Turnê."
   },
   "map": {
     "title": "Mapa da Turnê",
@@ -130,6 +131,7 @@
     "encore": "Um turno. Jogue um Membro da sua mão e depois conclua a Live da sua mão.",
     "head": "Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence.",
     "boss": "A atração principal começa com 1 Live Bem-Sucedida e 1 de Energia extra. Quem chegar a 3 primeiro vence.",
+    "bossEven": "A atração principal começa com 1 de Energia extra. Quem chegar a 3 Lives Bem-Sucedidas primeiro vence.",
     "bossRetry": "Você pode tentar o Dome de novo enquanto tiver Fôlego.",
     "elite": "Um oponente mais forte, com 1 Membro a mais no Palco. Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence.",
     "bossNoRetry": "Holofote: perder esta partida encerra sua Turnê."
@@ -325,7 +327,8 @@
     "medalsBalance": "Agora você tem {n} Medalhas da Turnê.",
     "medalsNone": "Desta vez não há Medalhas da Turnê para guardar.",
     "medalsGuest": "Entre antes da sua próxima Turnê para guardar Medalhas da Turnê.",
-    "toUpgrades": "Gastar Medalhas da Turnê em melhorias"
+    "toUpgrades": "Gastar Medalhas da Turnê em melhorias",
+    "coinsCode": "Esta Turnê foi iniciada com um código, então não dá Moedas nem guarda Medalhas da Turnê."
   },
   "error": {
     "generic": "Algo deu errado. Tente novamente.",

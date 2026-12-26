@@ -24,7 +24,7 @@
   "setup": {
     "title": "Elige tu mazo",
     "seedLabel": "Código de Gira (opcional)",
-    "seedHint": "Déjalo vacío para una Gira nueva, o introduce el código de un amigo para jugar la misma.",
+    "seedHint": "Déjalo vacío para una Gira nueva. Una Gira empezada con un código no da Monedas ni conserva Medallas de Gira. El código de una Gira nueva se muestra cuando termina.",
     "seedPlaceholder": "XXXX-XXXX",
     "seedOk": "Código aceptado. Mazo de esta Gira: {deck}",
     "seedBad": "Ese código está incompleto o tiene un error.",
@@ -73,7 +73,8 @@
     "medalsAria": "{n} Medallas de Gira",
     "perks": "Mejoras de esta Gira",
     "myStageSure": "Empiezas con un Miembro en el Escenario.",
-    "myStageChance": "{n}% de probabilidad de empezar con un Miembro en el Escenario."
+    "myStageChance": "{n}% de probabilidad de empezar con un Miembro en el Escenario.",
+    "fromCode": "Empezada con un código: esta Gira no da Monedas ni conserva Medallas de Gira."
   },
   "map": {
     "title": "Mapa de la Gira",
@@ -130,6 +131,7 @@
     "encore": "Un solo turno. Juega un Miembro de tu mano y luego completa el Live de tu mano.",
     "head": "Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3.",
     "boss": "La cabeza de cartel empieza con 1 Live exitoso y 1 de Energía extra. Gana quien llegue primero a 3.",
+    "bossEven": "La cabeza de cartel empieza con 1 de Energía extra. Gana quien llegue primero a 3 Lives exitosos.",
     "bossRetry": "Puedes volver a intentar el Domo mientras te quede Aguante.",
     "elite": "Un rival más fuerte, con 1 Miembro más en el Escenario. Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3.",
     "bossNoRetry": "Foco: perder esta partida termina tu Gira."
@@ -325,7 +327,8 @@
     "medalsBalance": "Ahora tienes {n} Medallas de Gira.",
     "medalsNone": "Esta vez no hay Medallas de Gira que guardar.",
     "medalsGuest": "Inicia sesión antes de tu próxima Gira para conservar las Medallas de Gira.",
-    "toUpgrades": "Gastar Medallas de Gira en mejoras"
+    "toUpgrades": "Gastar Medallas de Gira en mejoras",
+    "coinsCode": "Esta Gira se empezó con un código, así que no da Monedas ni conserva Medallas de Gira."
   },
   "error": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",

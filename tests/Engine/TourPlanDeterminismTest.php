@@ -107,11 +107,14 @@ final class TourPlanDeterminismTest extends TestCase
 
     /** The layer table itself: what the client and the texts were written for. */
     public function testLayerTable(): void {
-        $this->assertSame([1, 3, 3, 3, 3, 2, 1], array_column(TOUR_PLAN_LAYERS, 'width'));
+        $this->assertSame([1, 3, 3, 3, 3, 3, 3, 3, 2, 1], array_column(TOUR_PLAN_LAYERS, 'width'));
         $this->assertSame(['sprint'], TOUR_PLAN_LAYERS[0]['fixed']);
-        $this->assertSame(['shop', 'rest'], TOUR_PLAN_LAYERS[5]['fixed']);
-        $this->assertSame(['boss'], TOUR_PLAN_LAYERS[6]['fixed']);
-        foreach ([1, 2, 3, 4] as $i) {
+        $this->assertSame(['shop', 'rest'], TOUR_PLAN_LAYERS[8]['fixed']);
+        $this->assertSame(['boss'], TOUR_PLAN_LAYERS[9]['fixed']);
+        $this->assertSame('normal', TOUR_PLAN_LAYERS[9]['cpu'], 'the first boss plays on the Normal CPU');
+        $this->assertSame(['p1' => 0, 'p2' => 0], TOUR_PLAN_HEAD_FIRST_BOSS);
+        $this->assertSame(2, TOUR_PLAN_QUIET_MAX);
+        foreach ([1, 2, 3, 4, 5, 6, 7] as $i) {
             $this->assertArrayNotHasKey('fixed', TOUR_PLAN_LAYERS[$i]);
             $kinds = array_keys(TOUR_PLAN_LAYERS[$i]['types']);
             $this->assertSame([], array_values(array_diff($kinds, ['sprint', 'head', 'encore', 'elite', 'shop', 'rest', 'gacha', 'workshop', 'studio', 'event'])), "layer $i");
@@ -132,7 +135,7 @@ final class TourPlanDeterminismTest extends TestCase
         }
         $this->assertSame(260, $coins);
         $this->assertLessThanOrEqual(TOUR_COIN_RUN_CAP, $coins, 'a full run stays under the Coin cap');
-        $this->assertSame(285, $medals, 'every match won, and the last rest stop at full Stamina');
+        $this->assertSame(570, $medals, 'every match won, and the last rest stop at full Stamina');
     }
 
     /** Item 1: the map. Widths, kinds, paths that never cross, every node reachable. */
@@ -198,7 +201,7 @@ final class TourPlanDeterminismTest extends TestCase
                         $this->assertLessThanOrEqual(min($nodes[$b]['next']), max($nodes[$a]['next']), "$code layer $i: the paths of lanes $a and $b cross");
                     }
                 }
-                if ($i >= 1 && $i <= 4) {
+                if (!isset($row['fixed'])) {
                     $this->assertGreaterThanOrEqual(1, $count['match'], "$code layer $i has a match");
                     $this->assertLessThanOrEqual(1, $count['shop'], "$code layer $i: one shop at most");
                     $this->assertLessThanOrEqual(1, $count['rest'], "$code layer $i: one rest stop at most");
@@ -215,9 +218,25 @@ final class TourPlanDeterminismTest extends TestCase
             $this->assertLessThanOrEqual(1, $encores, "$code: one Encore per map at most");
             $withEncore += $encores;
             $this->assertSame(['sprint'], array_column($layers[0], 'kind'), $code);
-            $this->assertSame(['shop', 'rest'], array_column($layers[5], 'kind'), $code);
-            $this->assertSame(['boss'], array_column($layers[6], 'kind'), $code);
-            $this->assertSame([[0], [0]], array_column($layers[5], 'next'), "$code: both backstage nodes lead to the Dome");
+            $this->assertSame(['shop', 'rest'], array_column($layers[8], 'kind'), $code);
+            $this->assertSame(['boss'], array_column($layers[9], 'kind'), $code);
+            $this->assertSame([[0], [0]], array_column($layers[8], 'next'), "$code: both backstage nodes lead to the Dome");
+            // No way through the map is a free ride: never more than two stops in a row without a match,
+            // and at least four matches on every path.
+            $walk = function (int $i, int $lane, int $quiet, int $matches) use (&$walk, $layers, $last, $code): void {
+                $node = $layers[$i][$lane];
+                $quiet = $this->isMatch($node) ? 0 : $quiet + 1;
+                $matches += $this->isMatch($node) ? 1 : 0;
+                $this->assertLessThanOrEqual(TOUR_PLAN_QUIET_MAX, $quiet, "$code node $i-$lane: too many stops in a row without a match");
+                if ($i === $last) {
+                    $this->assertGreaterThanOrEqual(4, $matches, "$code: a path with fewer than four matches");
+                    return;
+                }
+                foreach ($node['next'] as $to) {
+                    $walk($i + 1, $to, $quiet, $matches);
+                }
+            };
+            $walk(0, 0, 0, 0);
             $this->assertSame([[0, 1, 2]], array_column($layers[0], 'next'), "$code: the first node leads everywhere");
 
             $this->assertSame([], tourPlanMissingCards($plan, self::$cardMap), "$code: every card of the plan is in the catalog");
@@ -266,7 +285,7 @@ final class TourPlanDeterminismTest extends TestCase
                 // An elite match: the CPU one tier up, more upgrades, one more Member on Stage, twice the Medals, an item.
                 $cpu = $isElite ? TOUR_PLAN_MAP_CPU[$row['cpu']] : $row['cpu'];
                 $this->assertSame($isEncore ? 'easy' : $cpu, $node['cpu_difficulty'], $label);
-                $this->assertSame(TOUR_PLAN_HEAD[$node['kind']], $node['head'], $label);
+                $this->assertSame($node['kind'] === 'boss' ? TOUR_PLAN_HEAD_FIRST_BOSS : TOUR_PLAN_HEAD[$node['kind']], $node['head'], $label . ' (the first map)');
                 $this->assertSame(['coins' => $row['coins'], 'medals' => $row['medals'] * ($isElite ? TOUR_PLAN_ELITE_MEDALS_X : 1)], $node['pay'], $label);
                 $this->assertSame($isElite, isset($node['elite']), $label);
                 if ($isElite) {

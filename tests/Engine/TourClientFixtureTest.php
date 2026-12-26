@@ -84,14 +84,14 @@ final class TourClientFixtureTest extends TestCase
         \tcgTourMetaEnsureSchema();
         \tcgDb()->prepare("UPDATE tcg_tour_meta SET upgrades = '{}' WHERE discord_id = ?")->execute([$uid]);
         $good = \tourSeedEncode(1, 'liella', 4242);
-        $this->assertSame($this->fixture('tour_new')['run']['seed'], $good, 'the fixtures were written for another code');
+        $this->assertSame($this->fixture('tour_state_cleared')['run']['seed'], $good, 'the fixtures were written for another code');
 
-        $this->assertMatchesFixture('fail_deck_required', \apiTourNew(['name' => 'Aki'] + $auth));
-        $this->assertMatchesFixture('fail_seed_invalid', \apiTourNew(['seed' => '1C15-NM'] + $auth));
-        $this->assertMatchesFixture('fail_seed_checksum', \apiTourNew(['seed' => substr($good, 0, -1) . (substr($good, -1) === '2' ? '3' : '2')] + $auth));
-        $this->assertMatchesFixture('fail_seed_version', \apiTourNew(['seed' => '9' . substr($good, 1)] + $auth));
+        $this->assertMatchesFixture('fail_deck_required', $this->tourApiNew(['name' => 'Aki'] + $auth));
+        $this->assertMatchesFixture('fail_seed_invalid', $this->tourApiNew(['seed' => '1C15-NM'] + $auth));
+        $this->assertMatchesFixture('fail_seed_checksum', $this->tourApiNew(['seed' => substr($good, 0, -1) . (substr($good, -1) === '2' ? '3' : '2')] + $auth));
+        $this->assertMatchesFixture('fail_seed_version', $this->tourApiNew(['seed' => '9' . substr($good, 1)] + $auth));
 
-        $new = \apiTourNew(['seed' => \tourSeedDisplay($good), 'name' => 'Aki'] + $auth);
+        $new = $this->tourNewClassic(['seed' => \tourSeedDisplay($good), 'name' => 'Aki'] + $auth, self::TOUR_CLASSIC_MAIN);
         $this->assertMatchesFixture('tour_new', $new);
         $cred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $call = $cred + $auth;
@@ -140,8 +140,8 @@ final class TourClientFixtureTest extends TestCase
     public function testTheShopAnswersMatchTheirFixtures(): void
     {
         $fx = $this->fixture('tour_state_shop');
-        $doc = $this->tourDoc('liella', 4242);
-        $this->assertSame($fx['run']['seed'], $doc['seed']);
+        $doc = $this->tourDoc('liella', 4242, self::tourClassicLayers(self::TOUR_CLASSIC_MAIN));
+        $this->assertSame($this->fixture('tour_state_cleared')['run']['seed'], $doc['seed']);
         \tourRunEnter($doc, 0);
         foreach ([1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0] as $stop => $lane) {
             $node = $doc['plan']['stops'][$stop - 1];

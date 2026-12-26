@@ -93,7 +93,7 @@ final class TourReviewLostRoomTest extends TestCase
         // The match still counts.
         $this->tourFinish($start, 'p1');
         $run = $this->tourRun($cred);
-        $this->assertSame(['draft', 20, 20], [$run['stage'], $run['coins']['earned'], $run['wallet']['earned']]);
+        $this->assertSame(['draft', 10, 30], [$run['stage'], $run['coins']['earned'], $run['wallet']['earned']]);
     }
 
     public function testARoomLostRightAfterItStartedKeepsItsOpening(): void

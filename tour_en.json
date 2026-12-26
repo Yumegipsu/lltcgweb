@@ -24,7 +24,7 @@
   "setup": {
     "title": "Choose your deck",
     "seedLabel": "Tour code (optional)",
-    "seedHint": "Leave this empty for a new Tour, or enter a friend's code to play the same one.",
+    "seedHint": "Leave this empty for a new Tour. A Tour started from a code gives no Coins and keeps no Tour Medals. A new Tour shows its code when it ends.",
     "seedPlaceholder": "XXXX-XXXX",
     "seedOk": "Code accepted. This Tour uses {deck}.",
     "seedBad": "That code is incomplete or has a typo.",
@@ -73,7 +73,8 @@
     "medalsAria": "{n} Tour Medals",
     "perks": "Upgrades this Tour",
     "myStageSure": "You start with a Member on Stage.",
-    "myStageChance": "{n}% chance to start with a Member on Stage."
+    "myStageChance": "{n}% chance to start with a Member on Stage.",
+    "fromCode": "Started from a code: this Tour gives no Coins and keeps no Tour Medals."
   },
   "map": {
     "title": "Tour map",
@@ -130,6 +131,7 @@
     "encore": "One turn. Play a Member from your hand, then clear the Live in your hand.",
     "head": "Both sides start with 1 Success Live. First to 3 wins.",
     "boss": "The headliner starts with 1 Success Live and 1 extra Energy. First to 3 wins.",
+    "bossEven": "The headliner starts with 1 extra Energy. First to 3 Success Lives wins.",
     "bossRetry": "You can try the Dome again while you have Stamina.",
     "elite": "A stronger opponent with 1 more Member on Stage. Both sides start with 1 Success Live. First to 3 wins.",
     "bossNoRetry": "Spotlight: losing this match ends your Tour."
@@ -325,7 +327,8 @@
     "medalsBalance": "You now have {n} Tour Medals.",
     "medalsNone": "No Tour Medals to keep this time.",
     "medalsGuest": "Sign in before your next Tour to keep Tour Medals.",
-    "toUpgrades": "Spend Tour Medals on upgrades"
+    "toUpgrades": "Spend Tour Medals on upgrades",
+    "coinsCode": "This Tour was started from a code, so it gives no Coins and keeps no Tour Medals."
   },
   "error": {
     "generic": "Something went wrong. Please try again.",
