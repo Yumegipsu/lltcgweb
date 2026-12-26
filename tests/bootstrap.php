@@ -67,6 +67,8 @@ putenv('TCG_DEBUG=1');
 putenv('TCG_LOCAL_FAKE_AUTH=1');
 // The Live Tour is owner-only for now; the suite plays it as anyone (TourOwnerOnlyTest switches this off).
 putenv('TCG_TOUR_ACCESS=all');
+// A Tour is three maps long; the suite plays one map unless a test asks for more (TourBackstageTest).
+putenv('TCG_TOUR_MAPS=1');
 putenv('TCG_LLR_AUTH_FILE=' . $root . '/llr_auth_local.php');
 
 $_SERVER['REQUEST_METHOD'] = $_SERVER['REQUEST_METHOD'] ?? 'GET';

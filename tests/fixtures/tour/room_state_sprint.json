@@ -1,17 +1,19 @@
 {
-    "room_id": "3DAAC99F",
+    "room_id": "5427FB7E",
     "status": "setup",
     "turn": 1,
     "phase": "setup",
     "first_player": "p2",
     "active_player": "p2",
     "tour": {
-        "run_id": "F40214F0AF2A",
+        "run_id": "6DED34817233",
         "stop": 0,
         "attempt": 0,
         "kind": "sprint",
         "venue": "street",
         "total": 7,
+        "leg": 0,
+        "legs": 1,
         "passive_cpu": false,
         "goal_live": null
     },

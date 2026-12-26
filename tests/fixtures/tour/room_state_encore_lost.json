@@ -1,5 +1,5 @@
 {
-    "room_id": "3CC0011E",
+    "room_id": "EFB2E799",
     "status": "finished",
     "turn": 3,
     "phase": "live_judge",
@@ -10,12 +10,14 @@
     "turn_limit": 3,
     "turn_limit_loser": "p1",
     "tour": {
-        "run_id": "4AA2D820977D",
+        "run_id": "B5AB34225AC5",
         "stop": 1,
         "attempt": 0,
         "kind": "encore",
         "venue": "encore",
         "total": 7,
+        "leg": 0,
+        "legs": 1,
         "passive_cpu": true,
         "goal_live": "PL!S-bp5-021-L"
     },

@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "F40214F0AF2A",
+        "run_id": "6DED34817233",
         "status": "active",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -17,6 +17,11 @@
         "attempt": 0,
         "stage": "shop",
         "total": 7,
+        "leg": 0,
+        "legs": 1,
+        "mods": [],
+        "mod_rerolls": 1,
+        "backstage": null,
         "stops": [
             {
                 "index": 0,
@@ -550,7 +555,7 @@
             "balance": null,
             "run_cap": 300
         },
-        "created_at": 1798216756,
-        "updated_at": 1798216757
+        "created_at": 1798242575,
+        "updated_at": 1798242575
     }
 }

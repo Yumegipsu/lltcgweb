@@ -1,17 +1,19 @@
 {
-    "room_id": "DD02EFA1",
+    "room_id": "3F8828F2",
     "status": "setup",
     "turn": 1,
     "phase": "setup",
     "first_player": "p1",
     "active_player": "p1",
     "tour": {
-        "run_id": "F40214F0AF2A",
+        "run_id": "6DED34817233",
         "stop": 6,
         "attempt": 0,
         "kind": "boss",
         "venue": "dome",
         "total": 7,
+        "leg": 0,
+        "legs": 1,
         "passive_cpu": false,
         "goal_live": null
     },

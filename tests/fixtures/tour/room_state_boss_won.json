@@ -1,5 +1,5 @@
 {
-    "room_id": "FA908378",
+    "room_id": "E8AE4902",
     "status": "finished",
     "turn": 1,
     "phase": "live_judge",
@@ -8,12 +8,14 @@
     "winner": "p1",
     "end_reason": "game",
     "tour": {
-        "run_id": "F40214F0AF2A",
+        "run_id": "6DED34817233",
         "stop": 6,
         "attempt": 1,
         "kind": "boss",
         "venue": "dome",
         "total": 7,
+        "leg": 0,
+        "legs": 1,
         "passive_cpu": false,
         "goal_live": null
     },

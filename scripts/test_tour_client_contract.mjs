@@ -77,6 +77,7 @@ const NEEDED = [
   'tour_state_route', 'tour_route_pick', 'tour_route_pick_rest', 'fail_route_invalid',
   'tour_state_shop', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave',
   'fail_item_invalid', 'fail_medals_short', 'tour_meta', 'tour_meta_buy', 'fail_upgrade_maxed', 'fail_sign_in_required',
+  'tour_state_backstage', 'tour_mod_reroll', 'tour_mod_pick',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -90,7 +91,7 @@ if (missingFx.length) {
 const serverSrc = ['src/Game/Tour/TourApi.php', 'src/Game/Tour/TourRun.php', 'config/rate_limit.php'].map(read).join('\n');
 const SERVER_BODY_KEYS = new Set([...serverSrc.matchAll(/\$body\['(\w+)'\]/g)].map((m) => m[1]));
 const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
-  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta'];
+  'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll'];
 /** tour_new starts a run and tour_meta is about the login: neither carries a run id or its secret. */
 const ACTIONS_WITHOUT_RUN = ['tour_new', 'tour_meta'];
 const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'deck_required', 'run_not_found', 'run_over',
@@ -108,6 +109,8 @@ const BODY_KEYS = {
   tour_route_pick: ['run_id', 'run_token', 'stop', 'lane'],
   tour_shop_buy: ['run_id', 'run_token', 'stop', 'item', 'replace_index'],
   tour_shop_leave: ['run_id', 'run_token', 'stop'],
+  tour_mod_pick: ['run_id', 'run_token', 'leg', 'card', 'choice'],
+  tour_mod_reroll: ['run_id', 'run_token', 'leg'],
   tour_meta: ['buy'],
 };
 
@@ -773,7 +776,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'stops', 'map', 'route', 'shop', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
@@ -817,9 +820,22 @@ async function fixtureChecks() {
         const r = fx.run;
         const active = r.status === 'active';
         ok(['active', 'cleared', 'failed', 'abandoned'].includes(r.status), name + ': status');
-        ok(['route', 'ready', 'match', 'draft', 'shop', 'done'].includes(r.stage), name + ': stage');
+        ok(['route', 'ready', 'match', 'draft', 'shop', 'mod', 'done'].includes(r.stage), name + ': stage');
+        // The Intermission fixtures come from a run on maps of one boss each.
+        const shortMap = /^tour_(state_backstage|mod_)/.test(name);
+        ok(whole(r.leg) && whole(r.legs) && r.legs >= 1 && r.leg < r.legs && whole(r.mod_rerolls) && Array.isArray(r.mods), name + ': maps, rerolls and card changes');
+        eq(r.backstage !== null, active && r.stage === 'mod', name + ': the Intermission offer is present exactly while the run stands there');
+        r.mods.forEach((m) => {
+          eq(Object.keys(m).join(','), 'index,no,type,value,color', name + ': card change keys');
+          ok(r.deck.main[m.index] === m.no && named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)), name + ': a card change names a deck card and has its text');
+        });
+        if (r.backstage) {
+          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,stamina_delta,medals_delta,offer', name + ': Intermission keys');
+          ok(r.backstage.offer.length > 0 && r.backstage.offer.every((row) => r.deck.main[row.index] === row.no && row.mods.length > 0
+            && row.mods.every((m) => named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)))), name + ': every offered change is for a deck card and has its text');
+        }
         ok(['none', 'guest', 'pending', 'paid'].includes(r.coins.state), name + ': coins.state');
-        eq(r.total, 7, name + ': seven layers');
+        eq(r.total, shortMap ? 1 : 7, name + ': seven layers');
         eq(r.stops.length, r.total, name + ': one row per layer');
         ok([3, 4].includes(r.stamina_max) && whole(r.stamina) && r.stamina <= r.stamina_max, name + ': Stamina');
         eq(r.deck.main.length, 60, name + ': 60 main-deck cards');
@@ -862,10 +878,10 @@ async function fixtureChecks() {
             if (st.kind === 'boss') ok(st.boss.stage_card === st.stage[0].card && typeof st.attempts_lost === 'number', name + ': boss row');
           }
         });
-        eq(r.stops.filter((st) => st.state === 'current').length, active && r.stage !== 'draft' ? 1 : 0, name + ': one current row while a stop is to be chosen or played');
+        eq(r.stops.filter((st) => st.state === 'current').length, active && r.stage !== 'draft' && r.stage !== 'mod' ? 1 : 0, name + ': one current row while a stop is to be chosen or played');
         // The map.
         const layers = r.map.layers;
-        eq(layers.map((row) => row.length).join(','), '1,3,3,3,3,2,1', name + ': the map has 1, 3, 3, 3, 3, 2, 1 nodes');
+        eq(layers.map((row) => row.length).join(','), shortMap ? '1' : '1,3,3,3,3,2,1', name + ': the map has 1, 3, 3, 3, 3, 2, 1 nodes');
         layers.forEach((row, i) => row.forEach((n, lane) => {
           const at = name + ': node ' + i + '-' + lane;
           ok(n.id === i + '-' + lane && n.index === i && n.lane === lane, at + ' id, index, lane');
@@ -918,7 +934,7 @@ async function fixtureChecks() {
     }
     for (const name of Object.keys(FX).filter((n) => n.startsWith('room_state'))) {
       const s = FX[name];
-      eq(Object.keys(s.tour).join(','), 'run_id,stop,attempt,kind,venue,total,passive_cpu,goal_live', name + ': s.tour fields');
+      eq(Object.keys(s.tour).join(','), 'run_id,stop,attempt,kind,venue,total,leg,legs,passive_cpu,goal_live', name + ': s.tour fields');
       ok(/^[0-9A-F]{12}$/.test(s.tour.run_id) && s.tour.total === 7, name + ': s.tour.run_id and total');
       ok(typeof enPack.venue[s.tour.venue] === 'string', name + ': s.tour.venue has a name');
       eq(s.tour.kind === 'encore' ? !!ALL_CARDS[s.tour.goal_live] : s.tour.goal_live === null, true, name + ': goal_live is a card only in an Encore');
@@ -2356,6 +2372,69 @@ async function run() {
     click('abandon');
     ok(has($id('overlay-tour-confirm'), T('route.abandonConfirmBodyCoins')), 'ending from the shop names the Coins and Tour Medals');
     click('confirm-no');
+  });
+
+  await scenario('Intermission: what the map gave, choose a change, reroll, apply, skip', async () => {
+    const fx = FX.tour_state_backstage;
+    const b = fx.run.backstage;
+    await openWithRun(fx, {});
+    eq(view(), 'backstage', 'a run between two maps opens on the Intermission');
+    ok(has(rootEl(), T('intermission.title')) && has(rootEl(), T('intermission.sub', { n: 1, total: fx.run.legs })), 'title and which map was cleared');
+    ok(has(rootEl(), T('intermission.gainMedals', { n: b.medals_delta })) && has(rootEl(), T('intermission.gainStamina')) === (b.stamina_delta > 0), 'what the map gave');
+    eq(rootEl().querySelectorAll('.tour-modcard').length, b.offer.length, 'one tile per offered card');
+    eq(rootEl().querySelectorAll('.tour-modpick').length, b.offer.reduce((n, row) => n + row.mods.length, 0), 'one button per offered change');
+    const modLine = (m) => T('mod.' + m.type, { n: m.value, color: m.color ? T('color.' + (m.color === 'gray' ? 'any' : m.color)) : '' });
+    b.offer.forEach((row) => row.mods.forEach((m) => ok(has(rootEl(), modLine(m)), 'the change "' + modLine(m) + '" is named')));
+    ok(findAct('mod-apply').disabled && has(rootEl(), T('intermission.hint')), 'nothing can be applied before a choice');
+    eq(textOf(findAct('mod-reroll')), T('intermission.reroll', { n: b.rerolls }), 'the reroll button says how many are left');
+    audit('intermission');
+
+    click('mod-choose', { 'data-tour-i': '1', 'data-tour-j': '0' });
+    ok(!findAct('mod-apply').disabled && findAct('mod-choose', { 'data-tour-i': '1', 'data-tour-j': '0' }).getAttribute('aria-pressed') === 'true', 'a chosen change is marked and can be applied');
+    eq(sentTo('tour_mod_pick').length, 0, 'choosing sends nothing');
+
+    prepare('tour_mod_reroll', (body) => {
+      eq(JSON.stringify(body.leg), JSON.stringify(b.leg), 'tour_mod_reroll names the map');
+      return FX.tour_mod_reroll;
+    });
+    click('mod-reroll');
+    await idle();
+    const b2 = FX.tour_mod_reroll.run.backstage;
+    ok(view() === 'backstage' && findAct('mod-apply').disabled, 'a new offer starts without a choice');
+    eq(textOf(findAct('mod-reroll')), T('intermission.reroll', { n: b2.rerolls }), 'one reroll fewer');
+    b2.offer.forEach((row) => row.mods.forEach((m) => ok(has(rootEl(), modLine(m)), 'after the reroll "' + modLine(m) + '" is named')));
+    audit('intermission after a reroll');
+
+    click('mod-choose', { 'data-tour-i': '0', 'data-tour-j': '0' });
+    prepare('tour_mod_pick', (body) => {
+      eq(JSON.stringify([body.leg, body.card, body.choice]), JSON.stringify([b2.leg, 0, 0]), 'tour_mod_pick names the map, the card and the change');
+      return FX.tour_mod_pick;
+    });
+    click('mod-apply');
+    await idle();
+    const after = FX.tour_mod_pick.run;
+    ok(view() === 'route' && has(rootEl(), T('map.leg', { n: 2, total: after.legs })), 'then the Route of the second map');
+    click('deck');
+    ok(!!$id('tour-sheet').querySelector('.tour-mod.is-' + after.mods[0].type), 'the changed card carries its badge in the deck list');
+    click('sheet-close');
+    endScenario();
+
+    await openWithRun(fx, {});
+    prepare('tour_mod_pick', (body) => {
+      eq(JSON.stringify([body.leg, body.card]), JSON.stringify([b.leg, -1]), 'skipping sends card -1');
+      return FX.tour_mod_pick;
+    });
+    click('mod-skip');
+    await idle();
+    ok(sentTo('tour_mod_pick').length === 1 && view() === 'route', 'Continue without a change: one request, then the Route');
+    endScenario();
+
+    await openWithRun(fx, {});
+    click('mod-choose', { 'data-tour-i': '0', 'data-tour-j': '0' });
+    prepare('tour_mod_pick', Object.assign({}, FX.fail_pick_invalid, { run: fx.run }));
+    click('mod-apply');
+    await idle();
+    ok(view() === 'backstage' && findAct('mod-apply').disabled, 'a refused change leaves the Intermission open, with nothing chosen');
   });
 
   await scenario('tour_shop_buy and tour_shop_leave failures', async () => {

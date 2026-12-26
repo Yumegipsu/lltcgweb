@@ -333,6 +333,19 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         \apiTourMatchStart($gcred);
         $this->put('tour_abandon', \apiTourAbandon($gcred));
 
+        // ── Backstage: a guest run of three maps (one boss each) clears its first map ──
+        $this->tourFreshIp();
+        putenv('TCG_TOUR_MAPS=3');
+        [$bcred] = $this->tourNewOnMap(['seed' => \tourSeedEncode(1, 'muse', 7), 'name' => 'Guest'], [self::tourLayer(['boss'])], static function (array &$run): void {
+            $run['later'] = [$run['plan']['layers'], $run['plan']['layers']];
+            $run['stamina'] = 2;
+        });
+        putenv('TCG_TOUR_MAPS=1');
+        $this->tourPlayStop($bcred, true);
+        $this->put('tour_state_backstage', \apiTourState($bcred));
+        $this->put('tour_mod_reroll', \apiTourModReroll($bcred + ['leg' => 0]));
+        $this->put('tour_mod_pick', \apiTourModPick($bcred + ['leg' => 0, 'card' => 0, 'choice' => 0]));
+
         // ── The account host's webhook ──
         if (\tcgInternalMatchSecret() === '') {
             putenv('TCG_INTERNAL_MATCH_SECRET=sample-secret');

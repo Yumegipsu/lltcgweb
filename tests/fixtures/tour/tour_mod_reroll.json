@@ -1,0 +1,228 @@
+{
+    "success": true,
+    "run": {
+        "run_id": "7753D92BDD5D",
+        "status": "active",
+        "seed": "10000078",
+        "seed_display": "1000-0078",
+        "gen": 1,
+        "signed_in": false,
+        "mine": true,
+        "starter": "muse",
+        "group": "μ's",
+        "deck_label": "μ's Start Deck",
+        "stamina": 3,
+        "stamina_max": 3,
+        "stop": 0,
+        "attempt": 0,
+        "stage": "mod",
+        "total": 1,
+        "leg": 0,
+        "legs": 3,
+        "mods": [],
+        "mod_rerolls": 1,
+        "backstage": {
+            "leg": 0,
+            "rolls": 1,
+            "rerolls": 1,
+            "stamina_delta": 1,
+            "medals_delta": 30,
+            "offer": [
+                {
+                    "index": 46,
+                    "no": "PL!-sd1-018-SD",
+                    "mods": [
+                        {
+                            "type": "discount",
+                            "value": 2,
+                            "color": ""
+                        },
+                        {
+                            "type": "heart",
+                            "value": 1,
+                            "color": "pink"
+                        }
+                    ]
+                },
+                {
+                    "index": 11,
+                    "no": "PL!-sd1-004-SD",
+                    "mods": [
+                        {
+                            "type": "discount",
+                            "value": 1,
+                            "color": ""
+                        },
+                        {
+                            "type": "heart",
+                            "value": 1,
+                            "color": "pink"
+                        }
+                    ]
+                },
+                {
+                    "index": 48,
+                    "no": "PL!-sd1-019-SD",
+                    "mods": [
+                        {
+                            "type": "score",
+                            "value": 1,
+                            "color": ""
+                        },
+                        {
+                            "type": "easier",
+                            "value": 1,
+                            "color": "yellow"
+                        }
+                    ]
+                }
+            ]
+        },
+        "stops": [
+            {
+                "index": 0,
+                "kind": "boss",
+                "venue": "hall",
+                "state": "won",
+                "turns": 1
+            }
+        ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "hall",
+                        "next": [],
+                        "state": "current",
+                        "won": true
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": null,
+        "wallet": {
+            "have": 60,
+            "earned": 60,
+            "spent": 0,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 60,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "deck": {
+            "main": [
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-009-SD",
+                "PL!-sd1-009-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-022-SD",
+                "PL!-sd1-022-SD"
+            ],
+            "energy": [
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD"
+            ]
+        },
+        "swaps": [],
+        "draft": null,
+        "room": null,
+        "last_result": {
+            "stop": 0,
+            "kind": "boss",
+            "won": true,
+            "stamina_delta": 0,
+            "coins_delta": 10,
+            "medals_delta": 30,
+            "turns": 1,
+            "voided": false
+        },
+        "coins": {
+            "earned": 10,
+            "state": "none",
+            "granted": 0,
+            "capped": false,
+            "balance": null,
+            "run_cap": 300
+        },
+        "created_at": 1798242580,
+        "updated_at": 1798242580
+    }
+}

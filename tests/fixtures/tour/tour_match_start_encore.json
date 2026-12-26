@@ -1,12 +1,12 @@
 {
     "success": true,
-    "room_id": "B3ABFA97",
+    "room_id": "6B195A27",
     "player_token": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
     "cpu_token": "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
     "player_id": "p1",
     "cpu_difficulty": "easy",
     "run": {
-        "run_id": "32F37793FAD5",
+        "run_id": "2947C04B0C31",
         "status": "active",
         "seed": "1400002X",
         "seed_display": "1400-002X",
@@ -22,6 +22,11 @@
         "attempt": 0,
         "stage": "match",
         "total": 7,
+        "leg": 0,
+        "legs": 1,
+        "mods": [],
+        "mod_rerolls": 1,
+        "backstage": null,
         "stops": [
             {
                 "index": 0,
@@ -386,7 +391,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "B3ABFA97",
+            "room_id": "6B195A27",
             "stop": 1,
             "attempt": 0,
             "status": "playing"
@@ -409,8 +414,8 @@
             "balance": null,
             "run_cap": 300
         },
-        "created_at": 1798216757,
-        "updated_at": 1798216758
+        "created_at": 1798242576,
+        "updated_at": 1798242576
     },
     "sync_enabled": false
 }
