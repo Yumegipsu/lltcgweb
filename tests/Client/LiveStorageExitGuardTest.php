@@ -140,4 +140,30 @@ final class LiveStorageExitGuardTest extends TestCase
             $this->src('client/js/spectacle.js')
         );
     }
+
+    public function testAFirstRoundWithNoLivesIsNotSealedOrCancelledBeforeItIsShown(): void
+    {
+        // Found on turn 1 of a CPU match: the opponent set Member cards face-down, nobody had a
+        // Live, and the cards vanished with no fly-out, no "No Lives" banner and no turn banner.
+        $apply = $this->src('client/js/state-apply.js');
+        // 1. A catch-up inside the Main phase sealed that turn's Live round, which had not begun.
+        $this->assertStringContainsString('function liveRoundStillToShow(prev, next) {', $apply);
+        $this->assertStringContainsString(
+            'if (isMain(prev?.phase) && isMain(next?.phase) && Number(next?.turn) === Number(prev?.turn)) return true;',
+            $apply
+        );
+        $this->assertStringContainsString('&& !liveRoundStillToShow(G.gameState, s)) {', $apply);
+        // 2. The update ending the round was forced in over the opponent's last card still flying
+        //    into storage; that older update finishing then cancelled the round.
+        $this->assertStringContainsString('function emptyLiveRoundOwed(prev, next) {', $apply);
+        $this->assertStringContainsString(
+            'if (guards && !emptyRoundPlaying && !tutorialOwesLiveShow(s) && !emptyLiveRoundOwed(G.gameState, s)',
+            $apply
+        );
+        // 3. The round's end board must never step back to the reveal playback board.
+        $spectacle = $this->src('client/js/spectacle.js');
+        $this->assertStringContainsString('const settledNext = pickSpectacleStateForPerf(G.gameState || next);', $spectacle);
+        $this->assertStringContainsString('if ((settledNext?.seq ?? 0) >= (next?.seq ?? 0)) next = settledNext;', $spectacle);
+        $this->assertStringNotContainsString("\n    next = pickSpectacleStateForPerf(G.gameState || next);", $spectacle);
+    }
 }

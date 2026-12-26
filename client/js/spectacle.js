@@ -4101,7 +4101,12 @@ async function presentLiveRound(prev, next, myId, opts = {}) {
     if (presentationRunCancelled()) {
       return { reveal: revealRan, spectacle: false, empty: false, cancelled: true };
     }
-    next = pickSpectacleStateForPerf(G.gameState || next);
+    // Pick up a newer board if Live Start skills moved the match on while we waited, but
+    // never step back: the board on screen here can be the reveal playback (the old seq with
+    // storage still full). Taking that as the round's end left nothing to fly to the
+    // Waiting Room, so the cards just vanished.
+    const settledNext = pickSpectacleStateForPerf(G.gameState || next);
+    if ((settledNext?.seq ?? 0) >= (next?.seq ?? 0)) next = settledNext;
     if (!emptySkip) {
       const afterStartPlan = liveRoundPresentationPlan(prev, next, {
         ...opts,

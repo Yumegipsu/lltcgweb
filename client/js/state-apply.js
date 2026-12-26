@@ -144,6 +144,30 @@
     } catch (_) { return false; }
   }
 
+  /**
+   * True when sealing would hide a Live round the player has not seen yet:
+   * - the Main phase of a turn comes before that turn's Live round, so a catch-up inside it
+   *   (a card played while an animation ran) has no round to seal. Sealing there made the
+   *   round end later with no fly-out and no banners;
+   * - a round nobody played a Live in still owes its "No Lives" banner, the cards flying to
+   *   the Waiting Room and the next turn's banner. It is short and time-boxed, so it runs.
+   */
+  function liveRoundStillToShow(prev, next) {
+    try {
+      const isMain = (ph) => typeof isMainOrActivePhase === 'function' && isMainOrActivePhase(ph);
+      if (isMain(prev?.phase) && isMain(next?.phase) && Number(next?.turn) === Number(prev?.turn)) return true;
+    } catch (_) { /* fall through */ }
+    return emptyLiveRoundOwed(prev, next);
+  }
+
+  /** This update ends a round nobody played a Live in, and that round has not been shown. */
+  function emptyLiveRoundOwed(prev, next) {
+    try {
+      return !!prev && !!next && typeof shouldPresentEmptyLiveRound === 'function'
+        && !!shouldPresentEmptyLiveRound(prev, next);
+    } catch (_) { return false; }
+  }
+
   function applyTurnAdvanceNow(s) {
     TCG_DEBUG.warn('state', 'apply turn-advance despite presentation hold', {
       seq: s.seq,
@@ -179,7 +203,8 @@
     // Seal empty-LIVE / spectacle so applyStateUpdate cannot re-present the gap.
     // Not while the round is still being set (lock-in snapshots are live_set -> live_set):
     // sealing there marked the turn as shown before its Performance ever ran.
-    if (typeof markEmptyLiveRoundPresented === 'function' && G.gameState && s.phase !== 'live_set') {
+    if (typeof markEmptyLiveRoundPresented === 'function' && G.gameState && s.phase !== 'live_set'
+        && !liveRoundStillToShow(G.gameState, s)) {
       try { markEmptyLiveRoundPresented(G.gameState, s); } catch (_) { /* ignore */ }
     }
     G.animating = false;
@@ -422,7 +447,10 @@
     // An empty Live round that is still playing is not a held presentation to break:
     // let it finish (it is time-boxed) and apply this snapshot from the queue after.
     const emptyRoundPlaying = (G._emptyLiveRoundHoldUntil || 0) > Date.now();
-    if (guards && !emptyRoundPlaying && !tutorialOwesLiveShow(s)
+    // Nor is a round that is about to be shown as empty: forcing it in over the opponent's
+    // last card still flying into Live storage ran two updates at once, and the first one
+    // finishing cancelled the round (cards gone, no banners). It waits its turn in the queue.
+    if (guards && !emptyRoundPlaying && !tutorialOwesLiveShow(s) && !emptyLiveRoundOwed(G.gameState, s)
         && guards.mayForceApplyHeldSnapshot(G.gameState, s, holdFlags)
         && (G.animating || G._liveRoundPlaybackActive || G._logSyncInFlight
           || holdFlags.directorActive
