@@ -19,7 +19,8 @@
     "how5": "Les Médailles de Tournée qu'il vous reste à la fin d'une Tournée sont conservées. Elles servent à acheter des améliorations durables.",
     "upgrades": "Améliorations",
     "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée.",
-    "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Un Studio de compétences apprend à 1 Membre une compétence d'une autre carte. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire."
+    "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Un Studio de compétences apprend à 1 Membre une compétence d'une autre carte. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire.",
+    "how8": "La Tournée Live est expérimentale. Pour l'instant, les cartes, les compétences et les Médailles de Tournée restent dans la Tournée Live. Seules les Pièces gagnées arrivent dans le jeu principal."
   },
   "setup": {
     "title": "Choisissez votre deck",

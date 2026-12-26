@@ -203,17 +203,20 @@ final class TourModeGuardTest extends TestCase
         }
         $this->assertMatchesRegularExpression('~<link rel="stylesheet" href="client/css/tour-mode\.css\?v=\d+">~', $html);
         $this->assertMatchesRegularExpression('~<script src="client/js/tutorial-lessons\.js\?v=\d+"></script>\s*<script src="client/js/tour-mode\.js\?v=\d+"></script>~', $html, 'tour-mode.js loads right after tutorial-lessons.js');
-        // Both menu tiles stay hidden for now (also under ?debug): the way in is the Admin screen.
+        // The Tour is open to everyone: both menu tiles show, for guests and signed-in players.
         foreach (['btn-hub-tour', 'btn-auth-tour'] as $id) {
             $this->assertSame(1, preg_match('~<button class="([^"]*)" id="' . $id . '"([^>]*)>(.*?)</button>~s', $html, $m), $id . ' markup');
             $this->assertStringNotContainsString('tcg-debug-only', $m[1], $id . ' must not show under ?debug');
-            $this->assertMatchesRegularExpression('/\\shidden\\b/', $m[2], $id . ' must stay hidden until the Tour opens to everyone');
+            $this->assertDoesNotMatchRegularExpression('/\\shidden\\b/', $m[2], $id . ' must show on the menu');
             $m[2] = $m[3];
             $this->assertStringContainsString('data-i18n="hub.liveTour.title"', $m[2]);
             $this->assertStringContainsString('data-i18n="hub.liveTour.sub"', $m[2]);
         }
-        $this->assertSame(1, preg_match('~<div id="screen-admin".*?<button[^>]*id="btn-admin-tour"[^>]*>~s', $html), 'the Admin screen has the Tour entry');
-        $this->assertStringContainsString("$('btn-admin-tour')?.addEventListener('click', () => { void open(); });", $this->module());
+        $this->assertStringNotContainsString('btn-admin-tour', $html, 'the Admin screen no longer needs its own Tour entry');
+        $this->assertSame(2, substr_count($html, '<span class="llc-menu-item-sub" data-i18n="hub.liveTour.sub">Experimental single-player mode</span>'));
+        // The how-it-works list says what does and does not reach the main game.
+        $this->assertStringContainsString("esc(tx(['home', 'how8']))", $this->module());
+        $this->assertStringContainsString('Only the Coins you earn reach the main game.', $this->read('tour_en.json'));
         $this->assertStringContainsString('#btn-hub-tour[hidden],#btn-auth-tour[hidden]{display:none!important}', $this->read('client/css/tour-mode.css'), 'the hidden attribute alone loses to .llc-menu-item{display:flex}');
         // Nothing un-hides the tiles.
         $this->assertSame(0, preg_match('/btn-(?:hub|auth)-tour[^\\n]*\\.hidden\\s*=|removeAttribute\\(\'hidden\'\\)/', $this->module()), 'tour-mode.js must not un-hide the menu tiles');

@@ -19,7 +19,8 @@
     "how5": "Tour Medals you still have when a Tour ends are kept. They buy upgrades that last.",
     "upgrades": "Upgrades",
     "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour.",
-    "how7": "Gacha, Workshop and Event stops change your deck along the way. A Skill Studio teaches one Member a skill from another card. Elite matches are harder and win you items to use against an opponent."
+    "how7": "Gacha, Workshop and Event stops change your deck along the way. A Skill Studio teaches one Member a skill from another card. Elite matches are harder and win you items to use against an opponent.",
+    "how8": "Live Tour is experimental. For now, cards, skills and Tour Medals stay inside Live Tour. Only the Coins you earn reach the main game."
   },
   "setup": {
     "title": "Choose your deck",

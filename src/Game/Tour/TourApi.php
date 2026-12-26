@@ -27,16 +27,16 @@ function tourApiFail(string $code, ?array $run = null): array {
     return $out;
 }
 
-/** The one account that may use the Tour while it is being tried out (same id as TCG_SOCIAL_OWNER_ID in social.php). */
+/** The site owner's account (same id as TCG_SOCIAL_OWNER_ID in social.php): the only one let in while the Tour is closed. */
 const TOUR_OWNER_ID = '213038604975472640';
 
 /**
- * Who may use the Tour. For now only the site owner, signed in; everyone else gets
- * tour_unavailable from every action. TCG_TOUR_ACCESS=all opens it (tests, local play).
+ * Who may use the Tour. Everyone, signed in or not. TCG_TOUR_ACCESS=owner closes it again to
+ * all but the site owner (everyone else then gets tour_unavailable from every action).
  */
 function tourApiAccessAllowed(string $uid): bool {
     $mode = getenv('TCG_TOUR_ACCESS');
-    if (is_string($mode) && strtolower(trim($mode)) === 'all') {
+    if (!is_string($mode) || strtolower(trim($mode)) !== 'owner') {
         return true;
     }
     return $uid !== '' && hash_equals(TOUR_OWNER_ID, $uid);

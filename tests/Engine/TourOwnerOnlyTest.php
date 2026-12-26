@@ -7,8 +7,8 @@ namespace LLTCG\Tests\Engine;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Live Tour is owner-only for now: every Tour action answers tour_unavailable to a guest and
- * to any other signed-in account. tests/bootstrap.php opens it for the rest of the suite.
+ * Live Tour is open to everyone. TCG_TOUR_ACCESS=owner closes it again: every Tour action then
+ * answers tour_unavailable to a guest and to any other signed-in account.
  */
 final class TourOwnerOnlyTest extends TestCase
 {
@@ -32,23 +32,27 @@ final class TourOwnerOnlyTest extends TestCase
 
     public function testOnlyTheOwnerIdIsLetIn(): void
     {
+        // Nothing set: open to everyone, signed in or not.
         putenv('TCG_TOUR_ACCESS');
+        $this->assertTrue(\tourApiAccessAllowed(\TOUR_OWNER_ID));
+        $this->assertTrue(\tourApiAccessAllowed(''), 'a guest');
+        $this->assertTrue(\tourApiAccessAllowed('1'), 'another account');
+        putenv('TCG_TOUR_ACCESS=all');
+        $this->assertTrue(\tourApiAccessAllowed(''));
+        // The switch that closes it again.
+        putenv('TCG_TOUR_ACCESS=owner');
         $this->assertTrue(\tourApiAccessAllowed(\TOUR_OWNER_ID));
         $this->assertFalse(\tourApiAccessAllowed(''), 'a guest');
         $this->assertFalse(\tourApiAccessAllowed('1'), 'another account');
         $this->assertFalse(\tourApiAccessAllowed(\TOUR_OWNER_ID . '0'));
-        putenv('TCG_TOUR_ACCESS=owner');
-        $this->assertFalse(\tourApiAccessAllowed(''), 'any value but "all" keeps it closed');
-        putenv('TCG_TOUR_ACCESS=all');
-        $this->assertTrue(\tourApiAccessAllowed(''));
         $social = (string)file_get_contents(dirname(__DIR__, 2) . '/social.php');
         $this->assertStringContainsString("const TCG_SOCIAL_OWNER_ID = '" . \TOUR_OWNER_ID . "';", $social, 'the Tour owner is the account that sees the Admin menu');
     }
 
-    public function testEveryActionIsRefusedForGuestsAndOtherAccounts(): void
+    public function testEveryActionIsRefusedForGuestsAndOtherAccountsWhileClosed(): void
     {
         [$cred] = $this->tourNew(['deck' => 'muse']);
-        putenv('TCG_TOUR_ACCESS');
+        putenv('TCG_TOUR_ACCESS=owner');
         $calls = [
             'tour_new' => static fn(array $x) => \apiTourNew(['deck' => 'muse'] + $x),
             'tour_state' => static fn(array $x) => \apiTourState($cred + $x),

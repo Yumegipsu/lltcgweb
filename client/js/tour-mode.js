@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 4;
+  const PACK_VERSION = 5;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -1258,6 +1258,7 @@
       + '<li>' + esc(tx(['home', 'how6'], { n: 3 })) + '</li>'
       + '<li>' + esc(tx(['home', 'how7'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how5'])) + '</li>'
+      + '<li>' + esc(tx(['home', 'how8'])) + '</li>'
       + '</ol></section>'
       + (signedIn() ? '' : '<p class="tour-note">' + esc(tx(['home', 'guestNote'])) + '</p>')
       // Permanent upgrades belong to an account: a guest has none to look at.
@@ -3996,9 +3997,6 @@
     $('overlay-tour-result')?.addEventListener('click', onClick);
     $('btn-hub-tour')?.addEventListener('click', () => { void open(); });
     $('btn-auth-tour')?.addEventListener('click', () => { void open(); });
-    // For now the only way in: the Admin screen (the menu tiles above stay hidden, and the
-    // server answers every Tour action with tour_unavailable for anyone but the owner).
-    $('btn-admin-tour')?.addEventListener('click', () => { void open(); });
     document.addEventListener('click', (ev) => {
       if (!ev.target.closest?.('.tour-more')) toggleMenu(false);
     });

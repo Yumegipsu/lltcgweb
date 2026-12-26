@@ -19,7 +19,8 @@
     "how5": "As Medalhas da Turnê que sobrarem quando a Turnê acabar ficam guardadas. Elas compram melhorias permanentes.",
     "upgrades": "Melhorias",
     "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê.",
-    "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. Um Estúdio de habilidades ensina a 1 Membro uma habilidade de outra carta. As partidas de elite são mais difíceis e dão itens para usar contra um oponente."
+    "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. Um Estúdio de habilidades ensina a 1 Membro uma habilidade de outra carta. As partidas de elite são mais difíceis e dão itens para usar contra um oponente.",
+    "how8": "A Turnê ao vivo é experimental. Por enquanto, cartas, habilidades e Medalhas da Turnê ficam dentro da Turnê ao vivo. Só as Moedas que você ganha chegam ao jogo principal."
   },
   "setup": {
     "title": "Escolha seu deck",

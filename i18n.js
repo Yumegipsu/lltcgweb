@@ -158,7 +158,7 @@
         "sub": "Schedule events & rewards"
       },
       "liveTour": {
-        "sub": "Five stops, one deck",
+        "sub": "Experimental single-player mode",
         "title": "Live Tour"
       },
       "tutorial": {
@@ -2705,7 +2705,7 @@
         "title": "Stickers"
       },
       "liveTour": {
-        "sub": "5つの公演、デッキはひとつ",
+        "sub": "実験的なひとり用モード",
         "title": "ライブツアー"
       },
       "tutorial": {
@@ -5006,7 +5006,7 @@
         "title": "Stickers"
       },
       "liveTour": {
-        "sub": "Cinco paradas, un mazo",
+        "sub": "Modo experimental para un jugador",
         "title": "Gira en vivo"
       },
       "tutorial": {
@@ -7282,7 +7282,7 @@
         "title": "Stickers"
       },
       "liveTour": {
-        "sub": "다섯 번의 공연, 덱은 하나",
+        "sub": "실험적인 1인용 모드",
         "title": "라이브 투어"
       },
       "tutorial": {
@@ -9582,7 +9582,7 @@
         "title": "Stickers"
       },
       "liveTour": {
-        "sub": "五站巡演，一套牌组",
+        "sub": "实验性单人模式",
         "title": "巡回演出"
       },
       "tutorial": {
@@ -11882,7 +11882,7 @@
         "title": "Stickers"
       },
       "liveTour": {
-        "sub": "ห้าจุดแวะ เด็คเดียว",
+        "sub": "โหมดเล่นคนเดียว (ทดลอง)",
         "title": "ไลฟ์ทัวร์"
       },
       "tutorial": {
@@ -14153,7 +14153,7 @@
         "title": "Torneios"
       },
       "liveTour": {
-        "sub": "Cinco paradas, um deck",
+        "sub": "Modo experimental para um jogador",
         "title": "Turnê ao vivo"
       },
       "tutorial": {
@@ -16501,7 +16501,7 @@
         "joinedSub": "{title} · {n} inscrits"
       },
       "liveTour": {
-        "sub": "Cinq étapes, un deck",
+        "sub": "Mode solo expérimental",
         "title": "Tournée Live"
       },
       "tutorial": {
