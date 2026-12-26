@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "CC53D8ADDCDA",
+        "run_id": "48763DF260D6",
         "status": "active",
         "seed": "100000BM",
         "seed_display": "1000-00BM",
@@ -947,6 +947,7 @@
                 }
             ]
         },
+        "studio": null,
         "event": null,
         "items": [
             "power_cut"
@@ -1096,7 +1097,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798249071,
-        "updated_at": 1798249071
+        "created_at": 1798256467,
+        "updated_at": 1798256467
     }
 }

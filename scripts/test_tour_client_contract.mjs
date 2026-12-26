@@ -81,6 +81,7 @@ const NEEDED = [
   'tour_state_gacha', 'tour_gacha_roll', 'tour_gacha_take', 'tour_state_workshop', 'tour_workshop_buy', 'tour_state_event', 'tour_event_pick',
   'tour_state_items', 'tour_item_use', 'tour_state_elite_won',
   'tour_state_promoter', 'tour_promoter_pick', 'tour_state_relics',
+  'tour_state_studio', 'tour_studio_roll', 'tour_studio_take', 'tour_studio_leave', 'tour_state_skill',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -101,7 +102,7 @@ const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'dec
   'stage_mismatch', 'stop_in_progress', 'stop_settled', 'pick_invalid', 'replace_invalid', 'room_busy', 'tour_unavailable',
   'route_invalid', 'item_invalid', 'medals_short', 'upgrade_invalid', 'upgrade_maxed', 'sign_in_required'];
 const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
-const VISIT_KINDS = ['shop', 'rest', 'gacha', 'workshop', 'event'];
+const VISIT_KINDS = ['shop', 'rest', 'gacha', 'workshop', 'event', 'studio'];
 const TOOLS = ['stage_fright', 'power_cut', 'late_arrival'];
 const EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'];
 const RELICS = ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad', 'heckler', 'stage_lights', 'lucky_coin'];
@@ -649,6 +650,8 @@ async function openWithRun(fx, opts) {
 }
 
 const currentStop = (run) => run.stops.find((s) => s.state === 'current');
+/** The English line of a skill copied from another card. */
+const skillLine = (src, line) => { const c = ALL_CARDS[src]; return c ? (String(c.text || '').split('\n').map((l) => l.trim()).filter(Boolean)[line] || '') : ''; };
 const cardName = (no) => { const c = ALL_CARDS[no]; return (c && (c.name_en || c.name)) || no; };
 const deckLabel = (key) => catalog.starter_decks[key].name_en;
 const finished = (fx) => clone(fx);
@@ -803,7 +806,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
@@ -847,14 +850,15 @@ async function fixtureChecks() {
         const r = fx.run;
         const active = r.status === 'active';
         ok(['active', 'cleared', 'failed', 'abandoned'].includes(r.status), name + ': status');
-        ok(['route', 'ready', 'match', 'draft', 'shop', 'mod', 'gacha', 'workshop', 'event', 'done'].includes(r.stage), name + ': stage');
+        ok(['route', 'ready', 'match', 'draft', 'shop', 'mod', 'gacha', 'workshop', 'studio', 'event', 'done'].includes(r.stage), name + ': stage');
         // The Intermission fixtures come from a run on maps of one boss each.
         // So do the fixtures of the other stops: a map of five single nodes.
-        const shortMap = /^tour_(state_backstage|mod_)/.test(name) ? 1 : (/^tour_(state_gacha|gacha_|state_workshop|workshop_|state_event|event_|state_items|item_|state_elite)/.test(name) ? 5 : (/^tour_(state_promoter|promoter_|state_relics)/.test(name) ? 3 : 0));
+        const shortMap = /^tour_(state_backstage|mod_)/.test(name) ? 1 : (/^tour_(state_gacha|gacha_|state_workshop|workshop_|state_event|event_|state_items|item_|state_elite)/.test(name) ? 5 : (/^tour_(state_promoter|promoter_|state_relics|state_studio|studio_|state_skill)/.test(name) ? 3 : 0));
         ok(whole(r.leg) && whole(r.legs) && r.legs >= 1 && r.leg < r.legs && whole(r.mod_rerolls) && Array.isArray(r.mods), name + ': maps, rerolls and card changes');
         eq(r.backstage !== null, active && r.stage === 'mod', name + ': the Intermission offer is present exactly while the run stands there');
         r.mods.forEach((m) => {
-          eq(Object.keys(m).join(','), 'index,no,type,value,color', name + ': card change keys');
+          eq(Object.keys(m).join(','), m.type === 'skill' ? 'index,no,type,value,color,skill,src,line' : 'index,no,type,value,color', name + ': card change keys');
+          if (m.type === 'skill') ok(skillLine(m.src, m.line) !== '' && ALL_CARDS[m.no].card_type_en === 'Member', name + ': a learned skill names a line of a catalog card and sits on a Member');
           ok(r.deck.main[m.index] === m.no && named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)), name + ': a card change names a deck card and has its text');
         });
         if (r.backstage) {
@@ -966,6 +970,20 @@ async function fixtureChecks() {
         eq(r.gacha !== null, active && r.stage === 'gacha', name + ': gacha is present exactly while the run stands there');
         eq(r.workshop !== null, active && r.stage === 'workshop', name + ': workshop is present exactly while the run stands there');
         eq(r.event !== null, active && r.stage === 'event', name + ': event is present exactly while the run stands there');
+        eq(r.studio !== null, active && r.stage === 'studio', name + ': studio is present exactly while the run stands there');
+        if (r.studio) {
+          eq(Object.keys(r.studio).join(','), 'stop,done,left,price,offer,cards', name + ': studio keys');
+          ok(r.studio.stop === r.stop && typeof r.studio.done === 'boolean' && whole(r.studio.left) && whole(r.studio.price) && r.studio.price > 0, name + ': studio numbers');
+          ok(r.studio.done ? (r.studio.offer.length === 0 && r.studio.cards.length === 0 && r.studio.left === 0) : r.studio.offer.length === 3, name + ': a studio shows three skills until one is taught');
+          r.studio.offer.forEach((o) => {
+            eq(Object.keys(o).join(','), 'id,tier,src,line,trigger,price', name + ': studio skill keys');
+            ok(named('tier', o.tier) && skillLine(o.src, o.line) !== '' && whole(o.price) && o.price > 0, name + ': every offered skill has a rarity name, a line of a catalog card and a price');
+          });
+          r.studio.cards.forEach((row) => {
+            eq(Object.keys(row).join(','), 'index,no', name + ': studio card keys');
+            ok(r.deck.main[row.index] === row.no && ALL_CARDS[row.no].card_type_en === 'Member' && !r.mods.some((m) => m.index === row.index && m.type === 'skill'), name + ': a studio card is a deck Member without a skill');
+          });
+        }
         ok(Array.isArray(r.relics) && r.relics.every((id) => named('relicName', id) && named('relicDesc', id)), name + ': every relic has its text');
         ok(Array.isArray(r.curses) && r.curses.every((id) => named('curseName', id) && named('curseDesc', id)), name + ': every curse has its text');
         eq(Object.keys(r.spotlight).join(','), 'levels,pct', name + ': Spotlight keys');
@@ -2705,6 +2723,77 @@ async function run() {
     click('stop-leave');
     await idle();
     eq(sentTo('tour_shop_leave').length + '/' + view(), '1/event', 'leaving is one request; the next stop of this map is the event');
+  });
+
+  await scenario('studio: three skills, see three others, teach one to a Member, the deck names it, leave', async () => {
+    const fx = FX.tour_state_studio;
+    const st = fx.run.studio;
+    await openWithRun(fx, {});
+    eq(view(), 'studio', 'a run on a studio stop opens there');
+    ok(textOf(rootEl().querySelector('.tour-title')) === T('venue.studio') && has(rootEl(), T('studio.sub')) && has(rootEl(), T('studio.hint')) && has(rootEl(), T('studio.left', { n: st.left })), 'title, purpose, what to do and how many rerolls are left');
+    const shown = (offer, where) => {
+      const picks = rootEl().querySelectorAll('[data-tour-act="studio-skill"]');
+      eq(picks.length, offer.length, where + ': one button per skill');
+      offer.forEach((o, j) => {
+        ok(has(picks[j], skillLine(o.src, o.line)) && has(picks[j], T('tier.' + o.tier)) && textOf(picks[j].querySelector('.tour-medals-n')) === String(o.price), where + ': skill ' + o.id + ' shows its card text, rarity and price');
+        eq(picks[j].disabled, o.price > fx.run.wallet.have, where + ': and can be chosen exactly when the Medals are there');
+      });
+    };
+    shown(st.offer, 'studio');
+    eq(rootEl().querySelectorAll('[data-tour-act="studio-card"]').length, st.cards.length, 'one tile per Member that can learn a skill');
+    ok(findAct('studio-buy').disabled, 'nothing to teach before a skill and a Member are chosen');
+    ok(textOf(findAct('studio-roll')) === T('studio.reroll', { n: st.price }) && !findAct('studio-roll').disabled, 'seeing three others names its price');
+    checkHud(fx.run, 'studio');
+    audit('studio');
+    click('studio-skill', { 'data-tour-i': '0' });
+    ok(findAct('studio-buy').disabled && findAct('studio-skill', { 'data-tour-i': '0' }).getAttribute('aria-pressed') === 'true', 'a skill alone cannot be taught');
+    click('studio-card', { 'data-tour-i': '0' });
+    ok(!findAct('studio-buy').disabled && findAct('studio-card', { 'data-tour-i': '0' }).getAttribute('aria-pressed') === 'true', 'a skill and a Member can');
+    eq(sentTo('tour_stop_act').length, 0, 'choosing sends nothing');
+    audit('studio with a skill and a Member chosen');
+
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act]), JSON.stringify([st.stop, 'studio_roll']), 'the reroll names the stop');
+      eq(Object.keys(body).sort().join(','), 'act,run_id,run_token,stop', 'studio reroll body keys');
+      return FX.tour_studio_roll;
+    });
+    click('studio-roll');
+    await idle();
+    const rolled = FX.tour_studio_roll.run.studio;
+    ok(view() === 'studio' && has(rootEl(), T('studio.left', { n: rolled.left })) && findAct('studio-buy').disabled, 'three other skills, one reroll fewer, nothing chosen');
+    shown(rolled.offer, 'studio after a reroll');
+
+    click('studio-skill', { 'data-tour-i': '0' });
+    click('studio-card', { 'data-tour-i': '0' });
+    const row = rolled.cards[0];
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act, body.card, body.choice]), JSON.stringify([st.stop, 'studio_take', row.index, 0]), 'the purchase names the stop, the deck position and the skill');
+      eq(Object.keys(body).sort().join(','), 'act,card,choice,run_id,run_token,stop', 'studio purchase body keys');
+      return FX.tour_studio_take;
+    });
+    click('studio-buy');
+    tapAgain('studio-buy');
+    await idle();
+    eq(sentTo('tour_stop_act').length, 2, 'a double tap teaches once');
+    ok(view() === 'studio' && has(rootEl(), T('studio.done')) && !findAct('studio-skill') && !findAct('studio-card') && findAct('studio-buy').disabled && findAct('studio-roll').disabled, 'after teaching the studio is done');
+    eq(lastToast(), T('studio.learned', { card: cardName(row.no) }), 'the Member is named once');
+    audit('studio after teaching');
+
+    prepare('tour_shop_leave', FX.tour_studio_leave);
+    click('stop-leave');
+    await idle();
+    eq(sentTo('tour_shop_leave').length + '/' + view(), '1/route', 'leaving is one request; the way on is chosen next');
+    endScenario();
+
+    // The next match: the deck sheet names the learned skill under the Member's tile.
+    const next = FX.tour_state_skill;
+    const m = next.run.mods[0];
+    await openWithRun(next, {});
+    click('deck');
+    const sheet = $id('tour-sheet');
+    ok(has(sheet, T('studio.deckTitle')) && has(sheet.querySelector('.tour-skilllist'), cardName(m.no)) && has(sheet.querySelector('.tour-skilllist'), skillLine(m.src, m.line)), 'the deck sheet lists the learned skill with its Member and its text');
+    ok(!!sheet.querySelector('.tour-mod.is-skill') && sheet.querySelector('.tour-mods').getAttribute('aria-label') === T('intermission.modsAria', { list: T('mod.skill') }), 'the Member tile carries the skill badge, read out as a learned skill');
+    audit('deck sheet with a learned skill');
   });
 
   await scenario('event: two options, one chosen, what it gave', async () => {

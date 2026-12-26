@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "69E0F83676E1",
+        "run_id": "736F96E61CFA",
         "status": "cleared",
         "seed": "1400005P",
         "seed_display": "1400-005P",
@@ -20,7 +20,7 @@
         "leg": 0,
         "legs": 1,
         "mods": [],
-        "mod_rerolls": 1,
+        "mod_rerolls": 2,
         "backstage": null,
         "stops": [
             {
@@ -39,23 +39,21 @@
             },
             {
                 "index": 2,
+                "kind": "studio",
+                "venue": "studio",
+                "state": "visited"
+            },
+            {
+                "index": 3,
                 "kind": "shop",
                 "venue": "shop",
                 "state": "visited"
             },
             {
-                "index": 3,
-                "kind": "head",
-                "venue": "arena",
-                "state": "won",
-                "turns": 1
-            },
-            {
                 "index": 4,
-                "kind": "elite",
-                "venue": "stadium",
-                "state": "won",
-                "turns": 1
+                "kind": "event",
+                "venue": "event",
+                "state": "visited"
             },
             {
                 "index": 5,
@@ -130,8 +128,8 @@
                         "id": "2-0",
                         "index": 2,
                         "lane": 0,
-                        "kind": "rest",
-                        "venue": "rest",
+                        "kind": "sprint",
+                        "venue": "hall",
                         "next": [
                             0,
                             1
@@ -142,8 +140,8 @@
                         "id": "2-1",
                         "index": 2,
                         "lane": 1,
-                        "kind": "head",
-                        "venue": "hall",
+                        "kind": "shop",
+                        "venue": "shop",
                         "next": [
                             1,
                             2
@@ -154,8 +152,8 @@
                         "id": "2-2",
                         "index": 2,
                         "lane": 2,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "studio",
+                        "venue": "studio",
                         "next": [
                             2
                         ],
@@ -167,7 +165,7 @@
                         "id": "3-0",
                         "index": 3,
                         "lane": 0,
-                        "kind": "head",
+                        "kind": "sprint",
                         "venue": "arena",
                         "next": [
                             0,
@@ -179,7 +177,7 @@
                         "id": "3-1",
                         "index": 3,
                         "lane": 1,
-                        "kind": "sprint",
+                        "kind": "head",
                         "venue": "arena",
                         "next": [
                             1,
@@ -191,13 +189,12 @@
                         "id": "3-2",
                         "index": 3,
                         "lane": 2,
-                        "kind": "head",
-                        "venue": "arena",
+                        "kind": "shop",
+                        "venue": "shop",
                         "next": [
                             2
                         ],
-                        "state": "done",
-                        "won": true
+                        "state": "done"
                     }
                 ],
                 [
@@ -205,8 +202,8 @@
                         "id": "4-0",
                         "index": 4,
                         "lane": 0,
-                        "kind": "shop",
-                        "venue": "shop",
+                        "kind": "gacha",
+                        "venue": "gacha",
                         "next": [
                             0
                         ],
@@ -216,8 +213,8 @@
                         "id": "4-1",
                         "index": 4,
                         "lane": 1,
-                        "kind": "gacha",
-                        "venue": "gacha",
+                        "kind": "elite",
+                        "venue": "stadium",
                         "next": [
                             1
                         ],
@@ -227,13 +224,12 @@
                         "id": "4-2",
                         "index": 4,
                         "lane": 2,
-                        "kind": "elite",
-                        "venue": "stadium",
+                        "kind": "event",
+                        "venue": "event",
                         "next": [
                             1
                         ],
-                        "state": "done",
-                        "won": true
+                        "state": "done"
                     }
                 ],
                 [
@@ -278,10 +274,9 @@
         "shop": null,
         "gacha": null,
         "workshop": null,
+        "studio": null,
         "event": null,
-        "items": [
-            "power_cut"
-        ],
+        "items": [],
         "armed": [],
         "relics": [],
         "curses": [],
@@ -313,13 +308,13 @@
             ]
         },
         "wallet": {
-            "have": 305,
-            "earned": 305,
+            "have": 165,
+            "earned": 165,
             "spent": 0,
             "advance": 0
         },
         "bank": {
-            "amount": 305,
+            "amount": 165,
             "granted": 0,
             "balance": null
         },
@@ -422,14 +417,14 @@
             "voided": false
         },
         "coins": {
-            "earned": 230,
+            "earned": 155,
             "state": "guest",
             "granted": 0,
             "capped": false,
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798249067,
-        "updated_at": 1798249069
+        "created_at": 1798256464,
+        "updated_at": 1798256465
     }
 }

@@ -373,7 +373,7 @@ trait TourTestKit
     /** Node kinds a walk steps onto, most wanted first: matches before anything else. */
     protected static function tourMatchesFirst(): array
     {
-        return ['sprint', 'head', 'boss', 'encore', 'elite', 'rest', 'shop', 'gacha', 'workshop', 'event'];
+        return ['sprint', 'head', 'boss', 'encore', 'elite', 'rest', 'shop', 'gacha', 'workshop', 'studio', 'event'];
     }
 
     /**
@@ -547,7 +547,7 @@ trait TourTestKit
         for ($i = 0; $i < 30; $i++) {
             $run = $this->tourRun($cred);
             $stage = (string)$run['stage'];
-            if ($run['status'] !== 'active' || !in_array($stage, ['route', 'shop', 'gacha', 'workshop', 'event'], true)) {
+            if ($run['status'] !== 'active' || !in_array($stage, ['route', 'shop', 'gacha', 'workshop', 'studio', 'event'], true)) {
                 return $run;
             }
             if ($stage === 'route') {

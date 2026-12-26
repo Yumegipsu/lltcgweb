@@ -272,12 +272,12 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->tourSignedOut();
         $this->tourFreshIp();
         $this->put('fail_sign_in_required', \apiTourMeta([]));
-        $encoreCode = \tourSeedEncode(1, 'sunshine', 9);
+        $encoreCode = \tourSeedEncode(1, 'sunshine', 22);
         $new = \apiTourNew(['seed' => $encoreCode, 'name' => 'Guest']);
         $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
         $this->tourPlayStop($gcred, true);
         $this->tourSkipDraft($gcred);
-        $this->step($gcred, 1, 2, 'encore');
+        $this->step($gcred, 1, 0, 'encore');
         $start = \apiTourMatchStart($gcred);
         $this->put('tour_match_start_encore', $start);
         $this->put('room_state_encore', $this->roomView($start));
@@ -297,10 +297,10 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_match_guest', \apiTourState($gcred));
         $this->put('tour_forfeit_stop', \apiTourForfeitStop($gcred));
         // The Encore, with the Live set but no Member played, so the Live is not cleared.
-        $this->step($gcred, 1, 2, 'encore');
+        $this->step($gcred, 1, 0, 'encore');
         $start = $this->tourPlayStop($gcred, false);
         $this->put('room_state_encore_lost', $this->roomView($start));
-        $this->step($gcred, 2, 2, 'head');
+        $this->step($gcred, 2, 0, 'head');
         $this->tourPlayStop($gcred, false);
         $this->put('tour_state_failed', \apiTourState($gcred));
 
@@ -383,6 +383,19 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->put('tour_state_promoter', \apiTourState($rcred));
         $this->put('tour_promoter_pick', \apiTourStopAct($rcred + ['stop' => 0, 'act' => 'event', 'choice' => 0]));
         $this->put('tour_state_relics', $this->step($rcred, 1, 0, 'head'));
+
+        // ── A Skill Studio: see three other skills, teach one to a Member, then the match that follows ──
+        $this->tourFreshIp();
+        $studioLayers = [self::tourLayer(['studio']), self::tourLayer(['head']), self::tourLayer(['boss'])];
+        [$gcred] = $this->tourNewOnMap(['seed' => \tourSeedEncode(1, 'muse', 17), 'name' => 'Guest'], $studioLayers, static function (array &$run): void {
+            $run['wallet']['earned'] = 300;
+        });
+        $this->put('tour_state_studio', \apiTourState($gcred));
+        $rolledStudio = \apiTourStopAct($gcred + ['stop' => 0, 'act' => 'studio_roll']);
+        $this->put('tour_studio_roll', $rolledStudio);
+        $this->put('tour_studio_take', \apiTourStopAct($gcred + ['stop' => 0, 'act' => 'studio_take', 'card' => $rolledStudio['run']['studio']['cards'][0]['index'], 'choice' => 0]));
+        $this->put('tour_studio_leave', \apiTourShopLeave($gcred + ['stop' => 0]));
+        $this->put('tour_state_skill', $this->step($gcred, 1, 0, 'head'));
 
         // ── The account host's webhook ──
         if (\tcgInternalMatchSecret() === '') {

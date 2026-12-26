@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "4CC5C4708DA6",
+        "run_id": "BBD782901051",
         "status": "active",
         "seed": "100000DT",
         "seed_display": "1000-00DT",
@@ -106,6 +106,7 @@
         "shop": null,
         "gacha": null,
         "workshop": null,
+        "studio": null,
         "event": null,
         "items": [],
         "armed": [],
@@ -269,7 +270,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798249071,
-        "updated_at": 1798249071
+        "created_at": 1798256468,
+        "updated_at": 1798256468
     }
 }

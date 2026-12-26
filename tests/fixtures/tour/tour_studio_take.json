@@ -1,0 +1,252 @@
+{
+    "success": true,
+    "run": {
+        "run_id": "7B736E677640",
+        "status": "active",
+        "seed": "100000H6",
+        "seed_display": "1000-00H6",
+        "gen": 1,
+        "signed_in": false,
+        "mine": true,
+        "starter": "muse",
+        "group": "μ's",
+        "deck_label": "μ's Start Deck",
+        "stamina": 3,
+        "stamina_max": 3,
+        "stop": 0,
+        "attempt": 0,
+        "stage": "studio",
+        "total": 3,
+        "leg": 0,
+        "legs": 1,
+        "mods": [
+            {
+                "index": 0,
+                "no": "PL!-sd1-001-SD",
+                "type": "skill",
+                "value": 1,
+                "color": "",
+                "skill": "warm_up",
+                "src": "PL!S-PR-016-PR",
+                "line": 0
+            }
+        ],
+        "mod_rerolls": 1,
+        "backstage": null,
+        "stops": [
+            {
+                "index": 0,
+                "kind": "studio",
+                "venue": "studio",
+                "state": "current"
+            },
+            {
+                "index": 1,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            },
+            {
+                "index": 2,
+                "kind": "route",
+                "venue": "",
+                "state": "locked"
+            }
+        ],
+        "map": {
+            "layers": [
+                [
+                    {
+                        "id": "0-0",
+                        "index": 0,
+                        "lane": 0,
+                        "kind": "studio",
+                        "venue": "studio",
+                        "next": [
+                            0
+                        ],
+                        "state": "current"
+                    }
+                ],
+                [
+                    {
+                        "id": "1-0",
+                        "index": 1,
+                        "lane": 0,
+                        "kind": "head",
+                        "venue": "hall",
+                        "next": [
+                            0
+                        ],
+                        "state": "ahead"
+                    }
+                ],
+                [
+                    {
+                        "id": "2-0",
+                        "index": 2,
+                        "lane": 0,
+                        "kind": "boss",
+                        "venue": "hall",
+                        "next": [],
+                        "state": "ahead"
+                    }
+                ]
+            ]
+        },
+        "route": null,
+        "shop": null,
+        "gacha": null,
+        "workshop": null,
+        "studio": {
+            "stop": 0,
+            "done": true,
+            "left": 0,
+            "price": 25,
+            "offer": [],
+            "cards": []
+        },
+        "event": null,
+        "items": [],
+        "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "Printemps",
+            "count": 20,
+            "need": [
+                23,
+                26
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "Printemps",
+                    "count": 20
+                },
+                {
+                    "unit": "lily white",
+                    "count": 16
+                },
+                {
+                    "unit": "BiBi",
+                    "count": 12
+                }
+            ]
+        },
+        "wallet": {
+            "have": 235,
+            "earned": 300,
+            "spent": 65,
+            "advance": 0
+        },
+        "bank": {
+            "amount": 235,
+            "granted": 0,
+            "balance": null
+        },
+        "perks": [],
+        "meta": {
+            "rehearsal": 0,
+            "stamina": 0,
+            "advance": 0,
+            "rehearsal_pct": 0
+        },
+        "deck": {
+            "main": [
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-001-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-002-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-003-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-004-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-005-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-006-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-007-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-008-SD",
+                "PL!-sd1-009-SD",
+                "PL!-sd1-009-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-010-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-011-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-012-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-013-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-014-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-015-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-016-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-017-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-018-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-019-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-020-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-021-SD",
+                "PL!-sd1-022-SD",
+                "PL!-sd1-022-SD"
+            ],
+            "energy": [
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD",
+                "LL-E-001-SD"
+            ]
+        },
+        "swaps": [],
+        "draft": null,
+        "room": null,
+        "last_result": null,
+        "coins": {
+            "earned": 0,
+            "state": "none",
+            "granted": 0,
+            "capped": false,
+            "balance": null,
+            "run_cap": 600
+        },
+        "created_at": 1798256468,
+        "updated_at": 1798256468
+    }
+}

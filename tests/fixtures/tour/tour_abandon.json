@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "9E9EBA64B445",
+        "run_id": "D782E21E37FC",
         "status": "abandoned",
         "seed": "1G00002S",
         "seed_display": "1G00-002S",
@@ -154,8 +154,8 @@
                         "id": "2-2",
                         "index": 2,
                         "lane": 2,
-                        "kind": "event",
-                        "venue": "event",
+                        "kind": "studio",
+                        "venue": "studio",
                         "next": [
                             2
                         ],
@@ -178,7 +178,7 @@
                         "id": "3-1",
                         "index": 3,
                         "lane": 1,
-                        "kind": "sprint",
+                        "kind": "elite",
                         "venue": "arena",
                         "next": [
                             0,
@@ -277,6 +277,7 @@
         "shop": null,
         "gacha": null,
         "workshop": null,
+        "studio": null,
         "event": null,
         "items": [],
         "armed": [],
@@ -430,7 +431,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798249069,
-        "updated_at": 1798249070
+        "created_at": 1798256465,
+        "updated_at": 1798256467
     }
 }
