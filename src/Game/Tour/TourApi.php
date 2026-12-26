@@ -539,6 +539,8 @@ function apiTourModReroll(array $body): array {
  *           act: "gacha_roll"                              roll (the first roll of a stop is free)
  *                "gacha_take" + replace_index              put the rolled card in the deck
  *                "workshop" + card (deck position), choice buy that change for that card
+ *                "studio_roll"                             pay to see three other skills
+ *                "studio_take" + card (deck position), choice  buy that offered skill for that Member
  *                "event" + choice (0 or 1)                 choose an option; the run moves on
  * Response: {"success": true, "run": {...}}
  * Failures: run_not_found, stage_mismatch, item_invalid (nothing left to roll or buy), pick_invalid,
@@ -559,6 +561,8 @@ function apiTourStopAct(array $body): array {
             case 'gacha_roll': tourRunGachaRoll($run, $stop); break;
             case 'gacha_take': tourRunGachaTake($run, $stop, tourApiInt($body['replace_index'] ?? null) ?? -1); break;
             case 'workshop': tourRunWorkshopBuy($run, $stop, tourApiInt($body['card'] ?? null) ?? -1, $choice); break;
+            case 'studio_roll': tourRunStudioRoll($run, $stop); break;
+            case 'studio_take': tourRunStudioTake($run, $stop, tourApiInt($body['card'] ?? null) ?? -1, $choice); break;
             case 'event': tourRunEventPick($run, $stop, $choice); break;
             default: throw new TourFail('stage_mismatch');
         }

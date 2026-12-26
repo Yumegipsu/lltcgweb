@@ -258,7 +258,7 @@ final class TourClientFixtureTest extends TestCase
         ], $codes, 'one fixture per failure code');
         // Every stage of a run and every kind of result is in at least one fixture.
         ksort($stages);
-        $this->assertSame(['done', 'draft', 'event', 'gacha', 'match', 'mod', 'ready', 'route', 'shop', 'workshop'], array_keys($stages));
+        $this->assertSame(['done', 'draft', 'event', 'gacha', 'match', 'mod', 'ready', 'route', 'shop', 'studio', 'workshop'], array_keys($stages));
         foreach (['sprint', 'head', 'encore', 'boss', 'rest'] as $kind) {
             $this->assertArrayHasKey($kind, $results, "a fixture whose last result is a $kind");
         }
@@ -286,7 +286,7 @@ final class TourClientFixtureTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         // Every venue and kind a node of any map can carry, and every difficulty.
-        $venues = ['shop' => true, 'rest' => true, 'encore' => true, 'gacha' => true, 'workshop' => true, 'event' => true];
+        $venues = ['shop' => true, 'rest' => true, 'encore' => true, 'gacha' => true, 'workshop' => true, 'event' => true, 'studio' => true];
         $kinds = [];
         $cpus = [];
         foreach (TOUR_PLAN_LAYERS as $row) {
@@ -300,7 +300,7 @@ final class TourClientFixtureTest extends TestCase
             }
         }
         ksort($kinds);
-        $this->assertSame(['boss', 'elite', 'encore', 'event', 'gacha', 'head', 'rest', 'shop', 'sprint', 'workshop'], array_keys($kinds));
+        $this->assertSame(['boss', 'elite', 'encore', 'event', 'gacha', 'head', 'rest', 'shop', 'sprint', 'studio', 'workshop'], array_keys($kinds));
         // The same, read off real maps (what a client is really sent).
         $pool = \tourPoolLoad(1);
         $data = \tcgLoadCardsData();

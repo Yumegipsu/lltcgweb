@@ -1355,6 +1355,9 @@ global.promptDisplayTitle = function promptDisplayTitle(pr, fallbackText, s, tit
 }
 
 global.localizePromptEffectText = function localizePromptEffectText(pr, s) {
+  // A skill learned in Live Tour is not in its card's text: Tour names the line it was copied from.
+  const learned = typeof global.tcgTourGraftText === 'function' ? global.tcgTourGraftText(pr?.ability) : '';
+  if (learned) return learned;
   const fromAbility = localizedAbilityLineForPrompt(pr?.effect_text || pr?.prompt || '', pr, s);
   if (fromAbility) return fromAbility.replace(/[?？]$/, '');
   const card = findPromptSourceCard(pr, s);

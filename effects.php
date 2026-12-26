@@ -95,6 +95,27 @@ function tcgCatalogCardByNo(string $cardNo): ?array {
     return null;
 }
 
+/**
+ * Skills grafted onto one card copy (Live Tour): "tour_grafts" is a list of {ability: {...}}. Each
+ * ability is kept at the end of the copy's abilities, marked "tour_graft", exactly once, so calling
+ * this again (or after the catalog sync) changes nothing.
+ */
+function tcgApplyCardGrafts(array &$card): void {
+    $abilities = [];
+    foreach (is_array($card['abilities'] ?? null) ? $card['abilities'] : [] as $ab) {
+        if (is_array($ab) && empty($ab['tour_graft'])) {
+            $abilities[] = $ab;
+        }
+    }
+    foreach (is_array($card['tour_grafts'] ?? null) ? $card['tour_grafts'] : [] as $graft) {
+        $ab = is_array($graft) ? ($graft['ability'] ?? null) : null;
+        if (is_array($ab) && is_string($ab['trigger'] ?? null) && is_string($ab['type'] ?? null)) {
+            $abilities[] = ['tour_graft' => true] + $ab;
+        }
+    }
+    $card['abilities'] = $abilities;
+}
+
 function mergeCardCatalogFields(array &$card): void {
     $no = $card['card_no'] ?? '';
     if ($no === '') {
@@ -111,6 +132,10 @@ function mergeCardCatalogFields(array &$card): void {
             continue;
         }
         $card[$oracleKey] = $base[$oracleKey];
+    }
+    // A skill grafted onto this copy (Live Tour) is not in the catalog: put it back after the sync.
+    if (!empty($card['tour_grafts'])) {
+        tcgApplyCardGrafts($card);
     }
     foreach (['group', 'cost', 'card_type', 'card_type_en', 'name', 'name_en', 'subunit', 'image'] as $key) {
         if (empty($card[$key]) && !empty($base[$key])) {

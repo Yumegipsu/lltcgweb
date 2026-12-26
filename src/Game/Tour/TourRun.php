@@ -40,6 +40,7 @@ require_once __DIR__ . '/TourRunStore.php';
 require_once __DIR__ . '/TourMeta.php';
 require_once __DIR__ . '/TourStops.php';
 require_once __DIR__ . '/TourRelics.php';
+require_once __DIR__ . '/TourGrafts.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -655,6 +656,7 @@ function tourRunView(array $run): array {
         'shop' => tourRunShopView($run),
         'gacha' => tourRunGachaView($run),
         'workshop' => tourRunWorkshopView($run),
+        'studio' => tourRunStudioView($run),
         'event' => tourRunEventView($run),
         'items' => tourRunItems($run),
         'armed' => tourRunArmed($run),
@@ -1198,13 +1200,19 @@ function tourRunModsView(array $run): array {
         if (!is_array($m)) {
             continue;
         }
-        $out[] = [
+        $row = [
             'index' => intval($m['index'] ?? -1),
             'no' => (string)($m['no'] ?? ''),
             'type' => (string)($m['type'] ?? ''),
             'value' => intval($m['value'] ?? 0),
             'color' => (string)($m['color'] ?? ''),
         ];
+        // A learned skill also names the card and the line its text is read from.
+        if ($row['type'] === 'skill') {
+            $graft = tourGraftPool()[(string)($m['skill'] ?? '')] ?? null;
+            $row += ['skill' => (string)($m['skill'] ?? ''), 'src' => (string)($graft['src'] ?? ''), 'line' => intval($graft['line'] ?? 0)];
+        }
+        $out[] = $row;
     }
     return $out;
 }
@@ -1286,7 +1294,7 @@ function tourRunModRoll(array $run, int $roll): array {
         if ($card === null) {
             continue;
         }
-        $have = array_map(static fn(array $m): string => (string)($m['type'] ?? ''), tourRunModsAt($run, $idx));
+        $have = tourRunModKindsAt($run, $idx);
         if (count($have) >= TOUR_MOD_MAX_PER_CARD || !tourModKindsFor($card, $have)) {
             continue;
         }
@@ -1319,7 +1327,7 @@ function tourRunModRoll(array $run, int $roll): array {
     $offer = [];
     foreach ($picked as $idx) {
         $card = $cardMap[$main[$idx]];
-        $have = array_map(static fn(array $m): string => (string)($m['type'] ?? ''), tourRunModsAt($run, $idx));
+        $have = tourRunModKindsAt($run, $idx);
         $kinds = tourModKindsFor($card, $have);
         tcgRngShuffle($kinds, $seed, $stream, $c);
         $mods = [];
@@ -1625,7 +1633,7 @@ function tourRunShopLeave(array &$run, int $stop): void {
     if ($stop >= 0 && $stop < intval($run['stop'] ?? 0)) {
         return;
     }
-    if (!tourRunIsActive($run) || !in_array($run['stage'] ?? '', ['shop', 'gacha', 'workshop'], true) || $stop !== intval($run['stop'] ?? 0)) {
+    if (!tourRunIsActive($run) || !in_array($run['stage'] ?? '', ['shop', 'gacha', 'workshop', 'studio'], true) || $stop !== intval($run['stop'] ?? 0)) {
         throw new TourFail('stage_mismatch');
     }
     tourRunEnter($run, $stop + 1);

@@ -19,7 +19,7 @@
     "how5": "Las Medallas de Gira que te queden al terminar una Gira se guardan. Sirven para comprar mejoras permanentes.",
     "upgrades": "Mejoras",
     "how6": "Una Gira tiene {n} mapas, cada uno más difícil que el anterior. Entre mapas, un Intermedio te deja mejorar 1 carta para el resto de la Gira.",
-    "how7": "Las paradas de Gacha, Taller y Evento cambian tu mazo por el camino. Las partidas de élite son más difíciles y te dan objetos para usar contra un rival."
+    "how7": "Las paradas de Gacha, Taller y Evento cambian tu mazo por el camino. Un Estudio de habilidades enseña a 1 Miembro una habilidad de otra carta. Las partidas de élite son más difíciles y te dan objetos para usar contra un rival."
   },
   "setup": {
     "title": "Elige tu mazo",
@@ -94,6 +94,7 @@
     "leg": "Mapa {n} de {total}",
     "gachaDesc": "Tira para conseguir una carta de rareza aleatoria. La primera tirada es gratis.",
     "workshopDesc": "Paga Medallas de Gira para mejorar la carta que elijas.",
+    "studioDesc": "Paga Medallas de Gira para enseñar a 1 Miembro una habilidad de otra carta.",
     "eventDesc": "Aquí pasa algo. Eliges entre dos opciones."
   },
   "venue": {
@@ -108,6 +109,7 @@
     "rest": "Camerinos",
     "gacha": "Rincón del Gacha",
     "workshop": "Taller",
+    "studio": "Estudio de habilidades",
     "event": "Sorpresa"
   },
   "kind": {
@@ -120,6 +122,7 @@
     "elite": "Partida de élite",
     "gacha": "Gacha",
     "workshop": "Taller",
+    "studio": "Estudio de habilidades",
     "event": "Evento"
   },
   "stakes": {
@@ -247,7 +250,8 @@
     "heart": "+{n} Corazón {color}",
     "discount": "Cuesta {n} menos",
     "score": "+{n} de Puntuación",
-    "easier": "Necesita 1 Corazón {color} menos"
+    "easier": "Necesita 1 Corazón {color} menos",
+    "skill": "Habilidad aprendida"
   },
   "color": {
     "pink": "rosa",
@@ -374,6 +378,18 @@
     "none": "Este Taller ya no tiene nada más que vender.",
     "buy": "Comprar mejora",
     "leave": "Salir"
+  },
+  "studio": {
+    "sub": "Enseña a 1 Miembro de tu mazo una habilidad de otra carta. Dura el resto de esta Gira.",
+    "hint": "Elige una habilidad y luego el Miembro que la aprende.",
+    "left": "Nuevas ofertas restantes aquí: {n}.",
+    "done": "Este Estudio ya enseñó su habilidad.",
+    "none": "Ningún Miembro de tu mazo puede aprender una habilidad aquí.",
+    "buy": "Enseñar habilidad",
+    "reroll": "Ver otras 3 ({n})",
+    "leave": "Salir",
+    "learned": "{card} aprendió una habilidad nueva.",
+    "deckTitle": "Habilidades aprendidas"
   },
   "event": {
     "choose": "Elegir",

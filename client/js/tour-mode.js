@@ -120,6 +120,8 @@
   let gachaUi = null;
   /** The workshop choice so far: { runId, stop, bought, card, choice }. */
   let workUi = null;
+  /** The Skill Studio choice so far: { runId, stop, key, skill, card }. */
+  let studioUi = null;
   /** The Upgrades screen: state 'idle' | 'loading' | 'ready' | 'signin' | 'error'; data = the last "meta" answer. */
   let metaUi = { state: 'idle', data: null, code: '' };
   let metaSeq = 0;
@@ -141,11 +143,12 @@
     elite: 'M7 2v11h3v9l7-12h-4l4-8z',
     gacha: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z',
     workshop: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z',
+    studio: 'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z',
     event: 'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
   };
 
   /** The game's own icon for each kind of card change (icons/), the Hearts by colour, and each badge's glow. */
-  const MOD_ICONS = { blade: 'icon_blade.png', heart: '', discount: 'icon_energy.png', score: 'sp_score.png', easier: '' };
+  const MOD_ICONS = { blade: 'icon_blade.png', heart: '', discount: 'icon_energy.png', score: 'sp_score.png', easier: '', skill: '' };
   const MOD_HEARTS = { pink: 'heart01.png', red: 'heart02.png', yellow: 'heart03.png', green: 'heart04.png', blue: 'heart05.png', purple: 'heart06.png', any: 'heart00.png' };
   const MOD_COLORS = { pink: '#ff7eb6', red: '#ff5a5a', yellow: '#ffd23f', green: '#4cd97b', blue: '#4aa8ff', purple: '#b47cff', any: '#d5dbe6' };
 
@@ -495,7 +498,7 @@
       case 'medals_short': return tx(['error', 'medalsShort']);
       case 'replace_invalid': return tx(['error', 'replaceInvalid']);
       case 'upgrade_maxed': return tx(['error', 'upgradeMaxed']);
-      case 'pick_invalid': return (view === 'backstage' || view === 'workshop' || view === 'gacha' || view === 'event') ? tx(['error', 'pickInvalid']) : tx(['error', 'generic']);
+      case 'pick_invalid': return (view === 'backstage' || view === 'workshop' || view === 'gacha' || view === 'event' || view === 'studio') ? tx(['error', 'pickInvalid']) : tx(['error', 'generic']);
       case 'sign_in_required': return tx(['meta', 'signIn']);
       case 'network': return tx(['error', 'network']);
       case 'busy': return tx(['error', 'busy']);
@@ -645,6 +648,10 @@
   function modBadgeHtml(m) {
     const type = String(m && m.type || '');
     if (!(type in MOD_ICONS)) return '';
+    // A learned skill has no icon in the game: a drawn spark.
+    if (type === 'skill') {
+      return '<span class="tour-mod is-skill" aria-hidden="true"><svg class="tour-mod-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + KIND_ICONS.studio + '"/></svg></span>';
+    }
     const tint = MOD_COLORS[modColor(m)] || '';
     return '<span class="tour-mod is-' + esc(type) + '"' + (tint ? ' style="--tour-mod-c:' + tint + '"' : '') + ' aria-hidden="true">'
       + '<img class="tour-mod-ico" src="icons/' + (MOD_ICONS[type] || MOD_HEARTS[modColor(m)] || MOD_HEARTS.any) + '" alt="" decoding="async">'
@@ -658,6 +665,51 @@
     const said = packReady() ? tx(['intermission', 'modsAria'], { list: list.map(modText).join(', ') }) : '';
     return '<span class="tour-mods' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + esc(said) + '" title="' + esc(said) + '">'
       + list.map(modBadgeHtml).join('') + '</span>';
+  }
+
+  // ── Learned skills (a skill of another card, taught at a Skill Studio) ──
+
+  /** The printed line of a skill: the text of the card it comes from, in the player's language. */
+  function skillText(src, line) {
+    const c = cardOf(src);
+    if (!c) { wantCatalog(); return ''; }
+    const lines = (t) => String(t || '').split('\n').map((l) => l.trim()).filter(Boolean);
+    const en = lines(c.text);
+    const loc = locale();
+    const own = loc === 'en' ? en : lines(c[loc === 'ja' ? 'text_jp' : 'text_' + loc]);
+    return (own.length === en.length ? own[line] : '') || en[line] || '';
+  }
+
+  /** A place for a skill's text. paintSkillTexts draws the game's own icons into it. */
+  function skillTextHtml(src, line) {
+    return '<span class="tour-skilltext" data-tour-src="' + esc(src) + '" data-tour-line="' + (Number(line) || 0) + '">' + esc(skillText(src, Number(line) || 0)) + '</span>';
+  }
+
+  function paintSkillTexts(scope) {
+    if (!scope || typeof scope.querySelectorAll !== 'function') return;
+    scope.querySelectorAll('.tour-skilltext[data-tour-src]').forEach((el) => {
+      const text = skillText(el.getAttribute('data-tour-src'), Number(el.getAttribute('data-tour-line')) || 0);
+      if (!text) return;
+      try {
+        if (typeof global.renderCardRulesText === 'function') { global.renderCardRulesText(text, el); return; }
+      } catch (e) { /* plain text below */ }
+      el.textContent = text;
+    });
+  }
+
+  /** For a prompt raised by a learned skill: its text in the player's language. */
+  function graftPromptText(ability) {
+    return ability && ability.tour_graft && ability.tour_src ? skillText(String(ability.tour_src), Number(ability.tour_line) || 0) : '';
+  }
+
+  /** "Name: text" for every learned skill among some card changes. */
+  function skillLinesHtml(rows) {
+    const list = [];
+    rows.forEach((r) => (r.mods || []).forEach((m) => { if (m && m.type === 'skill' && m.src) list.push({ no: r.no, m }); }));
+    if (!list.length) return '';
+    return '<h4 class="tour-h4">' + esc(tx(['studio', 'deckTitle'])) + '</h4><ul class="tour-skilllist">'
+      + list.map((x) => '<li>' + modBadgeHtml(x.m) + '<span><b>' + esc(cardName(x.no)) + '</b> ' + skillTextHtml(x.m.src, x.m.line) + '</span></li>').join('')
+      + '</ul>';
   }
 
   /** The changes this Tour has made to the deck card at a position. */
@@ -691,7 +743,9 @@
       stats.parentNode.insertBefore(box, stats.nextSibling);
     }
     box.innerHTML = '<span class="tour-modlines-h">' + esc(tx(['intermission', 'modsLabel'])) + '</span>'
-      + mods.map((m) => '<span class="tour-modline">' + modBadgeHtml(m) + '<span>' + esc(modText(m)) + '</span></span>').join('');
+      + mods.map((m) => '<span class="tour-modline">' + modBadgeHtml(m) + '<span>' + esc(modText(m))
+        + (m.type === 'skill' && m.src ? ': ' + skillTextHtml(m.src, m.line) : '') + '</span></span>').join('');
+    paintSkillTexts(box);
   }
 
   function openCard(no) {
@@ -1128,6 +1182,8 @@
       body += '<p class="tour-stakes">' + esc(tx(['map', 'gachaDesc'])) + '</p>';
     } else if (kind === 'workshop') {
       body += '<p class="tour-stakes">' + esc(tx(['map', 'workshopDesc'])) + '</p>';
+    } else if (kind === 'studio') {
+      body += '<p class="tour-stakes">' + esc(tx(['map', 'studioDesc'])) + '</p>';
     } else if (kind === 'event') {
       body += '<p class="tour-stakes">' + esc(tx(['map', 'eventDesc'])) + '</p>';
     }
@@ -1978,7 +2034,7 @@
 
   /** Leave a gacha or workshop stop. */
   async function stopLeave() {
-    const at = run && (run.gacha || run.workshop);
+    const at = run && (run.gacha || run.workshop || run.studio);
     if (busy || !at) return;
     setBusy(true);
     try {
@@ -1986,6 +2042,7 @@
       const res = await call('tour_shop_leave', { stop: at.stop });
       gachaUi = null;
       workUi = null;
+      studioUi = null;
       if (!res.ok) { await recover(res); return; }
       if (tourActive()) showRunView();
     } finally {
@@ -1995,7 +2052,7 @@
 
   /** Leaving a card that was rolled and not taken is asked about once. */
   function askLeaveStop() {
-    if (busy || !run || (view !== 'gacha' && view !== 'workshop')) return;
+    if (busy || !run || (view !== 'gacha' && view !== 'workshop' && view !== 'studio')) return;
     if (view === 'gacha' && run.gacha && run.gacha.card) {
       askConfirm(tx(['gacha', 'leaveTitle']), tx(['gacha', 'leaveBody']), tx(['gacha', 'leave']), tx(['gacha', 'stay']), stopLeave);
       return;
@@ -2105,6 +2162,110 @@
     const body = { stop: run.workshop.stop, act: 'workshop', card: Number(picked.row.index), choice: workUi.choice };
     const said = tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) });
     workUi = null;
+    await stopAct(body, () => notifyOk(said, 3600));
+  }
+
+  // ── Skill Studio ─────────────────────────────────────
+
+  function studioOffer() {
+    return run && run.studio && Array.isArray(run.studio.offer) ? run.studio.offer : [];
+  }
+
+  function studioCards() {
+    return run && run.studio && Array.isArray(run.studio.cards) ? run.studio.cards : [];
+  }
+
+  function studioChosen() {
+    if (!studioUi) return { skill: null, row: null };
+    return { skill: studioUi.skill != null ? studioOffer()[studioUi.skill] || null : null, row: studioUi.card != null ? studioCards()[studioUi.card] || null : null };
+  }
+
+  function renderStudio() {
+    wantCatalog();
+    const st = run.studio;
+    const offer = studioOffer();
+    const key = offer.map((o) => o && o.id).join(',');
+    if (!studioUi || studioUi.runId !== run.run_id || studioUi.stop !== st.stop || studioUi.key !== key) {
+      studioUi = { runId: run.run_id, stop: st.stop, key, skill: null, card: null };
+    }
+    const rows = studioCards();
+    const left = Math.max(0, Number(st.left) || 0);
+    const picked = studioChosen();
+    let body;
+    if (st.done) body = '<p class="tour-hint tour-hint--center">' + esc(tx(['studio', 'done'])) + '</p>';
+    else if (!rows.length || !offer.length) body = '<p class="tour-hint tour-hint--center">' + esc(tx(['studio', 'none'])) + '</p>';
+    else {
+      let picks = '';
+      offer.forEach((o, i) => {
+        if (!o) return;
+        const on = studioUi.skill === i;
+        const short = (Number(o.price) || 0) > walletHave();
+        picks += '<button type="button" class="tour-skillpick' + (on ? ' is-on' : '') + ' is-' + esc(String(o.tier || 'common')) + '" data-tour-act="studio-skill" data-tour-i="' + i + '" data-tour-lock'
+          + (short ? ' data-tour-off disabled' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
+          + '<span class="tour-chip tour-tier">' + esc(tx(['tier', String(o.tier || 'common')])) + '</span>'
+          + skillTextHtml(o.src, o.line) + priceHtml(o.price) + '</button>';
+      });
+      const tiles = rows.map((row, i) => {
+        const name = cardName(row.no);
+        const on = studioUi.card === i;
+        const mods = modsAt(Number(row.index));
+        return '<button type="button" class="tour-cardbtn tour-out' + (on ? ' is-on' : '') + '" data-tour-act="studio-card" data-tour-i="' + i + '" data-tour-lock'
+          + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(name) + '">'
+          + faceHtml(row.no)
+          + (mods.length ? modBadgesHtml(mods) : '')
+          + '<span class="tour-cardname" aria-hidden="true">' + esc(name) + '</span>'
+          + '</button>';
+      }).join('');
+      body = '<p class="tour-note">' + esc(tx(['studio', 'hint'])) + ' ' + esc(tx(['studio', 'left'], { n: left })) + '</p>'
+        + '<div class="tour-skillpicks" role="group" aria-label="' + esc(tx(['venue', 'studio'])) + '">' + picks + '</div>'
+        + '<div class="tour-grid">' + tiles + '</div>';
+    }
+    const canRoll = !st.done && left > 0 && rows.length && (Number(st.price) || 0) <= walletHave();
+    const canBuy = !st.done && picked.skill && picked.row && (Number(picked.skill.price) || 0) <= walletHave();
+    return '<div class="tour-view tour-view--studio">'
+      + headHtml(tx(['venue', 'studio']), 'leave', tx(['route', 'back']))
+      + '<p class="tour-tagline">' + esc(tx(['studio', 'sub'])) + '</p>'
+      + '<section class="tour-card tour-status">' + hudHtml(false) + '</section>'
+      + '<section class="tour-card tour-workbox">' + body + '</section>'
+      // Four actions do not fit one row on a phone: the purchase sits above the other three.
+      + '<div class="tour-bar tour-bar--stack">'
+      + btnHtml(tx(['studio', 'buy']), 'studio-buy', 'primary', canBuy ? '' : ' data-tour-off disabled')
+      + '<div class="tour-bar-row">'
+      + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
+      + btnHtml(tx(['studio', 'leave']), 'stop-leave', 'ghost')
+      + btnHtml(tx(['studio', 'reroll'], { n: Number(st.price) || 0 }), 'studio-roll', 'ghost', canRoll ? '' : ' data-tour-off disabled')
+      + '</div></div>'
+      + '</div>';
+  }
+
+  /** Choose the skill (i) or the Member who learns it (j). */
+  function studioPick(i, j) {
+    if (busy || view !== 'studio' || !studioUi) return;
+    if (i != null) {
+      const o = studioOffer()[i];
+      if (!o || (Number(o.price) || 0) > walletHave()) return;
+      studioUi.skill = i;
+    } else {
+      if (!studioCards()[j]) return;
+      studioUi.card = j;
+    }
+    render();
+  }
+
+  async function studioRoll() {
+    const st = run && run.studio;
+    if (busy || view !== 'studio' || !st || st.done || !(Number(st.left) > 0) || (Number(st.price) || 0) > walletHave()) return;
+    studioUi = null;
+    await stopAct({ stop: st.stop, act: 'studio_roll' });
+  }
+
+  async function studioBuy() {
+    if (busy || view !== 'studio' || !run || !run.studio || run.studio.done) return;
+    const picked = studioChosen();
+    if (!picked.skill || !picked.row || (Number(picked.skill.price) || 0) > walletHave()) return;
+    const body = { stop: run.studio.stop, act: 'studio_take', card: Number(picked.row.index), choice: studioUi.skill };
+    const said = tx(['studio', 'learned'], { card: cardName(picked.row.no) });
+    studioUi = null;
     await stopAct(body, () => notifyOk(said, 3600));
   }
 
@@ -2386,6 +2547,7 @@
     if (run.stage === 'mod' && run.backstage) return 'backstage';
     if (run.stage === 'gacha' && run.gacha) return 'gacha';
     if (run.stage === 'workshop' && run.workshop) return 'workshop';
+    if (run.stage === 'studio' && run.studio) return 'studio';
     if (run.stage === 'event' && run.event) return 'event';
     return 'route';
   }
@@ -2417,13 +2579,13 @@
     if (!root || !packReady()) return;
     clearSummaryTimer();
     // A run screen is never painted without a run view.
-    const stopView = view === 'gacha' || view === 'workshop' || view === 'event';
+    const stopView = view === 'gacha' || view === 'workshop' || view === 'event' || view === 'studio';
     if ((view === 'route' || view === 'draft' || view === 'shop' || view === 'backstage' || view === 'summary' || stopView) && !run) view = pointer ? 'error' : 'home';
     if (view === 'draft' && !(run.draft && Array.isArray(run.draft.offer))) view = viewForRun();
     if (view === 'shop' && !run.shop) view = viewForRun();
     if (view === 'backstage' && !run.backstage) view = viewForRun();
-    if ((view === 'gacha' || view === 'workshop' || view === 'event') && !run[view]) view = viewForRun();
-    if (view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage' && view !== 'gacha' && view !== 'workshop' && view !== 'event') closeSheet();
+    if (stopView && !run[view]) view = viewForRun();
+    if (view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage' && view !== 'gacha' && view !== 'workshop' && view !== 'event' && view !== 'studio') closeSheet();
     let html;
     try {
       switch (view) {
@@ -2436,6 +2598,7 @@
         case 'backstage': html = renderBackstage(); break;
         case 'gacha': html = renderGacha(); break;
         case 'workshop': html = renderWorkshop(); break;
+        case 'studio': html = renderStudio(); break;
         case 'event': html = renderEvent(); break;
         case 'meta': html = renderMeta(); break;
         case 'summary': html = renderSummary(); break;
@@ -2459,6 +2622,7 @@
       ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
       : null;
     root.innerHTML = html;
+    paintSkillTexts(root);
     if (scroller) scroller.scrollTop = top;
     if (typing) {
       // Redrawn while the player is typing a code (card data arrived, language changed): keep the cursor.
@@ -2535,6 +2699,7 @@
       } else {
         body = '<h4 class="tour-h4">' + esc(tx(['deck', 'members'], { n: g.memberCount })) + '</h4>' + grid(g.members, false);
         if (g.lives.length) body += '<h4 class="tour-h4">' + esc(tx(['deck', 'lives'], { n: g.liveCount })) + '</h4>' + grid(g.lives, true);
+        body += skillLinesHtml(g.members);
       }
     } else if (sheetKind === 'remove') {
       const rm = run.shop && run.shop.remove;
@@ -2587,6 +2752,7 @@
       + '</div>'
       + '<div class="tour-sheet-body">' + body + '</div>'
       + '</div>';
+    paintSkillTexts(box);
     const wasHidden = box.hidden;
     box.hidden = false;
     document.body.classList.add('tour-sheet-open');
@@ -3723,6 +3889,10 @@
       case 'work-card': workPick(Number(btn.getAttribute('data-tour-i')), null); break;
       case 'work-choose': workPick(null, Number(btn.getAttribute('data-tour-i'))); break;
       case 'work-buy': void workBuy(); break;
+      case 'studio-skill': studioPick(Number(btn.getAttribute('data-tour-i')), null); break;
+      case 'studio-card': studioPick(null, Number(btn.getAttribute('data-tour-i'))); break;
+      case 'studio-roll': void studioRoll(); break;
+      case 'studio-buy': void studioBuy(); break;
       case 'event-pick': void eventPick(Number(btn.getAttribute('data-tour-i'))); break;
       case 'offer': pickOffer(Number(btn.getAttribute('data-tour-i'))); break;
       case 'change': if (!busy) openSheet('out'); break;
@@ -3842,6 +4012,7 @@
   // The match board asks for these by name, so the page itself holds no Tour logic.
   global.tcgCardRunBadgesEl = cardBadgesEl;
   global.tcgFillCardRunMods = fillCardMods;
+  global.tcgTourGraftText = graftPromptText;
 
   global.TourMode = {
     open,

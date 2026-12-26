@@ -107,6 +107,10 @@ function synthesizeAbilityEffectText(array $ab): string {
 }
 
 function abilityEffectTextFromSource(?array $source, array $ab, ?int $abilityIndex = null): string {
+    // A grafted skill (Live Tour) is not in its card's own text: it carries the line it was copied from.
+    if (!empty($ab['tour_graft']) && is_string($ab['tour_text'] ?? null) && $ab['tour_text'] !== '') {
+        return $ab['tour_text'];
+    }
     if (!$source) {
         return synthesizeAbilityEffectText($ab);
     }

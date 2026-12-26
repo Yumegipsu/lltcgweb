@@ -333,7 +333,7 @@ function tourModOptionsAt(array $run, int $index, array $colors): array {
     if ($card === null) {
         return [];
     }
-    $have = array_map(static fn(array $m): string => (string)($m['type'] ?? ''), tourRunModsAt($run, $index));
+    $have = tourRunModKindsAt($run, $index);
     if (count($have) >= TOUR_MOD_MAX_PER_CARD) {
         return [];
     }
@@ -450,7 +450,7 @@ function tourRunEventPlan(array $run): ?array {
         $lives = [];
         foreach ($main as $idx => $no) {
             $card = $cardMap[$no] ?? null;
-            $have = array_map(static fn(array $m): string => (string)($m['type'] ?? ''), tourRunModsAt($run, $idx));
+            $have = tourRunModKindsAt($run, $idx);
             if (tourCardIsLive($card) && count($have) < TOUR_MOD_MAX_PER_CARD && in_array('score', tourModKindsFor($card, $have), true)) {
                 $lives[] = $idx;
             }

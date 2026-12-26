@@ -19,7 +19,7 @@
     "how5": "Les Médailles de Tournée qu'il vous reste à la fin d'une Tournée sont conservées. Elles servent à acheter des améliorations durables.",
     "upgrades": "Améliorations",
     "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée.",
-    "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire."
+    "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Un Studio de compétences apprend à 1 Membre une compétence d'une autre carte. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire."
   },
   "setup": {
     "title": "Choisissez votre deck",
@@ -94,6 +94,7 @@
     "leg": "Carte {n} sur {total}",
     "gachaDesc": "Tirez une carte de rareté aléatoire. Le premier tirage est gratuit.",
     "workshopDesc": "Payez des Médailles de Tournée pour améliorer la carte de votre choix.",
+    "studioDesc": "Payez des Médailles de Tournée pour apprendre à 1 Membre une compétence d'une autre carte.",
     "eventDesc": "Il se passe quelque chose ici. Vous choisissez entre deux options."
   },
   "venue": {
@@ -108,6 +109,7 @@
     "rest": "Coulisses",
     "gacha": "Coin Gacha",
     "workshop": "Atelier",
+    "studio": "Studio de compétences",
     "event": "Surprise"
   },
   "kind": {
@@ -120,6 +122,7 @@
     "elite": "Match d'élite",
     "gacha": "Gacha",
     "workshop": "Atelier",
+    "studio": "Studio de compétences",
     "event": "Événement"
   },
   "stakes": {
@@ -247,7 +250,8 @@
     "heart": "+{n} Cœur {color}",
     "discount": "Coûte {n} de moins",
     "score": "+{n} de Score",
-    "easier": "Demande 1 Cœur {color} de moins"
+    "easier": "Demande 1 Cœur {color} de moins",
+    "skill": "Compétence apprise"
   },
   "color": {
     "pink": "rose",
@@ -374,6 +378,18 @@
     "none": "Cet Atelier n'a plus rien à vendre.",
     "buy": "Acheter l'amélioration",
     "leave": "Partir"
+  },
+  "studio": {
+    "sub": "Apprenez à 1 Membre de votre deck une compétence d'une autre carte. Elle dure jusqu'à la fin de cette Tournée.",
+    "hint": "Choisissez une compétence, puis le Membre qui l'apprend.",
+    "left": "Nouveaux tirages restants ici : {n}.",
+    "done": "Ce Studio a déjà enseigné sa compétence.",
+    "none": "Aucun Membre de votre deck ne peut apprendre de compétence ici.",
+    "buy": "Enseigner",
+    "reroll": "Voir 3 autres ({n})",
+    "leave": "Partir",
+    "learned": "{card} a appris une nouvelle compétence.",
+    "deckTitle": "Compétences apprises"
   },
   "event": {
     "choose": "Choisir",

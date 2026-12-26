@@ -535,3 +535,24 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-spot-total.is-on{opacity:1;color:#ffe2a6}
 .tour-relic-opts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
 @media (max-width:640px){.tour-spot-list,.tour-relic-opts{grid-template-columns:1fr}}
+
+/* Skill Studio and learned skills */
+.tour-mod.is-skill{--tour-mod-c:#c9a3ff;padding:1px 4px}
+.tour-mod.is-skill svg{fill:currentColor}
+.tour-skilltext{min-width:0;overflow-wrap:anywhere;line-height:1.3;text-align:left;font-weight:600}
+.tour-skilltext img{height:1.05em;width:auto;vertical-align:-.15em}
+.tour-skillpicks{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+.tour-skillpick{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px;border-radius:12px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:inherit;font:inherit;font-size:13px}
+.tour-skillpick:hover{background:rgba(255,255,255,.12)}
+.tour-skillpick.is-on{border-color:var(--pink);background:rgba(255,107,168,.28);box-shadow:0 0 0 2px rgba(255,107,168,.35)}
+.tour-skillpick:disabled{opacity:.5;cursor:default}
+.tour-skillpick .tour-tier{flex:none}
+.tour-skillpick .tour-skilltext{flex:1 1 auto}
+.tour-skillpick .tour-price{margin-left:auto;flex:none}
+.tour-skillpick.is-rare .tour-tier{background:rgba(125,211,252,.25);color:#DFF4FF}
+.tour-skillpick.is-top .tour-tier{background:rgba(255,224,138,.3);color:#FFF3C4}
+.tour-skilllist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.tour-skilllist li{display:flex;align-items:flex-start;gap:8px}
+.tour-skilllist .tour-mod{flex:none;animation:none;margin-top:1px}
+.tour-modline .tour-skilltext{font-weight:600}

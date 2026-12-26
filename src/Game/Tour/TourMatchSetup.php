@@ -475,6 +475,18 @@ function tourApplyCardMod(array &$card, array $mod): void {
                 $card[$key] = $bump($card[$key], $color, -1);
             }
         }
+    } elseif ($type === 'skill' && isMemberCard($card) && empty($card['tour_grafts'])) {
+        // A grafted skill: the engine keeps "tour_grafts" at the end of the copy's abilities.
+        $g = tourGraftPool()[(string)($mod['skill'] ?? '')] ?? null;
+        if ($g === null) {
+            return;
+        }
+        // The English line the skill was copied from, for the prompts it raises (the play copy of the catalog has no text).
+        $lines = array_values(array_filter(array_map('trim', explode("\n", (string)(tcgCatalogCardByNo($g['src'])['text'] ?? ''))), 'strlen'));
+        $card['tour_grafts'] = [['id' => $g['id'], 'ability' => ['tour_src' => $g['src'], 'tour_line' => $g['line'], 'tour_text' => (string)($lines[$g['line']] ?? '')] + $g['ability']]];
+        tcgApplyCardGrafts($card);
+        $card['tour_mods'][] = ['type' => 'skill', 'value' => 1, 'color' => '', 'skill' => $g['id'], 'src' => $g['src'], 'line' => $g['line']];
+        return;
     } else {
         return;
     }

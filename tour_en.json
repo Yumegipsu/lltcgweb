@@ -19,7 +19,7 @@
     "how5": "Tour Medals you still have when a Tour ends are kept. They buy upgrades that last.",
     "upgrades": "Upgrades",
     "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour.",
-    "how7": "Gacha, Workshop and Event stops change your deck along the way. Elite matches are harder and win you items to use against an opponent."
+    "how7": "Gacha, Workshop and Event stops change your deck along the way. A Skill Studio teaches one Member a skill from another card. Elite matches are harder and win you items to use against an opponent."
   },
   "setup": {
     "title": "Choose your deck",
@@ -94,6 +94,7 @@
     "leg": "Map {n} of {total}",
     "gachaDesc": "Roll for a card of a random rarity. The first roll is free.",
     "workshopDesc": "Pay Tour Medals to change a card of your choice.",
+    "studioDesc": "Pay Tour Medals to teach one of your Members a skill from another card.",
     "eventDesc": "Something happens here. You choose between two outcomes."
   },
   "venue": {
@@ -108,6 +109,7 @@
     "rest": "Backstage",
     "gacha": "Gacha Corner",
     "workshop": "Workshop",
+    "studio": "Skill Studio",
     "event": "Surprise"
   },
   "kind": {
@@ -120,6 +122,7 @@
     "elite": "Elite match",
     "gacha": "Gacha",
     "workshop": "Workshop",
+    "studio": "Skill Studio",
     "event": "Event"
   },
   "stakes": {
@@ -247,7 +250,8 @@
     "heart": "+{n} {color} Heart",
     "discount": "Costs {n} less",
     "score": "+{n} Score",
-    "easier": "Needs 1 fewer {color} Heart"
+    "easier": "Needs 1 fewer {color} Heart",
+    "skill": "Learned skill"
   },
   "color": {
     "pink": "pink",
@@ -374,6 +378,18 @@
     "none": "This Workshop has nothing more to sell.",
     "buy": "Buy change",
     "leave": "Leave"
+  },
+  "studio": {
+    "sub": "Teach one of your Members a skill from another card. It lasts for the rest of this Tour.",
+    "hint": "Choose a skill, then the Member who learns it.",
+    "left": "Rerolls left here: {n}.",
+    "done": "This Studio has taught its skill.",
+    "none": "No Member in your deck can learn a skill here.",
+    "buy": "Teach skill",
+    "reroll": "Show 3 others ({n})",
+    "leave": "Leave",
+    "learned": "{card} learned a new skill.",
+    "deckTitle": "Learned skills"
   },
   "event": {
     "choose": "Choose",

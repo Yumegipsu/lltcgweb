@@ -1,0 +1,189 @@
+{
+  "gen": 1,
+  "skills": [
+    {
+      "id": "quick_draw",
+      "tier": "common",
+      "src": "PL!HS-bp5-011-N",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "draw_cards"
+    },
+    {
+      "id": "tidy_hand",
+      "tier": "common",
+      "src": "PL!HS-bp1-010-N",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "draw_and_discard"
+    },
+    {
+      "id": "warm_up",
+      "tier": "common",
+      "src": "PL!S-PR-016-PR",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "blade_bonus"
+    },
+    {
+      "id": "extra_push",
+      "tier": "common",
+      "src": "PL!N-bp1-001-P",
+      "line": 0,
+      "trigger": "live_start",
+      "type": "optional_pay_energy"
+    },
+    {
+      "id": "afterglow",
+      "tier": "common",
+      "src": "PL!N-bp8-012-P",
+      "line": 0,
+      "trigger": "live_success",
+      "type": "draw_cards"
+    },
+    {
+      "id": "left_wing",
+      "tier": "common",
+      "src": "PL!SP-pb2-035-N",
+      "line": 0,
+      "trigger": "continuous",
+      "type": "continuous_blade_in_slot"
+    },
+    {
+      "id": "right_wing",
+      "tier": "common",
+      "src": "PL!SP-pb2-041-N",
+      "line": 0,
+      "trigger": "continuous",
+      "type": "continuous_blade_in_slot"
+    },
+    {
+      "id": "peek",
+      "tier": "common",
+      "src": "PL!HS-cl1-001-CL",
+      "line": 0,
+      "trigger": "live_start",
+      "type": "live_start_look_top_optional_wr"
+    },
+    {
+      "id": "fresh_hand",
+      "tier": "rare",
+      "src": "PL!HS-bp1-006-P",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "draw_and_discard"
+    },
+    {
+      "id": "recharge",
+      "tier": "rare",
+      "src": "PL!HS-bp1-001-P",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "activate_energy"
+    },
+    {
+      "id": "spark",
+      "tier": "rare",
+      "src": "PL!S-bp6-013-N",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "blade_bonus"
+    },
+    {
+      "id": "big_push",
+      "tier": "rare",
+      "src": "PL!-bp4-010-N",
+      "line": 0,
+      "trigger": "live_start",
+      "type": "optional_pay_energy"
+    },
+    {
+      "id": "center_stage",
+      "tier": "rare",
+      "src": "PL!SP-bp4-003-P",
+      "line": 1,
+      "trigger": "continuous",
+      "type": "blade_bonus_if_center"
+    },
+    {
+      "id": "hush",
+      "tier": "rare",
+      "src": "PL!S-bp6-015-N",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "wait_opponent_stage_max_cost"
+    },
+    {
+      "id": "encore_draw",
+      "tier": "rare",
+      "src": "PL!SP-bp2-009-P",
+      "line": 1,
+      "trigger": "live_success",
+      "type": "draw_and_discard"
+    },
+    {
+      "id": "new_energy",
+      "tier": "rare",
+      "src": "PL!SP-pb1-005-P＋",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "energy_wait_from_deck"
+    },
+    {
+      "id": "double_draw",
+      "tier": "top",
+      "src": "PL!N-sd2-010-SD2",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "draw_cards"
+    },
+    {
+      "id": "burst",
+      "tier": "top",
+      "src": "PL!HS-cl1-006-CL",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "blade_bonus"
+    },
+    {
+      "id": "star_center",
+      "tier": "top",
+      "src": "PL!SP-bp1-004-P",
+      "line": 0,
+      "trigger": "continuous",
+      "type": "blade_bonus_if_center"
+    },
+    {
+      "id": "crowd_favorite",
+      "tier": "top",
+      "src": "PL!-bp4-005-P",
+      "line": 1,
+      "trigger": "continuous",
+      "type": "live_score_bonus"
+    },
+    {
+      "id": "upstage",
+      "tier": "top",
+      "src": "PL!-bp4-009-P",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "wait_opponent_stage_max_cost"
+    },
+    {
+      "id": "scout",
+      "tier": "top",
+      "src": "LL-bp6-001-R＋",
+      "line": 0,
+      "trigger": "on_enter",
+      "type": "deck_surveil"
+    },
+    {
+      "id": "full_charge",
+      "tier": "top",
+      "src": "PL!SP-pb1-007-P＋",
+      "line": 0,
+      "trigger": "live_start",
+      "type": "activate_energy"
+    }
+  ]
+}

@@ -19,7 +19,7 @@
     "how5": "As Medalhas da Turnê que sobrarem quando a Turnê acabar ficam guardadas. Elas compram melhorias permanentes.",
     "upgrades": "Melhorias",
     "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê.",
-    "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. As partidas de elite são mais difíceis e dão itens para usar contra um oponente."
+    "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. Um Estúdio de habilidades ensina a 1 Membro uma habilidade de outra carta. As partidas de elite são mais difíceis e dão itens para usar contra um oponente."
   },
   "setup": {
     "title": "Escolha seu deck",
@@ -94,6 +94,7 @@
     "leg": "Mapa {n} de {total}",
     "gachaDesc": "Sorteie uma carta de raridade aleatória. O primeiro sorteio é grátis.",
     "workshopDesc": "Pague Medalhas da Turnê para melhorar uma carta à sua escolha.",
+    "studioDesc": "Pague Medalhas da Turnê para ensinar a 1 Membro uma habilidade de outra carta.",
     "eventDesc": "Algo acontece aqui. Você escolhe entre duas opções."
   },
   "venue": {
@@ -108,6 +109,7 @@
     "rest": "Bastidores",
     "gacha": "Cantinho do Gacha",
     "workshop": "Oficina",
+    "studio": "Estúdio de habilidades",
     "event": "Surpresa"
   },
   "kind": {
@@ -120,6 +122,7 @@
     "elite": "Partida de elite",
     "gacha": "Gacha",
     "workshop": "Oficina",
+    "studio": "Estúdio de habilidades",
     "event": "Evento"
   },
   "stakes": {
@@ -247,7 +250,8 @@
     "heart": "+{n} Coração {color}",
     "discount": "Custa {n} a menos",
     "score": "+{n} de Pontuação",
-    "easier": "Precisa de 1 Coração {color} a menos"
+    "easier": "Precisa de 1 Coração {color} a menos",
+    "skill": "Habilidade aprendida"
   },
   "color": {
     "pink": "rosa",
@@ -374,6 +378,18 @@
     "none": "Esta Oficina não tem mais nada para vender.",
     "buy": "Comprar melhoria",
     "leave": "Sair"
+  },
+  "studio": {
+    "sub": "Ensine a 1 Membro do seu deck uma habilidade de outra carta. Ela dura até o fim desta Turnê.",
+    "hint": "Escolha uma habilidade e depois o Membro que vai aprendê-la.",
+    "left": "Novas ofertas restantes aqui: {n}.",
+    "done": "Este Estúdio já ensinou sua habilidade.",
+    "none": "Nenhum Membro do seu deck pode aprender uma habilidade aqui.",
+    "buy": "Ensinar habilidade",
+    "reroll": "Ver outras 3 ({n})",
+    "leave": "Sair",
+    "learned": "{card} aprendeu uma habilidade nova.",
+    "deckTitle": "Habilidades aprendidas"
   },
   "event": {
     "choose": "Escolher",

@@ -16,8 +16,8 @@ final class TourModeGuardTest extends TestCase
         'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
     /** Members of the text families that are looked up by a value the server sends. */
     private const SERVER_VALUES = [
-        'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'event'],
-        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'event'],
+        'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'studio', 'event'],
+        'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'studio', 'event'],
         'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry', 'bossNoRetry', 'elite'],
         'tier' => ['common', 'rare', 'top'],
         'eventTitle' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
@@ -33,7 +33,7 @@ final class TourModeGuardTest extends TestCase
         'spotName' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp'],
         'spotDesc' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp'],
         'difficulty' => ['easy', 'normal', 'hard'],
-        'mod' => ['blade', 'heart', 'discount', 'score', 'easier'],
+        'mod' => ['blade', 'heart', 'discount', 'score', 'easier', 'skill'],
         'color' => ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'any'],
         'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
         'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],

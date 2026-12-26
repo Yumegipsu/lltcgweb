@@ -44,9 +44,9 @@ const TOUR_PLAN_LAYERS = [
         'shape' => ['M', 'M', 'M'], 'band' => [0.30, 0.70], 'coins' => 20, 'medals' => 20],
     ['width' => 3, 'types' => ['sprint' => 50, 'encore' => 20, 'shop' => 15, 'gacha' => 15], 'venue' => 'livehouse', 'cpu' => 'normal', 'upgrades' => 2, 'stage' => [5],
         'shape' => ['M', 'M', 'L'], 'band' => [0.25, 0.60], 'coins' => 25, 'medals' => 25],
-    ['width' => 3, 'types' => ['sprint' => 30, 'head' => 20, 'shop' => 15, 'event' => 15, 'rest' => 10, 'encore' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7],
+    ['width' => 3, 'types' => ['sprint' => 20, 'head' => 20, 'shop' => 15, 'studio' => 15, 'event' => 10, 'rest' => 10, 'encore' => 10], 'venue' => 'hall', 'cpu' => 'normal', 'upgrades' => 4, 'stage' => [7],
         'shape' => ['M', 'M', 'M'], 'band' => [0.20, 0.55], 'coins' => 30, 'medals' => 30],
-    ['width' => 3, 'types' => ['head' => 30, 'sprint' => 15, 'elite' => 15, 'shop' => 15, 'workshop' => 15, 'rest' => 10], 'venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4],
+    ['width' => 3, 'types' => ['head' => 30, 'sprint' => 10, 'elite' => 15, 'shop' => 15, 'studio' => 15, 'workshop' => 10, 'rest' => 5], 'venue' => 'arena', 'cpu' => 'normal', 'upgrades' => 6, 'stage' => [7, 4],
         'shape' => ['M', 'M', 'L'], 'band' => [0.10, 0.40], 'coins' => 35, 'medals' => 40],
     ['width' => 3, 'types' => ['head' => 30, 'elite' => 20, 'shop' => 15, 'gacha' => 10, 'event' => 10, 'rest' => 15], 'venue' => 'stadium', 'cpu' => 'hard', 'upgrades' => 8, 'stage' => [9, 4],
         'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 40, 'medals' => 50],
@@ -127,7 +127,7 @@ const TOUR_PLAN_WORKSHOP_MAX = 2;
 /** The events an event stop can hold. */
 const TOUR_PLAN_EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'];
 /** Stops that are not matches and are not used up at once: the run stays there until it leaves. */
-const TOUR_PLAN_VISIT_KINDS = ['gacha', 'workshop', 'event'];
+const TOUR_PLAN_VISIT_KINDS = ['gacha', 'workshop', 'event', 'studio'];
 /** Share of a group's best-first list an opponent upgrade is drawn from. */
 const TOUR_PLAN_UPGRADE_TOP = 0.30;
 /** Redraws allowed per opponent when a pick would make the list illegal. */
@@ -212,6 +212,8 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
             } elseif ($kind === 'workshop') {
                 $node['venue'] = 'workshop';
                 $node['workshop'] = ['max' => TOUR_PLAN_WORKSHOP_MAX];
+            } elseif ($kind === 'studio') {
+                $node['venue'] = 'studio';
             } elseif ($kind === 'event') {
                 $node['venue'] = 'event';
                 $c = 0;
