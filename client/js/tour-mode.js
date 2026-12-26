@@ -131,6 +131,8 @@
   let lastMapKey = '';
   /** The change being chosen at the Intermission: { runId, leg, rolls, card, choice }. */
   let modUi = null;
+  /** The screen the Charms list was opened from. */
+  let charmsFrom = '';
 
   const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
   const MAP_ROW_PX = 88;
@@ -4089,7 +4091,20 @@
         break;
       case 'to-setup': startSetup(pendingCode); render(); break;
       case 'to-home': if (!busy) { view = 'home'; render(); } break;
-      case 'to-charms': if (!busy) { closeSheet(); view = 'charms'; render(); void charms()?.load(); } break;
+      case 'to-charms':
+        if (!busy) {
+          // Remember where the list was opened from, so Back returns there (the break between maps, the setup screen).
+          if (view !== 'charms') charmsFrom = view;
+          closeSheet(); view = 'charms'; render(); void charms()?.load();
+        }
+        break;
+      case 'charms-back':
+        if (busy) break;
+        if (charmsFrom === 'setup') { view = 'setup'; render(); }
+        else if (charmsFrom && charmsFrom !== 'home' && run && tourActive()) showRunView();
+        else { view = 'home'; render(); }
+        charmsFrom = '';
+        break;
       case 'charms-retry': void charms()?.load(true); render(); break;
       case 'charm-pick': if (!busy) { setupUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;
       case 'charm-swap': if (!busy && view === 'backstage' && modUi) { modUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;

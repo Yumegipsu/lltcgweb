@@ -279,7 +279,7 @@
   }
 
   function galleryHtml() {
-    const head = env.headHtml(tx(['charms', 'title']), 'to-home', tx(['setup', 'back']));
+    const head = env.headHtml(tx(['charms', 'title']), 'charms-back', tx(['setup', 'back']));
     let body;
     if (acct.state === 'signin' || !signedIn()) {
       body = '<p class="tour-note" role="status">' + esc(tx(['charms', 'pickSignIn'])) + '</p>';
