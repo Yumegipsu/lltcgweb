@@ -275,14 +275,17 @@ function tourRunGachaView(array $run): ?array {
             'suggest' => $suggest[0],
         ];
     }
+    $price = $rolls <= tourCharmP($run, 'mari', 'free') ? 0 : tourRunPrice($run, intval($g['price'] ?? 0));
+    // Reroll Token (permanent upgrade): a roll that would cost is free while a token is left.
+    $token = $price > 0 && $max - $rolls > 0 && tourMetaTokens($run) > 0;
     return [
         'stop' => $stop,
         'rolls' => $rolls,
         'left' => max(0, $max - $rolls),
         // The first roll is free (Shiny Star charm at its top level: the second too).
-        'price' => $rolls <= tourCharmP($run, 'mari', 'free') ? 0 : tourRunPrice($run, intval($g['price'] ?? 0)),
+        'price' => $token ? 0 : $price,
         'card' => $card,
-    ];
+    ] + ($token ? ['token' => true] : []);
 }
 
 /**
@@ -306,6 +309,9 @@ function tourRunGachaRoll(array &$run, int $stop): void {
         throw new TourFail('tour_unavailable');
     }
     tourRunPay($run, $view['price']);
+    if (!empty($view['token'])) {
+        tourMetaSpendToken($run);
+    }
     $run['visit']['rolls'] = $view['rolls'] + 1;
     $run['visit']['card'] = $card;
 }

@@ -199,7 +199,14 @@ function tourCharmCanView(array $run): array {
     $kind = (string)($run['plan']['stops'][$stop]['kind'] ?? '');
     $skip = $ready && !$retry && tourCharmLv($run, 'kanata') > 0 && tourCharmUses($run)[1] > 0
         && tourPlanIsMatchKind($kind) && $stop < tourRunLastStop($run);
-    return ['skip' => $skip, 'retry' => $retry];
+    $out = ['skip' => $skip, 'retry' => $retry];
+    // Second Charm Pocket (permanent upgrade): the spare charm, and whether it can be taken up now.
+    $spare = tourMetaSpare($run);
+    if ($spare !== null) {
+        $out['spare'] = $spare;
+        $out['switch'] = tourRunIsActive($run) && !empty($run['rest_switch']) && empty($run['room']);
+    }
+    return $out;
 }
 
 /** Bond this run has earned so far, per idol (empty when the run earns none). */
@@ -549,7 +556,7 @@ function tourCharmMarkDue(array &$run): void {
         return;
     }
     $delta = tourCharmRunDelta($run);
-    if ($delta['bond'] || $delta['use']) {
+    if ($delta['bond'] || $delta['use'] || !empty($delta['fan'])) {
         $run['charms'] = 'pending';
     }
 }

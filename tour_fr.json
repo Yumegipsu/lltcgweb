@@ -126,7 +126,9 @@
     "gachaDesc": "Tirez une carte de rareté aléatoire. Le premier tirage est gratuit.",
     "workshopDesc": "Payez des Médailles de Tournée pour améliorer la carte de votre choix.",
     "studioDesc": "Payez des Médailles de Tournée pour apprendre à 1 Membre une compétence d'une autre carte.",
-    "eventDesc": "Il se passe quelque chose ici. Vous choisissez entre deux options."
+    "eventDesc": "Il se passe quelque chose ici. Vous choisissez entre deux options.",
+    "scout": "Rapport de repérage",
+    "scoutStop": "Étape {n}"
   },
   "venue": {
     "street": "Live de rue",
@@ -222,7 +224,8 @@
     "confirm": "Ajouter au deck",
     "skip": "Garder mon deck tel quel",
     "added": "{in} rejoint votre deck. {out} le quitte.",
-    "details": "Détails de la carte"
+    "details": "Détails de la carte",
+    "reroll": "Voir d'autres cartes (Jetons de relance : {n})"
   },
   "shop": {
     "sub": "Dépensez vos Médailles de Tournée en cartes, Endurance, améliorations et objets pour cette Tournée.",
@@ -301,7 +304,18 @@
     "big_hand": "Setlist",
     "rehearsal": "Répétition",
     "stamina": "Endurance bonus",
-    "advance": "Avance"
+    "advance": "Avance",
+    "fan_mail": "Courrier des fans",
+    "loose_change": "Petite monnaie",
+    "encore_tips": "Pourboires du rappel",
+    "collector": "Collectionneur de médailles",
+    "warmup": "Échauffement",
+    "charm_pocket": "Deuxième poche à porte-bonheur",
+    "reroll_token": "Jeton de relance",
+    "trainee": "Banc des stagiaires",
+    "souvenir": "Souvenir",
+    "scout": "Rapport de repérage",
+    "polish": "Polissage de porte-bonheur"
   },
   "upgradeDesc": {
     "opening_act": "Commencez chaque match avec un Membre de votre deck sur la Scène.",
@@ -309,12 +323,36 @@
     "big_hand": "Commencez chaque match avec 7 cartes dans votre main de départ.",
     "rehearsal": "À chaque match, une chance de commencer avec un Membre de votre deck sur la Scène.",
     "stamina": "Commencez chaque Tournée avec 1 Endurance de plus.",
-    "advance": "Commencez chaque Tournée avec des Médailles de Tournée. Elles sont dépensées en premier et ne sont pas conservées."
+    "advance": "Commencez chaque Tournée avec des Médailles de Tournée. Elles sont dépensées en premier et ne sont pas conservées.",
+    "fan_mail": "Après une tournée avec 3 matchs gagnés ou plus, vous gagnez du lien avec des idols au hasard avec lesquelles vous avez déjà du lien.",
+    "loose_change": "La première boutique de chaque tournée est moins chère.",
+    "encore_tips": "Gagner le rappel rapporte plus de Médailles de tournée.",
+    "collector": "Gagner des matchs rapporte plus de Médailles de tournée.",
+    "warmup": "Commencez le premier match de la tournée avec plus de cartes en main et, au niveau suivant, aussi le premier match de chaque carte.",
+    "charm_pocket": "Emportez un porte-bonheur de rechange. Après une halte de repos, vous pouvez passer à celui-ci. Vous n'en portez toujours qu'un à la fois.",
+    "reroll_token": "Des relances gratuites à chaque tournée. Utilisez-les pour voir d'autres cartes lors d'une offre, pour un tirage payant du Gacha ou pour d'autres compétences au Studio.",
+    "trainee": "La première offre de cartes de chaque tournée contient une carte de plus.",
+    "souvenir": "Commencez chaque tournée avec des objets au hasard.",
+    "scout": "La carte de la tournée indique l'adversaire de chaque match à venir sur votre route.",
+    "polish": "Les matchs gagnés comptent davantage pour le niveau des porte-bonheur."
   },
   "upgradeEffect": {
     "rehearsal": "{n} % de chances à chaque match",
     "stamina": "+{n} Endurance",
-    "advance": "{n} Médailles de Tournée au départ"
+    "advance": "{n} Médailles de Tournée au départ",
+    "fan_mail": "+{n} de lien par tournée",
+    "loose_change": "{n} % de réduction à la première boutique",
+    "encore_tips": "+{n} Médailles de tournée par rappel gagné",
+    "collector": "+{n} % de Médailles de tournée par match gagné",
+    "charm_pocket": "{n} porte-bonheur de rechange",
+    "reroll_token": "{n} gratuite(s) par tournée",
+    "trainee": "+{n} carte dans la première offre",
+    "souvenir": "{n} objet(s) au hasard au départ",
+    "scout": "Adversaires affichés sur la carte",
+    "polish": "+{n} % de progression des porte-bonheur",
+    "warmup1": "1 carte de plus au premier match de la tournée",
+    "warmup2": "1 carte de plus au premier match de chaque carte",
+    "warmup3": "2 cartes de plus au premier match de la tournée, 1 au premier match des cartes suivantes"
   },
   "meta": {
     "title": "Améliorations",
@@ -328,7 +366,8 @@
     "levelUp": "Monter de niveau",
     "levelAria": "Niveau {n} sur {max}",
     "bought": "{name} améliorée.",
-    "signIn": "Connectez-vous pour conserver vos Médailles de Tournée et acheter des améliorations."
+    "signIn": "Connectez-vous pour conserver vos Médailles de Tournée et acheter des améliorations.",
+    "tokenFree": "Gratuit avec un Jeton de relance."
   },
   "deck": {
     "title": "Votre deck de Tournée",
@@ -615,7 +654,11 @@
     "popCurse": "{name} : {curse}",
     "popChanged": "{name} : des cartes de votre deck ont changé",
     "swapTitle": "Changer de porte-bonheur",
-    "swapHint": "Vous pouvez emporter un autre porte-bonheur sur la prochaine carte. Ce qu'un porte-bonheur fait au début de la tournée ne se reproduit pas."
+    "swapHint": "Vous pouvez emporter un autre porte-bonheur sur la prochaine carte. Ce qu'un porte-bonheur fait au début de la tournée ne se reproduit pas.",
+    "spareTitle": "Porte-bonheur de rechange",
+    "spareHint": "Votre Deuxième poche contient un porte-bonheur de plus. Après une halte de repos, vous pouvez passer à celui-ci.",
+    "switchTo": "Passer à {name}",
+    "switched": "Vous portez maintenant {name}."
   },
   "charmNote": {
     "medals": "{name} : +{n} Médailles de Tournée",

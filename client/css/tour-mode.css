@@ -678,3 +678,10 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-charm-menu .tour-btn{width:100%;min-height:40px;font-size:13px}
 @keyframes tourCharmPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.55)}50%{box-shadow:0 0 0 8px rgba(255,210,63,0)}}
 @media (prefers-reduced-motion:reduce){.tour-charm-fab.is-ready{animation:none}}
+
+/* Scout Report (permanent upgrade): opponents further along the map */
+.tour-scout-list{margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.5}
+.tour-scout-list li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
+.tour-scout-list li:first-child{border-top:0}
+/* Permanent upgrades without item art: a drawn shape on the same tile */
+.tour-item-icon--drawn{box-sizing:border-box;padding:7px;fill:#fff;background:linear-gradient(145deg,#ff7fb6,#8a6bff);border:2px solid rgba(255,255,255,.55)}

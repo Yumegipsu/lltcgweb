@@ -43,6 +43,7 @@ require_once __DIR__ . '/TourRelics.php';
 require_once __DIR__ . '/TourGrafts.php';
 require_once __DIR__ . '/TourCharms.php';
 require_once __DIR__ . '/TourCharmRun.php';
+require_once __DIR__ . '/TourMetaRun.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -199,7 +200,10 @@ function tourRunTakeNode(array &$run, int $stop, int $lane): void {
     $run['path'][$stop] = $lane;
     $run['plan']['stops'][$stop] = $node;
     $kind = (string)($node['kind'] ?? '');
+    // Second Charm Pocket: the switch a rest stop allows ends when the run moves on.
+    unset($run['rest_switch']);
     tourCharmOnVisit($run, $kind);
+    tourMetaOnVisit($run, $kind, $stop);
     if ($kind === 'shop') {
         $run['stage'] = 'shop';
         $run['shop'] = ['stop' => $stop, 'bought' => []];
@@ -232,6 +236,9 @@ function tourRunTakeNode(array &$run, int $stop, int $lane): void {
             $run['last_result']['charm'] = ['medals' => $restExtra];
         }
         tourRunEnter($run, $stop + 1);
+        if (tourMetaSpare($run) !== null) {
+            $run['rest_switch'] = 1;
+        }
         return;
     }
     $run['stage'] = 'ready';
@@ -310,6 +317,9 @@ function tourRunNew(array $body): array {
     $meta = tourMetaLevels([]);
     $charm = null;
     $wantCharm = is_scalar($body['charm'] ?? null) ? trim((string)$body['charm']) : '';
+    // Second Charm Pocket (permanent upgrade): a spare charm to switch to at a rest stop.
+    $spare = null;
+    $wantSpare = is_scalar($body['charm2'] ?? null) ? trim((string)$body['charm2']) : '';
     if ($uid !== null && $uid !== '') {
         $fetched = tourMetaFetch((string)$uid);
         if ($fetched === null) {
@@ -323,7 +333,13 @@ function tourRunNew(array $body): array {
             }
             $charm = ['id' => $wantCharm, 'lv' => tourCharmLevelFor(intval($fetched['charms']['use'][$wantCharm] ?? 0))];
         }
-    } elseif ($wantCharm !== '') {
+        if ($wantSpare !== '') {
+            if ($meta['charm_pocket'] <= 0 || $wantSpare === $wantCharm || !tourCharmUnlocked($fetched['charms'], $wantSpare)) {
+                throw new TourFail('charm_invalid');
+            }
+            $spare = ['id' => $wantSpare, 'lv' => tourCharmLevelFor(intval($fetched['charms']['use'][$wantSpare] ?? 0))];
+        }
+    } elseif ($wantCharm !== '' || $wantSpare !== '') {
         throw new TourFail('charm_invalid');
     }
 
@@ -410,6 +426,7 @@ function tourRunNew(array $body): array {
         'spotlight' => $spot,
         'set_base' => $unitCounts ? max($unitCounts) : 0,
         'charm' => $charm,
+        'charm_spare' => $spare,
         'charm_st' => [],
         'charm_mods' => [],
         'charm_wins' => [],
@@ -419,6 +436,7 @@ function tourRunNew(array $body): array {
         'created_at' => $now,
         'updated_at' => $now,
     ];
+    tourMetaRunStart($run);
     tourCharmRunStart($run);
     tourRunEnter($run, 0);
     for ($try = 0; $try < 8; $try++) {
@@ -651,6 +669,13 @@ function tourRunView(array $run): array {
                     $n['won'] = $n['won'] || !empty($res['won']);
                 }
             }
+            // Scout Report (permanent upgrade): the map names the opponent of every match still ahead.
+            if ($nodeState === 'ahead' && !$hidden && $kind !== 'encore' && tourPlanIsMatchKind($kind) && tourMetaLv($run, 'scout') > 0) {
+                $n['opp'] = [
+                    'group' => (string)($node['opp']['group'] ?? ''),
+                    'deck_label' => (string)($node['opp']['deck_label'] ?? ''),
+                ];
+            }
             if ($nodeState === 'open' && tourPlanIsMatchKind($kind)) {
                 $n['cpu_difficulty'] = (string)($node['cpu_difficulty'] ?? 'easy');
                 $n['head'] = ['p1' => intval($node['head']['p1'] ?? 0), 'p2' => intval($node['head']['p2'] ?? 0)];
@@ -751,7 +776,8 @@ function tourRunView(array $run): array {
             'balance' => isset($bank['balance']) ? intval($bank['balance']) : null,
         ],
         'perks' => array_values(array_map('strval', $run['perks'] ?? [])),
-        'meta' => $meta + ['rehearsal_pct' => TOUR_META_REHEARSAL_PCT[$meta['rehearsal']]],
+        // "rerolls": Reroll Tokens left.
+        'meta' => $meta + ['rehearsal_pct' => TOUR_META_REHEARSAL_PCT[$meta['rehearsal']], 'rerolls' => tourMetaTokens($run)],
         'deck' => [
             'main' => array_values(array_map('strval', $run['deck']['main'] ?? [])),
             'energy' => array_values(array_map('strval', $run['deck']['energy'] ?? [])),
@@ -995,6 +1021,10 @@ function tourRunApplyResult(array &$run, array $result): void {
         $pay = $run['plan']['stops'][$stop]['pay'] ?? [];
         $coinsDelta = empty($run['from_code']) ? tourCharmCoinsFor($run, intval($pay['coins'] ?? 0)) : 0;
         $medalsDelta = tourRunMedalsFor($run, intval($pay['medals'] ?? 0), $kind);
+        // Encore Tips (permanent upgrade).
+        if ($kind === 'encore') {
+            $medalsDelta += tourMetaVal($run, 'encore_tips');
+        }
         if ($skipped) {
             // Pillow (charm): a match slept through pays no Coins and a share of its Medals.
             $coinsDelta = 0;
@@ -1028,6 +1058,7 @@ function tourRunApplyResult(array &$run, array $result): void {
             tourRunEnter($run, $stop + 1);
         } else {
             tourCharmExtendOffer($run, $stop);
+            tourMetaExtendOffer($run, $stop);
             $run['stage'] = 'draft';
         }
     } else {
@@ -1306,7 +1337,11 @@ function tourRunDraftView(array $run): ?array {
     $offer = array_values(array_map('strval', $offer));
     [$legal, $suggest] = tourRunSwapOptions($run, $offer);
     // "second": this is the second card of the same offer (Edelweiss charm).
-    return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal] + (intval($run['draft2'] ?? -1) === $stop ? ['second' => true] : []);
+    $second = intval($run['draft2'] ?? -1) === $stop;
+    // "reroll": Reroll Tokens that can be spent here for other cards (tour_stop_act "draft_reroll").
+    return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal]
+        + ($second ? ['second' => true] : [])
+        + (!$second && tourMetaTokens($run) > 0 ? ['reroll' => tourMetaTokens($run)] : []);
 }
 
 /**
@@ -1695,8 +1730,14 @@ function tourRunModPick(array &$run, int $leg, int $card, int $choice, int $reli
     $run['mod'] = null;
     // The charm for the next map ($swap = ['id' => '' for none, 'lv' => n]), then what it does as a map begins.
     if ($swap !== null) {
+        $carried = tourCharm($run);
         tourCharmSwap($run, ($swap['id'] ?? '') === '' ? null : $swap);
+        // The spare was taken up: what was carried goes into the pocket.
+        if (!empty($swap['from_spare'])) {
+            $run['charm_spare'] = $carried;
+        }
     }
+    unset($run['rest_switch']);
     tourCharmMapStart($run);
     tourRunEnter($run, 0);
 }

@@ -24,6 +24,8 @@
   let clipSeq = 0;
   /** What the account has: {state: idle|loading|ready|signin|error, rows: [...]}. */
   let acct = { state: 'idle', rows: [] };
+  /** The account's permanent upgrade levels ({id: level}), read with the charms. */
+  let upLevels = {};
   let acctSeq = 0;
   let newsQueue = [];
   let matchTimer = null;
@@ -167,6 +169,10 @@
       const d = await global.apiPost('tour_meta', {}, { silent: true });
       // A server from before charms answers without the list: that reads as "none yet", not as an error.
       if (d && d.success === true && d.meta) rows = Array.isArray(d.meta.charms) ? d.meta.charms : [];
+      if (rows) {
+        upLevels = {};
+        (Array.isArray(d.meta.upgrades) ? d.meta.upgrades : []).forEach((u) => { if (u && u.id) upLevels[String(u.id)] = Number(u.level) || 0; });
+      }
     } catch (e) { /* shown as an error below */ }
     if (mine !== acctSeq) return;
     acct = rows ? { state: 'ready', rows } : { state: 'error', rows: [] };
@@ -194,10 +200,13 @@
   // ── Setup: the charm taken along ─────────────────────
 
   /** The charm choice of the setup screen, or (mode 'swap') of the break between maps. */
-  function pickerHtml(selected, mode) {
+  function pickerHtml(selected, mode, exclude) {
     const swap = mode === 'swap';
-    const act = swap ? 'charm-swap' : 'charm-pick';
-    const title = swap ? tx(['charms', 'swapTitle']) : tx(['charms', 'pick']);
+    const spare = mode === 'spare';
+    const act = swap ? 'charm-swap' : (spare ? 'charm-spare' : 'charm-pick');
+    const title = swap ? tx(['charms', 'swapTitle']) : (spare ? tx(['charms', 'spareTitle']) : tx(['charms', 'pick']));
+    // The spare pocket is only offered once there is something to put in it.
+    if (spare && (acct.state !== 'ready' || !signedIn() || unlockedRows().filter((r) => String(r.id) !== String(exclude || '')).length === 0)) return '';
     let body;
     if (acct.state === 'signin' || !signedIn()) {
       body = '<p class="tour-note">' + esc(tx(['charms', 'pickSignIn'])) + '</p>';
@@ -207,12 +216,12 @@
       body = '<p class="tour-note is-bad" role="alert">' + esc(tx(['error', 'network'])) + ' '
         + '<button type="button" class="tour-link" data-tour-act="charms-retry">' + esc(tx(['common', 'retry'])) + '</button></p>';
     } else {
-      const rows = unlockedRows();
+      const rows = unlockedRows().filter((r) => !spare || String(r.id) !== String(exclude || ''));
       if (!rows.length) {
         body = '<p class="tour-note">' + esc(tx(['charms', 'pickEmpty'])) + '</p>';
       } else {
         const sel = rows.some((r) => String(r.id) === String(selected)) ? String(selected) : '';
-        body = '<p class="tour-note">' + esc(swap ? tx(['charms', 'swapHint']) : tx(['charms', 'pickHint'])) + '</p>'
+        body = '<p class="tour-note">' + esc(swap ? tx(['charms', 'swapHint']) : (spare ? tx(['charms', 'spareHint']) : tx(['charms', 'pickHint']))) + '</p>'
           + '<div class="tour-charm-picks" role="radiogroup" aria-label="' + esc(title) + '">'
           + '<button type="button" class="tour-charm-pick is-none' + (sel === '' ? ' is-on' : '') + '" role="radio" aria-checked="' + (sel === '' ? 'true' : 'false') + '"'
           + ' data-tour-act="' + act + '" data-tour-key=""><span class="tour-charm-ico is-empty" aria-hidden="true"></span>'
@@ -592,6 +601,7 @@
   global.TourCharms = {
     bind, load, forget, name, iconHtml, pickerHtml, galleryHtml, hudHtml, resultHtml, summaryHtml, notePop, celebrate, celebrating,
     isUnlocked: (id) => unlockedRows().some((r) => String(r.id) === String(id)),
+    upgradeLevel: (id) => Number(upLevels[String(id)]) || 0,
     _debug: { get acct() { return acct; }, get queue() { return newsQueue.slice(); }, paintMatch },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

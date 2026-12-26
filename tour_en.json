@@ -126,7 +126,9 @@
     "gachaDesc": "Roll for a card of a random rarity. The first roll is free.",
     "workshopDesc": "Pay Tour Medals to change a card of your choice.",
     "studioDesc": "Pay Tour Medals to teach one of your Members a skill from another card.",
-    "eventDesc": "Something happens here. You choose between two outcomes."
+    "eventDesc": "Something happens here. You choose between two outcomes.",
+    "scout": "Scout Report",
+    "scoutStop": "Stop {n}"
   },
   "venue": {
     "street": "Street Live",
@@ -222,7 +224,8 @@
     "confirm": "Add to deck",
     "skip": "Keep my deck as it is",
     "added": "{in} joined your deck. {out} left.",
-    "details": "Card details"
+    "details": "Card details",
+    "reroll": "Show other cards (Reroll Tokens: {n})"
   },
   "shop": {
     "sub": "Spend Tour Medals on cards, Stamina, upgrades and items for this Tour.",
@@ -301,7 +304,18 @@
     "big_hand": "Set List",
     "rehearsal": "Rehearsal",
     "stamina": "Extra Stamina",
-    "advance": "Advance"
+    "advance": "Advance",
+    "fan_mail": "Fan Mail",
+    "loose_change": "Loose Change",
+    "encore_tips": "Encore Tips",
+    "collector": "Medal Collector",
+    "warmup": "Warm-up",
+    "charm_pocket": "Second Charm Pocket",
+    "reroll_token": "Reroll Token",
+    "trainee": "Trainee Bench",
+    "souvenir": "Souvenir",
+    "scout": "Scout Report",
+    "polish": "Charm Polish"
   },
   "upgradeDesc": {
     "opening_act": "Start every match with a Member from your deck on Stage.",
@@ -309,12 +323,36 @@
     "big_hand": "Start every match with 7 cards in your opening hand.",
     "rehearsal": "A chance in every match to start with a Member from your deck on Stage.",
     "stamina": "Start every Tour with 1 more Stamina.",
-    "advance": "Start every Tour with Tour Medals in hand. They are spent first and are not kept."
+    "advance": "Start every Tour with Tour Medals in hand. They are spent first and are not kept.",
+    "fan_mail": "After a Tour with 3 or more match wins, gain bond with random idols you already have bond with.",
+    "loose_change": "The first shop of every Tour is cheaper.",
+    "encore_tips": "An Encore win pays more Tour Medals.",
+    "collector": "Match wins pay more Tour Medals.",
+    "warmup": "Start the first match of a Tour with extra cards in hand, and later the first match of every map too.",
+    "charm_pocket": "Take a spare charm along. After a rest stop you can switch to it. You still carry one charm at a time.",
+    "reroll_token": "Free rerolls for every Tour. Use one for other cards at a card offer, a paid Gacha roll or other skills at a Studio.",
+    "trainee": "The first card offer of every Tour has one more card.",
+    "souvenir": "Start every Tour with random items.",
+    "scout": "The Tour map names the opponent of every match ahead on your route.",
+    "polish": "Match wins count for more towards charm levels."
   },
   "upgradeEffect": {
     "rehearsal": "{n}% chance in every match",
     "stamina": "+{n} Stamina",
-    "advance": "{n} Tour Medals at the start"
+    "advance": "{n} Tour Medals at the start",
+    "fan_mail": "+{n} bond per Tour",
+    "loose_change": "{n}% off the first shop",
+    "encore_tips": "+{n} Tour Medals per Encore win",
+    "collector": "+{n}% Tour Medals from match wins",
+    "charm_pocket": "{n} spare charm",
+    "reroll_token": "{n} free per Tour",
+    "trainee": "+{n} card in the first offer",
+    "souvenir": "{n} random item(s) at the start",
+    "scout": "Opponents shown on the map",
+    "polish": "+{n}% charm progress",
+    "warmup1": "1 extra card in the first match of the Tour",
+    "warmup2": "1 extra card in the first match of every map",
+    "warmup3": "2 extra cards in the first match of the Tour, 1 in the first match of later maps"
   },
   "meta": {
     "title": "Upgrades",
@@ -328,7 +366,8 @@
     "levelUp": "Level up",
     "levelAria": "Level {n} of {max}",
     "bought": "{name} upgraded.",
-    "signIn": "Sign in to keep Tour Medals and buy upgrades."
+    "signIn": "Sign in to keep Tour Medals and buy upgrades.",
+    "tokenFree": "Free with a Reroll Token."
   },
   "deck": {
     "title": "Your Tour deck",
@@ -615,7 +654,11 @@
     "popCurse": "{name}: {curse}",
     "popChanged": "{name}: cards in your deck changed",
     "swapTitle": "Change charm",
-    "swapHint": "You can carry a different charm on the next map. What a charm does when a Tour starts does not happen again."
+    "swapHint": "You can carry a different charm on the next map. What a charm does when a Tour starts does not happen again.",
+    "spareTitle": "Spare charm",
+    "spareHint": "Your Second Charm Pocket holds one more charm. After a rest stop you can switch to it.",
+    "switchTo": "Switch to {name}",
+    "switched": "You now carry {name}."
   },
   "charmNote": {
     "medals": "{name}: +{n} Tour Medals",

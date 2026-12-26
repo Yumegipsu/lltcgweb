@@ -126,7 +126,9 @@
     "gachaDesc": "Sorteie uma carta de raridade aleatória. O primeiro sorteio é grátis.",
     "workshopDesc": "Pague Medalhas da Turnê para melhorar uma carta à sua escolha.",
     "studioDesc": "Pague Medalhas da Turnê para ensinar a 1 Membro uma habilidade de outra carta.",
-    "eventDesc": "Algo acontece aqui. Você escolhe entre duas opções."
+    "eventDesc": "Algo acontece aqui. Você escolhe entre duas opções.",
+    "scout": "Relatório de olheiro",
+    "scoutStop": "Parada {n}"
   },
   "venue": {
     "street": "Live de Rua",
@@ -222,7 +224,8 @@
     "confirm": "Adicionar ao deck",
     "skip": "Manter meu deck como está",
     "added": "{in} entrou no seu deck. {out} saiu.",
-    "details": "Detalhes da carta"
+    "details": "Detalhes da carta",
+    "reroll": "Ver outras cartas (Fichas de nova rolagem: {n})"
   },
   "shop": {
     "sub": "Gaste Medalhas da Turnê em cartas, Fôlego, melhorias e itens para esta Turnê.",
@@ -301,7 +304,18 @@
     "big_hand": "Setlist",
     "rehearsal": "Ensaio",
     "stamina": "Fôlego Extra",
-    "advance": "Adiantamento"
+    "advance": "Adiantamento",
+    "fan_mail": "Cartas de fãs",
+    "loose_change": "Troco",
+    "encore_tips": "Gorjetas do bis",
+    "collector": "Colecionador de medalhas",
+    "warmup": "Aquecimento",
+    "charm_pocket": "Segundo bolso de amuleto",
+    "reroll_token": "Ficha de nova rolagem",
+    "trainee": "Banco de trainees",
+    "souvenir": "Lembrança",
+    "scout": "Relatório de olheiro",
+    "polish": "Polimento de amuleto"
   },
   "upgradeDesc": {
     "opening_act": "Comece toda partida com um Membro do seu deck no Palco.",
@@ -309,12 +323,36 @@
     "big_hand": "Comece toda partida com 7 cartas na mão inicial.",
     "rehearsal": "Em toda partida, uma chance de começar com um Membro do seu deck no Palco.",
     "stamina": "Comece toda Turnê com 1 de Fôlego a mais.",
-    "advance": "Comece toda Turnê com Medalhas da Turnê. Elas são gastas primeiro e não ficam guardadas."
+    "advance": "Comece toda Turnê com Medalhas da Turnê. Elas são gastas primeiro e não ficam guardadas.",
+    "fan_mail": "Depois de uma turnê com 3 ou mais partidas vencidas, você ganha vínculo com idols aleatórias com as quais já tem vínculo.",
+    "loose_change": "A primeira loja de cada turnê é mais barata.",
+    "encore_tips": "Vencer o bis rende mais Medalhas de turnê.",
+    "collector": "Vencer partidas rende mais Medalhas de turnê.",
+    "warmup": "Comece a primeira partida da turnê com mais cartas na mão e, ao subir de nível, também a primeira de cada mapa.",
+    "charm_pocket": "Leve um amuleto reserva. Depois de uma parada de descanso você pode trocar para ele. Você usa apenas um por vez.",
+    "reroll_token": "Novas rolagens grátis em cada turnê. Use para ver outras cartas em uma oferta, em uma rolagem paga do Gacha ou para outras habilidades em um Estúdio.",
+    "trainee": "A primeira oferta de cartas de cada turnê tem uma carta a mais.",
+    "souvenir": "Comece cada turnê com itens aleatórios.",
+    "scout": "O mapa da turnê mostra o oponente de cada partida à frente na sua rota.",
+    "polish": "Partidas vencidas contam mais para o nível dos amuletos."
   },
   "upgradeEffect": {
     "rehearsal": "{n}% de chance em toda partida",
     "stamina": "+{n} de Fôlego",
-    "advance": "{n} Medalhas da Turnê no início"
+    "advance": "{n} Medalhas da Turnê no início",
+    "fan_mail": "+{n} de vínculo por turnê",
+    "loose_change": "{n}% de desconto na primeira loja",
+    "encore_tips": "+{n} Medalhas de turnê por bis vencido",
+    "collector": "+{n}% de Medalhas de turnê por partida vencida",
+    "charm_pocket": "{n} amuleto reserva",
+    "reroll_token": "{n} grátis por turnê",
+    "trainee": "+{n} carta na primeira oferta",
+    "souvenir": "{n} item(ns) aleatório(s) no início",
+    "scout": "Oponentes visíveis no mapa",
+    "polish": "+{n}% de progresso de amuleto",
+    "warmup1": "1 carta a mais na primeira partida da turnê",
+    "warmup2": "1 carta a mais na primeira partida de cada mapa",
+    "warmup3": "2 cartas a mais na primeira partida da turnê e 1 na primeira dos mapas seguintes"
   },
   "meta": {
     "title": "Melhorias",
@@ -328,7 +366,8 @@
     "levelUp": "Subir de nível",
     "levelAria": "Nível {n} de {max}",
     "bought": "{name} melhorada.",
-    "signIn": "Entre para guardar Medalhas da Turnê e comprar melhorias."
+    "signIn": "Entre para guardar Medalhas da Turnê e comprar melhorias.",
+    "tokenFree": "Grátis com uma Ficha de nova rolagem."
   },
   "deck": {
     "title": "Seu deck da Turnê",
@@ -615,7 +654,11 @@
     "popCurse": "{name}: {curse}",
     "popChanged": "{name}: cartas do seu deck mudaram",
     "swapTitle": "Trocar amuleto",
-    "swapHint": "Você pode levar outro amuleto no próximo mapa. O que um amuleto faz no início da turnê não acontece de novo."
+    "swapHint": "Você pode levar outro amuleto no próximo mapa. O que um amuleto faz no início da turnê não acontece de novo.",
+    "spareTitle": "Amuleto reserva",
+    "spareHint": "Seu Segundo bolso de amuleto guarda mais um amuleto. Depois de uma parada de descanso você pode trocar para ele.",
+    "switchTo": "Trocar para {name}",
+    "switched": "Agora você leva {name}."
   },
   "charmNote": {
     "medals": "{name}: +{n} Medalhas da Turnê",

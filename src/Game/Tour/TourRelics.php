@@ -124,6 +124,8 @@ function tourRunPrice(array $run, int $base): int {
     if (tourRunSpotHas($run, 'pricey')) {
         $pct += TOUR_SPOT_PRICEY_PCT;
     }
+    // Loose Change (permanent upgrade): the first shop of a Tour.
+    $pct -= tourMetaPriceCut($run);
     if ($pct === 100) {
         return $base;
     }
@@ -136,7 +138,8 @@ function tourRunMedalsFor(array $run, int $base, string $kind = ''): int {
         return 0;
     }
     // The run's charm can raise or cut what a win pays (for some, only wins of one kind).
-    $medals = (int)round($base * (100 + tourRunSpotPct($run) + tourCharmPayPct($run, $kind)) / 100);
+    // Medal Collector (permanent upgrade) raises it too.
+    $medals = (int)round($base * (100 + tourRunSpotPct($run) + tourCharmPayPct($run, $kind) + tourMetaVal($run, 'collector')) / 100);
     if (tourRunHasCurse($run, 'short_pay')) {
         $medals = (int)round($medals * (100 - TOUR_CURSE_SHORT_PAY_PCT) / 100);
     }

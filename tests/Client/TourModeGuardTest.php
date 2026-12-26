@@ -42,9 +42,9 @@ final class TourModeGuardTest extends TestCase
         'difficulty' => ['easy', 'normal', 'hard'],
         'mod' => ['blade', 'heart', 'discount', 'score', 'easier', 'skill'],
         'color' => ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'any'],
-        'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
-        'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
-        'upgradeEffect' => ['rehearsal', 'stamina', 'advance'],
+        'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
+        'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
+        'upgradeEffect' => ['rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup1', 'warmup2', 'warmup3', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
     ];
     private const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
     private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';

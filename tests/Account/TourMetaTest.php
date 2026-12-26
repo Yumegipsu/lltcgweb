@@ -98,7 +98,7 @@ final class TourMetaTest extends TestCase
     /** Item 5: the Medals of a run arrive once, with its Coins. */
     public function testMedalsArePaidOncePerRunWithTheCoins(): void
     {
-        $this->assertSame(['balance' => 0, 'upgrades' => ['rehearsal' => 0, 'stamina' => 0, 'advance' => 0]], tcgTourMetaRow($this->uid));
+        $this->assertSame(['balance' => 0, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0])], tcgTourMetaRow($this->uid));
         $runId = $this->runId();
         $coins = tcgGetCoins($this->uid);
         $first = tcgTourApplyPayout($runId, $this->uid, 120, 85);
@@ -125,7 +125,7 @@ final class TourMetaTest extends TestCase
         // Upgrade levels are not touched by a payout.
         $this->setMeta($this->uid, 100, ['rehearsal' => 2, 'advance' => 1]);
         tcgTourApplyPayout($this->runId(), $this->uid, 0, 5);
-        $this->assertSame(['balance' => 105, 'upgrades' => ['rehearsal' => 2, 'stamina' => 0, 'advance' => 1]], tcgTourMetaRow($this->uid));
+        $this->assertSame(['balance' => 105, 'upgrades' => \tourMetaLevels(['rehearsal' => 2, 'stamina' => 0, 'advance' => 1])], tcgTourMetaRow($this->uid));
     }
 
     /** Item 5: a run that earned Medals but no Coins is still delivered, once. */
@@ -234,7 +234,7 @@ final class TourMetaTest extends TestCase
         $this->assertSame(['abandoned', 'guest'], [$resp['run']['status'], $resp['run']['coins']['state']]);
         $this->assertSame(['amount' => 30, 'granted' => 0, 'balance' => null], $resp['run']['bank']);
         $this->assertFalse($resp['run']['signed_in']);
-        $this->assertSame(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0, 'rehearsal_pct' => 0], $resp['run']['meta']);
+        $this->assertSame(\tourMetaLevels([]) + ['rehearsal_pct' => 0, 'rerolls' => 0], $resp['run']['meta']);
 
         $run = ['run_id' => $this->runId(), 'uid' => null, 'status' => 'cleared',
             'coins' => ['earned' => 260, 'state' => 'none', 'granted' => 0, 'capped' => false, 'balance' => null],
@@ -251,8 +251,13 @@ final class TourMetaTest extends TestCase
     /** Item 5: buying permanent upgrades. */
     public function testBuyingUpgrades(): void
     {
-        $this->assertSame(['rehearsal' => [150, 300, 500], 'stamina' => [400], 'advance' => [100, 200, 300]], TOUR_META_UPGRADES);
-        $zero = ['rehearsal' => 0, 'stamina' => 0, 'advance' => 0];
+        $this->assertSame([
+            'rehearsal' => [150, 300, 500], 'stamina' => [400], 'advance' => [100, 200, 300],
+            'fan_mail' => [40, 60, 80, 100, 120], 'loose_change' => [50, 75, 100, 125], 'encore_tips' => [40, 60, 80, 100],
+            'collector' => [60, 90, 120, 150, 180], 'warmup' => [80, 120, 160], 'charm_pocket' => [300],
+            'reroll_token' => [150, 250], 'trainee' => [200], 'souvenir' => [150, 250], 'scout' => [200], 'polish' => [500, 700],
+        ], TOUR_META_UPGRADES);
+        $zero = \tourMetaLevels([]);
 
         // An account that never played has no row and no Medals.
         $this->assertSame(['success' => false, 'code' => 'medals_short', 'balance' => 0, 'upgrades' => $zero], tcgTourMetaBuy($this->uid, 'rehearsal'));
@@ -271,8 +276,8 @@ final class TourMetaTest extends TestCase
         $this->assertSame(['balance' => 0, 'upgrades' => ['rehearsal' => 1] + $zero], tcgTourMetaRow($this->uid));
 
         // Every level of every upgrade, in order: each costs its own price, and the top level is the end.
-        $this->setMeta($this->uid, 5000);
-        $balance = 5000;
+        $this->setMeta($this->uid, 9000);
+        $balance = 9000;
         $levels = $zero;
         foreach (TOUR_META_UPGRADES as $id => $costs) {
             foreach ($costs as $lv => $cost) {
@@ -286,8 +291,8 @@ final class TourMetaTest extends TestCase
             $res = tcgTourMetaBuy($this->uid, $id);
             $this->assertSame(['success' => false, 'code' => 'upgrade_maxed', 'balance' => $balance, 'upgrades' => $levels], $res, $id);
         }
-        $this->assertSame(5000 - 950 - 400 - 600, $balance);
-        $this->assertSame(['rehearsal' => 3, 'stamina' => 1, 'advance' => 3], $levels);
+        $this->assertSame(9000 - array_sum(array_map('array_sum', TOUR_META_UPGRADES)), $balance);
+        $this->assertSame(array_map('count', TOUR_META_UPGRADES), $levels);
         $this->assertSame(['balance' => $balance, 'upgrades' => $levels], tcgTourMetaRow($this->uid));
 
         // Medals arriving between purchases are kept: the balance is changed in the database, never
@@ -297,12 +302,12 @@ final class TourMetaTest extends TestCase
         $this->assertSame(270, tcgTourMetaBuy($this->uid, 'advance')['balance']);
         tcgTourApplyPayout($this->runId(), $this->uid, 0, 30);
         $this->assertSame(100, tcgTourMetaBuy($this->uid, 'advance')['balance']);
-        $this->assertSame(['balance' => 100, 'upgrades' => ['rehearsal' => 0, 'stamina' => 0, 'advance' => 2]], tcgTourMetaRow($this->uid));
+        $this->assertSame(['balance' => 100, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 2])], tcgTourMetaRow($this->uid));
         $this->assertSame('medals_short', tcgTourMetaBuy($this->uid, 'advance')['code']);
 
         // Stored levels that make no sense are read as the nearest real ones.
         $this->setMeta($this->uid, 10, ['rehearsal' => 99, 'stamina' => -4, 'advance' => 'x', 'nothing' => 5]);
-        $this->assertSame(['balance' => 10, 'upgrades' => ['rehearsal' => 3, 'stamina' => 0, 'advance' => 0]], tcgTourMetaRow($this->uid));
+        $this->assertSame(['balance' => 10, 'upgrades' => \tourMetaLevels(['rehearsal' => 3, 'stamina' => 0, 'advance' => 0])], tcgTourMetaRow($this->uid));
         $this->assertSame('upgrade_maxed', tcgTourMetaBuy($this->uid, 'rehearsal')['code']);
         tcgDb()->prepare('UPDATE tcg_tour_meta SET upgrades = ?, balance = ? WHERE discord_id = ?')->execute(['not json', -30, $this->uid]);
         $this->assertSame(['balance' => 0, 'upgrades' => $zero], tcgTourMetaRow($this->uid));
@@ -317,11 +322,11 @@ final class TourMetaTest extends TestCase
         $view = $resp['run'];
         $this->assertSame([4, 4], [$view['stamina'], $view['stamina_max']]);
         $this->assertSame(['have' => 60, 'earned' => 0, 'spent' => 0, 'advance' => 60], $view['wallet']);
-        $this->assertSame(['rehearsal' => 2, 'stamina' => 1, 'advance' => 3, 'rehearsal_pct' => 50], $view['meta']);
+        $this->assertSame(\tourMetaLevels(['rehearsal' => 2, 'stamina' => 1, 'advance' => 3]) + ['rehearsal_pct' => 50, 'rerolls' => 0], $view['meta']);
         $this->assertSame(0, $view['bank']['amount'], 'the advance is not something the run keeps');
         $this->assertSame(['sure' => false, 'chance' => 50], $view['stops'][0]['my_stage']);
         $stored = $this->tourRun($cred);
-        $this->assertSame(['rehearsal' => 2, 'stamina' => 1, 'advance' => 3], $stored['meta']);
+        $this->assertSame(\tourMetaLevels(['rehearsal' => 2, 'stamina' => 1, 'advance' => 3]), $stored['meta']);
         $this->assertSame(['advance' => 60, 'earned' => 0, 'spent' => 0], $stored['wallet']);
         $this->assertSame(777, tcgTourMetaRow($uid)['balance'], 'starting a run costs nothing');
 
@@ -412,6 +417,8 @@ final class TourMetaTest extends TestCase
         $extra = $this->tourActionExtraPublic();
         $resp = \apiTourMeta($extra);
         $this->tourAssertCleanAnswer($resp);
+        $this->assertSame(array_keys(TOUR_META_UPGRADES), array_column($resp['meta']['upgrades'], 'id'));
+        $resp['meta']['upgrades'] = array_slice($resp['meta']['upgrades'], 0, 3);
         $this->assertSame(['success' => true, 'meta' => ['balance' => 460, 'upgrades' => [
             ['id' => 'rehearsal', 'level' => 0, 'max' => 3, 'cost' => 150, 'now' => 0, 'next' => 25],
             ['id' => 'stamina', 'level' => 0, 'max' => 1, 'cost' => 400, 'now' => 0, 'next' => 1],
@@ -425,7 +432,7 @@ final class TourMetaTest extends TestCase
         $resp = \apiTourMeta(['buy' => 'stamina'] + $extra);
         $this->assertSame([true, 60], [$resp['success'], $resp['meta']['balance']]);
         $this->assertSame(['id' => 'stamina', 'level' => 1, 'max' => 1, 'cost' => null, 'now' => 1, 'next' => null], $resp['meta']['upgrades'][1]);
-        $this->assertSame(['balance' => 60, 'upgrades' => ['rehearsal' => 0, 'stamina' => 1, 'advance' => 0]], tcgTourMetaRow($uid));
+        $this->assertSame(['balance' => 60, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 1, 'advance' => 0])], tcgTourMetaRow($uid));
         $this->assertSame(9999, tcgTourMetaRow($this->uid)['balance']);
 
         // Refusals carry the unchanged state, so the screen can show it.
@@ -435,7 +442,7 @@ final class TourMetaTest extends TestCase
         $this->assertSame([false, 'medals_short', 60], [$resp['success'], $resp['code'], $resp['meta']['balance']]);
         $this->assertSame(0, $resp['meta']['upgrades'][2]['level']);
         $this->assertSame(['success' => false, 'code' => 'upgrade_invalid'], \apiTourMeta(['buy' => 'everything'] + $extra));
-        $this->assertSame(['balance' => 60, 'upgrades' => ['rehearsal' => 0, 'stamina' => 1, 'advance' => 0]], tcgTourMetaRow($uid));
+        $this->assertSame(['balance' => 60, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 1, 'advance' => 0])], tcgTourMetaRow($uid));
         // "buy" that is not a name is a plain read.
         foreach ([['x'], '', '  ', null] as $buy) {
             $resp = \apiTourMeta(['buy' => $buy] + $extra);
@@ -448,7 +455,7 @@ final class TourMetaTest extends TestCase
             ['id' => 'rehearsal', 'level' => 3, 'max' => 3, 'cost' => null, 'now' => 75, 'next' => null],
             ['id' => 'stamina', 'level' => 1, 'max' => 1, 'cost' => null, 'now' => 1, 'next' => null],
             ['id' => 'advance', 'level' => 3, 'max' => 3, 'cost' => null, 'now' => 60, 'next' => null],
-        ], \apiTourMeta($extra)['meta']['upgrades']);
+        ], array_slice(\apiTourMeta($extra)['meta']['upgrades'], 0, 3));
         $this->setMeta($uid, 300, ['rehearsal' => 1, 'advance' => 2]);
         $rows = \apiTourMeta($extra)['meta']['upgrades'];
         $this->assertSame(['level' => 1, 'cost' => 300, 'now' => 25, 'next' => 50], array_intersect_key($rows[0], array_flip(['level', 'cost', 'now', 'next'])));
@@ -498,9 +505,9 @@ final class TourMetaTest extends TestCase
             }
         }
         unset($_SERVER['HTTP_X_TCG_INTERNAL_SECRET']);
-        $this->assertSame(['balance' => 500, 'upgrades' => ['rehearsal' => 0, 'stamina' => 0, 'advance' => 1]], tcgTourMetaRow($this->uid), 'nothing was bought');
+        $this->assertSame(['balance' => 500, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 1])], tcgTourMetaRow($this->uid), 'nothing was bought');
 
-        $levels = ['rehearsal' => 0, 'stamina' => 0, 'advance' => 1];
+        $levels = \tourMetaLevels(['advance' => 1]);
         $this->assertSame(['success' => true, 'balance' => 500, 'upgrades' => $levels, 'charms' => ['bond' => [], 'use' => [], 'runs' => []]], $this->accountHost($get));
         $this->assertSame(['success' => true, 'balance' => 350, 'upgrades' => ['rehearsal' => 1] + $levels], $this->accountHost($buy));
         $this->assertSame(['success' => true, 'balance' => 50, 'upgrades' => ['rehearsal' => 2] + $levels], $this->accountHost($buy));
@@ -511,7 +518,7 @@ final class TourMetaTest extends TestCase
         $this->assertSame(['success' => false, 'code' => 'upgrade_invalid'], $this->accountHost(['op' => 'meta_buy', 'discord_id' => ['x'], 'id' => 'rehearsal']));
         // An account that has no row yet reads as zeros and gets none from being read.
         $fresh = 'test_tourmeta_' . bin2hex(random_bytes(4));
-        $this->assertSame(['success' => true, 'balance' => 0, 'upgrades' => ['rehearsal' => 0, 'stamina' => 0, 'advance' => 0], 'charms' => ['bond' => [], 'use' => [], 'runs' => []]], $this->accountHost(['op' => 'meta_get', 'discord_id' => $fresh]));
+        $this->assertSame(['success' => true, 'balance' => 0, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0]), 'charms' => ['bond' => [], 'use' => [], 'runs' => []]], $this->accountHost(['op' => 'meta_get', 'discord_id' => $fresh]));
         $stmt = tcgDb()->prepare('SELECT COUNT(*) FROM tcg_tour_meta WHERE discord_id = ?');
         $stmt->execute([$fresh]);
         $this->assertSame(0, intval($stmt->fetchColumn()));

@@ -180,7 +180,22 @@ function tourCharmApply(array $data, string $runId, array $delta): array {
     if ($runId === '' || in_array($runId, $data['runs'], true)) {
         return [$data, $news];
     }
-    foreach (is_array($delta['bond'] ?? null) ? $delta['bond'] : [] as $id => $n) {
+    $bondDelta = is_array($delta['bond'] ?? null) ? $delta['bond'] : [];
+    // Fan Mail: each point goes to an idol the account has bond with but has not unlocked yet,
+    // picked from the run id so a repeat of the same request picks the same.
+    $fan = max(0, min(5, intval($delta['fan'] ?? 0)));
+    $known = [];
+    foreach ($data['bond'] as $id => $n) {
+        if (isset(TOUR_CHARMS[$id]) && intval($n) > 0 && intval($n) < TOUR_CHARMS[$id]['need']) {
+            $known[] = (string)$id;
+        }
+    }
+    sort($known);
+    for ($i = 0; $i < $fan && $known; $i++) {
+        $pick = $known[hexdec(substr(hash('sha256', $runId . ':fan:' . $i), 0, 7)) % count($known)];
+        $bondDelta[$pick] = intval($bondDelta[$pick] ?? 0) + 1;
+    }
+    foreach ($bondDelta as $id => $n) {
         $n = max(0, min(TOUR_CHARM_RUN_BOND_CAP, intval($n)));
         if (!isset(TOUR_CHARMS[$id]) || $n <= 0) {
             continue;
@@ -263,8 +278,11 @@ function tourCharmUses(array $run): array {
     if ($max <= 0) {
         return [0, 0];
     }
-    $leg = max(0, intval($run['leg'] ?? 0));
-    $used = max(0, intval($run['charm_st']['used'][$leg] ?? 0));
+    // Counted per map and per charm (a run can carry a spare and change charms between maps).
+    $key = max(0, intval($run['leg'] ?? 0)) . ':' . $c['id'];
+    // A Tour begun before that kept one count per map.
+    $used = max(0, intval($run['charm_st']['used'][$key] ?? 0))
+        + max(0, intval($run['charm_st']['used'][max(0, intval($run['leg'] ?? 0))] ?? 0));
     return [$max, max(0, $max - $used)];
 }
 
@@ -273,14 +291,18 @@ function tourCharmSpend(array &$run, int $n = 1): void {
     if ($n <= 0) {
         return;
     }
-    $leg = max(0, intval($run['leg'] ?? 0));
+    $c = tourCharm($run);
+    if ($c === null) {
+        return;
+    }
+    $key = max(0, intval($run['leg'] ?? 0)) . ':' . $c['id'];
     if (!is_array($run['charm_st'] ?? null)) {
         $run['charm_st'] = [];
     }
     if (!is_array($run['charm_st']['used'] ?? null)) {
         $run['charm_st']['used'] = [];
     }
-    $run['charm_st']['used'][$leg] = max(0, intval($run['charm_st']['used'][$leg] ?? 0)) + $n;
+    $run['charm_st']['used'][$key] = max(0, intval($run['charm_st']['used'][$key] ?? 0)) + $n;
 }
 
 /** A card name as one key for all its spellings (no spaces of any width). */
@@ -349,7 +371,17 @@ function tourCharmRunDelta(array $run): array {
             $use[(string)$id] = intval($n);
         }
     }
-    return ['bond' => $bond, 'use' => $use];
+    // Charm Polish (permanent upgrade): wins count for more.
+    $polish = function_exists('tourMetaVal') ? tourMetaVal($run, 'polish') : 0;
+    if ($polish > 0) {
+        foreach ($use as $id => $n) {
+            $use[$id] = (int)round($n * (100 + $polish) / 100);
+        }
+    }
+    // Fan Mail (permanent upgrade): bond with random idols the account already knows, after a Tour
+    // with enough match wins. The account host picks the idols (tourCharmApply).
+    $fan = (function_exists('tourMetaLv') && $feats['match'] >= TOUR_META_FAN_WINS) ? tourMetaLv($run, 'fan_mail') : 0;
+    return ['bond' => $bond, 'use' => $use] + ($fan > 0 ? ['fan' => $fan] : []);
 }
 
 /** What the client may see of the run's charm, or null. */

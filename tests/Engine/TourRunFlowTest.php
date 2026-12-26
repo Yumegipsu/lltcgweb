@@ -81,7 +81,7 @@ final class TourRunFlowTest extends TestCase
         $this->assertSame(['have' => 0, 'earned' => 0, 'spent' => 0, 'advance' => 0], $run['wallet']);
         $this->assertSame(['amount' => 0, 'granted' => 0, 'balance' => null], $run['bank']);
         $this->assertSame([], $run['perks']);
-        $this->assertSame(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0, 'rehearsal_pct' => 0], $run['meta']);
+        $this->assertSame(\tourMetaLevels([]) + ['rehearsal_pct' => 0, 'rerolls' => 0], $run['meta']);
 
         // One row per layer: the node taken there, "route" while nothing is chosen.
         $this->assertSame(array_merge(['sprint'], array_fill(0, 9, 'route')), array_column($run['stops'], 'kind'));

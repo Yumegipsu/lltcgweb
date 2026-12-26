@@ -155,14 +155,18 @@ function tourRunStudioView(array $run): ?array {
             $cards[] = ['index' => $idx, 'no' => $no];
         }
     }
+    $left = $done ? 0 : max(0, TOUR_GRAFT_REROLL['max'] - $rolls);
+    $price = tourCharmP($run, 'riko', 'free') > 0 ? 0 : tourRunPrice($run, TOUR_GRAFT_REROLL['price']);
+    // Reroll Token (permanent upgrade): seeing other skills is free while a token is left.
+    $token = $price > 0 && $left > 0 && tourMetaTokens($run) > 0;
     return [
         'stop' => $stop,
         'done' => $done,
-        'left' => $done ? 0 : max(0, TOUR_GRAFT_REROLL['max'] - $rolls),
-        'price' => tourCharmP($run, 'riko', 'free') > 0 ? 0 : tourRunPrice($run, TOUR_GRAFT_REROLL['price']),
+        'left' => $left,
+        'price' => $token ? 0 : $price,
         'offer' => $offer,
         'cards' => $done ? [] : $cards,
-    ];
+    ] + ($token ? ['token' => true] : []);
 }
 
 /**
@@ -179,6 +183,9 @@ function tourRunStudioRoll(array &$run, int $stop): void {
         throw new TourFail('item_invalid');
     }
     tourRunPay($run, $view['price']);
+    if (!empty($view['token'])) {
+        tourMetaSpendToken($run);
+    }
     $run['visit']['rolls'] = intval($run['visit']['rolls'] ?? 0) + 1;
 }
 

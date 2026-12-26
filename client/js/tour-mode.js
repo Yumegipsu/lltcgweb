@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 7;
+  const PACK_VERSION = 8;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -98,7 +98,7 @@
   let pendingCode = '';
   /** Spotlight levels (handicaps chosen before a run) and the percent of Tour Medals each adds. The server holds the same table. */
   const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20 };
-  let setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '' };
+  let setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '', spare: '' };
   let draftUi = null;
   let freshIn = null;
   let sheetKind = null;
@@ -1193,6 +1193,24 @@
     } catch (e) { /* the screen stays where it is */ }
   }
 
+  /** Scout Report (permanent upgrade): the opponents of the matches further along the map. */
+  function scoutHtml() {
+    const rows = [];
+    mapLayers().forEach((row, i) => {
+      const lanes = Array.isArray(row) ? row : [];
+      lanes.forEach((node, lane) => {
+        if (!node || node.state !== 'ahead' || !node.opp) return;
+        // Where the stop sits in its row on the map, when the row has several.
+        const side = lanes.length < 2 ? '' : (lane === 0 ? '\u2190 ' : (lane === lanes.length - 1 ? '\u2192 ' : '\u2191 '));
+        const who = node.opp.starter ? deckName(node.opp.starter, node.opp.deck_label) : String(node.opp.deck_label || node.opp.group || '');
+        rows.push('<li><span class="tour-label">' + side + esc(tx(['map', 'scoutStop'], { n: i + 1 })) + ' \u00b7 ' + esc(tx(['kind', String(node.kind || '')])) + '</span> '
+          + '<span class="tour-opp-name">' + esc(who) + '</span></li>');
+      });
+    });
+    if (!rows.length) return '';
+    return '<section class="tour-card tour-scout"><h3 class="tour-h3">' + esc(tx(['map', 'scout'])) + '</h3><ul class="tour-scout-list">' + rows.join('') + '</ul></section>';
+  }
+
   /** What waits on the node the player is looking at, before they commit to it. */
   function routePreviewHtml() {
     const node = routeNode();
@@ -1292,7 +1310,7 @@
 
   function startSetup(code) {
     const raw = String(code || '');
-    setupUi = { starter: setupUi.starter || null, code: raw, check: seedNormalize(raw) ? seedCheck(raw) : null, serverCode: '', spot: setupUi.spot || [], charm: setupUi.charm || '' };
+    setupUi = { starter: setupUi.starter || null, code: raw, check: seedNormalize(raw) ? seedCheck(raw) : null, serverCode: '', spot: setupUi.spot || [], charm: setupUi.charm || '', spare: setupUi.spare || '' };
     void charms()?.load();
     if (setupUi.check && setupUi.check.ok) setupUi.starter = setupUi.check.starter;
     view = 'setup';
@@ -1337,6 +1355,8 @@
       + '<p class="tour-spot-total" id="tour-spot-total" role="status" aria-live="polite"></p>'
       + '</section>'
       + (charms()?.pickerHtml(setupUi.charm) || '')
+      // Second Charm Pocket (permanent upgrade): a spare to switch to at a rest stop.
+      + (charms() && charms().upgradeLevel('charm_pocket') > 0 ? charms().pickerHtml(setupUi.spare, 'spare', setupUi.charm) : '')
       + '<div class="tour-bar">' + btnHtml(tx(['setup', 'begin']), 'begin', 'primary', ' id="tour-begin"') + '</div>'
       + '</div>';
   }
@@ -1465,7 +1485,10 @@
         + (playing ? stopCardHtml(cur) + itemsPanelHtml(cur) : '')
         + (playing && run.charm_can && run.charm_can.retry ? '<p class="tour-note tour-rested" role="status">' + esc(tx(['charms', 'retry'])) + '</p>' : '')
         + (playing && run.charm_can && run.charm_can.skip ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="charm-skip" data-tour-lock>'
-          + esc(tx(['charms', 'skip'])) + '</button></p>' : '');
+          + esc(tx(['charms', 'skip'])) + '</button></p>' : '')
+        + (run.charm_can && run.charm_can.switch && run.charm_can.spare ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="charm-switch" data-tour-lock>'
+          + esc(tx(['charms', 'switchTo'], { name: charms()?.name(run.charm_can.spare.id) || '' })) + '</button></p>' : '')
+        + scoutHtml();
     } else {
       middle = stopsHtml(true);
     }
@@ -1731,6 +1754,8 @@
       + '<p class="tour-tagline">' + esc(d.second ? tx(['charms', 'second']) : tx(['draft', 'sub'])) + '</p>'
       + '<div class="tour-offers" role="group" aria-label="' + esc(tx(['draft', 'title'])) + '">' + cards + '</div>'
       + swap
+      + (Number(d.reroll) > 0 ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="draft-reroll" data-tour-lock>'
+        + esc(tx(['draft', 'reroll'], { n: Number(d.reroll) })) + '</button></p>' : '')
       + '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="draft-skip" data-tour-lock>'
       + esc(tx(['draft', 'skip'])) + '</button></p>'
       + '<div class="tour-bar">'
@@ -1800,8 +1825,26 @@
   // Item art for the Stamina refill ("refill") and for each run or permanent upgrade, by id.
   const ITEM_ICONS = { refill: 1, opening_act: 1, extra_energy: 1, big_hand: 1, rehearsal: 1, stamina: 1, advance: 1 };
 
+  /** Drawn shapes for the permanent upgrades that have no item art. */
+  const UPGRADE_ICONS = {
+    fan_mail: 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+    loose_change: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-3.5 5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zm7 10a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zM8 17.4L6.6 16 16 6.600 17.400 8 8 17.400z',
+    encore_tips: 'M12 17.300l-6.200 3.700 1.600-7L2 9.200l7.200-.6L12 2l2.800 6.600 7.200.6-5.400 4.800 1.600 7z',
+    collector: 'M7 2h10v6l-3.100 2.300a6 6 0 1 1-3.800 0L7 8V2zm5 10.500l-1 2.100-2.300.3 1.700 1.600-.4 2.300 2-1.100 2 1.100-.4-2.300 1.700-1.600-2.300-.3-1-2.100z',
+    warmup: 'M4 5h9v14H4V5zm11-1h5v13h-3V6h-2V4zM8 9v2H6v2h2v2h2v-2h2v-2h-2V9H8z',
+    charm_pocket: 'M4 3h16v8a8 8 0 0 1-16 0V3zm4 5l4 4 4-4 1.400 1.400L12 14.800 6.600 9.400 8 8z',
+    reroll_token: 'M12 5V2L7 6l5 4V7a5 5 0 1 1-4.9 6H5.070A7 7 0 1 0 12 5z',
+    trainee: 'M15 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM6 10V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.700 0-8 1.300-8 4v2h16v-2c0-2.700-5.300-4-8-4z',
+    souvenir: 'M20 7h-2.200A3 3 0 0 0 12 4.500 3 3 0 0 0 6.200 7H4a1 1 0 0 0-1 1v3h8V7h2v4h8V8a1 1 0 0 0-1-1zM4 13v7h7v-7H4zm9 0v7h7v-7h-7z',
+    scout: 'M10 3a7 7 0 1 0 4.200 12.600L19.600 21 21 19.600l-5.400-5.400A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',
+    polish: 'M9 3l1.800 5.200L16 10l-5.200 1.800L9 17l-1.800-5.200L2 10l5.200-1.800L9 3zm9 9l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z',
+  };
+
   function itemIconHtml(id) {
     const key = String(id || '');
+    if (Object.prototype.hasOwnProperty.call(UPGRADE_ICONS, key)) {
+      return '<svg class="tour-item-icon tour-item-icon--drawn" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + UPGRADE_ICONS[key] + '"/></svg>';
+    }
     if (!Object.prototype.hasOwnProperty.call(ITEM_ICONS, key)) return '';
     return '<img class="tour-item-icon" src="assets/ui/tour/item-' + key + '.png" alt="" aria-hidden="true" width="48" height="48" loading="lazy">';
   }
@@ -2062,6 +2105,7 @@
       + table
       + '<p class="tour-gacha-roll"><button type="button" class="tl-btn tl-btn-' + (c ? 'ghost' : 'primary') + ' tour-btn tour-shop-buy" data-tour-act="gacha-roll" data-tour-lock'
       + (canRoll ? '' : ' data-tour-off disabled') + '>' + rollLabel + '</button></p>'
+      + (g.token ? '<p class="tour-note tour-hint--center tour-prize">' + esc(tx(['meta', 'tokenFree'])) + '</p>' : '')
       + '<p class="tour-note tour-hint--center">' + esc(left > 0 ? tx(['gacha', 'left'], { n: left }) : tx(['gacha', 'none']))
       + (c && left > 0 ? ' ' + esc(tx(['gacha', 'rollNote'])) : '') + '</p>'
       + '</section>'
@@ -2275,7 +2319,7 @@
           + '<span class="tour-cardname" aria-hidden="true">' + esc(name) + '</span>'
           + '</button>';
       }).join('');
-      body = '<p class="tour-note">' + esc(tx(['studio', 'hint'])) + ' ' + esc(tx(['studio', 'left'], { n: left })) + '</p>'
+      body = '<p class="tour-note">' + esc(tx(['studio', 'hint'])) + ' ' + esc(tx(['studio', 'left'], { n: left })) + (st.token ? ' ' + esc(tx(['meta', 'tokenFree'])) : '') + '</p>'
         + '<div class="tour-skillpicks" role="group" aria-label="' + esc(tx(['venue', 'studio'])) + '">' + picks + '</div>'
         + '<div class="tour-grid">' + tiles + '</div>';
     }
@@ -2375,7 +2419,10 @@
   // ── Upgrades (the account's permanent ones) ──────────
 
   function metaEffect(id, value) {
-    return tx(['upgradeEffect', String(id || '')], { n: Number(value) || 0 });
+    const n = Number(value) || 0;
+    // Warm-up does something else at each level, so each has its own line.
+    const key = id === 'warmup' ? 'warmup' + n : String(id || '');
+    return tx(['upgradeEffect', key], { n: n });
   }
 
   function renderMeta() {
@@ -3263,6 +3310,8 @@
       // The charm taken along: the one chosen on Setup, or for "same code again" the one this Tour carried.
       const charm = seedAgain ? String((run && run.charm && run.charm.id) || '') : String(setupUi.charm || '');
       if (charm && signedIn()) body.charm = charm;
+      const spare = seedAgain ? String((run && run.charm_can && run.charm_can.spare && run.charm_can.spare.id) || '') : String(setupUi.spare || '');
+      if (spare && spare !== charm && signedIn() && (seedAgain || charms()?.upgradeLevel('charm_pocket') > 0)) body.charm2 = spare;
       const res = await call('tour_new', body);
       const d = res.data;
       if (!res.ok) {
@@ -3285,7 +3334,7 @@
       adoptRun(d.run);
       pendingCode = '';
       stripTourParam();
-      setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '' };
+      setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '', spare: '' };
       if (tourActive()) showRunView();
     } finally {
       setBusy(false);
@@ -4106,7 +4155,19 @@
         charmsFrom = '';
         break;
       case 'charms-retry': void charms()?.load(true); render(); break;
-      case 'charm-pick': if (!busy) { setupUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;
+      case 'charm-pick': if (!busy) { setupUi.charm = btn.getAttribute('data-tour-key') || ''; if (setupUi.spare === setupUi.charm) setupUi.spare = ''; render(); } break;
+      case 'charm-spare': if (!busy) { setupUi.spare = btn.getAttribute('data-tour-key') || ''; render(); } break;
+      case 'charm-switch':
+        if (busy || !run || !run.charm_can || !run.charm_can.switch || !run.charm_can.spare) break;
+        {
+          const to = charms()?.name(run.charm_can.spare.id) || '';
+          void stopAct({ stop: Number(run.stop) || 0, act: 'charm_switch' }, () => { notifyOk(tx(['charms', 'switched'], { name: to }), 3200); });
+        }
+        break;
+      case 'draft-reroll':
+        if (busy || view !== 'draft' || !run || !run.draft || !run.draft.reroll) break;
+        void stopAct({ stop: Number(run.draft.stop) || 0, act: 'draft_reroll' }, () => { draftUi = null; });
+        break;
       case 'charm-swap': if (!busy && view === 'backstage' && modUi) { modUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;
       case 'charm-skip':
         if (busy || !run || !run.charm_can || !run.charm_can.skip) break;

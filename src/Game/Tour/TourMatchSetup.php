@@ -433,6 +433,7 @@ function tourBuildRoom(array $run, array $cardsData): array {
 
     $state = tourApplyRoomFields($state, $run, $ps, false, null);
     $state = tourCharmRoomSetup($state, $run, $ps, $allCards, $seed);
+    $state = tourMetaRoomSetup($state, $run);
     $state['seq']++;
 
     return ['state' => $state, 'room_id' => $roomId, 'p1_token' => $p1Token, 'cpu_token' => $cpuToken];

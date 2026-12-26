@@ -126,7 +126,9 @@
     "gachaDesc": "Tira para conseguir una carta de rareza aleatoria. La primera tirada es gratis.",
     "workshopDesc": "Paga Medallas de Gira para mejorar la carta que elijas.",
     "studioDesc": "Paga Medallas de Gira para enseñar a 1 Miembro una habilidad de otra carta.",
-    "eventDesc": "Aquí pasa algo. Eliges entre dos opciones."
+    "eventDesc": "Aquí pasa algo. Eliges entre dos opciones.",
+    "scout": "Informe de exploración",
+    "scoutStop": "Parada {n}"
   },
   "venue": {
     "street": "Live callejero",
@@ -222,7 +224,8 @@
     "confirm": "Añadir al mazo",
     "skip": "Dejar mi mazo como está",
     "added": "{in} entró a tu mazo. {out} salió.",
-    "details": "Detalles de la carta"
+    "details": "Detalles de la carta",
+    "reroll": "Ver otras cartas (Fichas de repetición: {n})"
   },
   "shop": {
     "sub": "Gasta Medallas de Gira en cartas, Aguante, mejoras y objetos para esta Gira.",
@@ -301,7 +304,18 @@
     "big_hand": "Setlist",
     "rehearsal": "Ensayo",
     "stamina": "Aguante extra",
-    "advance": "Anticipo"
+    "advance": "Anticipo",
+    "fan_mail": "Cartas de fans",
+    "loose_change": "Cambio suelto",
+    "encore_tips": "Propinas del bis",
+    "collector": "Coleccionista de medallas",
+    "warmup": "Calentamiento",
+    "charm_pocket": "Segundo bolsillo de amuleto",
+    "reroll_token": "Ficha de repetición",
+    "trainee": "Banco de aprendices",
+    "souvenir": "Recuerdo",
+    "scout": "Informe de exploración",
+    "polish": "Pulido de amuleto"
   },
   "upgradeDesc": {
     "opening_act": "Empiezas cada partida con un Miembro de tu mazo en el Escenario.",
@@ -309,12 +323,36 @@
     "big_hand": "Empiezas cada partida con 7 cartas en tu mano inicial.",
     "rehearsal": "En cada partida, una probabilidad de empezar con un Miembro de tu mazo en el Escenario.",
     "stamina": "Empiezas cada Gira con 1 de Aguante más.",
-    "advance": "Empiezas cada Gira con Medallas de Gira. Se gastan primero y no se conservan."
+    "advance": "Empiezas cada Gira con Medallas de Gira. Se gastan primero y no se conservan.",
+    "fan_mail": "Tras una gira con 3 o más partidas ganadas, ganas vínculo con idols al azar con las que ya tienes vínculo.",
+    "loose_change": "La primera tienda de cada gira es más barata.",
+    "encore_tips": "Ganar el bis da más Medallas de gira.",
+    "collector": "Ganar partidas da más Medallas de gira.",
+    "warmup": "Empieza la primera partida de la gira con más cartas en la mano y, al subir de nivel, también la primera de cada mapa.",
+    "charm_pocket": "Lleva un amuleto de repuesto. Tras una parada de descanso puedes cambiar a él. Solo llevas uno equipado a la vez.",
+    "reroll_token": "Repeticiones gratis en cada gira. Úsalas para ver otras cartas en una oferta, en una tirada de pago del Gacha o para otras habilidades en un Estudio.",
+    "trainee": "La primera oferta de cartas de cada gira tiene una carta más.",
+    "souvenir": "Empiezas cada gira con objetos al azar.",
+    "scout": "El mapa de la gira muestra el rival de cada partida que te espera en tu ruta.",
+    "polish": "Las partidas ganadas cuentan más para el nivel de los amuletos."
   },
   "upgradeEffect": {
     "rehearsal": "{n}% de probabilidad en cada partida",
     "stamina": "+{n} de Aguante",
-    "advance": "{n} Medallas de Gira al empezar"
+    "advance": "{n} Medallas de Gira al empezar",
+    "fan_mail": "+{n} de vínculo por gira",
+    "loose_change": "{n}% menos en la primera tienda",
+    "encore_tips": "+{n} Medallas de gira por bis ganado",
+    "collector": "+{n}% de Medallas de gira por partida ganada",
+    "charm_pocket": "{n} amuleto de repuesto",
+    "reroll_token": "{n} gratis por gira",
+    "trainee": "+{n} carta en la primera oferta",
+    "souvenir": "{n} objeto(s) al azar al empezar",
+    "scout": "Rivales visibles en el mapa",
+    "polish": "+{n}% de progreso de amuleto",
+    "warmup1": "1 carta más en la primera partida de la gira",
+    "warmup2": "1 carta más en la primera partida de cada mapa",
+    "warmup3": "2 cartas más en la primera partida de la gira y 1 en la primera de los mapas siguientes"
   },
   "meta": {
     "title": "Mejoras",
@@ -328,7 +366,8 @@
     "levelUp": "Subir de nivel",
     "levelAria": "Nivel {n} de {max}",
     "bought": "{name} mejorada.",
-    "signIn": "Inicia sesión para conservar Medallas de Gira y comprar mejoras."
+    "signIn": "Inicia sesión para conservar Medallas de Gira y comprar mejoras.",
+    "tokenFree": "Gratis con una Ficha de repetición."
   },
   "deck": {
     "title": "Tu mazo de Gira",
@@ -615,7 +654,11 @@
     "popCurse": "{name}: {curse}",
     "popChanged": "{name}: cambiaron cartas de tu mazo",
     "swapTitle": "Cambiar amuleto",
-    "swapHint": "Puedes llevar otro amuleto en el siguiente mapa. Lo que un amuleto hace al empezar la gira no se repite."
+    "swapHint": "Puedes llevar otro amuleto en el siguiente mapa. Lo que un amuleto hace al empezar la gira no se repite.",
+    "spareTitle": "Amuleto de repuesto",
+    "spareHint": "Tu Segundo bolsillo de amuleto guarda un amuleto más. Tras una parada de descanso puedes cambiar a él.",
+    "switchTo": "Cambiar a {name}",
+    "switched": "Ahora llevas {name}."
   },
   "charmNote": {
     "medals": "{name}: +{n} Medallas de Gira",

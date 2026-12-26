@@ -466,13 +466,13 @@ function tourApiStep(array $body, callable $step): array {
             if (tourRunSettle($run)) {
                 $dirty = true;
             }
-            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0, $run['charm_st'] ?? [], $run['charm_mods'] ?? [], $run['results'] ?? [], $run['draft2'] ?? null, $run['plan']['stops'][intval($run['stop'] ?? 0)]['offer'] ?? null]);
+            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0, $run['charm_st'] ?? [], $run['charm'] ?? null, $run['charm_spare'] ?? null, $run['meta_st'] ?? null, $run['rest_switch'] ?? null, $run['charm_mods'] ?? [], $run['results'] ?? [], $run['draft2'] ?? null, $run['plan']['stops'][intval($run['stop'] ?? 0)]['offer'] ?? null]);
             try {
                 $step($run);
             } catch (TourFail $e) {
                 throw new TourFail($e->tourCode, $run);
             }
-            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0, $run['charm_st'] ?? [], $run['charm_mods'] ?? [], $run['results'] ?? [], $run['draft2'] ?? null, $run['plan']['stops'][intval($run['stop'] ?? 0)]['offer'] ?? null])) {
+            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0, $run['charm_st'] ?? [], $run['charm'] ?? null, $run['charm_spare'] ?? null, $run['meta_st'] ?? null, $run['rest_switch'] ?? null, $run['charm_mods'] ?? [], $run['results'] ?? [], $run['draft2'] ?? null, $run['plan']['stops'][intval($run['stop'] ?? 0)]['offer'] ?? null])) {
                 $dirty = true;
             }
             return ['success' => true, 'run' => tourRunView($run)];
@@ -554,7 +554,11 @@ function apiTourModPick(array $body): array {
                 throw new TourFail('charm_invalid');
             }
             $swap = ['id' => '', 'lv' => 1];
-            if ($want !== '') {
+            $spare = tourMetaSpare($run);
+            if ($spare !== null && $want === $spare['id']) {
+                // The spare charm is taken up: nothing to ask the account.
+                $swap = $spare + ['from_spare' => true];
+            } elseif ($want !== '') {
                 // Asked while the run is held: a short read of the account, as when a Tour begins.
                 $fetched = tourMetaFetch($uid);
                 if ($fetched === null) {
@@ -615,6 +619,10 @@ function apiTourStopAct(array $body): array {
             case 'event': tourRunEventPick($run, $stop, $choice); break;
             // Pillow (charm): sleep through the match about to start; it counts as won.
             case 'charm_skip': tourRunCharmSkip($run, $stop); break;
+            // Reroll Token (permanent upgrade): other cards at a card offer.
+            case 'draft_reroll': tourMetaDraftReroll($run, $stop); break;
+            // Second Charm Pocket (permanent upgrade): after a rest, the charm and the spare trade places.
+            case 'charm_switch': tourMetaCharmSwitch($run); break;
             default: throw new TourFail('stage_mismatch');
         }
     });

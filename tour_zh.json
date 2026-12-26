@@ -126,7 +126,9 @@
     "gachaDesc": "抽取一张随机稀有度的卡。第一次免费。",
     "workshopDesc": "支付巡演奖章，强化你选择的一张卡。",
     "studioDesc": "支付巡演奖章，让 1 张成员卡学会另一张卡的技能。",
-    "eventDesc": "这里会发生一些事。你要在两个选项中选一个。"
+    "eventDesc": "这里会发生一些事。你要在两个选项中选一个。",
+    "scout": "侦察报告",
+    "scoutStop": "第 {n} 站"
   },
   "venue": {
     "street": "街头 Live",
@@ -222,7 +224,8 @@
     "confirm": "加入牌组",
     "skip": "保持现有牌组",
     "added": "{in} 加入了牌组，{out} 被换下。",
-    "details": "卡牌详情"
+    "details": "卡牌详情",
+    "reroll": "查看其他卡牌（重掷代币：{n}）"
   },
   "shop": {
     "sub": "用巡演奖章购买本次巡演使用的卡、体力、强化和道具。",
@@ -301,7 +304,18 @@
     "big_hand": "演出曲目",
     "rehearsal": "彩排",
     "stamina": "额外体力",
-    "advance": "预付金"
+    "advance": "预付金",
+    "fan_mail": "粉丝来信",
+    "loose_change": "零钱",
+    "encore_tips": "安可小费",
+    "collector": "奖章收藏家",
+    "warmup": "热身",
+    "charm_pocket": "备用护身符口袋",
+    "reroll_token": "重掷代币",
+    "trainee": "练习生席",
+    "souvenir": "纪念品",
+    "scout": "侦察报告",
+    "polish": "护身符抛光"
   },
   "upgradeDesc": {
     "opening_act": "每场对战开局时，牌组中的 1 位成员已在舞台上。",
@@ -309,12 +323,36 @@
     "big_hand": "每场对战的起手牌为 7 张。",
     "rehearsal": "每场对战都有一定概率，开局时牌组中的 1 位成员已在舞台上。",
     "stamina": "每次巡演开始时多 1 点体力。",
-    "advance": "每次巡演开始时就持有巡演奖章。这些奖章会优先花掉，且不会保留。"
+    "advance": "每次巡演开始时就持有巡演奖章。这些奖章会优先花掉，且不会保留。",
+    "fan_mail": "在赢得 3 场或更多比赛的巡演结束后，随机提升与已有羁绊的偶像的羁绊。",
+    "loose_change": "每次巡演的第一家商店更便宜。",
+    "encore_tips": "赢得安可可获得更多巡演奖章。",
+    "collector": "赢得比赛可获得更多巡演奖章。",
+    "warmup": "巡演第一场比赛起手多抽牌，升级后每张地图的第一场比赛也是。",
+    "charm_pocket": "可多带一个备用护身符。休息之后可以换上它。同时只能使用一个。",
+    "reroll_token": "每次巡演获得免费重掷。可用于卡牌选项、付费扭蛋或工作室的技能更换。",
+    "trainee": "每次巡演的第一次卡牌选项多 1 张牌。",
+    "souvenir": "巡演开始时带着随机道具。",
+    "scout": "巡演地图会显示前方每场比赛的对手。",
+    "polish": "比赛胜利对护身符等级的贡献更多。"
   },
   "upgradeEffect": {
     "rehearsal": "每场对战 {n}% 概率",
     "stamina": "体力 +{n}",
-    "advance": "开始时持有 {n} 枚巡演奖章"
+    "advance": "开始时持有 {n} 枚巡演奖章",
+    "fan_mail": "每次巡演羁绊 +{n}",
+    "loose_change": "第一家商店优惠 {n}%",
+    "encore_tips": "每次安可胜利巡演奖章 +{n}",
+    "collector": "比赛胜利巡演奖章 +{n}%",
+    "charm_pocket": "备用护身符 {n} 个",
+    "reroll_token": "每次巡演免费 {n} 次",
+    "trainee": "第一次选项 +{n} 张",
+    "souvenir": "开始时随机道具 {n} 个",
+    "scout": "地图上显示对手",
+    "polish": "护身符成长 +{n}%",
+    "warmup1": "巡演第一场比赛起手多 1 张",
+    "warmup2": "每张地图第一场比赛起手多 1 张",
+    "warmup3": "巡演第一场比赛起手多 2 张，之后每张地图的第一场多 1 张"
   },
   "meta": {
     "title": "强化",
@@ -328,7 +366,8 @@
     "levelUp": "升级",
     "levelAria": "等级 {n} / {max}",
     "bought": "{name}已升级。",
-    "signIn": "登录后即可保留巡演奖章并购买强化。"
+    "signIn": "登录后即可保留巡演奖章并购买强化。",
+    "tokenFree": "使用重掷代币免费。"
   },
   "deck": {
     "title": "你的巡演牌组",
@@ -615,7 +654,11 @@
     "popCurse": "{name}：{curse}",
     "popChanged": "{name}：牌组中的卡发生了变化",
     "swapTitle": "更换护身符",
-    "swapHint": "下一张地图可以携带其他护身符。巡演开始时触发的效果不会再次触发。"
+    "swapHint": "下一张地图可以携带其他护身符。巡演开始时触发的效果不会再次触发。",
+    "spareTitle": "备用护身符",
+    "spareHint": "备用护身符口袋可以多放一个护身符。休息之后可以换上它。",
+    "switchTo": "换成{name}",
+    "switched": "现在携带的是{name}。"
   },
   "charmNote": {
     "medals": "{name}：+{n} 枚巡演奖章",

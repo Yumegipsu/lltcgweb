@@ -109,6 +109,47 @@ final class TourCharmAccountTest extends TestCase
         $this->wipe($uid);
     }
 
+    /** Second Charm Pocket: the spare needs the upgrade, an unlocked charm, and not the one carried. */
+    public function testASpareCharmNeedsTheUpgrade(): void
+    {
+        [$uid] = $this->tourLogin(2);
+        tcgEnsureUser($uid, ['username' => 'LocalDev2']);
+        $this->wipe($uid);
+        $auth = $this->tourActionExtra;
+        tcgTourMetaEnsureSchema();
+        $level = static function (int $lv) use ($uid): void {
+            tcgDb()->prepare('INSERT INTO tcg_tour_meta (discord_id, balance, upgrades, updated_at) VALUES (?, 0, ?, ?)
+                ON CONFLICT(discord_id) DO UPDATE SET upgrades = excluded.upgrades')
+                ->execute([$uid, json_encode(['charm_pocket' => $lv]), time()]);
+        };
+        tcgTourCharmPut($uid, 'EEEEEEEEEEEE', ['bond' => ['kanan' => 60, 'kotori' => 60]]);
+        $new = ['deck' => 'muse', 'name' => 'Aki', 'charm' => 'kanan'];
+        try {
+            $level(0);
+            $this->assertSame('charm_invalid', $this->tourApiNew($new + ['charm2' => 'kotori'] + $auth)['code']);
+            $level(1);
+            foreach (['kanan', 'umi', 'nobody'] as $bad) {
+                $this->tourFreshIp();
+                $this->assertSame('charm_invalid', $this->tourApiNew($new + ['charm2' => $bad] + $auth)['code'], $bad);
+            }
+            $this->tourFreshIp();
+            [$cred, $resp] = $this->tourNew($new + ['charm2' => 'kotori']);
+            $this->assertSame(['id' => 'kotori', 'lv' => 1], $resp['run']['charm_can']['spare']);
+            // Between maps the spare can be taken up too; the other one goes into the pocket.
+            $this->tourPatchRun($cred, static function (array &$run): void {
+                $run['later'] = [$run['plan']['layers']];
+                tourRunBackstageOpen($run);
+            });
+            $leg = apiTourState($cred + $auth)['run']['backstage']['leg'];
+            $ok = apiTourModPick($cred + $auth + ['leg' => $leg, 'card' => -1, 'choice' => 0, 'charm' => 'kotori']);
+            $this->assertTrue($ok['success'], json_encode($ok['code'] ?? null));
+            $this->assertSame(['kotori', 'kanan'], [$ok['run']['charm']['id'], $ok['run']['charm_can']['spare']['id']]);
+        } finally {
+            $level(0);
+            $this->wipe($uid);
+        }
+    }
+
     public function testTheCharmCanBeChangedBetweenMaps(): void
     {
         [$uid] = $this->tourLogin(2);
@@ -147,7 +188,9 @@ final class TourCharmAccountTest extends TestCase
         $run = $ok['run'];
         $this->assertSame(['kotori', 2], [$run['charm']['id'], $run['charm']['lv']], 'at the level the account has reached');
         $this->assertSame($leg + 1, $run['leg']);
-        $this->assertSame([$max - 1, $max - 1], [$run['stamina_max'], $run['stamina']], 'the Stamina the Diving Mask gave leaves with it');
+        // (Stage Lights, when the seed offers it here, gives one of its own.)
+        $left = $max - 1 + (tourRunHasRelic($this->tourRun($cred), 'stage_lights') ? 1 : 0);
+        $this->assertSame([$left, $left], [$run['stamina_max'], $run['stamina']], 'the Stamina the Diving Mask gave leaves with it');
         // A repeat of the same request changes nothing.
         $again = apiTourModPick($cred + $auth + ['leg' => $leg, 'card' => -1, 'choice' => 0, 'charm' => 'kanan']);
         $this->assertTrue($again['success']);
