@@ -204,6 +204,8 @@ body:has(#screen-tour.active) #social-rail{display:none!important}
   -webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:10px;background:rgba(4,10,22,.35);
   scrollbar-width:thin}
 .tour-map-scroll:focus-visible{outline:3px solid var(--pink-l);outline-offset:2px}
+/* Phones: a scroll area inside the scrolling screen traps the finger, so the map is shown whole and the screen scrolls. */
+@media (max-width:599px),(max-height:560px){.tour-map-scroll{max-height:none;overflow:visible}}
 .tour-map{position:relative;width:100%}
 .tour-map-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .tour-map-lines line{fill:none;stroke:rgba(186,228,255,.5);stroke-width:2;stroke-linecap:round}

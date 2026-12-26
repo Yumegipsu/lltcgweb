@@ -1141,17 +1141,33 @@
       + '</div></div>';
   }
 
-  /** Bring the layer the run stands on into view, or keep the map where the player had scrolled it. */
-  function placeMap(keepTop) {
-    const box = $('tour-root')?.querySelector('.tour-map-scroll');
+  /**
+   * Bring the layer the run stands on into view, or keep the map where the player had scrolled it.
+   * On a phone the map has no scroll area of its own (it is as tall as its layers), so with "page" set
+   * the screen itself moves: a Tour starts at the bottom of the map, and that is what must show first.
+   */
+  function placeMap(keepTop, page) {
+    const root = $('tour-root');
+    const box = root?.querySelector('.tour-map-scroll');
     if (!box) return;
-    if (keepTop != null) { box.scrollTop = keepTop; return; }
+    const own = (Number(box.scrollHeight) || 0) > (Number(box.clientHeight) || 0) + 1;
+    if (keepTop != null) { if (own) box.scrollTop = keepTop; return; }
     let target = box.querySelector('.tour-node.is-current, .tour-node.is-open');
     if (!target) {
       const done = box.querySelectorAll('.tour-node.is-done');
       target = done.length ? done[done.length - 1] : null;
     }
-    if (target) box.scrollTop = Math.max(0, target.offsetTop + 24 - box.clientHeight / 2);
+    if (!target) return;
+    if (own) { box.scrollTop = Math.max(0, target.offsetTop + 24 - box.clientHeight / 2); return; }
+    const scroller = $('screen-tour');
+    if (!page || !scroller || typeof target.getBoundingClientRect !== 'function') return;
+    try {
+      const bar = root.querySelector('.tour-bar');
+      const seen = scroller.clientHeight - (bar ? bar.offsetHeight : 0);
+      const at = target.getBoundingClientRect();
+      const mid = at.top - scroller.getBoundingClientRect().top + scroller.scrollTop + at.height / 2;
+      scroller.scrollTop = Math.max(0, Math.round(mid - seen / 2));
+    } catch (e) { /* the screen stays where it is */ }
   }
 
   /** What waits on the node the player is looking at, before they commit to it. */
@@ -2638,7 +2654,7 @@
     if (view !== 'route') freshIn = null;
     applyBusy();
     if (view === 'setup') syncSetupUi();
-    if (view === 'route' || view === 'summary') placeMap(mapTop);
+    if (view === 'route' || view === 'summary') placeMap(mapTop, view === 'route');
     if (view === 'summary') afterSummaryRender();
   }
 
