@@ -96,7 +96,9 @@
   let finishQuietTicks = 0;
   let lastStateAt = 0;
   let pendingCode = '';
-  let setupUi = { starter: null, code: '', check: null, serverCode: '' };
+  /** Spotlight levels (handicaps chosen before a run) and the percent of Tour Medals each adds. The server holds the same table. */
+  const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20 };
+  let setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [] };
   let draftUi = null;
   let freshIn = null;
   let sheetKind = null;
@@ -841,7 +843,49 @@
         + '<ul class="tour-perk-list">' + bag.map((id) => '<li class="tour-chip tour-perk tour-bag-item" title="' + esc(tx(['toolDesc', String(id)])) + '">'
           + esc(toolName(id)) + '</li>').join('') + '</ul></div>';
     }
+    h += tipRowHtml(tx(['relics', 'label']), 'tour-relic', runRelics().map((id) => ({ text: tx(['relicName', String(id)]), tip: tx(['relicDesc', String(id)]) })));
+    h += tipRowHtml(tx(['relics', 'curses']), 'tour-curse', runCurses().map((id) => ({ text: tx(['curseName', String(id)]), tip: tx(['curseDesc', String(id)]) + ' ' + tx(['relics', 'curseEnds']) })));
+    const spot = runSpot();
+    if (spot.length) {
+      const chips = spot.map((id) => ({ text: tx(['spotName', String(id)]), tip: tx(['spotDesc', String(id)]) }));
+      chips.push({ text: tx(['spotlight', 'bonus'], { n: Number(run.spotlight.pct) || 0 }), tip: tx(['spotlight', 'total'], { n: Number(run.spotlight.pct) || 0 }) });
+      h += tipRowHtml(tx(['spotlight', 'label']), 'tour-spotchip', chips);
+    }
+    const sets = run.sets;
+    const need = sets && Array.isArray(sets.need) ? sets.need.map(Number) : [];
+    if (sets && sets.unit && need.length === 2 && need[0] > 0) {
+      const tier = Number(sets.tier) || 0;
+      const vars = { unit: String(sets.unit), n: Number(sets.count) || 0, need: need[Math.min(tier, 1)], a: need[0], b: need[1] };
+      const text = tx(['sets', 'chip'], vars) + (tier >= 2 ? ' \u00b7 ' + tx(['sets', 'on2']) : (tier === 1 ? ' \u00b7 ' + tx(['sets', 'on1']) : ''));
+      h += tipRowHtml(tx(['sets', 'label']), 'tour-setchip' + (tier > 0 ? ' is-on' : ''), [{ text, tip: tx(['sets', 'tip'], vars) }]);
+    }
     return h;
+  }
+
+  function runRelics() {
+    return run && Array.isArray(run.relics) ? run.relics.filter(Boolean) : [];
+  }
+
+  function runCurses() {
+    return run && Array.isArray(run.curses) ? run.curses.filter(Boolean) : [];
+  }
+
+  function runSpot() {
+    return run && run.spotlight && Array.isArray(run.spotlight.levels) ? run.spotlight.levels.filter(Boolean) : [];
+  }
+
+  /** A labelled row of chips; tapping a chip says what it does. */
+  function tipRowHtml(label, cls, chips) {
+    if (!chips.length) return '';
+    return '<div class="tour-perks tour-tips"><span class="tour-label">' + esc(label) + '</span>'
+      + '<ul class="tour-perk-list">' + chips.map((c) => '<li><button type="button" class="tour-chip tour-tipchip ' + cls + '"'
+        + ' data-tour-act="tip" data-tour-tip="' + esc(c.tip) + '" title="' + esc(c.tip) + '">' + esc(c.text) + '</button></li>').join('') + '</ul></div>';
+  }
+
+  /** The Spotlight levels chosen on Setup, in table order. */
+  function setupSpot() {
+    const on = Array.isArray(setupUi.spot) ? setupUi.spot : [];
+    return Object.keys(SPOTLIGHT).filter((id) => on.indexOf(id) >= 0);
   }
 
   /** What winning and losing a match stop bring. */
@@ -874,7 +918,7 @@
     const stakes = tx(['stakes', kind]);
     if (stakes) h += '<p class="tour-stakes">' + esc(stakes) + '</p>';
     if (kind === 'boss') {
-      h += '<p class="tour-note">' + esc(tx(['stakes', 'bossRetry']));
+      h += '<p class="tour-note">' + esc(runSpot().indexOf('no_retry') >= 0 ? tx(['stakes', 'bossNoRetry']) : tx(['stakes', 'bossRetry']));
       const lost = Number(st.attempts_lost) || 0;
       if (lost > 0) h += ' <span class="tour-chip">' + esc(tx(['route', 'attempt'], { n: lost + 1 })) + '</span>';
       h += '</p>';
@@ -1146,7 +1190,7 @@
 
   function startSetup(code) {
     const raw = String(code || '');
-    setupUi = { starter: setupUi.starter || null, code: raw, check: seedNormalize(raw) ? seedCheck(raw) : null, serverCode: '' };
+    setupUi = { starter: setupUi.starter || null, code: raw, check: seedNormalize(raw) ? seedCheck(raw) : null, serverCode: '', spot: setupUi.spot || [] };
     if (setupUi.check && setupUi.check.ok) setupUi.starter = setupUi.check.starter;
     view = 'setup';
   }
@@ -1178,6 +1222,17 @@
       + '<p class="tour-hint" id="tour-seed-hint">' + esc(tx(['setup', 'seedHint'])) + '</p>'
       + '<p class="tour-seed-status" id="tour-seed-status" role="status" aria-live="polite"></p>'
       + '</div>'
+      + '<section class="tour-card tour-spot">'
+      + '<h3 class="tour-h3">' + esc(tx(['spotlight', 'title'])) + '</h3>'
+      + '<p class="tour-note">' + esc(tx(['spotlight', 'sub'])) + '</p>'
+      + '<ul class="tour-spot-list">' + Object.keys(SPOTLIGHT).map((id) => '<li><button type="button" class="tour-spot-opt" role="switch" aria-checked="false"'
+        + ' data-tour-act="spot" data-tour-key="' + esc(id) + '">'
+        + '<span class="tour-spot-text"><span class="tour-spot-name">' + esc(tx(['spotName', id])) + '</span>'
+        + '<span class="tour-spot-desc">' + esc(tx(['spotDesc', id])) + '</span></span>'
+        + '<span class="tour-chip tour-spot-pct">' + esc(tx(['spotlight', 'bonus'], { n: SPOTLIGHT[id] })) + '</span>'
+        + '</button></li>').join('') + '</ul>'
+      + '<p class="tour-spot-total" id="tour-spot-total" role="status" aria-live="polite"></p>'
+      + '</section>'
       + '<div class="tour-bar">' + btnHtml(tx(['setup', 'begin']), 'begin', 'primary', ' id="tour-begin"') + '</div>'
       + '</div>';
   }
@@ -1202,6 +1257,18 @@
     if (!tabStop) {
       const firstFree = Array.prototype.find.call(root.querySelectorAll('.tour-starter'), (b) => !b.disabled);
       if (firstFree) firstFree.setAttribute('tabindex', '0');
+    }
+    const spot = setupSpot();
+    root.querySelectorAll('.tour-spot-opt').forEach((btn) => {
+      const on = spot.indexOf(btn.getAttribute('data-tour-key')) >= 0;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const total = $('tour-spot-total');
+    if (total) {
+      const pct = spot.reduce((sum, id) => sum + SPOTLIGHT[id], 0);
+      total.textContent = pct > 0 ? tx(['spotlight', 'total'], { n: pct }) : tx(['spotlight', 'none']);
+      total.classList.toggle('is-on', pct > 0);
     }
     const status = $('tour-seed-status');
     if (status) {
@@ -1345,14 +1412,29 @@
     const b = run.backstage;
     const rolls = Number(b.rolls) || 0;
     if (!modUi || modUi.runId !== run.run_id || modUi.leg !== b.leg || modUi.rolls !== rolls) {
-      modUi = { runId: run.run_id, leg: b.leg, rolls, card: null, choice: null };
+      const keep = modUi && modUi.runId === run.run_id && modUi.leg === b.leg ? modUi.relic : 0;
+      modUi = { runId: run.run_id, leg: b.leg, rolls, card: null, choice: null, relic: keep || 0 };
+    }
+    const relics = Array.isArray(b.relics) ? b.relics.filter(Boolean) : [];
+    if (!relics[modUi.relic]) modUi.relic = 0;
+    let relicBox = '';
+    if (relics.length) {
+      relicBox = '<section class="tour-card tour-relicbox">'
+        + '<h3 class="tour-h3">' + esc(tx(['relics', 'choose'])) + '</h3>'
+        + '<p class="tour-note">' + esc(tx(['relics', 'chooseSub'])) + '</p>'
+        + '<div class="tour-relic-opts" role="radiogroup" aria-label="' + esc(tx(['relics', 'choose'])) + '">'
+        + relics.map((id, i) => '<button type="button" class="tour-relic-opt' + (modUi.relic === i ? ' is-on' : '') + '" role="radio"'
+          + ' aria-checked="' + (modUi.relic === i ? 'true' : 'false') + '" data-tour-act="relic-choose" data-tour-i="' + i + '" data-tour-lock>'
+          + '<span class="tour-spot-name">' + esc(tx(['relicName', String(id)])) + '</span>'
+          + '<span class="tour-spot-desc">' + esc(tx(['relicDesc', String(id)])) + '</span></button>').join('')
+        + '</div></section>';
     }
     const offer = modOffer();
     const rerolls = Math.max(0, Number(b.rerolls) || 0);
     let gains = '';
     if (Number(b.stamina_delta) > 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainStamina'])) + '</li>';
     if (Number(b.medals_delta) > 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainMedals'], { n: Number(b.medals_delta) })) + '</li>';
-    gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainReroll'])) + '</li>';
+    if (runSpot().indexOf('no_reroll') < 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainReroll'])) + '</li>';
     let cards = '';
     offer.forEach((row, i) => {
       const no = row.no;
@@ -1379,6 +1461,7 @@
       + '<div class="tour-head tour-head--plain"><h2 class="tour-title" tabindex="-1">' + esc(tx(['intermission', 'title'])) + '</h2></div>'
       + '<p class="tour-tagline">' + esc(tx(['intermission', 'sub'], { n: (Number(b.leg) || 0) + 1, total: legsTotal() })) + '</p>'
       + '<section class="tour-card tour-status"><ul class="tour-gains">' + gains + '</ul>' + hudHtml(false) + '</section>'
+      + relicBox
       + '<section class="tour-card tour-modbox">'
       + '<h3 class="tour-h3">' + esc(tx(['intermission', 'choose'])) + '</h3>'
       + '<p class="tour-note">' + esc(tx(['intermission', 'chooseSub'])) + '</p>'
@@ -1409,15 +1492,17 @@
     if (busy || view !== 'backstage' || !run || !run.backstage || !modUi) return;
     const picked = skip ? null : modChosen();
     if (!skip && !picked) return;
-    const body = { leg: run.backstage.leg, card: skip ? -1 : modUi.card, choice: skip ? 0 : modUi.choice };
-    const said = picked ? tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) }) : '';
+    const body = { leg: run.backstage.leg, card: skip ? -1 : modUi.card, choice: skip ? 0 : modUi.choice, relic: Number(modUi.relic) || 0 };
+    const relicId = Array.isArray(run.backstage.relics) ? run.backstage.relics[body.relic] : null;
+    const said = [relicId ? tx(['relics', 'got'], { name: tx(['relicName', String(relicId)]) }) : '',
+      picked ? tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) }) : ''].filter(Boolean).join(' \u00b7 ');
     setBusy(true);
     try {
       closeSheet();
       const res = await call('tour_mod_pick', body);
       modUi = null;
       if (!res.ok) { await recover(res); return; }
-      if (said) notifyOk(said, 3600);
+      if (said) notifyOk(said, 4600);
       if (tourActive()) showRunView();
     } finally {
       setBusy(false);
@@ -1430,7 +1515,8 @@
     setBusy(true);
     try {
       const res = await call('tour_mod_reroll', { leg: run.backstage.leg });
-      modUi = null;
+      // A new offer: the card choice is gone, the relic chosen stays.
+      if (modUi) modUi.rolls = -1;
       if (!res.ok) { await recover(res); return; }
       if (tourActive()) showRunView();
     } finally {
@@ -1765,6 +1851,8 @@
     else if (md < 0) parts.push(tx(['event', 'lostMedals'], { n: -md }));
     if (g.reroll) parts.push(tx(['intermission', 'gainReroll']));
     if (g.item) parts.push(tx(['event', 'gotItem'], { name: toolName(g.item) }));
+    if (g.relic) parts.push(tx(['relics', 'got'], { name: tx(['relicName', String(g.relic)]) }));
+    if (g.curse) parts.push(tx(['relics', 'cursed'], { name: tx(['curseName', String(g.curse)]) }));
     if (g.card && g.change) parts.push(tx(['intermission', 'applied'], { card: cardName(g.card), change: modText(g.change) }));
     if (g.removed) parts.push(tx(['shop', 'removed'], { card: cardName(g.removed) }));
     return parts.filter(Boolean).join(' \u00b7 ');
@@ -2027,12 +2115,15 @@
     let opts = '';
     (Array.isArray(ev.options) ? ev.options : []).forEach((o, i) => {
       if (!o) return;
-      const vars = { n: Number(o.n) || 0, prize: Number(o.prize) || 0, item: o.item ? toolName(o.item) : '', card: o.card ? cardName(o.card) : '' };
+      const vars = { n: Number(o.n) || 0, prize: Number(o.prize) || 0, item: o.item ? toolName(o.item) : '', card: o.card ? cardName(o.card) : '',
+        relic: o.relic ? tx(['relicName', String(o.relic)]) : '', curse: o.curse ? tx(['curseName', String(o.curse)]) : '' };
       const label = i === 0 ? tx(['eventA', id], vars) : tx(['eventB', id], vars);
       opts += '<li class="tour-event-opt' + (o.can ? '' : ' is-off') + '">'
         + (o.card ? cardBtnHtml(o.card, { cls: 'tour-event-face' }) : '')
         + '<div class="tour-event-body"><span class="tour-shop-name">' + esc(label) + '</span>'
         + (o.item ? '<span class="tour-note">' + esc(tx(['toolDesc', String(o.item)])) + '</span>' : '')
+        + (o.relic ? '<span class="tour-note">' + esc(vars.relic + ': ' + tx(['relicDesc', String(o.relic)])) + '</span>' : '')
+        + (o.curse ? '<span class="tour-note tour-curse-note">' + esc(vars.curse + ': ' + tx(['curseDesc', String(o.curse)]) + ' ' + tx(['relics', 'curseEnds'])) + '</span>' : '')
         + (o.can ? '' : '<span class="tour-shop-why">' + esc(tx(['event', 'cannot'])) + '</span>')
         + '</div>'
         + '<button type="button" class="tl-btn tl-btn-primary tour-btn" data-tour-act="event-pick" data-tour-i="' + i + '" data-tour-lock'
@@ -2718,6 +2809,8 @@
       dropStaleMatchLock();
       const body = { deck: starter, name: playerName() };
       if (check) body.seed = check.code;
+      const spot = setupSpot();
+      if (spot.length) body.spotlight = spot;
       const res = await call('tour_new', body);
       const d = res.data;
       if (!res.ok) {
@@ -2740,7 +2833,7 @@
       adoptRun(d.run);
       pendingCode = '';
       stripTourParam();
-      setupUi = { starter: null, code: '', check: null, serverCode: '' };
+      setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [] };
       if (tourActive()) showRunView();
     } finally {
       setBusy(false);
@@ -3256,6 +3349,7 @@
       if (coins > 0 && !cut && run && run.signed_in !== false && run.mine !== false) body += '<p class="tour-result-coins">' + esc(tx(['result', 'coins'], { n: coins })) + '</p>';
       if (medals > 0 && run) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['result', 'medals'], { n: medals })) + '</p>';
       if (won && lr && lr.gain && lr.gain.item) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['event', 'gotItem'], { name: toolName(lr.gain.item) })) + '</p>';
+      if (!won && lr && lr.gain && lr.gain.saved) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['relics', 'saved'])) + '</p>';
       if (!won && !ended && result.kind === 'boss') body += '<p class="tour-result-text">' + esc(tx(['stakes', 'bossRetry'])) + '</p>';
       body += '<div class="tour-result-actions">' + btnHtml(next, 'result-continue', 'primary') + '</div>';
     }
@@ -3553,6 +3647,24 @@
         syncSetupUi();
         break;
       }
+      case 'spot': {
+        if (busy) break;
+        const id = btn.getAttribute('data-tour-key');
+        if (!Object.prototype.hasOwnProperty.call(SPOTLIGHT, id)) break;
+        const on = setupSpot();
+        const at = on.indexOf(id);
+        if (at >= 0) on.splice(at, 1);
+        else on.push(id);
+        setupUi.spot = on;
+        syncSetupUi();
+        break;
+      }
+      case 'tip': notify(btn.getAttribute('data-tour-tip') || '', 5200); break;
+      case 'relic-choose':
+        if (busy || view !== 'backstage' || !modUi) break;
+        modUi.relic = Number(btn.getAttribute('data-tour-i')) || 0;
+        render();
+        break;
       case 'begin': void beginTour(); break;
       case 'card': openCard(btn.getAttribute('data-tour-card')); break;
       case 'copy': void copyCode(); break;

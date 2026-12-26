@@ -38,14 +38,16 @@ function tcgTourGrantRoomId(string $runId): string {
  *   already  true when this run was paid before (granted is then the stored amount)
  *   capped   true when the 24-hour limit reduced the grant
  */
-function tcgTourApplyPayout(string $runId, string $discordId, int $amount, int $medals = 0): array {
+function tcgTourApplyPayout(string $runId, string $discordId, int $amount, int $medals = 0, int $spotPct = 0): array {
     $roomId = tcgTourGrantRoomId($runId);
     $discordId = trim($discordId);
     if ($roomId === 'TOUR' || $discordId === '') {
         throw new Exception('run_id and discord_id required', 400);
     }
     $want = max(0, min($amount, TOUR_COIN_RUN_CAP));
-    $medals = max(0, min($medals, TOUR_MEDAL_RUN_CAP));
+    // A run played on Spotlight levels may keep that many percent more, up to twice the cap.
+    $medalCap = (int)round(TOUR_MEDAL_RUN_CAP * (100 + max(0, min($spotPct, 100))) / 100);
+    $medals = max(0, min($medals, $medalCap));
     tcgTourMetaEnsureSchema();
     // The grant row references the account row.
     tcgEnsureUser($discordId);
@@ -255,6 +257,7 @@ function tcgTourPayoutOutcome(array $run): ?array {
                 'discord_id' => $uid,
                 'amount' => $earned,
                 'medals' => $medals,
+                'spot_pct' => tourRunSpotPct($run),
                 'seed' => (string)($run['seed'] ?? ''),
                 'status' => (string)($run['status'] ?? ''),
                 'stops_won' => tcgTourStopsWon($run),
@@ -268,7 +271,7 @@ function tcgTourPayoutOutcome(array $run): ?array {
                 $res = $reply;
             }
         } else {
-            $res = tcgTourApplyPayout($runId, $uid, $earned, $medals);
+            $res = tcgTourApplyPayout($runId, $uid, $earned, $medals, tourRunSpotPct($run));
         }
     } catch (Throwable $e) {
         $res = null;
@@ -339,7 +342,7 @@ function tcgApiTourApplyResult(array $body): array {
     if (!tourRunIdValid($runId) || $discordId === '') {
         throw new Exception('run_id and discord_id required', 400);
     }
-    $res = tcgTourApplyPayout($runId, $discordId, max(0, intval($body['amount'] ?? 0)), max(0, intval($body['medals'] ?? 0)));
+    $res = tcgTourApplyPayout($runId, $discordId, max(0, intval($body['amount'] ?? 0)), max(0, intval($body['medals'] ?? 0)), max(0, intval($body['spot_pct'] ?? 0)));
     return [
         'success' => true,
         'granted' => $res['granted'],

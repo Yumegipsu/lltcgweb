@@ -275,6 +275,7 @@ final class TourPayoutTest extends TestCase
                 'discord_id' => $this->uid,
                 'amount' => 150,
                 'medals' => 0,
+                'spot_pct' => 0,
                 'seed' => '1C15NM77',
                 'status' => 'cleared',
                 'stops_won' => 2,

@@ -128,7 +128,8 @@
     "head": "Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3.",
     "boss": "La cabeza de cartel empieza con 1 Live exitoso y 1 de Energía extra. Gana quien llegue primero a 3.",
     "bossRetry": "Puedes volver a intentar el Domo mientras te quede Aguante.",
-    "elite": "Un rival más fuerte, con 1 Miembro más en el Escenario. Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3."
+    "elite": "Un rival más fuerte, con 1 Miembro más en el Escenario. Ambos empiezan con 1 Live exitoso. Gana quien llegue primero a 3.",
+    "bossNoRetry": "Foco: perder esta partida termina tu Gira."
   },
   "reward": {
     "win": "Si ganas: elige 1 de 3 cartas nuevas",
@@ -390,28 +391,36 @@
     "overtime": "Ensayo extra",
     "vendor": "Puesto callejero",
     "wager": "Apuesta entre bastidores",
-    "clearout": "Equipaje ligero"
+    "clearout": "Equipaje ligero",
+    "promoter": "Un promotor insistente",
+    "charm": "Puesto de amuletos"
   },
   "eventText": {
     "fan_letter": "En el recinto te espera una carta de una fan.",
     "overtime": "La sala está libre una hora más. Ensayar de más cansa, pero haría más fuerte uno de tus Lives.",
     "vendor": "Un puesto junto al recinto vende algo que pondría en apuros a tu rival.",
     "wager": "Un tramoyista te propone una apuesta a cara o cruz.",
-    "clearout": "El autobús de la gira va lleno. Podrías dejar una carta atrás."
+    "clearout": "El autobús de la gira va lleno. Podrías dejar una carta atrás.",
+    "promoter": "Un promotor te ofrece un regalo, pero el trato tiene truco.",
+    "charm": "Un pequeño puesto vende amuletos que duran toda la Gira."
   },
   "eventA": {
     "fan_letter": "Te da ánimos: +1 de Aguante ({n} Medallas de Gira si tu Aguante está completo)",
     "overtime": "Ensayar: −1 de Aguante y {card} da 1 punto más",
     "vendor": "Comprar {item} por {n} Medallas de Gira",
     "wager": "Apostar {n} Medallas de Gira: recibes {prize} si ganas, las pierdes si no",
-    "clearout": "Dejar {card}: sale de tu mazo durante el resto de esta Gira"
+    "clearout": "Dejar {card}: sale de tu mazo durante el resto de esta Gira",
+    "promoter": "Aceptar: consigues {relic} y cargas con {curse} hasta superar este mapa",
+    "charm": "Comprar {relic} por {n} Medallas de Gira"
   },
   "eventB": {
     "fan_letter": "Te inspira: +1 nueva oferta para el Intermedio",
     "overtime": "Descansar: +{n} Medallas de Gira",
     "vendor": "Pasar de largo",
     "wager": "Rechazar",
-    "clearout": "Llevarlo todo: +{n} Medallas de Gira"
+    "clearout": "Llevarlo todo: +{n} Medallas de Gira",
+    "promoter": "Rechazar",
+    "charm": "Pasar de largo"
   },
   "toolName": {
     "stage_fright": "Miedo escénico",
@@ -429,5 +438,76 @@
     "use": "Usar",
     "on": "En uso",
     "bag": "Objetos"
+  },
+  "relicName": {
+    "fan_club": "Club de fans",
+    "backstage_pass": "Pase de camerino",
+    "second_wind": "Segundo aire",
+    "cheer_squad": "Grupo de animación",
+    "heckler": "Abucheador",
+    "stage_lights": "Luces de escenario",
+    "lucky_coin": "Moneda de la suerte"
+  },
+  "relicDesc": {
+    "fan_club": "Cada partida que ganas da 10 Medallas de Gira más.",
+    "backstage_pass": "Todo lo que compras cuesta un 20% menos.",
+    "second_wind": "Tu primera derrota en cada mapa no cuesta Aguante.",
+    "cheer_squad": "Tus Miembros de coste 4 o menos tienen 1 Blade más.",
+    "heckler": "Cada rival empieza con 1 carta menos en la mano.",
+    "stage_lights": "+1 de Aguante máximo y 1 de Aguante ahora mismo.",
+    "lucky_coin": "+1 nueva oferta ahora y 1 más en cada Intermedio."
+  },
+  "curseName": {
+    "sore_throat": "Dolor de garganta",
+    "debt": "Deuda",
+    "stage_nerves": "Nervios de escenario",
+    "short_pay": "Poco público"
+  },
+  "curseDesc": {
+    "sore_throat": "Empiezas cada partida con 1 carta menos en la mano.",
+    "debt": "Todo lo que compras cuesta un 25% más.",
+    "stage_nerves": "Cada rival empieza con 1 de Energía más.",
+    "short_pay": "Las partidas ganadas dan un 25% menos de Medallas de Gira."
+  },
+  "spotName": {
+    "cpu_up": "Rivales más duros",
+    "low_stamina": "Poco aliento",
+    "no_retry": "Una sola oportunidad",
+    "pricey": "Subida de precios",
+    "no_reroll": "Sin nuevas ofertas",
+    "strong_opp": "Rivales con energía"
+  },
+  "spotDesc": {
+    "cpu_up": "Cada rival juega un nivel por encima.",
+    "low_stamina": "Empiezas con 1 de Aguante menos.",
+    "no_retry": "Perder contra una cabeza de cartel termina tu Gira.",
+    "pricey": "Todo lo que compras cuesta un 25% más.",
+    "no_reroll": "Sin nueva oferta al empezar ni en el Intermedio.",
+    "strong_opp": "Cada rival empieza con 1 de Energía más."
+  },
+  "relics": {
+    "label": "Reliquias",
+    "curses": "Maldiciones",
+    "curseEnds": "Termina al superar este mapa.",
+    "choose": "Elige 1 reliquia",
+    "chooseSub": "Un regalo de la cabeza de cartel. Te acompaña el resto de esta Gira.",
+    "got": "Nueva reliquia: {name}",
+    "cursed": "Maldición: {name}",
+    "saved": "Segundo aire: no pierdes Aguante"
+  },
+  "spotlight": {
+    "title": "Niveles de Foco",
+    "sub": "Opcional. Cada nivel hace esta Gira más difícil, y cada partida ganada da más Medallas de Gira.",
+    "bonus": "+{n}%",
+    "total": "Medallas de Gira por partidas ganadas: +{n}%",
+    "none": "Ningún nivel elegido.",
+    "label": "Foco"
+  },
+  "sets": {
+    "label": "Bonificación de unidad",
+    "chip": "{unit} {n}/{need}",
+    "on1": "+1 carta",
+    "on2": "+1 carta, +1 de Energía",
+    "tip": "{unit}: {n} Miembros en tu mazo. Con {a} o más empiezas cada partida con 1 carta más en la mano. Con {b} o más, también con 1 de Energía más."
   }
 }

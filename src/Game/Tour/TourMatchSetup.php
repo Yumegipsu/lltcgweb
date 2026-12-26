@@ -365,9 +365,11 @@ function tourBuildRoom(array $run, array $cardsData): array {
             $state['players'][$pid]['stage'][$slot] = $member;
         }
     }
+    $unitTier = tourRunSets($run)['tier'];
     $extraEnergy = [
-        'p1' => tourRunHasPerk($run, 'extra_energy') ? 1 : 0,
-        'p2' => $isBoss ? max(0, intval($ps['boss']['extra_energy'] ?? 0)) : 0,
+        'p1' => (tourRunHasPerk($run, 'extra_energy') ? 1 : 0) + ($unitTier >= 2 ? 1 : 0),
+        'p2' => ($isBoss ? max(0, intval($ps['boss']['extra_energy'] ?? 0)) : 0)
+            + (tourRunSpotHas($run, 'strong_opp') ? 1 : 0) + (tourRunHasCurse($run, 'stage_nerves') ? 1 : 0),
     ];
     foreach ($extraEnergy as $pid => $extra) {
         [$drawn, $rest] = drawCards($state['players'][$pid]['energy_deck'], $extra);
@@ -377,8 +379,9 @@ function tourBuildRoom(array $run, array $cardsData): array {
             $state['players'][$pid]['energy_zone'][] = $e;
         }
     }
-    if (tourRunHasPerk($run, 'big_hand')) {
-        [$drawn, $rest] = drawCards($state['players']['p1']['main_deck'], 1);
+    $extraHand = (tourRunHasPerk($run, 'big_hand') ? 1 : 0) + ($unitTier >= 1 ? 1 : 0);
+    if ($extraHand > 0) {
+        [$drawn, $rest] = drawCards($state['players']['p1']['main_deck'], $extraHand);
         $state['players']['p1']['main_deck'] = $rest;
         foreach ($drawn as $card) {
             $state['players']['p1']['hand'][] = $card;
@@ -396,10 +399,35 @@ function tourBuildRoom(array $run, array $cardsData): array {
         $e = array_pop($state['players']['p2']['energy_zone']);
         $state['players']['p2']['energy_deck'][] = $e;
     }
+    // Heckler (relic): one card of the opponent's opening hand goes back under its deck. Sore Throat
+    // (curse): one of the player's does.
+    foreach (['p2' => tourRunHasRelic($run, 'heckler'), 'p1' => tourRunHasCurse($run, 'sore_throat')] as $pid => $on) {
+        if ($on && count($state['players'][$pid]['hand']) > 1) {
+            $state['players'][$pid]['main_deck'][] = array_pop($state['players'][$pid]['hand']);
+        }
+    }
     // The CPU keeps its seeded opening hand; the match starts when the player has mulliganed.
     $state['players']['p2']['ready_mulligan'] = true;
     $state['players']['p2']['mulligan_redrawn'] = 0;
     tourApplyRunMods($state['players']['p1'], $run);
+    // Cheer Squad (relic): every cheap Member of the player has one more Blade.
+    if (tourRunHasRelic($run, 'cheer_squad')) {
+        $cheer = static function (array &$card): void {
+            if (isMemberCard($card) && intval($card['cost'] ?? 0) <= TOUR_RELIC_CHEER_MAX_COST) {
+                tourApplyCardMod($card, ['type' => 'blade', 'value' => 1, 'color' => '']);
+            }
+        };
+        foreach (['main_deck', 'hand'] as $zone) {
+            foreach ($state['players']['p1'][$zone] as $i => $card) {
+                $cheer($state['players']['p1'][$zone][$i]);
+            }
+        }
+        foreach ($state['players']['p1']['stage'] as $slot => $card) {
+            if (is_array($card)) {
+                $cheer($state['players']['p1']['stage'][$slot]);
+            }
+        }
+    }
 
     $state = tourApplyRoomFields($state, $run, $ps, false, null);
     $state['seq']++;

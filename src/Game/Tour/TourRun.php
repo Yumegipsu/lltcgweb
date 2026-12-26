@@ -39,6 +39,7 @@ require_once __DIR__ . '/TourPlan.php';
 require_once __DIR__ . '/TourRunStore.php';
 require_once __DIR__ . '/TourMeta.php';
 require_once __DIR__ . '/TourStops.php';
+require_once __DIR__ . '/TourRelics.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -310,6 +311,17 @@ function tourRunNew(array $body): array {
         $later[] = $next['layers'];
     }
 
+    // Spotlight: handicaps chosen for this run. They are part of the run, not of its code.
+    $spot = tourSpotlightParse($body['spotlight'] ?? null);
+    if (in_array('cpu_up', $spot, true)) {
+        tourSpotlightRaiseCpu($plan['layers']);
+        foreach ($later as $m => $layers) {
+            tourSpotlightRaiseCpu($later[$m]);
+        }
+    }
+    $stamina = max(1, TOUR_STAMINA + $meta['stamina'] - (in_array('low_stamina', $spot, true) ? 1 : 0));
+    $unitCounts = tourUnitCounts(array_values(array_map('strval', $plan['deck']['main'])));
+
     require_once __DIR__ . '/TourMatchSetup.php';
     $now = time();
     $run = [
@@ -325,8 +337,8 @@ function tourRunNew(array $body): array {
         'starter' => $plan['starter'],
         'group' => $plan['group'],
         'deck_label' => $plan['deck_label'],
-        'stamina' => TOUR_STAMINA + $meta['stamina'],
-        'stamina_max' => TOUR_STAMINA + $meta['stamina'],
+        'stamina' => $stamina,
+        'stamina_max' => $stamina,
         'stop' => 0,
         'attempt' => 0,
         'stage' => 'route',
@@ -350,11 +362,15 @@ function tourRunNew(array $body): array {
         'legs' => $legs,
         'later' => $later,
         'mods' => [],
-        'mod_rerolls' => TOUR_MOD_REROLLS,
+        'mod_rerolls' => in_array('no_reroll', $spot, true) ? 0 : TOUR_MOD_REROLLS,
         'mod' => null,
         'items' => [],
         'armed' => [],
         'visit' => null,
+        'relics' => [],
+        'curses' => [],
+        'spotlight' => $spot,
+        'set_base' => $unitCounts ? max($unitCounts) : 0,
         'created_at' => $now,
         'updated_at' => $now,
     ];
@@ -452,7 +468,7 @@ function tourRunView(array $run): array {
         if ($state === 'current' && tourPlanIsMatchKind($rowKind)) {
             $row['pay'] = [
                 'coins' => intval($ps['pay']['coins'] ?? 0),
-                'medals' => intval($ps['pay']['medals'] ?? 0),
+                'medals' => tourRunMedalsFor($run, intval($ps['pay']['medals'] ?? 0)),
             ];
             $row['stage'] = [];
             foreach ($ps['stage'] ?? [] as $st) {
@@ -576,7 +592,7 @@ function tourRunView(array $run): array {
             if ($nodeState === 'open' && tourPlanIsMatchKind($kind)) {
                 $n['cpu_difficulty'] = (string)($node['cpu_difficulty'] ?? 'easy');
                 $n['head'] = ['p1' => intval($node['head']['p1'] ?? 0), 'p2' => intval($node['head']['p2'] ?? 0)];
-                $n['pay'] = ['coins' => intval($node['pay']['coins'] ?? 0), 'medals' => intval($node['pay']['medals'] ?? 0)];
+                $n['pay'] = ['coins' => intval($node['pay']['coins'] ?? 0), 'medals' => tourRunMedalsFor($run, intval($node['pay']['medals'] ?? 0))];
                 if ($kind !== 'encore') {
                     $n['opp'] = [
                         'group' => (string)($node['opp']['group'] ?? ''),
@@ -642,6 +658,10 @@ function tourRunView(array $run): array {
         'event' => tourRunEventView($run),
         'items' => tourRunItems($run),
         'armed' => tourRunArmed($run),
+        'relics' => tourRunRelics($run),
+        'curses' => tourRunCurses($run),
+        'spotlight' => ['levels' => tourRunSpot($run), 'pct' => tourRunSpotPct($run)],
+        'sets' => tourRunSets($run),
         'wallet' => [
             'have' => tourRunWallet($run),
             'earned' => intval($wallet['earned'] ?? 0),
@@ -809,7 +829,7 @@ function tourRunApplyResult(array &$run, array $result): void {
     if ($won) {
         $pay = $run['plan']['stops'][$stop]['pay'] ?? [];
         $coinsDelta = intval($pay['coins'] ?? 0);
-        $medalsDelta = intval($pay['medals'] ?? 0);
+        $medalsDelta = tourRunMedalsFor($run, intval($pay['medals'] ?? 0));
         $run['coins']['earned'] = intval($run['coins']['earned'] ?? 0) + $coinsDelta;
         $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $medalsDelta;
         $prize = (string)($run['plan']['stops'][$stop]['elite']['item'] ?? '');
@@ -828,10 +848,18 @@ function tourRunApplyResult(array &$run, array $result): void {
             $run['stage'] = 'draft';
         }
     } else {
-        $staminaDelta = -1;
-        $run['stamina'] = intval($run['stamina'] ?? 0) - 1;
-        if ($run['stamina'] <= 0) {
-            $run['stamina'] = 0;
+        // Second Wind: the first loss on each map costs no Stamina.
+        $leg = tourRunLeg($run);
+        if (tourRunHasRelic($run, 'second_wind') && !in_array($leg, array_map('intval', is_array($run['second_wind'] ?? null) ? $run['second_wind'] : []), true)) {
+            $run['second_wind'][] = $leg;
+            $gain = ['saved' => 'second_wind'];
+        } else {
+            $staminaDelta = -1;
+            $run['stamina'] = intval($run['stamina'] ?? 0) - 1;
+        }
+        if ($run['stamina'] <= 0 || ($stop >= tourRunLastStop($run) && tourRunSpotHas($run, 'no_retry'))) {
+            // Out of Stamina, or the headliner match of a run that gave up its second try.
+            $run['stamina'] = max(0, intval($run['stamina']));
             $run['status'] = 'failed';
             $run['stage'] = 'done';
         } elseif ($stop >= tourRunLastStop($run)) {
@@ -1330,10 +1358,13 @@ function tourRunBackstageOpen(array &$run): void {
         $staminaDelta = 1;
     }
     $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + TOUR_BACKSTAGE_MEDALS;
-    $run['mod_rerolls'] = max(0, intval($run['mod_rerolls'] ?? 0)) + 1;
+    $run['mod_rerolls'] = max(0, intval($run['mod_rerolls'] ?? 0))
+        + (tourRunSpotHas($run, 'no_reroll') ? 0 : 1) + (tourRunHasRelic($run, 'lucky_coin') ? 1 : 0);
     $run['stage'] = 'mod';
     $run['mod'] = [
         'leg' => tourRunLeg($run),
+        // The headliner's gift: one of these relics goes with the run.
+        'relics' => tourRunRelicDraw($run, 'relic:' . tourRunLeg($run), TOUR_RELIC_OFFER),
         'rolls' => 0,
         'stamina_delta' => $staminaDelta,
         'medals_delta' => TOUR_BACKSTAGE_MEDALS,
@@ -1362,6 +1393,7 @@ function tourRunBackstageView(array $run): ?array {
         'stamina_delta' => intval($mod['stamina_delta'] ?? 0),
         'medals_delta' => intval($mod['medals_delta'] ?? 0),
         'offer' => $offer,
+        'relics' => array_values(array_filter(array_map('strval', is_array($mod['relics'] ?? null) ? $mod['relics'] : []), static fn(string $id): bool => in_array($id, TOUR_RELICS, true))),
     ];
 }
 
@@ -1379,11 +1411,16 @@ function tourRunBackstageCheck(array $run, int $leg): void {
  *
  * @throws TourFail stage_mismatch, pick_invalid
  */
-function tourRunModPick(array &$run, int $leg, int $card, int $choice): void {
+function tourRunModPick(array &$run, int $leg, int $card, int $choice, int $relic = 0): void {
     if ($leg >= 0 && $leg < tourRunLeg($run)) {
         return;
     }
     tourRunBackstageCheck($run, $leg);
+    // The relic ($relic = its position among those offered; the first when none is named).
+    $relics = tourRunBackstageView($run)['relics'];
+    if ($relics && !isset($relics[$relic])) {
+        throw new TourFail('pick_invalid');
+    }
     if ($card !== -1) {
         $row = $run['mod']['offer'][$card] ?? null;
         $mod = is_array($row) ? ($row['mods'][$choice] ?? null) : null;
@@ -1404,6 +1441,9 @@ function tourRunModPick(array &$run, int $leg, int $card, int $choice): void {
     $layers = array_shift($run['later']);
     if (!is_array($layers) || !$layers) {
         throw new TourFail('tour_unavailable');
+    }
+    if ($relics) {
+        tourRunGiveRelic($run, $relics[$relic]);
     }
     $run['leg'] = $leg + 1;
     $run['plan'] = [
@@ -1475,7 +1515,7 @@ function tourRunShopView(array $run): ?array {
         $cards[] = [
             'item' => 'card' . $i,
             'no' => (string)($it['no'] ?? ''),
-            'price' => intval($it['price'] ?? 0),
+            'price' => tourRunPrice($run, intval($it['price'] ?? 0)),
             'sold' => !empty($bought['card' . $i]) || !$legal[$i],
             'legal' => $legal[$i],
             'suggest' => $suggest[$i],
@@ -1486,7 +1526,7 @@ function tourRunShopView(array $run): ?array {
         $perks[] = [
             'item' => 'perk' . $i,
             'id' => (string)($it['id'] ?? ''),
-            'price' => intval($it['price'] ?? 0),
+            'price' => tourRunPrice($run, intval($it['price'] ?? 0)),
             'sold' => tourRunHasPerk($run, (string)($it['id'] ?? '')),
         ];
     }
@@ -1497,7 +1537,7 @@ function tourRunShopView(array $run): ?array {
         'perks' => $perks,
         'stamina' => [
             'item' => 'stamina',
-            'price' => intval($stock['stamina'] ?? 0),
+            'price' => tourRunPrice($run, intval($stock['stamina'] ?? 0)),
             'sold' => !empty($bought['stamina']) || intval($run['stamina'] ?? 0) >= intval($run['stamina_max'] ?? TOUR_STAMINA),
         ],
     ];
@@ -1506,18 +1546,18 @@ function tourRunShopView(array $run): ?array {
         $out['tool'] = [
             'item' => 'tool',
             'tool' => (string)$stock['item']['id'],
-            'price' => intval($stock['item']['price'] ?? 0),
+            'price' => tourRunPrice($run, intval($stock['item']['price'] ?? 0)),
             'sold' => !empty($bought['tool']) || count(tourRunItems($run)) + count(tourRunArmed($run)) >= TOUR_ITEM_MAX,
         ];
     }
     if (isset($stock['reroll'])) {
-        $out['reroll'] = ['item' => 'reroll', 'price' => intval($stock['reroll']), 'sold' => !empty($bought['reroll'])];
+        $out['reroll'] = ['item' => 'reroll', 'price' => tourRunPrice($run, intval($stock['reroll'])), 'sold' => !empty($bought['reroll'])];
     }
     if (isset($stock['remove'])) {
         $removable = tourRunRemovable($run);
         $out['remove'] = [
             'item' => 'remove',
-            'price' => intval($stock['remove']),
+            'price' => tourRunPrice($run, intval($stock['remove'])),
             'sold' => !empty($bought['remove']) || !$removable,
             'removable' => $removable,
         ];

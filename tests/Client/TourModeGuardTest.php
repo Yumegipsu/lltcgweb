@@ -18,14 +18,20 @@ final class TourModeGuardTest extends TestCase
     private const SERVER_VALUES = [
         'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'event'],
         'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'event'],
-        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry', 'elite'],
+        'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry', 'bossNoRetry', 'elite'],
         'tier' => ['common', 'rare', 'top'],
-        'eventTitle' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
-        'eventText' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
-        'eventA' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
-        'eventB' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'],
+        'eventTitle' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
+        'eventText' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
+        'eventA' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
+        'eventB' => ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'],
         'toolName' => ['stage_fright', 'power_cut', 'late_arrival'],
         'toolDesc' => ['stage_fright', 'power_cut', 'late_arrival'],
+        'relicName' => ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad', 'heckler', 'stage_lights', 'lucky_coin'],
+        'relicDesc' => ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad', 'heckler', 'stage_lights', 'lucky_coin'],
+        'curseName' => ['sore_throat', 'debt', 'stage_nerves', 'short_pay'],
+        'curseDesc' => ['sore_throat', 'debt', 'stage_nerves', 'short_pay'],
+        'spotName' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp'],
+        'spotDesc' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp'],
         'difficulty' => ['easy', 'normal', 'hard'],
         'mod' => ['blade', 'heart', 'discount', 'score', 'easier'],
         'color' => ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'any'],
@@ -252,7 +258,7 @@ final class TourModeGuardTest extends TestCase
             $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
         }
         ksort($families);
-        $this->assertSame(['color', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'kind', 'mod', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $this->assertSame(['color', 'curseDesc', 'curseName', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'kind', 'mod', 'relicDesc', 'relicName', 'spotDesc', 'spotName', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
         $expected = array_keys(self::SERVER_VALUES);
         sort($expected);
         $this->assertSame($expected, array_keys($families), 'SERVER_VALUES lists every family looked up by a server value');

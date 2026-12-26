@@ -508,3 +508,30 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 @media (prefers-reduced-motion: reduce){
   .tour-gacha-card{animation:none}
 }
+
+/* Relics, curses, Spotlight levels and the unit bonus */
+.tour-tips .tour-perk-list>li{display:flex}
+.tour-tipchip{font-family:inherit;cursor:pointer;line-height:1.5;padding:3px 10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff}
+.tour-tipchip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tour-relic{background:rgba(196,167,255,.2);border-color:rgba(196,167,255,.6);color:#EFE6FF}
+.tour-curse{background:rgba(255,120,130,.18);border-color:rgba(255,120,130,.6);color:#FFDDE0}
+.tour-spotchip{background:rgba(255,196,84,.18);border-color:rgba(255,196,84,.6);color:#ffe2a6}
+.tour-setchip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);color:#e9eefc}
+.tour-setchip.is-on{background:rgba(125,240,193,.18);border-color:rgba(125,240,193,.55);color:#d8fff0}
+.tour-curse-note{color:#FFC2C7}
+.tour-spot{margin-top:14px}
+.tour-spot-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tour-spot-opt,.tour-relic-opt{font-family:inherit;width:100%;height:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;
+  padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff}
+.tour-spot-opt.is-on{border-color:rgba(255,196,84,.9);background:rgba(255,196,84,.16)}
+.tour-relic-opt{flex-direction:column;align-items:flex-start;gap:4px}
+.tour-relic-opt.is-on{border-color:rgba(196,167,255,.95);background:rgba(196,167,255,.2)}
+.tour-spot-opt:focus-visible,.tour-relic-opt:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tour-spot-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tour-spot-name{font-weight:800;font-size:14px}
+.tour-spot-desc{font-size:12px;line-height:1.35;opacity:.85}
+.tour-spot-pct{flex:none;background:rgba(255,196,84,.18);border:1px solid rgba(255,196,84,.6);color:#ffe2a6}
+.tour-spot-total{margin:10px 0 0;font-size:13px;font-weight:700;opacity:.8}
+.tour-spot-total.is-on{opacity:1;color:#ffe2a6}
+.tour-relic-opts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+@media (max-width:640px){.tour-spot-list,.tour-relic-opts{grid-template-columns:1fr}}

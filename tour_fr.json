@@ -128,7 +128,8 @@
     "head": "Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne.",
     "boss": "La tête d'affiche commence avec 1 Live réussi et 1 Énergie supplémentaire. Le premier à 3 gagne.",
     "bossRetry": "Vous pouvez retenter le Dôme tant qu'il vous reste de l'Endurance.",
-    "elite": "Un adversaire plus fort, avec 1 Membre de plus sur la Scène. Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne."
+    "elite": "Un adversaire plus fort, avec 1 Membre de plus sur la Scène. Chaque camp commence avec 1 Live réussi. Le premier à 3 gagne.",
+    "bossNoRetry": "Projecteur : perdre ce match met fin à votre Tournée."
   },
   "reward": {
     "win": "Victoire : choisissez 1 nouvelle carte parmi 3",
@@ -390,28 +391,36 @@
     "overtime": "Répétition supplémentaire",
     "vendor": "Vendeur de rue",
     "wager": "Pari en coulisses",
-    "clearout": "Voyager léger"
+    "clearout": "Voyager léger",
+    "promoter": "Un promoteur insistant",
+    "charm": "Stand de porte-bonheur"
   },
   "eventText": {
     "fan_letter": "Une lettre de fan vous attend sur place.",
     "overtime": "La salle est libre une heure de plus. Répéter encore fatigue, mais rendrait l'un de vos Lives plus fort.",
     "vendor": "Un vendeur devant la salle propose de quoi gêner votre adversaire.",
     "wager": "Un machiniste vous propose un pari à pile ou face.",
-    "clearout": "Le bus de tournée est plein. Vous pourriez laisser une carte derrière vous."
+    "clearout": "Le bus de tournée est plein. Vous pourriez laisser une carte derrière vous.",
+    "promoter": "Un promoteur vous offre un cadeau, mais il y a une contrepartie.",
+    "charm": "Un petit stand vend des porte-bonheur qui durent toute la Tournée."
   },
   "eventA": {
     "fan_letter": "Elle vous donne du courage : +1 Endurance ({n} Médailles de Tournée si votre Endurance est pleine)",
     "overtime": "Répéter : −1 Endurance, et {card} rapporte 1 point de plus",
     "vendor": "Acheter {item} pour {n} Médailles de Tournée",
     "wager": "Parier {n} Médailles de Tournée : vous en recevez {prize} si vous gagnez, vous les perdez sinon",
-    "clearout": "Laisser {card} : elle quitte votre deck jusqu'à la fin de cette Tournée"
+    "clearout": "Laisser {card} : elle quitte votre deck jusqu'à la fin de cette Tournée",
+    "promoter": "Accepter : recevez {relic} et subissez {curse} jusqu'à la fin de cette carte",
+    "charm": "Acheter {relic} pour {n} Médailles de Tournée"
   },
   "eventB": {
     "fan_letter": "Elle vous inspire : +1 nouveau tirage pour l'Entracte",
     "overtime": "Se reposer : +{n} Médailles de Tournée",
     "vendor": "Passer son chemin",
     "wager": "Refuser",
-    "clearout": "Tout garder : +{n} Médailles de Tournée"
+    "clearout": "Tout garder : +{n} Médailles de Tournée",
+    "promoter": "Refuser",
+    "charm": "Passer son chemin"
   },
   "toolName": {
     "stage_fright": "Trac",
@@ -429,5 +438,76 @@
     "use": "Utiliser",
     "on": "Activé",
     "bag": "Objets"
+  },
+  "relicName": {
+    "fan_club": "Fan-club",
+    "backstage_pass": "Pass coulisses",
+    "second_wind": "Second souffle",
+    "cheer_squad": "Équipe de supporters",
+    "heckler": "Perturbateur",
+    "stage_lights": "Feux de la rampe",
+    "lucky_coin": "Pièce porte-bonheur"
+  },
+  "relicDesc": {
+    "fan_club": "Chaque match gagné rapporte 10 Médailles de Tournée de plus.",
+    "backstage_pass": "Tout ce que vous achetez coûte 20 % de moins.",
+    "second_wind": "Votre première défaite sur chaque carte ne coûte pas d'Endurance.",
+    "cheer_squad": "Vos Membres de coût 4 ou moins ont 1 Blade de plus.",
+    "heckler": "Chaque adversaire commence avec 1 carte de moins en main.",
+    "stage_lights": "+1 Endurance maximale et 1 Endurance tout de suite.",
+    "lucky_coin": "+1 nouveau tirage maintenant et 1 de plus à chaque Entracte."
+  },
+  "curseName": {
+    "sore_throat": "Mal de gorge",
+    "debt": "Dette",
+    "stage_nerves": "Trac",
+    "short_pay": "Salle clairsemée"
+  },
+  "curseDesc": {
+    "sore_throat": "Vous commencez chaque match avec 1 carte de moins en main.",
+    "debt": "Tout ce que vous achetez coûte 25 % de plus.",
+    "stage_nerves": "Chaque adversaire commence avec 1 Énergie de plus.",
+    "short_pay": "Les matchs gagnés rapportent 25 % de Médailles de Tournée en moins."
+  },
+  "spotName": {
+    "cpu_up": "Rivaux coriaces",
+    "low_stamina": "Souffle court",
+    "no_retry": "Un seul essai",
+    "pricey": "Hausse des prix",
+    "no_reroll": "Aucun nouveau tirage",
+    "strong_opp": "Rivaux survoltés"
+  },
+  "spotDesc": {
+    "cpu_up": "Chaque adversaire joue un niveau au-dessus.",
+    "low_stamina": "Commencez avec 1 Endurance de moins.",
+    "no_retry": "Perdre contre une tête d'affiche met fin à votre Tournée.",
+    "pricey": "Tout ce que vous achetez coûte 25 % de plus.",
+    "no_reroll": "Aucun nouveau tirage au départ ni à l'Entracte.",
+    "strong_opp": "Chaque adversaire commence avec 1 Énergie de plus."
+  },
+  "relics": {
+    "label": "Reliques",
+    "curses": "Malédictions",
+    "curseEnds": "Elle prend fin quand cette carte est terminée.",
+    "choose": "Choisissez 1 relique",
+    "chooseSub": "Un cadeau de la tête d'affiche. Elle vous accompagne jusqu'à la fin de cette Tournée.",
+    "got": "Nouvelle relique : {name}",
+    "cursed": "Malédiction : {name}",
+    "saved": "Second souffle : aucune Endurance perdue"
+  },
+  "spotlight": {
+    "title": "Niveaux Projecteur",
+    "sub": "Facultatif. Chaque niveau rend cette Tournée plus difficile, et chaque match gagné rapporte plus de Médailles de Tournée.",
+    "bonus": "+{n} %",
+    "total": "Médailles de Tournée des matchs gagnés : +{n} %",
+    "none": "Aucun niveau choisi.",
+    "label": "Projecteur"
+  },
+  "sets": {
+    "label": "Bonus d'unité",
+    "chip": "{unit} {n}/{need}",
+    "on1": "+1 carte",
+    "on2": "+1 carte, +1 Énergie",
+    "tip": "{unit} : {n} Membres dans votre deck. À partir de {a}, vous commencez chaque match avec 1 carte de plus en main. À partir de {b}, aussi avec 1 Énergie de plus."
   }
 }

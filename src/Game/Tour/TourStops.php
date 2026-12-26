@@ -271,7 +271,7 @@ function tourRunGachaView(array $run): ?array {
         'stop' => $stop,
         'rolls' => $rolls,
         'left' => max(0, $max - $rolls),
-        'price' => $rolls === 0 ? 0 : intval($g['price'] ?? 0),
+        'price' => $rolls === 0 ? 0 : tourRunPrice($run, intval($g['price'] ?? 0)),
         'card' => $card,
     ];
 }
@@ -339,7 +339,7 @@ function tourModOptionsAt(array $run, int $index, array $colors): array {
     }
     $out = [];
     foreach (tourModKindsFor($card, $have) as $kind) {
-        $price = intval(TOUR_WORKSHOP_PRICES[$kind] ?? 0);
+        $price = tourRunPrice($run, intval(TOUR_WORKSHOP_PRICES[$kind] ?? 0));
         if ($kind === 'heart') {
             foreach ($colors as $col) {
                 $out[] = ['type' => 'heart', 'value' => 1, 'color' => (string)$col, 'price' => $price];
@@ -463,7 +463,7 @@ function tourRunEventPlan(array $run): ?array {
     } elseif ($id === 'vendor') {
         $ids = array_keys(TOUR_PLAN_ITEMS);
         $a['item'] = (string)$ids[tcgRngDraw($seed, $stream, $c, count($ids))];
-        $a['ok'] = $wallet >= TOUR_EVENT_VENDOR_PRICE && count(tourRunItems($run)) + count(tourRunArmed($run)) < TOUR_ITEM_MAX;
+        $a['ok'] = $wallet >= tourRunPrice($run, TOUR_EVENT_VENDOR_PRICE) && count(tourRunItems($run)) + count(tourRunArmed($run)) < TOUR_ITEM_MAX;
     } elseif ($id === 'wager') {
         $a['win'] = tcgRngDraw($seed, $stream, $c, 2) === 1;
         $a['ok'] = $wallet >= TOUR_EVENT_WAGER_STAKE;
@@ -488,6 +488,16 @@ function tourRunEventPlan(array $run): ?array {
             $a += ['index' => $at, 'card' => $main[$at]];
         }
         $a['ok'] = $at !== null;
+    } elseif ($id === 'promoter' || $id === 'charm') {
+        // A relic the run does not hold yet: free with a curse for this map (promoter), or for Medals (charm).
+        $a['relic'] = (string)(tourRunRelicDraw($run, $stream . ':relic', 1)[0] ?? '');
+        $a['ok'] = $a['relic'] !== '';
+        if ($id === 'promoter') {
+            $a['curse'] = tourRunCurseDraw($run, $stream . ':curse');
+            $a['ok'] = $a['ok'] && $a['curse'] !== '';
+        } else {
+            $a['ok'] = $a['ok'] && $wallet >= tourRunPrice($run, TOUR_EVENT_CHARM_PRICE);
+        }
     }
     return ['id' => $id, 'a' => $a, 'b' => $b];
 }
@@ -502,7 +512,9 @@ function tourRunEventView(array $run): ?array {
     $numbers = [
         'fan_letter' => [TOUR_EVENT_LETTER_MEDALS, 1],
         'overtime' => [1, TOUR_EVENT_OVERTIME_MEDALS],
-        'vendor' => [TOUR_EVENT_VENDOR_PRICE, 0],
+        'vendor' => [tourRunPrice($run, TOUR_EVENT_VENDOR_PRICE), 0],
+        'promoter' => [0, 0],
+        'charm' => [tourRunPrice($run, TOUR_EVENT_CHARM_PRICE), 0],
         'wager' => [TOUR_EVENT_WAGER_STAKE, 0],
         'clearout' => [0, TOUR_EVENT_CLEAROUT_MEDALS],
     ][$plan['id']];
@@ -514,6 +526,8 @@ function tourRunEventView(array $run): ?array {
             'can' => !empty($o['ok']),
             'card' => (string)($o['card'] ?? ''),
             'item' => (string)($o['item'] ?? ''),
+            'relic' => (string)($o['relic'] ?? ''),
+            'curse' => (string)($o['curse'] ?? ''),
             'n' => $numbers[$n],
             'prize' => ($plan['id'] === 'wager' && $key === 'a') ? TOUR_EVENT_WAGER_WIN : 0,
         ];
@@ -563,7 +577,7 @@ function tourRunEventPick(array &$run, int $stop, int $choice): void {
             $medals = TOUR_EVENT_OVERTIME_MEDALS;
             break;
         case 'vendor:a':
-            $medals = -TOUR_EVENT_VENDOR_PRICE;
+            $medals = -tourRunPrice($run, TOUR_EVENT_VENDOR_PRICE);
             tourRunGiveItem($run, $o['item']);
             $gain['item'] = $o['item'];
             break;
@@ -576,6 +590,17 @@ function tourRunEventPick(array &$run, int $stop, int $choice): void {
             break;
         case 'clearout:b':
             $medals = TOUR_EVENT_CLEAROUT_MEDALS;
+            break;
+        case 'promoter:a':
+            tourRunGiveRelic($run, $o['relic']);
+            tourRunGiveCurse($run, $o['curse']);
+            $gain['relic'] = $o['relic'];
+            $gain['curse'] = $o['curse'];
+            break;
+        case 'charm:a':
+            $medals = -tourRunPrice($run, TOUR_EVENT_CHARM_PRICE);
+            tourRunGiveRelic($run, $o['relic']);
+            $gain['relic'] = $o['relic'];
             break;
         default:
             // Walking away (vendor, wager): nothing happens.

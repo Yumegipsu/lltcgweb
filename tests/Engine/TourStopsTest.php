@@ -256,7 +256,7 @@ final class TourStopsTest extends TestCase
             $this->assertSame($id, $view['event']['id']);
             $this->assertSame(['a', 'b'], array_column($view['event']['options'], 'id'), $id);
             foreach ($view['event']['options'] as $o) {
-                $this->assertSame(['id', 'can', 'card', 'item', 'n', 'prize'], array_keys($o), $id);
+                $this->assertSame(['id', 'can', 'card', 'item', 'relic', 'curse', 'n', 'prize'], array_keys($o), $id);
             }
             $this->assertTrue($view['event']['options'][1]['can'], "$id: the second option can always be taken");
             $this->assertSame('pick_invalid', $pick($cred, 2)['code'], $id);

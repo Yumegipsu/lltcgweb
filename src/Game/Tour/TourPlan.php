@@ -125,7 +125,7 @@ const TOUR_PLAN_GACHA = ['price' => 40, 'max' => 3];
 /** A workshop sells this many changes. */
 const TOUR_PLAN_WORKSHOP_MAX = 2;
 /** The events an event stop can hold. */
-const TOUR_PLAN_EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'];
+const TOUR_PLAN_EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'];
 /** Stops that are not matches and are not used up at once: the run stays there until it leaves. */
 const TOUR_PLAN_VISIT_KINDS = ['gacha', 'workshop', 'event'];
 /** Share of a group's best-first list an opponent upgrade is drawn from. */

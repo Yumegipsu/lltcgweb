@@ -128,7 +128,8 @@
     "head": "双方开局各有 1 张成功的 Live。先拿到 3 张的一方获胜。",
     "boss": "压轴对手开局就有 1 张成功的 Live，还多 1 张能量。先拿到 3 张的一方获胜。",
     "bossRetry": "只要还有体力，就能再次挑战巨蛋。",
-    "elite": "对手更强，开局时舞台上多 1 位成员。双方开局各有 1 张成功的 Live。先拿到 3 张的一方获胜。"
+    "elite": "对手更强，开局时舞台上多 1 位成员。双方开局各有 1 张成功的 Live。先拿到 3 张的一方获胜。",
+    "bossNoRetry": "聚光灯：输掉这场对战，巡演就此结束。"
   },
   "reward": {
     "win": "获胜：从 3 张新卡中选 1 张",
@@ -390,28 +391,36 @@
     "overtime": "加时排练",
     "vendor": "街边小摊",
     "wager": "后台赌局",
-    "clearout": "轻装上路"
+    "clearout": "轻装上路",
+    "promoter": "纠缠不休的推广人",
+    "charm": "幸运护身符小摊"
   },
   "eventText": {
     "fan_letter": "会场里有一封粉丝寄来的信在等你。",
     "overtime": "场馆还能再用一小时。加练很累，但能让你的一张 Live 变强。",
     "vendor": "会场外的小摊在卖能给对手添麻烦的东西。",
     "wager": "一位工作人员提议和你赌一次抛硬币。",
-    "clearout": "巡演大巴已经装满了。你可以留下一张卡。"
+    "clearout": "巡演大巴已经装满了。你可以留下一张卡。",
+    "promoter": "一位推广人要送你一份礼物，不过这笔交易有代价。",
+    "charm": "一个小摊在卖整个巡演都有效的护身符。"
   },
   "eventA": {
     "fan_letter": "受到鼓舞：体力 +1（体力已满时改为 +{n} 枚巡演奖章）",
     "overtime": "加练：体力 −1，「{card}」的得分 +1",
     "vendor": "花 {n} 枚巡演奖章购买「{item}」",
     "wager": "押上 {n} 枚巡演奖章：赢了拿回 {prize} 枚，输了全部失去",
-    "clearout": "留下「{card}」：直到本次巡演结束都不在牌组中"
+    "clearout": "留下「{card}」：直到本次巡演结束都不在牌组中",
+    "promoter": "接受：获得「{relic}」，并在通过这张地图前承受「{curse}」",
+    "charm": "花 {n} 枚巡演奖章购买「{relic}」"
   },
   "eventB": {
     "fan_letter": "获得灵感：幕间的重抽次数 +1",
     "overtime": "休息：+{n} 枚巡演奖章",
     "vendor": "走开",
     "wager": "拒绝",
-    "clearout": "全部带上：+{n} 枚巡演奖章"
+    "clearout": "全部带上：+{n} 枚巡演奖章",
+    "promoter": "拒绝",
+    "charm": "走开"
   },
   "toolName": {
     "stage_fright": "怯场",
@@ -429,5 +438,76 @@
     "use": "使用",
     "on": "使用中",
     "bag": "道具"
+  },
+  "relicName": {
+    "fan_club": "粉丝后援会",
+    "backstage_pass": "后台通行证",
+    "second_wind": "重整旗鼓",
+    "cheer_squad": "应援团",
+    "heckler": "喝倒彩",
+    "stage_lights": "舞台灯光",
+    "lucky_coin": "幸运硬币"
+  },
+  "relicDesc": {
+    "fan_club": "每赢一场对战，多获得 10 枚巡演奖章。",
+    "backstage_pass": "购买的所有东西便宜 20%。",
+    "second_wind": "每张地图上的第一次落败不扣体力。",
+    "cheer_squad": "你费用为 4 或以下的成员多 1 点刀锋。",
+    "heckler": "每个对手开局时手牌少 1 张。",
+    "stage_lights": "体力上限 +1，并立即恢复 1 点体力。",
+    "lucky_coin": "立即获得 1 次重抽，每次幕间再多 1 次。"
+  },
+  "curseName": {
+    "sore_throat": "嗓子疼",
+    "debt": "债务",
+    "stage_nerves": "怯场",
+    "short_pay": "观众稀少"
+  },
+  "curseDesc": {
+    "sore_throat": "你每场对战开局时手牌少 1 张。",
+    "debt": "购买的所有东西贵 25%。",
+    "stage_nerves": "每个对手开局时多 1 张能量。",
+    "short_pay": "对战获胜获得的巡演奖章减少 25%。"
+  },
+  "spotName": {
+    "cpu_up": "更强的对手",
+    "low_stamina": "气息不足",
+    "no_retry": "一次机会",
+    "pricey": "涨价",
+    "no_reroll": "没有重抽",
+    "strong_opp": "蓄势的对手"
+  },
+  "spotDesc": {
+    "cpu_up": "每个对手的难度提高一级。",
+    "low_stamina": "开始时少 1 点体力。",
+    "no_retry": "输给压轴对手，巡演就此结束。",
+    "pricey": "购买的所有东西贵 25%。",
+    "no_reroll": "开始时没有重抽次数，幕间也不再获得。",
+    "strong_opp": "每个对手开局时多 1 张能量。"
+  },
+  "relics": {
+    "label": "遗物",
+    "curses": "诅咒",
+    "curseEnds": "通过这张地图后结束。",
+    "choose": "选择 1 件遗物",
+    "chooseSub": "压轴对手送的礼物。它会一直陪你到本次巡演结束。",
+    "got": "新遗物：{name}",
+    "cursed": "诅咒：{name}",
+    "saved": "重整旗鼓：没有扣除体力"
+  },
+  "spotlight": {
+    "title": "聚光灯等级",
+    "sub": "可选。每个等级都会让本次巡演更难，每场对战获胜获得的巡演奖章也更多。",
+    "bonus": "+{n}%",
+    "total": "对战获胜获得的巡演奖章：+{n}%",
+    "none": "未选择等级。",
+    "label": "聚光灯"
+  },
+  "sets": {
+    "label": "小队加成",
+    "chip": "{unit} {n}/{need}",
+    "on1": "手牌 +1",
+    "on2": "手牌 +1，能量 +1",
+    "tip": "{unit}：牌组中有 {n} 位成员。达到 {a} 位时，每场对战开局多 1 张手牌。达到 {b} 位时，还多 1 张能量。"
   }
 }

@@ -347,6 +347,18 @@ final class TourClientFixtureTest extends TestCase
             foreach (array_keys(\TOUR_GACHA_TIERS) as $id) {
                 $want[] = ['tier', $id];
             }
+            foreach (\TOUR_RELICS as $id) {
+                $want[] = ['relicName', $id];
+                $want[] = ['relicDesc', $id];
+            }
+            foreach (\TOUR_CURSES as $id) {
+                $want[] = ['curseName', $id];
+                $want[] = ['curseDesc', $id];
+            }
+            foreach (array_keys(\TOUR_SPOTLIGHT) as $id) {
+                $want[] = ['spotName', $id];
+                $want[] = ['spotDesc', $id];
+            }
             foreach ($want as [$group, $key]) {
                 if (trim((string) ($pack[$group][$key] ?? '')) === '') {
                     $missing[] = "$locale: $group.$key";

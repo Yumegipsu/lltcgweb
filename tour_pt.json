@@ -128,7 +128,8 @@
     "head": "Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence.",
     "boss": "A atração principal começa com 1 Live Bem-Sucedida e 1 de Energia extra. Quem chegar a 3 primeiro vence.",
     "bossRetry": "Você pode tentar o Dome de novo enquanto tiver Fôlego.",
-    "elite": "Um oponente mais forte, com 1 Membro a mais no Palco. Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence."
+    "elite": "Um oponente mais forte, com 1 Membro a mais no Palco. Os dois lados começam com 1 Live Bem-Sucedida. Quem chegar a 3 primeiro vence.",
+    "bossNoRetry": "Holofote: perder esta partida encerra sua Turnê."
   },
   "reward": {
     "win": "Vitória: escolha 1 de 3 cartas novas",
@@ -390,28 +391,36 @@
     "overtime": "Ensaio extra",
     "vendor": "Vendedor de rua",
     "wager": "Aposta nos bastidores",
-    "clearout": "Mala leve"
+    "clearout": "Mala leve",
+    "promoter": "Um promotor insistente",
+    "charm": "Barraca de amuletos"
   },
   "eventText": {
     "fan_letter": "Uma carta de fã espera por você no local do show.",
     "overtime": "O salão está livre por mais uma hora. Ensaiar mais cansa, mas deixaria uma das suas Lives mais forte.",
     "vendor": "Um vendedor em frente ao local vende algo que atrapalharia seu oponente.",
     "wager": "Um assistente de palco propõe uma aposta no cara ou coroa.",
-    "clearout": "O ônibus da turnê está cheio. Você poderia deixar uma carta para trás."
+    "clearout": "O ônibus da turnê está cheio. Você poderia deixar uma carta para trás.",
+    "promoter": "Um promotor oferece um presente, mas o acordo tem um porém.",
+    "charm": "Uma barraquinha vende amuletos que duram a Turnê inteira."
   },
   "eventA": {
     "fan_letter": "Ela dá ânimo: +1 de Fôlego ({n} Medalhas da Turnê se o Fôlego estiver cheio)",
     "overtime": "Ensaiar: −1 de Fôlego, e {card} vale 1 ponto a mais",
     "vendor": "Comprar {item} por {n} Medalhas da Turnê",
     "wager": "Apostar {n} Medalhas da Turnê: receba {prize} se ganhar, perca-as se não",
-    "clearout": "Deixar {card}: ela sai do deck até o fim desta Turnê"
+    "clearout": "Deixar {card}: ela sai do deck até o fim desta Turnê",
+    "promoter": "Aceitar: ganhe {relic} e carregue {curse} até concluir este mapa",
+    "charm": "Comprar {relic} por {n} Medalhas da Turnê"
   },
   "eventB": {
     "fan_letter": "Ela inspira: +1 nova oferta para o Intervalo",
     "overtime": "Descansar: +{n} Medalhas da Turnê",
     "vendor": "Seguir em frente",
     "wager": "Recusar",
-    "clearout": "Levar tudo: +{n} Medalhas da Turnê"
+    "clearout": "Levar tudo: +{n} Medalhas da Turnê",
+    "promoter": "Recusar",
+    "charm": "Seguir em frente"
   },
   "toolName": {
     "stage_fright": "Medo de Palco",
@@ -429,5 +438,76 @@
     "use": "Usar",
     "on": "Em uso",
     "bag": "Itens"
+  },
+  "relicName": {
+    "fan_club": "Fã-clube",
+    "backstage_pass": "Passe de bastidores",
+    "second_wind": "Segundo fôlego",
+    "cheer_squad": "Torcida",
+    "heckler": "Vaia",
+    "stage_lights": "Luzes do palco",
+    "lucky_coin": "Moeda da sorte"
+  },
+  "relicDesc": {
+    "fan_club": "Cada partida vencida dá 10 Medalhas da Turnê a mais.",
+    "backstage_pass": "Tudo o que você compra custa 20% a menos.",
+    "second_wind": "Sua primeira derrota em cada mapa não custa Fôlego.",
+    "cheer_squad": "Seus Membros de custo 4 ou menos têm 1 Blade a mais.",
+    "heckler": "Todo oponente começa com 1 carta a menos na mão.",
+    "stage_lights": "+1 de Fôlego máximo e 1 de Fôlego agora mesmo.",
+    "lucky_coin": "+1 nova oferta agora e mais 1 a cada Intervalo."
+  },
+  "curseName": {
+    "sore_throat": "Dor de garganta",
+    "debt": "Dívida",
+    "stage_nerves": "Nervosismo de palco",
+    "short_pay": "Plateia vazia"
+  },
+  "curseDesc": {
+    "sore_throat": "Você começa toda partida com 1 carta a menos na mão.",
+    "debt": "Tudo o que você compra custa 25% a mais.",
+    "stage_nerves": "Todo oponente começa com 1 de Energia a mais.",
+    "short_pay": "Partidas vencidas dão 25% menos Medalhas da Turnê."
+  },
+  "spotName": {
+    "cpu_up": "Rivais mais fortes",
+    "low_stamina": "Fôlego curto",
+    "no_retry": "Chance única",
+    "pricey": "Preços altos",
+    "no_reroll": "Sem novas ofertas",
+    "strong_opp": "Rivais energizados"
+  },
+  "spotDesc": {
+    "cpu_up": "Todo oponente joga um nível acima.",
+    "low_stamina": "Comece com 1 de Fôlego a menos.",
+    "no_retry": "Perder para uma atração principal encerra sua Turnê.",
+    "pricey": "Tudo o que você compra custa 25% a mais.",
+    "no_reroll": "Nenhuma nova oferta no início nem no Intervalo.",
+    "strong_opp": "Todo oponente começa com 1 de Energia a mais."
+  },
+  "relics": {
+    "label": "Relíquias",
+    "curses": "Maldições",
+    "curseEnds": "Ela acaba quando este mapa for concluído.",
+    "choose": "Escolha 1 relíquia",
+    "chooseSub": "Um presente da atração principal. Ela fica com você até o fim desta Turnê.",
+    "got": "Nova relíquia: {name}",
+    "cursed": "Maldição: {name}",
+    "saved": "Segundo fôlego: nenhum Fôlego perdido"
+  },
+  "spotlight": {
+    "title": "Níveis de Holofote",
+    "sub": "Opcional. Cada nível deixa esta Turnê mais difícil, e cada partida vencida dá mais Medalhas da Turnê.",
+    "bonus": "+{n}%",
+    "total": "Medalhas da Turnê por partidas vencidas: +{n}%",
+    "none": "Nenhum nível escolhido.",
+    "label": "Holofote"
+  },
+  "sets": {
+    "label": "Bônus de unidade",
+    "chip": "{unit} {n}/{need}",
+    "on1": "+1 carta",
+    "on2": "+1 carta, +1 de Energia",
+    "tip": "{unit}: {n} Membros no seu deck. Com {a} ou mais, você começa toda partida com 1 carta a mais na mão. Com {b} ou mais, também com 1 de Energia a mais."
   }
 }

@@ -444,13 +444,13 @@ function tourApiStep(array $body, callable $step): array {
             if (tourRunSettle($run)) {
                 $dirty = true;
             }
-            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null]);
+            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0]);
             try {
                 $step($run);
             } catch (TourFail $e) {
                 throw new TourFail($e->tourCode, $run);
             }
-            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null])) {
+            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? [], $run['visit'] ?? null, $run['items'] ?? [], $run['armed'] ?? [], $run['mod_rerolls'] ?? 0, $run['deck']['main'] ?? [], $run['last_result'] ?? null, $run['relics'] ?? [], $run['curses'] ?? [], $run['stamina_max'] ?? 0])) {
                 $dirty = true;
             }
             return ['success' => true, 'run' => tourRunView($run)];
@@ -517,7 +517,7 @@ function apiTourModPick(array $body): array {
         if ($leg === null) {
             throw new TourFail('stage_mismatch');
         }
-        tourRunModPick($run, $leg, tourApiInt($body['card'] ?? null) ?? -99, tourApiInt($body['choice'] ?? null) ?? -1);
+        tourRunModPick($run, $leg, tourApiInt($body['card'] ?? null) ?? -99, tourApiInt($body['choice'] ?? null) ?? -1, tourApiInt($body['relic'] ?? null) ?? 0);
     });
 }
 

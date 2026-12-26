@@ -166,7 +166,7 @@ final class TourMetaTest extends TestCase
             tcgTourPostPayout($run);
             $this->assertSame('pending', $run['coins']['state'], 'Medals are owed although no Coins were earned');
             $this->assertSame(['amount' => 35, 'granted' => 0, 'balance' => null], $run['bank']);
-            $this->assertSame([['run_id' => $run['run_id'], 'discord_id' => $this->uid, 'amount' => 0, 'medals' => 35, 'seed' => '1C15NM77', 'status' => 'abandoned', 'stops_won' => 1]], $posts);
+            $this->assertSame([['run_id' => $run['run_id'], 'discord_id' => $this->uid, 'amount' => 0, 'medals' => 35, 'spot_pct' => 0, 'seed' => '1C15NM77', 'status' => 'abandoned', 'stops_won' => 1]], $posts);
             $this->assertSame(115, tcgTourMetaRow($this->uid)['balance']);
             $deliver = true;
             tcgTourPostPayout($run);
@@ -209,6 +209,13 @@ final class TourMetaTest extends TestCase
         $this->assertSame([true, 400, 1200], [$res['success'], $res['medals_granted'], $res['medals_balance']]);
         $res = $this->accountHost(['run_id' => $this->runId(), 'discord_id' => $this->uid, 'amount' => 0, 'medals' => -7]);
         $this->assertSame([0, 1200], [$res['medals_granted'], $res['medals_balance']]);
+        // A run on Spotlight levels may keep that many percent more, never more than twice the cap.
+        $res = tcgTourApplyPayout($this->runId(), $this->uid, 0, 100000, 45);
+        $this->assertSame([580, 1780], [$res['medals_granted'], $res['medals_balance']]);
+        $res = $this->accountHost(['run_id' => $this->runId(), 'discord_id' => $this->uid, 'amount' => 0, 'medals' => 999999, 'spot_pct' => 5000]);
+        $this->assertSame([800, 2580], [$res['medals_granted'], $res['medals_balance']]);
+        $res = $this->accountHost(['run_id' => $this->runId(), 'discord_id' => $this->uid, 'amount' => 0, 'medals' => 999999, 'spot_pct' => -40]);
+        $this->assertSame([400, 2980], [$res['medals_granted'], $res['medals_balance']]);
     }
 
     /** Item 5: a guest run keeps nothing, whatever it earned. */
