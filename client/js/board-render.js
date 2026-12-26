@@ -1350,6 +1350,9 @@ function renderStageSlots(prefix, stage, isMe, s, myId) {
       const ownerPid = isMe ? myId : oppPid;
       appendMemberStackedEnergyBadge(d, mbr, s?.players?.[ownerPid]);
       appendMemberStackedMembersBadge(d, mbr);
+      // A Member changed for one run keeps its badges on Stage.
+      const runBadges = mbr.tour_mods?.length ? window.tcgCardRunBadgesEl?.(mbr) : null;
+      if (runBadges) { runBadges.classList.add('tour-mods--stage'); d.appendChild(runBadges); }
       // Hover always previews the top Stage Member (stacked under-chips are visual-only).
       bindMyStageCardInspect(d, mbr, s, myId);
       if (!G.isSpectator && typeof bindBoardCardLongPressInspect === 'function') {

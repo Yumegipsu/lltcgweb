@@ -258,13 +258,17 @@ final class TourClientFixtureTest extends TestCase
         ], $codes, 'one fixture per failure code');
         // Every stage of a run and every kind of result is in at least one fixture.
         ksort($stages);
-        $this->assertSame(['done', 'draft', 'match', 'ready', 'route', 'shop'], array_keys($stages));
+        $this->assertSame(['done', 'draft', 'match', 'mod', 'ready', 'route', 'shop'], array_keys($stages));
         foreach (['sprint', 'head', 'encore', 'boss', 'rest'] as $kind) {
             $this->assertArrayHasKey($kind, $results, "a fixture whose last result is a $kind");
         }
-        foreach (['tour_route_pick', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave', 'tour_meta', 'tour_meta_buy'] as $name) {
+        foreach (['tour_route_pick', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave', 'tour_meta', 'tour_meta_buy',
+            'tour_state_backstage', 'tour_mod_reroll', 'tour_mod_pick'] as $name) {
             $this->assertTrue($this->fixture($name)['success'], $name);
         }
+        $this->assertCount(3, $this->fixture('tour_state_backstage')['run']['backstage']['offer']);
+        $this->assertSame(1, $this->fixture('tour_mod_reroll')['run']['backstage']['rolls']);
+        $this->assertSame([1, 1], [$this->fixture('tour_mod_pick')['run']['leg'], count($this->fixture('tour_mod_pick')['run']['mods'])]);
         $this->assertSame('rest', $this->fixture('tour_route_pick_rest')['run']['last_result']['kind']);
         $this->assertSame(['card0'], $this->fixture('tour_shop_buy_card')['run']['shop']['bought']);
         $this->assertSame(['stamina'], $this->fixture('tour_shop_buy_stamina')['run']['shop']['bought']);

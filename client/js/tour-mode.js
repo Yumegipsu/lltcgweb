@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 2;
+  const PACK_VERSION = 3;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -118,6 +118,8 @@
   let metaUi = { state: 'idle', data: null, code: '' };
   let metaSeq = 0;
   let lastMapKey = '';
+  /** The change being chosen at the Intermission: { runId, leg, rolls, card, choice }. */
+  let modUi = null;
 
   const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss'];
   const MAP_ROW_PX = 88;
@@ -131,6 +133,11 @@
     shop: 'M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 9c-2.21 0-4-1.79-4-4h2c0 1.1.9 2 2 2s2-.9 2-2h2c0 2.21-1.79 4-4 4z',
     rest: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
   };
+
+  /** The game's own icon for each kind of card change (icons/), the Hearts by colour, and each badge's glow. */
+  const MOD_ICONS = { blade: 'icon_blade.png', heart: '', discount: 'icon_energy.png', score: 'sp_score.png', easier: '' };
+  const MOD_HEARTS = { pink: 'heart01.png', red: 'heart02.png', yellow: 'heart03.png', green: 'heart04.png', blue: 'heart05.png', purple: 'heart06.png', any: 'heart00.png' };
+  const MOD_COLORS = { pink: '#ff7eb6', red: '#ff5a5a', yellow: '#ffd23f', green: '#4cd97b', blue: '#4aa8ff', purple: '#b47cff', any: '#d5dbe6' };
 
   const $ = (id) => document.getElementById(id);
   const G = () => global.G;
@@ -477,6 +484,7 @@
       case 'medals_short': return tx(['error', 'medalsShort']);
       case 'replace_invalid': return tx(['error', 'replaceInvalid']);
       case 'upgrade_maxed': return tx(['error', 'upgradeMaxed']);
+      case 'pick_invalid': return view === 'backstage' ? tx(['error', 'pickInvalid']) : tx(['error', 'generic']);
       case 'sign_in_required': return tx(['meta', 'signIn']);
       case 'network': return tx(['error', 'network']);
       case 'busy': return tx(['error', 'busy']);
@@ -596,10 +604,83 @@
     return '<button type="button" class="tour-cardbtn' + (o.cls ? ' ' + o.cls : '') + '" data-tour-act="card" data-tour-card="' + esc(no) + '"'
       + ' aria-label="' + esc(tx(['draft', 'details']) + ': ' + name) + '">'
       + faceHtml(no)
+      + (o.mods && o.mods.length ? modBadgesHtml(o.mods) : '')
       + (o.badge ? '<span class="tour-badge">' + esc(o.badge) + '</span>' : '')
       + (o.count > 1 ? '<span class="tour-count" aria-hidden="true">×' + o.count + '</span>' : '')
       + (o.withName ? '<span class="tour-cardname">' + esc(name) + '</span>' : '')
       + '</button>';
+  }
+
+  // ── Card changes (made at the Intermission, for this Tour only) ──
+
+  function modColor(m) {
+    const c = String(m && m.color || '');
+    return c === 'gray' ? 'any' : c;
+  }
+
+  /** "+1 Blade", "Costs 2 less", ... */
+  function modText(m) {
+    if (!m) return '';
+    const color = modColor(m);
+    return tx(['mod', String(m.type || '')], { n: Math.max(1, Number(m.value) || 1), color: color ? tx(['color', color]) : '' });
+  }
+
+  function modShort(m) {
+    const n = Math.max(1, Number(m && m.value) || 1);
+    return (m.type === 'discount' || m.type === 'easier' ? '\u2212' : '+') + n;
+  }
+
+  /** One glowing badge: the drawn icon of the change and its amount. */
+  function modBadgeHtml(m) {
+    const type = String(m && m.type || '');
+    if (!(type in MOD_ICONS)) return '';
+    const tint = MOD_COLORS[modColor(m)] || '';
+    return '<span class="tour-mod is-' + esc(type) + '"' + (tint ? ' style="--tour-mod-c:' + tint + '"' : '') + ' aria-hidden="true">'
+      + '<img class="tour-mod-ico" src="icons/' + (MOD_ICONS[type] || MOD_HEARTS[modColor(m)] || MOD_HEARTS.any) + '" alt="" decoding="async">'
+      + '<span class="tour-mod-n">' + modShort(m) + '</span></span>';
+  }
+
+  /** The badges of a card's changes, read out as one sentence. */
+  function modBadgesHtml(mods, cls) {
+    const list = (Array.isArray(mods) ? mods : []).filter((m) => m && (String(m.type || '') in MOD_ICONS));
+    if (!list.length) return '';
+    const said = packReady() ? tx(['intermission', 'modsAria'], { list: list.map(modText).join(', ') }) : '';
+    return '<span class="tour-mods' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + esc(said) + '" title="' + esc(said) + '">'
+      + list.map(modBadgeHtml).join('') + '</span>';
+  }
+
+  /** The changes this Tour has made to the deck card at a position. */
+  function modsAt(index) {
+    return (run && Array.isArray(run.mods) ? run.mods : []).filter((m) => m && Number(m.index) === index);
+  }
+
+  /** For the match board: the badges of a card that carries Tour changes, or null. */
+  function cardBadgesEl(card) {
+    const mods = card && Array.isArray(card.tour_mods) ? card.tour_mods : null;
+    if (!mods || !mods.length) return null;
+    const html = modBadgesHtml(mods, 'tour-mods--board');
+    if (!html) return null;
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    return box.firstChild;
+  }
+
+  /** For the card details panel of a match: one line per change, under the card's numbers. */
+  function fillCardMods(prefix, card) {
+    const stats = $(prefix + '-stats');
+    if (!stats || !stats.parentNode) return;
+    const id = prefix + '-tour-mods';
+    let box = $(id);
+    const mods = card && Array.isArray(card.tour_mods) ? card.tour_mods.filter((m) => m && (String(m.type || '') in MOD_ICONS)) : [];
+    if (!mods.length || !packReady()) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = id;
+      box.className = 'tour-modlines';
+      stats.parentNode.insertBefore(box, stats.nextSibling);
+    }
+    box.innerHTML = '<span class="tour-modlines-h">' + esc(tx(['intermission', 'modsLabel'])) + '</span>'
+      + mods.map((m) => '<span class="tour-modline">' + modBadgeHtml(m) + '<span>' + esc(modText(m)) + '</span></span>').join('');
   }
 
   function openCard(no) {
@@ -1025,6 +1106,7 @@
       + '<li>' + esc(tx(['home', 'how2'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how3'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how4'])) + '</li>'
+      + '<li>' + esc(tx(['home', 'how6'], { n: 3 })) + '</li>'
       + '<li>' + esc(tx(['home', 'how5'])) + '</li>'
       + '</ol></section>'
       + (signedIn() ? '' : '<p class="tour-note">' + esc(tx(['home', 'guestNote'])) + '</p>')
@@ -1179,7 +1261,8 @@
     if (hasMap) {
       middle = '<section class="tour-card tour-mapbox">'
         + '<div class="tour-map-head"><h3 class="tour-h3">' + esc(choosing ? tx(['map', 'choose']) : tx(['map', 'title'])) + '</h3>'
-        + '<span class="tour-stop-num">' + esc(tx(['map', 'progress'], { n: stopNumber(run), total: Number(run.total) || mapLayers().length })) + '</span></div>'
+        + '<span class="tour-stop-num">' + (legsTotal() > 1 ? esc(tx(['map', 'leg'], { n: legNumber(), total: legsTotal() })) + ' \u00b7 ' : '')
+        + esc(tx(['map', 'progress'], { n: stopNumber(run), total: Number(run.total) || mapLayers().length })) + '</span></div>'
         + mapHtml(true)
         + '</section>'
         + (choosing ? routePreviewHtml() : '')
@@ -1207,6 +1290,127 @@
 
   function deckMain() {
     return run && run.deck && Array.isArray(run.deck.main) ? run.deck.main : [];
+  }
+
+  /** The map the run is on (1 = the first) and how many maps it plays. */
+  function legNumber() {
+    return (run ? Math.max(0, Number(run.leg) || 0) : 0) + 1;
+  }
+
+  function legsTotal() {
+    return run ? Math.max(1, Number(run.legs) || 1) : 1;
+  }
+
+  // ── Intermission (between two maps) ──────────────────
+
+  function modOffer() {
+    const b = run && run.backstage;
+    return b && Array.isArray(b.offer) ? b.offer : [];
+  }
+
+  function modChosen() {
+    if (!modUi || modUi.card == null) return null;
+    const row = modOffer()[modUi.card];
+    const mod = row && Array.isArray(row.mods) ? row.mods[modUi.choice] : null;
+    return mod ? { row, mod } : null;
+  }
+
+  function renderBackstage() {
+    wantCatalog();
+    const b = run.backstage;
+    const rolls = Number(b.rolls) || 0;
+    if (!modUi || modUi.runId !== run.run_id || modUi.leg !== b.leg || modUi.rolls !== rolls) {
+      modUi = { runId: run.run_id, leg: b.leg, rolls, card: null, choice: null };
+    }
+    const offer = modOffer();
+    const rerolls = Math.max(0, Number(b.rerolls) || 0);
+    let gains = '';
+    if (Number(b.stamina_delta) > 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainStamina'])) + '</li>';
+    if (Number(b.medals_delta) > 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainMedals'], { n: Number(b.medals_delta) })) + '</li>';
+    gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainReroll'])) + '</li>';
+    let cards = '';
+    offer.forEach((row, i) => {
+      const no = row.no;
+      const name = cardName(no);
+      const had = modsAt(Number(row.index));
+      let picks = '';
+      (Array.isArray(row.mods) ? row.mods : []).forEach((m, j) => {
+        const on = modUi.card === i && modUi.choice === j;
+        picks += '<button type="button" class="tour-modpick' + (on ? ' is-on' : '') + '" data-tour-act="mod-choose" data-tour-i="' + i + '" data-tour-j="' + j + '"'
+          + ' data-tour-lock aria-pressed="' + (on ? 'true' : 'false') + '">'
+          + modBadgeHtml(m) + '<span class="tour-modpick-text">' + esc(modText(m)) + '</span></button>';
+      });
+      cards += '<div class="tour-modcard' + (cardIsLive(no) ? ' is-live' : '') + (modUi.card === i ? ' is-on' : '') + '">'
+        + cardBtnHtml(no, { mods: had, cls: 'tour-modcard-face' })
+        + '<span class="tour-modcard-name">' + esc(name) + '</span>'
+        + '<div class="tour-modpicks" role="group" aria-label="' + esc(name) + '">' + picks + '</div>'
+        + '</div>';
+    });
+    const body = offer.length
+      ? '<div class="tour-modcards">' + cards + '</div>'
+        + (modChosen() ? '' : '<p class="tour-hint tour-hint--center">' + esc(tx(['intermission', 'hint'])) + '</p>')
+      : '<p class="tour-hint tour-hint--center">' + esc(tx(['intermission', 'none'])) + '</p>';
+    return '<div class="tour-view tour-view--backstage">'
+      + '<div class="tour-head tour-head--plain"><h2 class="tour-title" tabindex="-1">' + esc(tx(['intermission', 'title'])) + '</h2></div>'
+      + '<p class="tour-tagline">' + esc(tx(['intermission', 'sub'], { n: (Number(b.leg) || 0) + 1, total: legsTotal() })) + '</p>'
+      + '<section class="tour-card tour-status"><ul class="tour-gains">' + gains + '</ul>' + hudHtml(false) + '</section>'
+      + '<section class="tour-card tour-modbox">'
+      + '<h3 class="tour-h3">' + esc(tx(['intermission', 'choose'])) + '</h3>'
+      + '<p class="tour-note">' + esc(tx(['intermission', 'chooseSub'])) + '</p>'
+      + body
+      + '<p class="tour-modreroll">' + btnHtml(rerolls > 0 ? tx(['intermission', 'reroll'], { n: rerolls }) : tx(['intermission', 'rerollNone']),
+        'mod-reroll', 'ghost', rerolls > 0 && offer.length ? '' : ' data-tour-off disabled') + '</p>'
+      + '</section>'
+      + '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="mod-skip" data-tour-lock>'
+      + esc(tx(['intermission', 'skip'])) + '</button></p>'
+      + '<div class="tour-bar">'
+      + btnHtml(tx(['route', 'viewDeck']), 'deck', 'ghost')
+      + btnHtml(tx(['intermission', 'apply']), 'mod-apply', 'primary', modChosen() ? '' : ' data-tour-off disabled')
+      + '</div>'
+      + '</div>';
+  }
+
+  function modChoose(i, j) {
+    if (busy || view !== 'backstage' || !modUi) return;
+    const row = modOffer()[i];
+    if (!row || !Array.isArray(row.mods) || !row.mods[j]) return;
+    modUi.card = i;
+    modUi.choice = j;
+    render();
+  }
+
+  /** Apply the chosen change (or none) and move on to the next map. */
+  async function modPick(skip) {
+    if (busy || view !== 'backstage' || !run || !run.backstage || !modUi) return;
+    const picked = skip ? null : modChosen();
+    if (!skip && !picked) return;
+    const body = { leg: run.backstage.leg, card: skip ? -1 : modUi.card, choice: skip ? 0 : modUi.choice };
+    const said = picked ? tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) }) : '';
+    setBusy(true);
+    try {
+      closeSheet();
+      const res = await call('tour_mod_pick', body);
+      modUi = null;
+      if (!res.ok) { await recover(res); return; }
+      if (said) notifyOk(said, 3600);
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function modReroll() {
+    if (busy || view !== 'backstage' || !run || !run.backstage) return;
+    if ((Number(run.backstage.rerolls) || 0) <= 0) return;
+    setBusy(true);
+    try {
+      const res = await call('tour_mod_reroll', { leg: run.backstage.leg });
+      modUi = null;
+      if (!res.ok) { await recover(res); return; }
+      if (tourActive()) showRunView();
+    } finally {
+      setBusy(false);
+    }
   }
 
   /**
@@ -1683,6 +1887,7 @@
     if (run.status !== 'active' || run.stage === 'done') return 'summary';
     if (run.stage === 'draft' && run.draft && Array.isArray(run.draft.offer)) return 'draft';
     if (run.stage === 'shop' && run.shop) return 'shop';
+    if (run.stage === 'mod' && run.backstage) return 'backstage';
     return 'route';
   }
 
@@ -1713,10 +1918,11 @@
     if (!root || !packReady()) return;
     clearSummaryTimer();
     // A run screen is never painted without a run view.
-    if ((view === 'route' || view === 'draft' || view === 'shop' || view === 'summary') && !run) view = pointer ? 'error' : 'home';
+    if ((view === 'route' || view === 'draft' || view === 'shop' || view === 'backstage' || view === 'summary') && !run) view = pointer ? 'error' : 'home';
     if (view === 'draft' && !(run.draft && Array.isArray(run.draft.offer))) view = viewForRun();
     if (view === 'shop' && !run.shop) view = viewForRun();
-    if (view !== 'draft' && view !== 'route' && view !== 'shop') closeSheet();
+    if (view === 'backstage' && !run.backstage) view = viewForRun();
+    if (view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage') closeSheet();
     let html;
     try {
       switch (view) {
@@ -1726,6 +1932,7 @@
         case 'route': html = renderRoute(); break;
         case 'draft': html = renderDraft(); break;
         case 'shop': html = renderShop(); break;
+        case 'backstage': html = renderBackstage(); break;
         case 'meta': html = renderMeta(); break;
         case 'summary': html = renderSummary(); break;
         default: view = 'home'; html = renderHome(); break;
@@ -1792,11 +1999,14 @@
     (run && run.swaps || []).forEach((sw) => { if (sw && sw.in) drafted[sw.in] = true; });
     const counts = {};
     const order = [];
-    main.forEach((no) => {
-      if (!counts[no]) { counts[no] = 0; order.push(no); }
-      counts[no]++;
+    // A copy this Tour has changed is its own tile, with its badges.
+    main.forEach((no, i) => {
+      const mods = modsAt(i);
+      const key = no + (mods.length ? '|' + i : '');
+      if (!counts[key]) { counts[key] = { no, n: 0, mods }; order.push(key); }
+      counts[key].n++;
     });
-    const rows = order.map((no) => ({ no, count: counts[no], fresh: !!drafted[no] }));
+    const rows = order.map((key) => ({ no: counts[key].no, count: counts[key].n, mods: counts[key].mods, fresh: !!drafted[counts[key].no] }));
     rows.sort((a, b) => (a.fresh === b.fresh ? 0 : (a.fresh ? -1 : 1)));
     const lives = rows.filter((r) => cardIsLive(r.no));
     const members = rows.filter((r) => !cardIsLive(r.no));
@@ -1813,7 +2023,7 @@
       title = tx(['deck', 'title']);
       const g = deckGroups();
       const grid = (rows, live) => '<div class="tour-grid' + (live ? ' tour-grid--live' : '') + '">' + rows.map((r) => cardBtnHtml(r.no, {
-        count: r.count, badge: r.fresh ? tx(['deck', 'newBadge']) : '',
+        count: r.count, badge: r.fresh ? tx(['deck', 'newBadge']) : '', mods: r.mods,
       })).join('') + '</div>';
       if (!catalogLoaded()) {
         // Without the catalog a Member cannot be told from a Live: one plain list until it arrives.
@@ -2573,7 +2783,7 @@
       cls = won ? 'is-win' : 'is-lose';
       let title;
       if (result.kind === 'encore') title = won ? tx(['result', 'encoreWinTitle']) : tx(['result', 'encoreLoseTitle']);
-      else if (won && result.kind === 'boss') title = tx(['summary', 'clearedTitle']);
+      else if (won && result.kind === 'boss') title = run && run.stage === 'mod' ? tx(['result', 'mapClearedTitle']) : tx(['summary', 'clearedTitle']);
       else title = won ? tx(['result', 'winTitle']) : tx(['result', 'loseTitle']);
       const lost = !!(lr && Number(lr.stamina_delta) < 0);
       const left = run ? Number(run.stamina) || 0 : 0;
@@ -2585,6 +2795,7 @@
       else if (run.stage === 'draft') next = tx(['result', 'toDraft']);
       else if (run.stage === 'route') next = tx(['result', 'toRoute']);
       else if (run.stage === 'shop') next = tx(['result', 'toShop']);
+      else if (run.stage === 'mod') next = tx(['result', 'toIntermission']);
       body = '<h3 class="tour-result-title" id="tour-result-title">' + esc(title) + '</h3>';
       if (run) {
         body += '<p class="tour-result-stamina">' + heartsHtml(left, run.stamina_max, lost)
@@ -2939,6 +3150,10 @@
         if (run) showRunView();
         else { view = 'home'; render(); }
         break;
+      case 'mod-choose': modChoose(Number(btn.getAttribute('data-tour-i')), Number(btn.getAttribute('data-tour-j'))); break;
+      case 'mod-apply': void modPick(false); break;
+      case 'mod-skip': void modPick(true); break;
+      case 'mod-reroll': void modReroll(); break;
       case 'offer': pickOffer(Number(btn.getAttribute('data-tour-i'))); break;
       case 'change': if (!busy) openSheet('out'); break;
       case 'out': pickOut(Number(btn.getAttribute('data-tour-i'))); break;
@@ -3053,6 +3268,10 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  // The match board asks for these by name, so the page itself holds no Tour logic.
+  global.tcgCardRunBadgesEl = cardBadgesEl;
+  global.tcgFillCardRunMods = fillCardMods;
 
   global.TourMode = {
     open,

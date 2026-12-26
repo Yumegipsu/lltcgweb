@@ -48,6 +48,15 @@ const TOUR_COIN_DAY_CAP = 600;
 /** Tour Medals a rest stop gives instead when Stamina is already full. */
 const TOUR_REST_MEDALS = 20;
 
+/** Backstage (between two maps): Tour Medals given, and how many cards and changes are offered. */
+const TOUR_BACKSTAGE_MEDALS = 30;
+const TOUR_MOD_OFFER_CARDS = 3;
+const TOUR_MOD_OFFER_CHOICES = 2;
+/** Changes one card can carry, and rerolls a run starts with (one more for every map cleared). */
+const TOUR_MOD_MAX_PER_CARD = 2;
+const TOUR_MOD_REROLLS = 1;
+const TOUR_MOD_HEART_COLORS = ['pink', 'red', 'yellow', 'green', 'blue', 'purple'];
+
 /** A room lost within this many seconds of its start is rebuilt with the same opening. */
 const TOUR_VOID_SAME_OPENING_SEC = 600;
 
@@ -76,6 +85,24 @@ function tourCardMap(): array {
         $map = tcgBuildCardMap(tcgLoadCardsData());
     }
     return $map;
+}
+
+/** Maps a new run plays (TOUR_MAPS; TCG_TOUR_MAPS=1..3 overrides it for tests and local play). */
+function tourMapCount(): int {
+    $env = getenv('TCG_TOUR_MAPS');
+    if (is_string($env) && preg_match('/^[1-9]$/', trim($env))) {
+        return min(TOUR_MAPS, intval(trim($env)));
+    }
+    return TOUR_MAPS;
+}
+
+/** The map the run is on (0 = the first) and how many it plays. A run from before maps has one. */
+function tourRunLeg(array $run): int {
+    return max(0, intval($run['leg'] ?? 0));
+}
+
+function tourRunLegs(array $run): int {
+    return max(1, intval($run['legs'] ?? 1));
 }
 
 /** A fresh Coins block of a run. */
@@ -239,8 +266,19 @@ function tourRunNew(array $body): array {
     $plan = tourPlanBuild($seed, $pool, $cardsData);
     // Every card the run will ever put on the table must exist in the catalog now. Otherwise the run
     // would be created and then fail when its match is built.
-    if (tourPlanMissingCards($plan, tcgBuildCardMap($cardsData))) {
+    $catalog = tcgBuildCardMap($cardsData);
+    if (tourPlanMissingCards($plan, $catalog)) {
         throw new TourFail('tour_unavailable');
+    }
+    // The later maps are planned now too and kept in the run, so a run never depends on a later build.
+    $legs = tourMapCount();
+    $later = [];
+    for ($m = 1; $m < $legs; $m++) {
+        $next = tourPlanBuild($seed, $pool, $cardsData, null, $m);
+        if (tourPlanMissingCards($next, $catalog)) {
+            throw new TourFail('tour_unavailable');
+        }
+        $later[] = $next['layers'];
     }
 
     require_once __DIR__ . '/TourMatchSetup.php';
@@ -279,6 +317,12 @@ function tourRunNew(array $body): array {
         'perks' => [],
         'meta' => $meta,
         'shop' => null,
+        'leg' => 0,
+        'legs' => $legs,
+        'later' => $later,
+        'mods' => [],
+        'mod_rerolls' => TOUR_MOD_REROLLS,
+        'mod' => null,
         'created_at' => $now,
         'updated_at' => $now,
     ];
@@ -331,9 +375,13 @@ function tourRunView(array $run): array {
     $stage = (string)($run['stage'] ?? 'ready');
     $planStops = array_values($run['plan']['stops'] ?? []);
 
+    $leg = tourRunLeg($run);
     $byStop = [];
     foreach ($run['results'] ?? [] as $res) {
-        $byStop[intval($res['stop'] ?? -1)][] = $res;
+        // Stops are numbered per map: only this map's results belong on its rows.
+        if (intval($res['leg'] ?? 0) === $leg) {
+            $byStop[intval($res['stop'] ?? -1)][] = $res;
+        }
     }
 
     $stops = [];
@@ -538,6 +586,11 @@ function tourRunView(array $run): array {
         'attempt' => intval($run['attempt'] ?? 0),
         'stage' => $stage,
         'total' => count($planStops),
+        'leg' => $leg,
+        'legs' => tourRunLegs($run),
+        'mods' => tourRunModsView($run),
+        'mod_rerolls' => max(0, intval($run['mod_rerolls'] ?? 0)),
+        'backstage' => tourRunBackstageView($run),
         'stops' => $stops,
         'map' => ['layers' => $map],
         'route' => ($active && $stage === 'route') ? ['stop' => $stopNow, 'options' => $options] : null,
@@ -697,6 +750,7 @@ function tourRunDeliverOwed(string $uid, string $exceptRunId = '', int $max = 2)
 function tourRunApplyResult(array &$run, array $result): void {
     $stop = intval($result['stop']);
     $won = !empty($result['won']);
+    $result['leg'] = tourRunLeg($run);
     $run['results'][] = $result;
     $run['room'] = null;
     $staminaDelta = 0;
@@ -709,8 +763,13 @@ function tourRunApplyResult(array &$run, array $result): void {
         $run['coins']['earned'] = intval($run['coins']['earned'] ?? 0) + $coinsDelta;
         $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + $medalsDelta;
         if ($stop >= tourRunLastStop($run)) {
-            $run['status'] = 'cleared';
-            $run['stage'] = 'done';
+            if (tourRunLeg($run) < tourRunLegs($run) - 1) {
+                // A map is cleared and another follows: Backstage first.
+                tourRunBackstageOpen($run);
+            } else {
+                $run['status'] = 'cleared';
+                $run['stage'] = 'done';
+            }
         } else {
             $run['stage'] = 'draft';
         }
@@ -731,6 +790,7 @@ function tourRunApplyResult(array &$run, array $result): void {
     }
     $run['last_result'] = [
         'stop' => $stop,
+        'leg' => intval($result['leg']),
         'kind' => (string)($result['kind'] ?? ''),
         'won' => $won,
         'stamina_delta' => $staminaDelta,
@@ -1031,6 +1091,274 @@ function tourRunSwapIn(array &$run, int $stop, string $in, int $replaceIndex, ar
     }
     $run['deck']['main'] = $main;
     $run['swaps'][] = ['stop' => $stop, 'in' => $in, 'out' => $out, 'index' => $replaceIndex];
+    // The changes made to a card leave the deck with it.
+    $run['mods'] = array_values(array_filter(
+        is_array($run['mods'] ?? null) ? $run['mods'] : [],
+        static fn($m): bool => is_array($m) && intval($m['index'] ?? -1) !== $replaceIndex
+    ));
+}
+
+/** The changes the run has made to its cards, as the client may see them. */
+function tourRunModsView(array $run): array {
+    $out = [];
+    foreach (is_array($run['mods'] ?? null) ? $run['mods'] : [] as $m) {
+        if (!is_array($m)) {
+            continue;
+        }
+        $out[] = [
+            'index' => intval($m['index'] ?? -1),
+            'no' => (string)($m['no'] ?? ''),
+            'type' => (string)($m['type'] ?? ''),
+            'value' => intval($m['value'] ?? 0),
+            'color' => (string)($m['color'] ?? ''),
+        ];
+    }
+    return $out;
+}
+
+/** The changes already made to the deck card at $index. */
+function tourRunModsAt(array $run, int $index): array {
+    return array_values(array_filter(
+        is_array($run['mods'] ?? null) ? $run['mods'] : [],
+        static fn($m): bool => is_array($m) && intval($m['index'] ?? -1) === $index
+    ));
+}
+
+/**
+ * Every change that could be offered for one deck card: a Member can gain a Blade, a Heart or cost
+ * less; a Live can score more or need one Heart less. A kind of change the card already has is not
+ * offered again. Colours and amounts are drawn by the caller.
+ *
+ * @param array<int,string> $have kinds of change the card already carries
+ * @return array<int,string>
+ */
+function tourModKindsFor(array $card, array $have): array {
+    $kinds = [];
+    if (tourCardIsMember($card)) {
+        $kinds = ['blade', 'heart'];
+        if (intval($card['cost'] ?? 0) >= 2) {
+            $kinds[] = 'discount';
+        }
+    } elseif (tourCardIsLive($card)) {
+        $kinds = ['score'];
+        $need = 0;
+        foreach (is_array($card['required_hearts'] ?? null) ? $card['required_hearts'] : [] as $h) {
+            $need += intval($h['count'] ?? 0);
+        }
+        if ($need >= 2) {
+            $kinds[] = 'easier';
+        }
+    }
+    return array_values(array_diff($kinds, $have));
+}
+
+/**
+ * The cards and changes Backstage offers (stream "mod:<map>:<roll>" of the run code, so the same run
+ * and the same choices always see the same offer): two Members and one Live of the deck where it
+ * has them, each a different card that can still take a change, with two changes to choose from.
+ *
+ * @return array<int,array{index:int, no:string, mods:array<int,array{type:string, value:int, color:string}>}>
+ */
+function tourRunModRoll(array $run, int $roll): array {
+    $seed = (string)($run['seed'] ?? '');
+    $stream = 'mod:' . tourRunLeg($run) . ':' . $roll;
+    $c = 0;
+    $cardMap = tourCardMap();
+    $main = array_values(array_map('strval', $run['deck']['main'] ?? []));
+
+    // Heart colours worth adding: the ones the deck's own Lives ask for.
+    $colors = [];
+    foreach ($main as $no) {
+        $card = $cardMap[$no] ?? null;
+        if (!tourCardIsLive($card)) {
+            continue;
+        }
+        foreach (is_array($card['required_hearts'] ?? null) ? $card['required_hearts'] : [] as $h) {
+            $col = (string)($h['color'] ?? '');
+            if (in_array($col, TOUR_MOD_HEART_COLORS, true)) {
+                $colors[$col] = true;
+            }
+        }
+    }
+    $colors = array_values(array_intersect(TOUR_MOD_HEART_COLORS, array_keys($colors))) ?: TOUR_MOD_HEART_COLORS;
+
+    $pools = ['member' => [], 'live' => []];
+    foreach ($main as $idx => $no) {
+        $card = $cardMap[$no] ?? null;
+        if ($card === null) {
+            continue;
+        }
+        $have = array_map(static fn(array $m): string => (string)($m['type'] ?? ''), tourRunModsAt($run, $idx));
+        if (count($have) >= TOUR_MOD_MAX_PER_CARD || !tourModKindsFor($card, $have)) {
+            continue;
+        }
+        $pools[tourCardIsLive($card) ? 'live' : 'member'][] = $idx;
+    }
+    tcgRngShuffle($pools['member'], $seed, $stream, $c);
+    tcgRngShuffle($pools['live'], $seed, $stream, $c);
+    $picked = [];
+    $seen = [];
+    $take = static function (array $from, int $count) use (&$picked, &$seen, $main): void {
+        foreach ($from as $idx) {
+            if ($count <= 0 || count($picked) >= TOUR_MOD_OFFER_CARDS) {
+                return;
+            }
+            $id = tcgDeckCopyIdentity($main[$idx]);
+            // A card that already carries a change is its own choice, apart from its plain copies.
+            if (isset($seen[$id]) || in_array($idx, $picked, true)) {
+                continue;
+            }
+            $seen[$id] = true;
+            $picked[] = $idx;
+            $count--;
+        }
+    };
+    $take($pools['member'], TOUR_MOD_OFFER_CARDS - 1);
+    $take($pools['live'], 1);
+    $take($pools['member'], TOUR_MOD_OFFER_CARDS);
+    $take($pools['live'], TOUR_MOD_OFFER_CARDS);
+
+    $offer = [];
+    foreach ($picked as $idx) {
+        $card = $cardMap[$main[$idx]];
+        $have = array_map(static fn(array $m): string => (string)($m['type'] ?? ''), tourRunModsAt($run, $idx));
+        $kinds = tourModKindsFor($card, $have);
+        tcgRngShuffle($kinds, $seed, $stream, $c);
+        $mods = [];
+        foreach (array_slice($kinds, 0, TOUR_MOD_OFFER_CHOICES) as $kind) {
+            $mod = ['type' => $kind, 'value' => 1, 'color' => ''];
+            if ($kind === 'heart') {
+                $mod['color'] = $colors[tcgRngDraw($seed, $stream, $c, count($colors))];
+            } elseif ($kind === 'discount') {
+                // One time in four a Member costing 4 or more gets the bigger discount.
+                $big = tcgRngDraw($seed, $stream, $c, 4) === 0;
+                $mod['value'] = ($big && intval($card['cost'] ?? 0) >= 4) ? 2 : 1;
+            } elseif ($kind === 'easier') {
+                $need = [];
+                foreach ($card['required_hearts'] as $h) {
+                    if (intval($h['count'] ?? 0) > 0) {
+                        $need[] = (string)($h['color'] ?? '');
+                    }
+                }
+                $mod['color'] = $need[tcgRngDraw($seed, $stream, $c, count($need))];
+            }
+            $mods[] = $mod;
+        }
+        $offer[] = ['index' => $idx, 'no' => $main[$idx], 'mods' => $mods];
+    }
+    return $offer;
+}
+
+/**
+ * A map is cleared and another follows: the run goes Backstage. It gets 1 Stamina back (when not
+ * full), some Tour Medals and one more reroll, and is offered one change to a card of its deck.
+ */
+function tourRunBackstageOpen(array &$run): void {
+    $staminaDelta = 0;
+    if (intval($run['stamina'] ?? 0) < intval($run['stamina_max'] ?? TOUR_STAMINA)) {
+        $run['stamina'] = intval($run['stamina'] ?? 0) + 1;
+        $staminaDelta = 1;
+    }
+    $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + TOUR_BACKSTAGE_MEDALS;
+    $run['mod_rerolls'] = max(0, intval($run['mod_rerolls'] ?? 0)) + 1;
+    $run['stage'] = 'mod';
+    $run['mod'] = [
+        'leg' => tourRunLeg($run),
+        'rolls' => 0,
+        'stamina_delta' => $staminaDelta,
+        'medals_delta' => TOUR_BACKSTAGE_MEDALS,
+        'offer' => tourRunModRoll($run, 0),
+    ];
+}
+
+/** What Backstage offers right now, or null when the run is not there. */
+function tourRunBackstageView(array $run): ?array {
+    $mod = $run['mod'] ?? null;
+    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'mod' || !is_array($mod)) {
+        return null;
+    }
+    $offer = [];
+    foreach (is_array($mod['offer'] ?? null) ? $mod['offer'] : [] as $row) {
+        $mods = [];
+        foreach ($row['mods'] ?? [] as $m) {
+            $mods[] = ['type' => (string)($m['type'] ?? ''), 'value' => intval($m['value'] ?? 0), 'color' => (string)($m['color'] ?? '')];
+        }
+        $offer[] = ['index' => intval($row['index'] ?? -1), 'no' => (string)($row['no'] ?? ''), 'mods' => $mods];
+    }
+    return [
+        'leg' => intval($mod['leg'] ?? 0),
+        'rolls' => intval($mod['rolls'] ?? 0),
+        'rerolls' => max(0, intval($run['mod_rerolls'] ?? 0)),
+        'stamina_delta' => intval($mod['stamina_delta'] ?? 0),
+        'medals_delta' => intval($mod['medals_delta'] ?? 0),
+        'offer' => $offer,
+    ];
+}
+
+/** True when the run stands Backstage after map $leg. @throws TourFail stage_mismatch otherwise */
+function tourRunBackstageCheck(array $run, int $leg): void {
+    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'mod' || $leg !== tourRunLeg($run) || !is_array($run['mod'] ?? null)) {
+        throw new TourFail('stage_mismatch');
+    }
+}
+
+/**
+ * Take one of the offered changes ($card = position in the offer, $choice = which of its changes),
+ * or none with $card = -1, and start the next map. A request for a map the run has already left
+ * changes nothing and does not fail.
+ *
+ * @throws TourFail stage_mismatch, pick_invalid
+ */
+function tourRunModPick(array &$run, int $leg, int $card, int $choice): void {
+    if ($leg >= 0 && $leg < tourRunLeg($run)) {
+        return;
+    }
+    tourRunBackstageCheck($run, $leg);
+    if ($card !== -1) {
+        $row = $run['mod']['offer'][$card] ?? null;
+        $mod = is_array($row) ? ($row['mods'][$choice] ?? null) : null;
+        $index = is_array($row) ? intval($row['index'] ?? -1) : -1;
+        if (!is_array($mod) || (string)($run['deck']['main'][$index] ?? '') !== (string)($row['no'] ?? '')) {
+            throw new TourFail('pick_invalid');
+        }
+        $run['mods'][] = [
+            'index' => $index,
+            'no' => (string)$row['no'],
+            'type' => (string)$mod['type'],
+            'value' => intval($mod['value']),
+            'color' => (string)($mod['color'] ?? ''),
+            'leg' => $leg,
+        ];
+    }
+    // The next map: its plan was made with the run. Stops are numbered from 0 again.
+    $layers = array_shift($run['later']);
+    if (!is_array($layers) || !$layers) {
+        throw new TourFail('tour_unavailable');
+    }
+    $run['leg'] = $leg + 1;
+    $run['plan'] = [
+        'layers' => $layers,
+        'stops' => array_map(static fn(int $i): array => ['index' => $i, 'kind' => 'route', 'venue' => ''], array_keys($layers)),
+    ];
+    $run['path'] = [];
+    $run['reroll'] = [];
+    $run['mod'] = null;
+    tourRunEnter($run, 0);
+}
+
+/**
+ * Spend a reroll: Backstage offers other cards and changes.
+ *
+ * @throws TourFail stage_mismatch, pick_invalid (no reroll left)
+ */
+function tourRunModReroll(array &$run, int $leg): void {
+    tourRunBackstageCheck($run, $leg);
+    if (intval($run['mod_rerolls'] ?? 0) <= 0) {
+        throw new TourFail('pick_invalid');
+    }
+    $run['mod_rerolls'] = intval($run['mod_rerolls']) - 1;
+    $run['mod']['rolls'] = intval($run['mod']['rolls'] ?? 0) + 1;
+    $run['mod']['offer'] = tourRunModRoll($run, $run['mod']['rolls']);
 }
 
 /**

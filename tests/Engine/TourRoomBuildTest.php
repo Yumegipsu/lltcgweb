@@ -142,6 +142,8 @@ final class TourRoomBuildTest extends TestCase
             'kind' => $ps['kind'],
             'venue' => $ps['venue'],
             'total' => count($run['plan']['stops']),
+            'leg' => 0,
+            'legs' => 1,
             'passive_cpu' => $ps['kind'] === 'encore',
             'goal_live' => $ps['kind'] === 'encore' ? $ps['encore']['live'] : null,
         ], $state['tour'], $label);

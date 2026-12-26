@@ -60,7 +60,9 @@ function tourSafeName(string $raw): string {
  * (its room was lost long after it started; see tourRunSettle).
  */
 function tourMatchSeed(array $run, int $stop, int $attempt): string {
-    $seed = (string)$run['seed'] . '#' . $stop . '#' . $attempt;
+    // Stops are numbered per map, so a later map adds its number: no two stops share a shuffle.
+    $leg = tourRunLeg($run);
+    $seed = (string)$run['seed'] . ($leg > 0 ? '~m' . $leg : '') . '#' . $stop . '#' . $attempt;
     $reroll = intval($run['reroll'][$stop] ?? 0);
     return $reroll > 0 ? $seed . '#r' . $reroll : $seed;
 }
@@ -223,6 +225,8 @@ function tourApplyRoomFields(array $state, array $run, array $ps, bool $passiveC
         'kind' => (string)($ps['kind'] ?? ''),
         'venue' => (string)($ps['venue'] ?? ''),
         'total' => count($run['plan']['stops'] ?? []),
+        'leg' => tourRunLeg($run),
+        'legs' => tourRunLegs($run),
         'passive_cpu' => $passiveCpu,
         'goal_live' => $goalLive,
     ];
@@ -375,11 +379,105 @@ function tourBuildRoom(array $run, array $cardsData): array {
     // The CPU keeps its seeded opening hand; the match starts when the player has mulliganed.
     $state['players']['p2']['ready_mulligan'] = true;
     $state['players']['p2']['mulligan_redrawn'] = 0;
+    tourApplyRunMods($state['players']['p1'], $run);
 
     $state = tourApplyRoomFields($state, $run, $ps, false, null);
     $state['seq']++;
 
     return ['state' => $state, 'room_id' => $roomId, 'p1_token' => $p1Token, 'cpu_token' => $cpuToken];
+}
+
+/**
+ * Apply one change of the run to a card instance. The engine reads cost, Blades, Hearts and score
+ * from the instance, so the change holds wherever the card goes. "tour_mods" is what the client
+ * draws as the card's badges.
+ */
+function tourApplyCardMod(array &$card, array $mod): void {
+    $type = (string)($mod['type'] ?? '');
+    $value = max(1, intval($mod['value'] ?? 1));
+    $color = (string)($mod['color'] ?? '');
+    $bump = static function (array $hearts, string $color, int $by): array {
+        $out = [];
+        $done = false;
+        foreach ($hearts as $h) {
+            if (!$done && is_array($h) && (string)($h['color'] ?? '') === $color) {
+                $h['count'] = intval($h['count'] ?? 0) + $by;
+                $done = true;
+            }
+            if (!is_array($h) || intval($h['count'] ?? 0) > 0) {
+                $out[] = $h;
+            }
+        }
+        if (!$done && $by > 0) {
+            $out[] = ['color' => $color, 'count' => $by];
+        }
+        return $out;
+    };
+    if ($type === 'blade' && isMemberCard($card)) {
+        $card['blade'] = intval($card['blade'] ?? 0) + $value;
+    } elseif ($type === 'heart' && isMemberCard($card) && $color !== '') {
+        $card['hearts'] = $bump(is_array($card['hearts'] ?? null) ? $card['hearts'] : [], $color, $value);
+    } elseif ($type === 'discount' && isMemberCard($card)) {
+        $card['cost'] = max(0, intval($card['cost'] ?? 0) - $value);
+    } elseif ($type === 'score' && !isMemberCard($card)) {
+        $card['score'] = intval($card['score'] ?? 0) + $value;
+    } elseif ($type === 'easier' && !isMemberCard($card) && $color !== '') {
+        foreach (['required_hearts', 'hearts'] as $key) {
+            if (is_array($card[$key] ?? null)) {
+                $card[$key] = $bump($card[$key], $color, -1);
+            }
+        }
+    } else {
+        return;
+    }
+    $card['tour_mods'][] = ['type' => $type, 'value' => $value, 'color' => $color];
+}
+
+/**
+ * Put the run's card changes on the player's cards, wherever the room has placed them. A change
+ * belongs to one deck position; copies of a card are alike, so each changed position takes one
+ * instance of its card that no other position has taken.
+ */
+function tourApplyRunMods(array &$player, array $run): void {
+    $byIndex = [];
+    foreach (is_array($run['mods'] ?? null) ? $run['mods'] : [] as $mod) {
+        if (is_array($mod) && (string)($run['deck']['main'][intval($mod['index'] ?? -1)] ?? '') === (string)($mod['no'] ?? '')) {
+            $byIndex[intval($mod['index'])][] = $mod;
+        }
+    }
+    if (!$byIndex) {
+        return;
+    }
+    $taken = [];
+    $apply = static function (array &$card) use (&$byIndex, &$taken): void {
+        $id = (string)($card['instance_id'] ?? '');
+        if ($id === '' || isset($taken[$id])) {
+            return;
+        }
+        foreach ($byIndex as $index => $mods) {
+            if (tcgCardNoLookupKeys((string)$mods[0]['no'])[0] !== tcgCardNoLookupKeys((string)($card['card_no'] ?? ''))[0]) {
+                continue;
+            }
+            foreach ($mods as $mod) {
+                tourApplyCardMod($card, $mod);
+            }
+            $taken[$id] = true;
+            unset($byIndex[$index]);
+            return;
+        }
+    };
+    foreach (['main_deck', 'hand', 'success_lives'] as $zone) {
+        foreach ($player[$zone] ?? [] as $i => $card) {
+            if (is_array($card)) {
+                $apply($player[$zone][$i]);
+            }
+        }
+    }
+    foreach ($player['stage'] ?? [] as $slot => $card) {
+        if (is_array($card)) {
+            $apply($player['stage'][$slot]);
+        }
+    }
 }
 
 /**

@@ -13,13 +13,15 @@ use PHPUnit\Framework\TestCase;
 final class TourModeGuardTest extends TestCase
 {
     private const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick', 'tour_forfeit_stop', 'tour_abandon',
-        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta'];
+        'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_mod_pick', 'tour_mod_reroll'];
     /** Members of the text families that are looked up by a value the server sends. */
     private const SERVER_VALUES = [
         'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest'],
         'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest'],
         'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossRetry'],
         'difficulty' => ['easy', 'normal', 'hard'],
+        'mod' => ['blade', 'heart', 'discount', 'score', 'easier'],
+        'color' => ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'any'],
         'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
         'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
         'upgradeEffect' => ['rehearsal', 'stamina', 'advance'],
@@ -157,7 +159,7 @@ final class TourModeGuardTest extends TestCase
         foreach ($limitOf as $fn => $bucket) {
             $this->assertMatchesRegularExpression('/\bfunction ' . $fn . '\([^{]*\{\s*tcgRateLimitForAction\(\'' . $bucket . '\', \$body\);/', $tourApi, $fn . ' must start with its rate limit (' . $bucket . ')');
         }
-        foreach (['apiTourRoutePick', 'apiTourShopBuy', 'apiTourShopLeave'] as $fn) {
+        foreach (['apiTourRoutePick', 'apiTourShopBuy', 'apiTourShopLeave', 'apiTourModPick', 'apiTourModReroll'] as $fn) {
             $this->assertSame(1, preg_match('/\bfunction ' . $fn . '\(array \$body\): array \{(.*?)\R\}/s', $tourApi, $fm), $fn . ' not found in TourApi.php');
             $this->assertMatchesRegularExpression('/\btourApiStep\(\$body,/', $fm[1], $fn . ' must go through tourApiStep (which checks the rate limit)');
         }
@@ -243,7 +245,7 @@ final class TourModeGuardTest extends TestCase
             $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
         }
         ksort($families);
-        $this->assertSame(['difficulty', 'kind', 'stakes', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $this->assertSame(['color', 'difficulty', 'kind', 'mod', 'stakes', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
         $expected = array_keys(self::SERVER_VALUES);
         sort($expected);
         $this->assertSame($expected, array_keys($families), 'SERVER_VALUES lists every family looked up by a server value');

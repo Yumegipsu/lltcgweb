@@ -411,3 +411,54 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 
 /* The menu tiles stay hidden until the Tour opens to everyone (.llc-menu-item sets display:flex). */
 #btn-hub-tour[hidden],#btn-auth-tour[hidden]{display:none!important}
+
+/* ── Card changes (Intermission) ── */
+.tour-mods{position:absolute;left:3px;bottom:3px;z-index:2;display:flex;flex-direction:column;gap:3px;pointer-events:none}
+.tour-mod{--tour-mod-c:#ffd86b;display:inline-flex;align-items:center;gap:2px;padding:1px 5px 1px 3px;border-radius:999px;
+  background:rgba(8,14,30,.88);border:1px solid var(--tour-mod-c);color:#fff;font-size:11px;font-weight:900;line-height:1.2;
+  box-shadow:0 0 6px var(--tour-mod-c),0 0 12px color-mix(in srgb,var(--tour-mod-c) 55%,transparent);
+  animation:tourModGlow 2.4s ease-in-out infinite}
+.tour-mod-ico{width:14px;height:14px;object-fit:contain;flex:none}
+.tour-mod.is-blade{--tour-mod-c:#8fd3ff}
+.tour-mod.is-discount{--tour-mod-c:#7df0c1}
+.tour-mod.is-score{--tour-mod-c:#ffd86b}
+.tour-mod.is-easier{--tour-mod-c:#d5dbe6}
+@keyframes tourModGlow{0%,100%{box-shadow:0 0 5px var(--tour-mod-c),0 0 10px color-mix(in srgb,var(--tour-mod-c) 40%,transparent)}
+  50%{box-shadow:0 0 9px var(--tour-mod-c),0 0 18px color-mix(in srgb,var(--tour-mod-c) 70%,transparent)}}
+@media (prefers-reduced-motion:reduce){.tour-mod{animation:none}}
+.tour-face + .tour-mods{bottom:auto;top:3px}
+.tour-cardbtn .tour-mods{left:3px;top:3px;bottom:auto}
+/* On the match board the badges sit on the card's lower left, small enough for a hand card. */
+.tour-mods--board{left:2px;bottom:2px;gap:2px}
+.tour-mods--board .tour-mod{font-size:9px;padding:0 4px 0 2px}
+.tour-mods--board .tour-mod-ico{width:11px;height:11px}
+/* A Stage slot has its own numbers along the top and bottom: the badges go on its right edge. */
+.tour-mods--stage{left:auto;right:2px;bottom:auto;top:32%;z-index:3}
+.tour-modlines{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 2px;font-size:13px;font-weight:700}
+.tour-modlines-h{flex:1 0 100%;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.tour-modline{display:inline-flex;align-items:center;gap:6px}
+.tour-gains{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.tour-gain{background:rgba(125,240,193,.18);border:1px solid rgba(125,240,193,.55);color:#d8fff0}
+.tour-modcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.tour-modcard{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;padding:8px;border-radius:12px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(186,228,255,.25)}
+.tour-modcard.is-on{border-color:var(--pink);background:rgba(255,107,168,.14)}
+.tour-modcard-face{width:100%;max-width:120px;align-self:center}
+.tour-modcard-face .tour-face{width:100%}
+.tour-modcard-name{font-size:12px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.tour-modpicks{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.tour-modpick{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:6px 8px;border-radius:10px;cursor:pointer;
+  background:rgba(8,14,30,.55);border:1px solid rgba(186,228,255,.35);color:inherit;font:inherit;font-size:12px;font-weight:700;text-align:left}
+.tour-modpick:hover{background:rgba(255,255,255,.12)}
+.tour-modpick.is-on{border-color:var(--pink);background:rgba(255,107,168,.28);box-shadow:0 0 0 2px rgba(255,107,168,.35)}
+.tour-modpick:disabled{opacity:.5;cursor:default}
+.tour-modpick .tour-mod{flex:none;animation:none}
+.tour-modpick-text{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.tour-modreroll{display:flex;justify-content:center;margin:12px 0 0}
+@media (max-width:520px){
+  .tour-modcards{grid-template-columns:1fr}
+  .tour-modcard{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-areas:"face name" "face picks";align-items:start;gap:4px 10px}
+  .tour-modcard-face{grid-area:face;max-width:72px}
+  .tour-modcard-name{grid-area:name;text-align:left}
+  .tour-modpicks{grid-area:picks;margin-top:0}
+}

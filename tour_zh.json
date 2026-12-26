@@ -17,7 +17,8 @@
     "back": "返回主菜单",
     "how4": "在周边摊位可用巡演奖章购买卡牌、体力和强化。在后台停留可恢复 1 点体力。",
     "how5": "巡演结束时剩下的巡演奖章会保留下来，可用来购买长期有效的强化。",
-    "upgrades": "强化"
+    "upgrades": "强化",
+    "how6": "一次巡演共有 {n} 张地图，一张比一张难。在地图之间的幕间，可以强化 1 张卡，效果持续到巡演结束。"
   },
   "setup": {
     "title": "选择牌组",
@@ -88,7 +89,8 @@
     "oppStageOne": "对手开局时舞台上已有 1 位成员。",
     "oppStage": "对手开局时舞台上已有 {n} 位成员。",
     "shopDesc": "用巡演奖章购买本次巡演使用的新卡、体力和强化。",
-    "restDesc": "恢复 1 点体力。体力已满时，改为获得巡演奖章。"
+    "restDesc": "恢复 1 点体力。体力已满时，改为获得巡演奖章。",
+    "leg": "地图 {n}/{total}"
   },
   "venue": {
     "street": "街头 Live",
@@ -155,7 +157,9 @@
     "retry": "再试一次",
     "medals": "+{n} 枚巡演奖章",
     "toRoute": "选择下一站",
-    "toShop": "前往周边摊位"
+    "toShop": "前往周边摊位",
+    "mapClearedTitle": "地图过关！",
+    "toIntermission": "前往幕间"
   },
   "draft": {
     "title": "选择 1 张新卡",
@@ -192,6 +196,40 @@
     "leaveTitle": "什么都不买就离开吗？",
     "leaveBody": "你的巡演奖章足够在这里买东西。离开后无法再回到这个周边摊位。",
     "stay": "继续逛逛"
+  },
+  "intermission": {
+    "title": "幕间",
+    "sub": "第 {n} 张地图（共 {total} 张）已通过。下一张地图更难。",
+    "gainStamina": "体力 +1",
+    "gainMedals": "+{n} 枚巡演奖章",
+    "gainReroll": "重抽次数 +1",
+    "choose": "强化 1 张卡",
+    "chooseSub": "强化会持续到本次巡演结束，并始终显示在卡牌上。每张卡最多可有 2 个强化。",
+    "hint": "点击一个强化来选择。",
+    "apply": "确认强化",
+    "reroll": "重抽（剩余 {n} 次）",
+    "rerollNone": "没有重抽次数了",
+    "skip": "不强化，继续前进",
+    "applied": "{card}：{change}",
+    "none": "牌组中没有还能强化的卡了。",
+    "modsAria": "巡演强化：{list}",
+    "modsLabel": "巡演强化"
+  },
+  "mod": {
+    "blade": "刀锋 +{n}",
+    "heart": "{color}心形 +{n}",
+    "discount": "费用 −{n}",
+    "score": "得分 +{n}",
+    "easier": "所需{color}心形 −1"
+  },
+  "color": {
+    "pink": "粉色",
+    "red": "红色",
+    "yellow": "黄色",
+    "green": "绿色",
+    "blue": "蓝色",
+    "purple": "紫色",
+    "any": "任意颜色"
   },
   "upgradeName": {
     "opening_act": "暖场演出",
@@ -277,6 +315,7 @@
     "itemInvalid": "该商品已无法购买。",
     "medalsShort": "巡演奖章不足。",
     "replaceInvalid": "无法替换那张卡，请另选一张。",
-    "upgradeMaxed": "该强化已满级。"
+    "upgradeMaxed": "该强化已满级。",
+    "pickInvalid": "这个强化已经不能选了。"
   }
 }

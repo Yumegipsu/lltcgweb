@@ -249,7 +249,7 @@ function apiTourMatchStart(array $body): array {
                 throw new TourFail('run_over', $run);
             }
             $stage = (string)($run['stage'] ?? '');
-            if ($stage === 'draft' || $stage === 'route' || $stage === 'shop') {
+            if ($stage === 'draft' || $stage === 'route' || $stage === 'shop' || $stage === 'mod') {
                 throw new TourFail('stage_mismatch', $run);
             }
             if (is_scalar($body['name'] ?? null) && trim((string)$body['name']) !== '') {
@@ -444,13 +444,13 @@ function tourApiStep(array $body, callable $step): array {
             if (tourRunSettle($run)) {
                 $dirty = true;
             }
-            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0]);
+            $before = json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? []]);
             try {
                 $step($run);
             } catch (TourFail $e) {
                 throw new TourFail($e->tourCode, $run);
             }
-            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0])) {
+            if ($before !== json_encode([$run['stop'] ?? 0, $run['stage'] ?? '', $run['path'] ?? [], $run['wallet'] ?? [], $run['shop'] ?? null, $run['stamina'] ?? 0, $run['leg'] ?? 0, $run['mod'] ?? null, $run['mods'] ?? []])) {
                 $dirty = true;
             }
             return ['success' => true, 'run' => tourRunView($run)];
@@ -499,6 +499,37 @@ function apiTourShopBuy(array $body): array {
 function apiTourShopLeave(array $body): array {
     return tourApiStep($body, static function (array &$run) use ($body): void {
         tourRunShopLeave($run, tourApiInt($body['stop'] ?? null) ?? -1);
+    });
+}
+
+/**
+ * tour_mod_pick — Backstage: take one offered change to a card (or none with card -1) and start the
+ * next map.
+ * Request:  {"run_id": "...", "run_token": "...", "leg": 0, "card": 1, "choice": 0}
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch, pick_invalid
+ *
+ * A repeat for a map the run has already left changes nothing.
+ */
+function apiTourModPick(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        $leg = tourApiInt($body['leg'] ?? null);
+        if ($leg === null) {
+            throw new TourFail('stage_mismatch');
+        }
+        tourRunModPick($run, $leg, tourApiInt($body['card'] ?? null) ?? -99, tourApiInt($body['choice'] ?? null) ?? -1);
+    });
+}
+
+/**
+ * tour_mod_reroll — Backstage: spend a reroll for another offer.
+ * Request:  {"run_id": "...", "run_token": "...", "leg": 0}
+ * Response: {"success": true, "run": {...}}
+ * Failures: run_not_found, stage_mismatch, pick_invalid (no reroll left)
+ */
+function apiTourModReroll(array $body): array {
+    return tourApiStep($body, static function (array &$run) use ($body): void {
+        tourRunModReroll($run, tourApiInt($body['leg'] ?? null) ?? -1);
     });
 }
 

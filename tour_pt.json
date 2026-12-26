@@ -17,7 +17,8 @@
     "back": "Voltar ao Menu",
     "how4": "No Estande de Produtos, gaste Medalhas da Turnê em cartas, Fôlego e melhorias. Uma parada nos Bastidores devolve 1 de Fôlego.",
     "how5": "As Medalhas da Turnê que sobrarem quando a Turnê acabar ficam guardadas. Elas compram melhorias permanentes.",
-    "upgrades": "Melhorias"
+    "upgrades": "Melhorias",
+    "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê."
   },
   "setup": {
     "title": "Escolha seu deck",
@@ -88,7 +89,8 @@
     "oppStageOne": "O oponente começa com 1 Membro no Palco.",
     "oppStage": "O oponente começa com {n} Membros no Palco.",
     "shopDesc": "Gaste Medalhas da Turnê em cartas novas, Fôlego e melhorias para esta Turnê.",
-    "restDesc": "Recupere 1 de Fôlego. Com o Fôlego cheio, você recebe Medalhas da Turnê."
+    "restDesc": "Recupere 1 de Fôlego. Com o Fôlego cheio, você recebe Medalhas da Turnê.",
+    "leg": "Mapa {n} de {total}"
   },
   "venue": {
     "street": "Live de Rua",
@@ -155,7 +157,9 @@
     "retry": "Tentar de novo",
     "medals": "+{n} Medalhas da Turnê",
     "toRoute": "Escolher sua próxima parada",
-    "toShop": "Ir ao Estande de Produtos"
+    "toShop": "Ir ao Estande de Produtos",
+    "mapClearedTitle": "Mapa concluído!",
+    "toIntermission": "Ir ao Intervalo"
   },
   "draft": {
     "title": "Escolha 1 carta nova",
@@ -192,6 +196,40 @@
     "leaveTitle": "Sair sem comprar?",
     "leaveBody": "Você tem Medalhas da Turnê suficientes para comprar algo aqui. Não dá para voltar a este Estande de Produtos.",
     "stay": "Continuar comprando"
+  },
+  "intermission": {
+    "title": "Intervalo",
+    "sub": "Mapa {n} de {total} concluído. O próximo mapa é mais difícil.",
+    "gainStamina": "+1 Fôlego",
+    "gainMedals": "+{n} Medalhas da Turnê",
+    "gainReroll": "+1 nova oferta",
+    "choose": "Melhore 1 carta",
+    "chooseSub": "A melhoria dura até o fim desta Turnê e sempre aparece na carta. Uma carta aceita 2 melhorias.",
+    "hint": "Toque em uma melhoria para escolher.",
+    "apply": "Aplicar melhoria",
+    "reroll": "Nova oferta (restam {n})",
+    "rerollNone": "Não restam novas ofertas",
+    "skip": "Continuar sem melhoria",
+    "applied": "{card}: {change}",
+    "none": "Nenhuma carta do seu deck aceita outra melhoria.",
+    "modsAria": "Melhorias da Turnê: {list}",
+    "modsLabel": "Melhorias da Turnê"
+  },
+  "mod": {
+    "blade": "+{n} Blade",
+    "heart": "+{n} Coração {color}",
+    "discount": "Custa {n} a menos",
+    "score": "+{n} de Pontuação",
+    "easier": "Precisa de 1 Coração {color} a menos"
+  },
+  "color": {
+    "pink": "rosa",
+    "red": "vermelho",
+    "yellow": "amarelo",
+    "green": "verde",
+    "blue": "azul",
+    "purple": "roxo",
+    "any": "de qualquer cor"
   },
   "upgradeName": {
     "opening_act": "Show de Abertura",
@@ -277,6 +315,7 @@
     "itemInvalid": "Esse item não está mais à venda.",
     "medalsShort": "Medalhas da Turnê insuficientes.",
     "replaceInvalid": "Essa carta não pode ser substituída. Escolha outra.",
-    "upgradeMaxed": "Essa melhoria já está no nível máximo."
+    "upgradeMaxed": "Essa melhoria já está no nível máximo.",
+    "pickInvalid": "Essa melhoria não está mais disponível."
   }
 }

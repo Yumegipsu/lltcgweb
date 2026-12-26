@@ -17,7 +17,8 @@
     "back": "Back to menu",
     "how4": "Spend Tour Medals at a Merch Booth on cards, Stamina and upgrades. A Backstage stop gives 1 Stamina back.",
     "how5": "Tour Medals you still have when a Tour ends are kept. They buy upgrades that last.",
-    "upgrades": "Upgrades"
+    "upgrades": "Upgrades",
+    "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour."
   },
   "setup": {
     "title": "Choose your deck",
@@ -88,7 +89,8 @@
     "oppStageOne": "The opponent starts with 1 Member on Stage.",
     "oppStage": "The opponent starts with {n} Members on Stage.",
     "shopDesc": "Spend Tour Medals on new cards, Stamina and upgrades for this Tour.",
-    "restDesc": "Get 1 Stamina back. With full Stamina you get Tour Medals instead."
+    "restDesc": "Get 1 Stamina back. With full Stamina you get Tour Medals instead.",
+    "leg": "Map {n} of {total}"
   },
   "venue": {
     "street": "Street Live",
@@ -155,7 +157,9 @@
     "retry": "Try again",
     "medals": "+{n} Tour Medals",
     "toRoute": "Choose your next stop",
-    "toShop": "Go to the Merch Booth"
+    "toShop": "Go to the Merch Booth",
+    "mapClearedTitle": "Map cleared!",
+    "toIntermission": "Go to the Intermission"
   },
   "draft": {
     "title": "Choose 1 new card",
@@ -192,6 +196,40 @@
     "leaveTitle": "Leave without buying?",
     "leaveBody": "You have enough Tour Medals to buy something here. You cannot come back to this Merch Booth.",
     "stay": "Keep shopping"
+  },
+  "intermission": {
+    "title": "Intermission",
+    "sub": "Map {n} of {total} cleared. The next map is harder.",
+    "gainStamina": "+1 Stamina",
+    "gainMedals": "+{n} Tour Medals",
+    "gainReroll": "+1 reroll",
+    "choose": "Change 1 card",
+    "chooseSub": "The change lasts for the rest of this Tour and always shows on the card. A card can hold 2 changes.",
+    "hint": "Tap a change to choose it.",
+    "apply": "Apply change",
+    "reroll": "Reroll ({n} left)",
+    "rerollNone": "No rerolls left",
+    "skip": "Continue without a change",
+    "applied": "{card}: {change}",
+    "none": "No card in your deck can take another change.",
+    "modsAria": "Tour changes: {list}",
+    "modsLabel": "Tour changes"
+  },
+  "mod": {
+    "blade": "+{n} Blade",
+    "heart": "+{n} {color} Heart",
+    "discount": "Costs {n} less",
+    "score": "+{n} Score",
+    "easier": "Needs 1 fewer {color} Heart"
+  },
+  "color": {
+    "pink": "pink",
+    "red": "red",
+    "yellow": "yellow",
+    "green": "green",
+    "blue": "blue",
+    "purple": "purple",
+    "any": "any-colour"
   },
   "upgradeName": {
     "opening_act": "Opening Act",
@@ -277,6 +315,7 @@
     "itemInvalid": "That item is no longer for sale.",
     "medalsShort": "Not enough Tour Medals.",
     "replaceInvalid": "That card cannot be replaced. Choose another one.",
-    "upgradeMaxed": "That upgrade is already at its top level."
+    "upgradeMaxed": "That upgrade is already at its top level.",
+    "pickInvalid": "That change is no longer on offer."
   }
 }

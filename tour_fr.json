@@ -17,7 +17,8 @@
     "back": "Retour au menu",
     "how4": "Au Stand de merch, dépensez vos Médailles de Tournée en cartes, Endurance et améliorations. Un passage en Coulisses rend 1 Endurance.",
     "how5": "Les Médailles de Tournée qu'il vous reste à la fin d'une Tournée sont conservées. Elles servent à acheter des améliorations durables.",
-    "upgrades": "Améliorations"
+    "upgrades": "Améliorations",
+    "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée."
   },
   "setup": {
     "title": "Choisissez votre deck",
@@ -88,7 +89,8 @@
     "oppStageOne": "L'adversaire commence avec 1 Membre sur la Scène.",
     "oppStage": "L'adversaire commence avec {n} Membres sur la Scène.",
     "shopDesc": "Dépensez vos Médailles de Tournée en nouvelles cartes, Endurance et améliorations pour cette Tournée.",
-    "restDesc": "Récupérez 1 Endurance. Si votre Endurance est au maximum, vous recevez des Médailles de Tournée à la place."
+    "restDesc": "Récupérez 1 Endurance. Si votre Endurance est au maximum, vous recevez des Médailles de Tournée à la place.",
+    "leg": "Carte {n} sur {total}"
   },
   "venue": {
     "street": "Live de rue",
@@ -155,7 +157,9 @@
     "retry": "Réessayer",
     "medals": "+{n} Médailles de Tournée",
     "toRoute": "Choisir votre prochaine étape",
-    "toShop": "Aller au Stand de merch"
+    "toShop": "Aller au Stand de merch",
+    "mapClearedTitle": "Carte terminée !",
+    "toIntermission": "Aller à l'Entracte"
   },
   "draft": {
     "title": "Choisissez 1 nouvelle carte",
@@ -192,6 +196,40 @@
     "leaveTitle": "Partir sans rien acheter ?",
     "leaveBody": "Vous avez assez de Médailles de Tournée pour acheter quelque chose ici. Vous ne pourrez pas revenir à ce Stand de merch.",
     "stay": "Continuer mes achats"
+  },
+  "intermission": {
+    "title": "Entracte",
+    "sub": "Carte {n} sur {total} terminée. La carte suivante est plus difficile.",
+    "gainStamina": "+1 Endurance",
+    "gainMedals": "+{n} Médailles de Tournée",
+    "gainReroll": "+1 nouveau tirage",
+    "choose": "Améliorez 1 carte",
+    "chooseSub": "L'amélioration dure jusqu'à la fin de cette Tournée et reste visible sur la carte. Une carte accepte 2 améliorations.",
+    "hint": "Touchez une amélioration pour la choisir.",
+    "apply": "Appliquer l'amélioration",
+    "reroll": "Nouveau tirage ({n} restants)",
+    "rerollNone": "Plus de nouveau tirage",
+    "skip": "Continuer sans amélioration",
+    "applied": "{card} : {change}",
+    "none": "Aucune carte de votre deck n'accepte d'autre amélioration.",
+    "modsAria": "Améliorations de Tournée : {list}",
+    "modsLabel": "Améliorations de Tournée"
+  },
+  "mod": {
+    "blade": "+{n} Blade",
+    "heart": "+{n} Cœur {color}",
+    "discount": "Coûte {n} de moins",
+    "score": "+{n} de Score",
+    "easier": "Demande 1 Cœur {color} de moins"
+  },
+  "color": {
+    "pink": "rose",
+    "red": "rouge",
+    "yellow": "jaune",
+    "green": "vert",
+    "blue": "bleu",
+    "purple": "violet",
+    "any": "de n'importe quelle couleur"
   },
   "upgradeName": {
     "opening_act": "Première partie",
@@ -277,6 +315,7 @@
     "itemInvalid": "Cet article n'est plus en vente.",
     "medalsShort": "Pas assez de Médailles de Tournée.",
     "replaceInvalid": "Cette carte ne peut pas être remplacée. Choisissez-en une autre.",
-    "upgradeMaxed": "Cette amélioration est déjà au niveau maximum."
+    "upgradeMaxed": "Cette amélioration est déjà au niveau maximum.",
+    "pickInvalid": "Cette amélioration n'est plus proposée."
   }
 }

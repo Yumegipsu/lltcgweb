@@ -17,7 +17,8 @@
     "back": "Volver al menú",
     "how4": "En un Puesto de merch gastas Medallas de Gira en cartas, Aguante y mejoras. Una parada en Camerinos te devuelve 1 de Aguante.",
     "how5": "Las Medallas de Gira que te queden al terminar una Gira se guardan. Sirven para comprar mejoras permanentes.",
-    "upgrades": "Mejoras"
+    "upgrades": "Mejoras",
+    "how6": "Una Gira tiene {n} mapas, cada uno más difícil que el anterior. Entre mapas, un Intermedio te deja mejorar 1 carta para el resto de la Gira."
   },
   "setup": {
     "title": "Elige tu mazo",
@@ -88,7 +89,8 @@
     "oppStageOne": "El rival empieza con 1 Miembro en el Escenario.",
     "oppStage": "El rival empieza con {n} Miembros en el Escenario.",
     "shopDesc": "Gasta Medallas de Gira en cartas nuevas, Aguante y mejoras para esta Gira.",
-    "restDesc": "Recuperas 1 de Aguante. Si tu Aguante está completo, recibes Medallas de Gira."
+    "restDesc": "Recuperas 1 de Aguante. Si tu Aguante está completo, recibes Medallas de Gira.",
+    "leg": "Mapa {n} de {total}"
   },
   "venue": {
     "street": "Live callejero",
@@ -155,7 +157,9 @@
     "retry": "Reintentar",
     "medals": "+{n} Medallas de Gira",
     "toRoute": "Elige tu próxima parada",
-    "toShop": "Ir al Puesto de merch"
+    "toShop": "Ir al Puesto de merch",
+    "mapClearedTitle": "¡Mapa superado!",
+    "toIntermission": "Ir al Intermedio"
   },
   "draft": {
     "title": "Elige 1 carta nueva",
@@ -192,6 +196,40 @@
     "leaveTitle": "¿Salir sin comprar?",
     "leaveBody": "Tienes Medallas de Gira suficientes para comprar algo aquí. No podrás volver a este Puesto de merch.",
     "stay": "Seguir comprando"
+  },
+  "intermission": {
+    "title": "Intermedio",
+    "sub": "Mapa {n} de {total} superado. El siguiente mapa es más difícil.",
+    "gainStamina": "+1 Aguante",
+    "gainMedals": "+{n} Medallas de Gira",
+    "gainReroll": "+1 nueva oferta",
+    "choose": "Mejora 1 carta",
+    "chooseSub": "La mejora dura el resto de esta Gira y siempre se ve en la carta. Una carta admite 2 mejoras.",
+    "hint": "Toca una mejora para elegirla.",
+    "apply": "Aplicar mejora",
+    "reroll": "Nueva oferta (quedan {n})",
+    "rerollNone": "No quedan nuevas ofertas",
+    "skip": "Seguir sin mejora",
+    "applied": "{card}: {change}",
+    "none": "Ninguna carta de tu mazo admite otra mejora.",
+    "modsAria": "Mejoras de Gira: {list}",
+    "modsLabel": "Mejoras de Gira"
+  },
+  "mod": {
+    "blade": "+{n} Blade",
+    "heart": "+{n} Corazón {color}",
+    "discount": "Cuesta {n} menos",
+    "score": "+{n} de Puntuación",
+    "easier": "Necesita 1 Corazón {color} menos"
+  },
+  "color": {
+    "pink": "rosa",
+    "red": "rojo",
+    "yellow": "amarillo",
+    "green": "verde",
+    "blue": "azul",
+    "purple": "morado",
+    "any": "de cualquier color"
   },
   "upgradeName": {
     "opening_act": "Teloneras",
@@ -277,6 +315,7 @@
     "itemInvalid": "Ese artículo ya no está a la venta.",
     "medalsShort": "No tienes suficientes Medallas de Gira.",
     "replaceInvalid": "Esa carta no se puede reemplazar. Elige otra.",
-    "upgradeMaxed": "Esa mejora ya está en su nivel máximo."
+    "upgradeMaxed": "Esa mejora ya está en su nivel máximo.",
+    "pickInvalid": "Esa mejora ya no está disponible."
   }
 }

@@ -123,7 +123,7 @@ try {
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
 <link rel="stylesheet" href="client/css/tutorial-lessons.css?v=8">
-<link rel="stylesheet" href="client/css/tour-mode.css?v=4">
+<link rel="stylesheet" href="client/css/tour-mode.css?v=5">
 
 </head>
 <body role="application" aria-label="Love Live! TCG web player">
@@ -3483,7 +3483,7 @@ try {
 <script src="client/js/prompt-renderer.js?v=130"></script>
 <script src="client/js/tutorial-interactive.js?v=33"></script>
 <script src="client/js/tutorial-lessons.js?v=7"></script>
-<script src="client/js/tour-mode.js?v=3"></script>
+<script src="client/js/tour-mode.js?v=4"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
 (function () {
@@ -19039,6 +19039,14 @@ function appendCardFaceFill(parent, card, { preferSrc = '', lazy = false, thumbW
     ni.classList.add('card-face-fill');
     parent.appendChild(ni);
   }
+  // A card changed for one run always shows its badges (drawn by client/js/tour-mode.js).
+  if (card.tour_mods?.length) {
+    // A sideways Live is drawn inside a turned wrapper: the badges go on the card itself, upright.
+    const host = (parent.classList.contains('card-landscape-in-portrait') && parent.parentElement) || parent;
+    host.querySelectorAll(':scope > .tour-mods--board').forEach(n => n.remove());
+    const runBadges = window.tcgCardRunBadgesEl?.(card);
+    if (runBadges) host.appendChild(runBadges);
+  }
 }
 
 function countRequiredHearts(card) {
@@ -30189,6 +30197,7 @@ function fillCardDetailPanel(prefix, card, s, myId) {
       tx.style.display = '';
     } else tx.style.display = 'none';
   }
+  window.tcgFillCardRunMods?.(prefix, card);
 }
 
 function memberPlayCostForSlot(card, slot, s, myId) {
@@ -39468,7 +39477,7 @@ function mkNoImg(card){
 </script>
 <script src="client/js/live-round-director.js?v=3"></script>
 <script src="client/js/spectacle.js?v=139"></script>
-<script src="client/js/board-render.js?v=55"></script>
+<script src="client/js/board-render.js?v=56"></script>
 <script src="client/js/components/board-zones.js?v=2"></script>
 <script src="client/js/cpu-policy-data.js?v=1"></script>
 <script src="client/js/cpu-action-net-data.js?v=1"></script>

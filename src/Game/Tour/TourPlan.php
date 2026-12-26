@@ -55,6 +55,43 @@ const TOUR_PLAN_LAYERS = [
     ['width' => 1, 'fixed' => ['boss'], 'venue' => 'dome', 'cpu' => 'hard', 'upgrades' => 10, 'stage' => [9, 6],
         'shape' => ['M', 'M', 'M'], 'band' => [0.00, 0.25], 'coins' => 110, 'medals' => 100],
 ];
+/** Maps a run plays one after the other. Each ends in a boss; the last one clears the run. */
+const TOUR_MAPS = 3;
+/** Later maps are harder: the CPU of every match is one tier up per map ... */
+const TOUR_PLAN_MAP_CPU = ['easy' => 'normal', 'normal' => 'hard', 'hard' => 'hard'];
+/** ... its starter gets this many more upgrades per map, and Tour Medals pay this much more (percent per map). */
+const TOUR_PLAN_MAP_UPGRADES = 4;
+const TOUR_PLAN_MAP_MEDALS_PCT = 50;
+/** Cost cap of the one extra Member every opponent of a later map starts with on Stage. */
+const TOUR_PLAN_MAP_STAGE_EXTRA = 4;
+
+/**
+ * The layer table of map $map (0 = the first). Later maps keep the first map's shape and are harder:
+ * a stronger CPU, more upgrades, one more Member on Stage, no Encore (a run holds one), more Medals.
+ */
+function tourPlanMapLayers(int $map): array {
+    $rows = TOUR_PLAN_LAYERS;
+    for ($m = 1; $m <= $map; $m++) {
+        foreach ($rows as $i => $row) {
+            $row['cpu'] = TOUR_PLAN_MAP_CPU[(string)$row['cpu']] ?? 'hard';
+            $row['medals'] = (int)round(intval($row['medals']) * (100 + TOUR_PLAN_MAP_MEDALS_PCT) / 100);
+            if (!empty($row['stage']) || !isset($row['fixed']) || in_array('sprint', $row['fixed'], true)) {
+                $row['upgrades'] = intval($row['upgrades']) + TOUR_PLAN_MAP_UPGRADES;
+                if ($m === 1 && count($row['stage']) < count(TOUR_PLAN_STAGE_SLOTS)) {
+                    $row['stage'][] = TOUR_PLAN_MAP_STAGE_EXTRA;
+                }
+            }
+            if (isset($row['types']['encore'])) {
+                $first = array_key_first(array_diff_key($row['types'], ['encore' => 1, 'shop' => 1, 'rest' => 1]));
+                $row['types'][$first] += $row['types']['encore'];
+                unset($row['types']['encore']);
+            }
+            $rows[$i] = $row;
+        }
+    }
+    return $rows;
+}
+
 /** Success Lives each seat starts with, by match kind. */
 const TOUR_PLAN_HEAD = [
     'sprint' => ['p1' => 2, 'p2' => 2],
@@ -100,9 +137,11 @@ function tourPlanIsMatchKind(string $kind): bool {
  *     rest:         nothing more
  * @throws TourSeedError for an unusable code
  */
-function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $layers = null): array {
+function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $layers = null, int $map = 0): array {
     $decoded = tourSeedDecode($seed);
-    $seed = $decoded['code'];
+    $code = $decoded['code'];
+    // A later map draws from its own streams, so it never repeats the first map of the same code.
+    $seed = $map > 0 ? $code . '~m' . $map : $code;
     if (intval($pool['gen'] ?? 0) !== $decoded['gen']) {
         throw new RuntimeException('Tour plan: pool generation does not match the code');
     }
@@ -112,7 +151,7 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
         throw new RuntimeException('Tour plan: starter deck missing from the pool');
     }
     $group = (string)$starter['group'];
-    $layers = array_values($layers ?? TOUR_PLAN_LAYERS);
+    $layers = array_values($layers ?? tourPlanMapLayers($map));
     $cardMap = tcgBuildCardMap($cardsData);
     $last = count($layers) - 1;
 
@@ -149,7 +188,7 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
                     $node['cpu_difficulty'] = 'easy';
                     $node['first'] = 'p2';
                     $node['opp'] = tourPlanOpponent($seed, $tag, $pool, $cardMap, $group, null, 0);
-                    $encore = $encore ?? tourEncorePlan($seed, $pool, $group, $cardMap);
+                    $encore = $encore ?? tourEncorePlan($code, $pool, $group, $cardMap);
                     $node['encore'] = $encore;
                 } else {
                     $c = 0;
