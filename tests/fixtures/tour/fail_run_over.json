@@ -2,7 +2,7 @@
     "success": false,
     "code": "run_over",
     "run": {
-        "run_id": "4FF19BBA63D6",
+        "run_id": "533B73E7D548",
         "status": "cleared",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -311,6 +311,57 @@
                 }
             ]
         },
+        "charm": null,
+        "charm_pop": null,
+        "charm_can": {
+            "skip": false,
+            "retry": false
+        },
+        "charms": "saved",
+        "charm_news": {
+            "bond": [
+                {
+                    "id": "maki",
+                    "from": 0,
+                    "to": 3,
+                    "need": 12
+                },
+                {
+                    "id": "hanayo",
+                    "from": 0,
+                    "to": 3,
+                    "need": 12
+                },
+                {
+                    "id": "nico",
+                    "from": 0,
+                    "to": 3,
+                    "need": 12
+                },
+                {
+                    "id": "mao",
+                    "from": 0,
+                    "to": 1,
+                    "need": 3
+                },
+                {
+                    "id": "yuna",
+                    "from": 0,
+                    "to": 4,
+                    "need": 12
+                }
+            ],
+            "unlocked": [],
+            "level": []
+        },
+        "bond": {
+            "maki": 3,
+            "hanayo": 3,
+            "nico": 3,
+            "mao": 1,
+            "yuna": 4
+        },
+        "item_max": 3,
         "wallet": {
             "have": 110,
             "earned": 225,
@@ -444,7 +495,7 @@
             "run_cap": 600
         },
         "archive": "saved",
-        "created_at": 1798312064,
-        "updated_at": 1798312065
+        "created_at": 1798321850,
+        "updated_at": 1798321852
     }
 }

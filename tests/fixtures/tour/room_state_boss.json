@@ -1,12 +1,12 @@
 {
-    "room_id": "E876D71D",
+    "room_id": "F455DC34",
     "status": "setup",
     "turn": 1,
     "phase": "setup",
     "first_player": "p1",
     "active_player": "p1",
     "tour": {
-        "run_id": "4FF19BBA63D6",
+        "run_id": "533B73E7D548",
         "stop": 6,
         "attempt": 0,
         "kind": "boss",
@@ -15,7 +15,13 @@
         "leg": 0,
         "legs": 1,
         "passive_cpu": false,
-        "goal_live": null
+        "goal_live": null,
+        "head": {
+            "p1": 0,
+            "p2": 0
+        },
+        "bond": [],
+        "surplus": 0
     },
     "cpu_solo": true,
     "cpu_difficulty": "hard",

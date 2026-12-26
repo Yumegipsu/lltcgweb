@@ -1,5 +1,5 @@
 {
-    "room_id": "5891EC52",
+    "room_id": "2655CCFA",
     "status": "finished",
     "turn": 3,
     "phase": "live_judge",
@@ -10,7 +10,7 @@
     "turn_limit": 3,
     "turn_limit_loser": "p1",
     "tour": {
-        "run_id": "BBB74899DA91",
+        "run_id": "9B71656787F8",
         "stop": 1,
         "attempt": 0,
         "kind": "encore",
@@ -19,7 +19,13 @@
         "leg": 0,
         "legs": 1,
         "passive_cpu": true,
-        "goal_live": "PL!S-bp3-023-L"
+        "goal_live": "PL!S-bp3-023-L",
+        "head": {
+            "p1": 2,
+            "p2": 0
+        },
+        "bond": [],
+        "surplus": 0
     },
     "cpu_solo": true,
     "cpu_difficulty": "easy",

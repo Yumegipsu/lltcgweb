@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "868E0790D27E",
+        "run_id": "91261E44C3AB",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -541,6 +541,16 @@
                 }
             ]
         },
+        "charm": null,
+        "charm_pop": null,
+        "charm_can": {
+            "skip": false,
+            "retry": false
+        },
+        "charms": "",
+        "charm_news": null,
+        "bond": [],
+        "item_max": 3,
         "wallet": {
             "have": 0,
             "earned": 50,
@@ -659,7 +669,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798312070,
-        "updated_at": 1798312071
+        "created_at": 1798321857,
+        "updated_at": 1798321858
     }
 }

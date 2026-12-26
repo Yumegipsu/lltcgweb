@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_in_progress",
     "run": {
-        "run_id": "4FF19BBA63D6",
+        "run_id": "533B73E7D548",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -333,6 +333,16 @@
                 }
             ]
         },
+        "charm": null,
+        "charm_pop": null,
+        "charm_can": {
+            "skip": false,
+            "retry": false
+        },
+        "charms": "",
+        "charm_news": null,
+        "bond": [],
+        "item_max": 3,
         "wallet": {
             "have": 0,
             "earned": 0,
@@ -432,7 +442,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "776D10C0",
+            "room_id": "F7B2FC50",
             "stop": 0,
             "attempt": 0,
             "status": "playing"
@@ -447,7 +457,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798312064,
-        "updated_at": 1798312064
+        "created_at": 1798321850,
+        "updated_at": 1798321851
     }
 }

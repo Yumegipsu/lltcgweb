@@ -1,5 +1,5 @@
 {
-    "room_id": "FE2B4112",
+    "room_id": "C7E4A4D3",
     "status": "finished",
     "turn": 1,
     "phase": "live_judge",
@@ -8,7 +8,7 @@
     "winner": "p1",
     "end_reason": "game",
     "tour": {
-        "run_id": "4FF19BBA63D6",
+        "run_id": "533B73E7D548",
         "stop": 6,
         "attempt": 1,
         "kind": "boss",
@@ -17,7 +17,18 @@
         "leg": 0,
         "legs": 1,
         "passive_cpu": false,
-        "goal_live": null
+        "goal_live": null,
+        "head": {
+            "p1": 0,
+            "p2": 0
+        },
+        "bond": {
+            "西木野真姫": 1,
+            "小泉花陽": 1,
+            "矢澤にこ": 1
+        },
+        "surplus": 0,
+        "surplus_turn": 1
     },
     "cpu_solo": true,
     "cpu_difficulty": "hard",

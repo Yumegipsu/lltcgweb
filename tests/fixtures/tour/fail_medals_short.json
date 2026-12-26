@@ -2,7 +2,7 @@
     "success": false,
     "code": "medals_short",
     "run": {
-        "run_id": "4FF19BBA63D6",
+        "run_id": "533B73E7D548",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -537,6 +537,21 @@
                 }
             ]
         },
+        "charm": null,
+        "charm_pop": null,
+        "charm_can": {
+            "skip": false,
+            "retry": false
+        },
+        "charms": "",
+        "charm_news": null,
+        "bond": {
+            "maki": 2,
+            "hanayo": 2,
+            "nico": 2,
+            "yuna": 3
+        },
+        "item_max": 3,
         "wallet": {
             "have": 10,
             "earned": 125,
@@ -670,7 +685,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798312064,
-        "updated_at": 1798312065
+        "created_at": 1798321850,
+        "updated_at": 1798321851
     }
 }

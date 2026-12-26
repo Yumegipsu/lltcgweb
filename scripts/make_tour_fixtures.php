@@ -130,6 +130,10 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $good = \tourSeedEncode(1, 'liella', 4242);
         $this->put('fail_deck_required', $this->tourApiNew(['name' => 'Aki'] + $auth));
         $this->put('fail_seed_invalid', $this->tourApiNew(['seed' => '1C15-NM'] + $auth));
+        // A charm the account has not unlocked cannot be taken along.
+        \tcgTourCharmEnsureSchema();
+        \tcgDb()->prepare('DELETE FROM tcg_tour_charms WHERE discord_id = ?')->execute([$uid]);
+        $this->put('fail_charm_invalid', $this->tourApiNew(['deck' => 'muse', 'name' => 'Aki', 'charm' => 'kotori'] + $auth));
         $this->put('fail_seed_checksum', $this->tourApiNew(['seed' => substr($good, 0, -1) . (substr($good, -1) === '2' ? '3' : '2')] + $auth));
         $this->put('fail_seed_version', $this->tourApiNew(['seed' => '9' . substr($good, 1)] + $auth));
 
@@ -277,6 +281,9 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
 
         // ── The account's Tour Medals and permanent upgrades ──
         $this->tourFreshIp();
+        // Shown with no bond towards idol charms, whatever the runs above earned.
+        \tcgTourCharmEnsureSchema();
+        \tcgDb()->prepare('DELETE FROM tcg_tour_charms WHERE discord_id = ?')->execute([$uid]);
         $this->put('tour_meta', \apiTourMeta($auth));
         $this->put('tour_meta_buy', \apiTourMeta(['buy' => 'stamina'] + $auth));
         $this->put('fail_upgrade_maxed', \apiTourMeta(['buy' => 'stamina'] + $auth));

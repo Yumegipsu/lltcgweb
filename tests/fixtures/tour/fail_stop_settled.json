@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_settled",
     "run": {
-        "run_id": "4FF19BBA63D6",
+        "run_id": "533B73E7D548",
         "status": "cleared",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -311,6 +311,22 @@
                 }
             ]
         },
+        "charm": null,
+        "charm_pop": null,
+        "charm_can": {
+            "skip": false,
+            "retry": false
+        },
+        "charms": "pending",
+        "charm_news": null,
+        "bond": {
+            "maki": 3,
+            "hanayo": 3,
+            "nico": 3,
+            "mao": 1,
+            "yuna": 4
+        },
+        "item_max": 3,
         "wallet": {
             "have": 110,
             "earned": 225,
@@ -444,7 +460,7 @@
             "run_cap": 600
         },
         "archive": "pending",
-        "created_at": 1798312064,
-        "updated_at": 1798312065
+        "created_at": 1798321850,
+        "updated_at": 1798321852
     }
 }

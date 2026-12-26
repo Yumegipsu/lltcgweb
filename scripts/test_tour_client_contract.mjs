@@ -71,7 +71,7 @@ const NEEDED = [
   'tour_match_start_boss_retry', 'tour_draft_pick', 'tour_draft_pick_skip', 'tour_forfeit_stop', 'tour_abandon',
   'room_state_sprint', 'room_state_sprint_finished', 'room_state_encore', 'room_state_encore_cleared', 'room_state_encore_lost',
   'room_state_boss', 'room_state_boss_lost', 'room_state_boss_won',
-  'fail_seed_invalid', 'fail_seed_checksum', 'fail_seed_version', 'fail_deck_required', 'fail_run_not_found', 'fail_run_over',
+  'fail_seed_invalid', 'fail_charm_invalid', 'fail_seed_checksum', 'fail_seed_version', 'fail_deck_required', 'fail_run_not_found', 'fail_run_over',
   'fail_stage_mismatch', 'fail_stop_in_progress', 'fail_stop_settled', 'fail_pick_invalid', 'fail_replace_invalid',
   'fail_room_busy', 'fail_tour_unavailable',
   'tour_state_route', 'tour_route_pick', 'tour_route_pick_rest', 'fail_route_invalid',
@@ -98,7 +98,7 @@ const ACTIONS = ['tour_new', 'tour_state', 'tour_match_start', 'tour_draft_pick'
   'tour_route_pick', 'tour_shop_buy', 'tour_shop_leave', 'tour_meta', 'tour_archive', 'tour_mod_pick', 'tour_mod_reroll', 'tour_stop_act', 'tour_item_use'];
 /** tour_new starts a run and tour_meta is about the login: neither carries a run id or its secret. */
 const ACTIONS_WITHOUT_RUN = ['tour_new', 'tour_meta', 'tour_archive'];
-const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'deck_required', 'run_not_found', 'run_over',
+const SERVER_FAIL_CODES = ['charm_invalid', 'seed_invalid', 'seed_checksum', 'seed_version', 'deck_required', 'run_not_found', 'run_over',
   'stage_mismatch', 'stop_in_progress', 'stop_settled', 'pick_invalid', 'replace_invalid', 'room_busy', 'tour_unavailable',
   'route_invalid', 'item_invalid', 'medals_short', 'upgrade_invalid', 'upgrade_maxed', 'sign_in_required'];
 const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
@@ -807,7 +807,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'charm', 'charm_pop', 'charm_can', 'charms', 'charm_news', 'bond', 'item_max', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'archive', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
@@ -863,7 +863,7 @@ async function fixtureChecks() {
           ok(r.deck.main[m.index] === m.no && named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)), name + ': a card change names a deck card and has its text');
         });
         if (r.backstage) {
-          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,stamina_delta,medals_delta,offer,relics', name + ': Intermission keys');
+          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,stamina_delta,medals_delta,offer,charm_swap,relics', name + ': Intermission keys');
           ok(r.backstage.relics.length <= 3 && r.backstage.relics.every((id) => named('relicName', id) && named('relicDesc', id) && !r.relics.includes(id)), name + ': every offered relic is new and has its text');
           ok(r.backstage.offer.length > 0 && r.backstage.offer.every((row) => r.deck.main[row.index] === row.no && row.mods.length > 0
             && row.mods.every((m) => named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)))), name + ': every offered change is for a deck card and has its text');
@@ -1036,7 +1036,8 @@ async function fixtureChecks() {
     }
     for (const name of Object.keys(FX).filter((n) => n.startsWith('room_state'))) {
       const s = FX[name];
-      eq(Object.keys(s.tour).join(','), 'run_id,stop,attempt,kind,venue,total,leg,legs,passive_cpu,goal_live', name + ': s.tour fields');
+      // head, bond, surplus: what the idol charms read when the match ends (surplus_turn and charm come and go).
+      eq(Object.keys(s.tour).filter((k) => k !== 'surplus_turn' && k !== 'charm').join(','), 'run_id,stop,attempt,kind,venue,total,leg,legs,passive_cpu,goal_live,head,bond,surplus', name + ': s.tour fields');
       ok(/^[0-9A-F]{12}$/.test(s.tour.run_id) && s.tour.total === 7, name + ': s.tour.run_id and total');
       ok(typeof enPack.venue[s.tour.venue] === 'string', name + ': s.tour.venue has a name');
       eq(s.tour.kind === 'encore' ? !!ALL_CARDS[s.tour.goal_live] : s.tour.goal_live === null, true, name + ': goal_live is a card only in an Encore');
