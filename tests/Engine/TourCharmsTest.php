@@ -85,6 +85,34 @@ final class TourCharmsTest extends TestCase
         $this->assertSame([1, 1, 2, 2, 3], array_map('tourCharmLevelFor', [0, 7, 8, 23, 24]));
     }
 
+    /** Level 2 and level 3 each improve the charm, and the screens can say how. */
+    public function testEveryLevelOfEveryCharmAddsSomethingThePlayerIsTold(): void
+    {
+        $en = json_decode((string)file_get_contents(dirname(__DIR__, 2) . '/tour_en.json'), true);
+        foreach (TOUR_CHARMS as $id => $c) {
+            $desc = (string)$en['charmDesc'][$id];
+            foreach ([2, 3] as $lv) {
+                $changed = [];
+                foreach ($c['p'] as $key => $row) {
+                    if ($row[$lv - 1] !== $row[$lv - 2]) {
+                        $changed[] = $key;
+                    }
+                }
+                $this->assertNotEmpty($changed, "$id: level $lv changes nothing");
+                $line = (string)($en['charmL' . $lv][$id] ?? '');
+                // The screens show a raised number as "15 → 20" when the description names it (for level 3
+                // also when the level 2 line does).
+                $named = $desc . ($lv === 3 ? ' ' . (string)($en['charmL2'][$id] ?? '') : '');
+                $shown = array_filter($changed, static fn(string $key): bool => strpos($named, '{' . $key . '}') !== false);
+                $this->assertTrue($line !== '' || $shown, "$id: level $lv changes " . implode(', ', $changed) . ' but no text says so');
+                // A change the description does not name needs the level's own line.
+                if (!$shown) {
+                    $this->assertNotSame('', $line, "$id: level $lv");
+                }
+            }
+        }
+    }
+
     public function testBondUnlocksOnceAndWinsLevelOnlyAnOwnedCharm(): void
     {
         [$data, $news] = \tourCharmApply([], 'RUN1', ['bond' => ['kotori' => 5, 'kozue' => 9, 'bogus' => 3], 'charm' => 'kotori', 'wins' => 9]);

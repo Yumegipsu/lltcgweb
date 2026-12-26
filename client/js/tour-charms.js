@@ -97,7 +97,23 @@
     let h = '<p class="tour-charm-desc">' + esc(tx(['charmDesc', id], varsAt(row.p, at))) + '</p>';
     const v2 = varsAt(row.p, Math.max(at, 2));
     const v3 = varsAt(row.p, Math.max(at, 3));
-    const more = [[2, tx(['charmL2', id], v2)], [3, tx(['charmL3', id], v3)]].filter((m) => m[1]);
+    // A level without a line of its own raises a number of the description: say which, as "15 \u2192 20".
+    const raw = String(tx(['charmDesc', id]) || '');
+    const raw2 = String(tx(['charmL2', id]) || '');
+    const steps = (L) => {
+      const a = varsAt(row.p, L - 1);
+      const b = varsAt(row.p, L);
+      const out = [];
+      // Level 3 may also raise a number that the level 2 line introduced.
+      (L === 3 ? raw + ' ' + raw2 : raw).replace(/\{([A-Za-z0-9_]+)\}(%?)/g, (m, k, pct) => {
+        if (k in a && a[k] !== b[k]) out.push(a[k] + pct + ' \u2192 ' + b[k] + pct);
+        return m;
+      });
+      return out.join(', ');
+    };
+    const more = [[2, tx(['charmL2', id], v2)], [3, tx(['charmL3', id], v3)]]
+      .map((m) => [m[0], [steps(m[0]), m[1]].filter(Boolean).join(' \u00b7 ')])
+      .filter((m) => m[1]);
     if (more.length) {
       h += '<ul class="tour-charm-more">' + more.map((m) => '<li class="' + (at >= m[0] ? 'is-on' : 'is-off') + '">'
         + '<span class="tour-charm-lvtag">' + esc(tx(['charms', 'atLevel'], { n: m[0] })) + '</span> ' + esc(m[1]) + '</li>').join('') + '</ul>';
