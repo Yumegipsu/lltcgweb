@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "1A235333F2FE",
+        "run_id": "9E9EBA64B445",
         "status": "active",
         "seed": "1G00002S",
         "seed_display": "1G00-002S",
@@ -506,6 +506,39 @@
         "event": null,
         "items": [],
         "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "Cerise Bouquet",
+            "count": 12,
+            "need": [
+                15,
+                18
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "Cerise Bouquet",
+                    "count": 12
+                },
+                {
+                    "unit": "DOLLCHESTRA",
+                    "count": 12
+                },
+                {
+                    "unit": "Edel Note",
+                    "count": 12
+                },
+                {
+                    "unit": "Mira-Cra Park!",
+                    "count": 12
+                }
+            ]
+        },
         "wallet": {
             "have": 0,
             "earned": 50,
@@ -623,7 +656,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246099,
-        "updated_at": 1798246100
+        "created_at": 1798249069,
+        "updated_at": 1798249070
     }
 }

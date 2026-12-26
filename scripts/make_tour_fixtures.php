@@ -372,6 +372,18 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->tourPlayStop($scred, true);
         $this->put('tour_state_elite_won', \apiTourState($scred));
 
+        // ── Relics, a curse, the unit bonus and Spotlight levels: a promoter, then a match ──
+        $this->tourFreshIp();
+        $relicLayers = [self::tourLayer(['event']), self::tourLayer(['head']), self::tourLayer(['boss'])];
+        [$rcred] = $this->tourNewOnMap(['seed' => \tourSeedEncode(1, 'muse', 13), 'name' => 'Guest', 'spotlight' => ['cpu_up', 'no_retry']], $relicLayers, static function (array &$run): void {
+            $run['plan']['layers'][0][0]['event'] = ['id' => 'promoter'];
+            $run['relics'] = ['fan_club'];
+            $run['set_base'] = 17;
+        });
+        $this->put('tour_state_promoter', \apiTourState($rcred));
+        $this->put('tour_promoter_pick', \apiTourStopAct($rcred + ['stop' => 0, 'act' => 'event', 'choice' => 0]));
+        $this->put('tour_state_relics', $this->step($rcred, 1, 0, 'head'));
+
         // ── The account host's webhook ──
         if (\tcgInternalMatchSecret() === '') {
             putenv('TCG_INTERNAL_MATCH_SECRET=sample-secret');

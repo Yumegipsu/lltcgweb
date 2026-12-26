@@ -80,6 +80,7 @@ const NEEDED = [
   'tour_state_backstage', 'tour_mod_reroll', 'tour_mod_pick',
   'tour_state_gacha', 'tour_gacha_roll', 'tour_gacha_take', 'tour_state_workshop', 'tour_workshop_buy', 'tour_state_event', 'tour_event_pick',
   'tour_state_items', 'tour_item_use', 'tour_state_elite_won',
+  'tour_state_promoter', 'tour_promoter_pick', 'tour_state_relics',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -102,10 +103,13 @@ const SERVER_FAIL_CODES = ['seed_invalid', 'seed_checksum', 'seed_version', 'dec
 const MATCH_KINDS = ['sprint', 'head', 'encore', 'boss', 'elite'];
 const VISIT_KINDS = ['shop', 'rest', 'gacha', 'workshop', 'event'];
 const TOOLS = ['stage_fright', 'power_cut', 'late_arrival'];
-const EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout'];
+const EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'];
+const RELICS = ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad', 'heckler', 'stage_lights', 'lucky_coin'];
+const CURSES = ['sore_throat', 'debt', 'stage_nerves', 'short_pay'];
+const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20 };
 const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
 const BODY_KEYS = {
-  tour_new: ['deck', 'name', 'seed'],
+  tour_new: ['deck', 'name', 'seed', 'spotlight'],
   tour_state: ['run_id', 'run_token'],
   tour_match_start: ['run_id', 'run_token', 'name'],
   tour_draft_pick: ['run_id', 'run_token', 'stop', 'pick', 'replace_index'],
@@ -114,7 +118,7 @@ const BODY_KEYS = {
   tour_route_pick: ['run_id', 'run_token', 'stop', 'lane'],
   tour_shop_buy: ['run_id', 'run_token', 'stop', 'item', 'replace_index'],
   tour_shop_leave: ['run_id', 'run_token', 'stop'],
-  tour_mod_pick: ['run_id', 'run_token', 'leg', 'card', 'choice'],
+  tour_mod_pick: ['run_id', 'run_token', 'leg', 'card', 'choice', 'relic'],
   tour_mod_reroll: ['run_id', 'run_token', 'leg'],
   tour_stop_act: ['run_id', 'run_token', 'stop', 'act', 'replace_index', 'card', 'choice'],
   tour_item_use: ['run_id', 'run_token', 'stop', 'item'],
@@ -718,6 +722,18 @@ function checkHud(run, where, tr) {
   const bag = box.querySelectorAll('.tour-bag-item');
   eq(JSON.stringify(bag.map(textOf)), JSON.stringify((run.items || []).map((id) => tr('toolName.' + id))), where + ': the items the run carries');
   bag.forEach((chip, i) => eq(chip.getAttribute('title'), tr('toolDesc.' + run.items[i]), where + ': a carried item says what it does'));
+  const tips = (cls) => box.querySelectorAll('.' + cls);
+  eq(JSON.stringify(tips('tour-relic').map(textOf)), JSON.stringify((run.relics || []).map((id) => tr('relicName.' + id))), where + ': the relics of the run');
+  tips('tour-relic').forEach((chip, i) => eq(chip.getAttribute('data-tour-tip'), tr('relicDesc.' + run.relics[i]), where + ': a relic says what it does'));
+  eq(JSON.stringify(tips('tour-curse').map(textOf)), JSON.stringify((run.curses || []).map((id) => tr('curseName.' + id))), where + ': the curses on the run');
+  tips('tour-curse').forEach((chip, i) => ok(chip.getAttribute('data-tour-tip').indexOf(tr('curseDesc.' + run.curses[i])) === 0, where + ': a curse says what it does'));
+  const levels = run.spotlight ? run.spotlight.levels : [];
+  eq(JSON.stringify(tips('tour-spotchip').map(textOf)), JSON.stringify(levels.length ? levels.map((id) => tr('spotName.' + id)).concat(tr('spotlight.bonus', { n: run.spotlight.pct })) : []), where + ': the Spotlight levels and their bonus');
+  const sets = run.sets;
+  if (sets && sets.unit) {
+    const chip = tips('tour-setchip')[0];
+    ok(!!chip && has(chip, sets.unit) && has(chip, sets.count + '/' + sets.need[Math.min(sets.tier, 1)]) && chip.classList.contains('is-on') === (sets.tier > 0), where + ': the unit bonus shows the unit and how far it is');
+  }
 }
 
 /** The Upgrades screen against a "meta" answer. */
@@ -787,7 +803,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'event', 'items', 'armed', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
@@ -834,7 +850,7 @@ async function fixtureChecks() {
         ok(['route', 'ready', 'match', 'draft', 'shop', 'mod', 'gacha', 'workshop', 'event', 'done'].includes(r.stage), name + ': stage');
         // The Intermission fixtures come from a run on maps of one boss each.
         // So do the fixtures of the other stops: a map of five single nodes.
-        const shortMap = /^tour_(state_backstage|mod_)/.test(name) ? 1 : (/^tour_(state_gacha|gacha_|state_workshop|workshop_|state_event|event_|state_items|item_|state_elite)/.test(name) ? 5 : 0);
+        const shortMap = /^tour_(state_backstage|mod_)/.test(name) ? 1 : (/^tour_(state_gacha|gacha_|state_workshop|workshop_|state_event|event_|state_items|item_|state_elite)/.test(name) ? 5 : (/^tour_(state_promoter|promoter_|state_relics)/.test(name) ? 3 : 0));
         ok(whole(r.leg) && whole(r.legs) && r.legs >= 1 && r.leg < r.legs && whole(r.mod_rerolls) && Array.isArray(r.mods), name + ': maps, rerolls and card changes');
         eq(r.backstage !== null, active && r.stage === 'mod', name + ': the Intermission offer is present exactly while the run stands there');
         r.mods.forEach((m) => {
@@ -842,7 +858,8 @@ async function fixtureChecks() {
           ok(r.deck.main[m.index] === m.no && named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)), name + ': a card change names a deck card and has its text');
         });
         if (r.backstage) {
-          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,stamina_delta,medals_delta,offer', name + ': Intermission keys');
+          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,stamina_delta,medals_delta,offer,relics', name + ': Intermission keys');
+          ok(r.backstage.relics.length <= 3 && r.backstage.relics.every((id) => named('relicName', id) && named('relicDesc', id) && !r.relics.includes(id)), name + ': every offered relic is new and has its text');
           ok(r.backstage.offer.length > 0 && r.backstage.offer.every((row) => r.deck.main[row.index] === row.no && row.mods.length > 0
             && row.mods.every((m) => named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)))), name + ': every offered change is for a deck card and has its text');
         }
@@ -869,7 +886,7 @@ async function fixtureChecks() {
           ok(MATCH_KINDS.concat('rest', 'event').includes(r.last_result.kind), name + ': last_result.kind');
           const gain = r.last_result.gain;
           if (gain) {
-            ok(Object.keys(gain).every((k) => ['event', 'choice', 'reroll', 'item', 'card', 'change', 'removed', 'wager'].includes(k)), name + ': last_result.gain keys');
+            ok(Object.keys(gain).every((k) => ['event', 'choice', 'reroll', 'item', 'card', 'change', 'removed', 'wager', 'relic', 'curse', 'saved'].includes(k)), name + ': last_result.gain keys');
             ok((!gain.item || named('toolName', gain.item)) && (!gain.event || named('eventTitle', gain.event)) && (!gain.card || !!ALL_CARDS[gain.card]), name + ': what was gained has a name');
           }
         }
@@ -949,6 +966,13 @@ async function fixtureChecks() {
         eq(r.gacha !== null, active && r.stage === 'gacha', name + ': gacha is present exactly while the run stands there');
         eq(r.workshop !== null, active && r.stage === 'workshop', name + ': workshop is present exactly while the run stands there');
         eq(r.event !== null, active && r.stage === 'event', name + ': event is present exactly while the run stands there');
+        ok(Array.isArray(r.relics) && r.relics.every((id) => named('relicName', id) && named('relicDesc', id)), name + ': every relic has its text');
+        ok(Array.isArray(r.curses) && r.curses.every((id) => named('curseName', id) && named('curseDesc', id)), name + ': every curse has its text');
+        eq(Object.keys(r.spotlight).join(','), 'levels,pct', name + ': Spotlight keys');
+        eq(r.spotlight.pct, r.spotlight.levels.reduce((sum, id) => sum + SPOTLIGHT[id], 0), name + ': the Spotlight bonus is the sum of its levels');
+        eq(Object.keys(r.sets).join(','), 'unit,count,need,tier,units', name + ': unit bonus keys');
+        ok(typeof r.sets.unit === 'string' && whole(r.sets.count) && r.sets.need.length === 2 && r.sets.need[0] < r.sets.need[1] && [0, 1, 2].includes(r.sets.tier)
+          && r.sets.tier === r.sets.need.filter((n) => r.sets.count >= n).length && r.sets.units.every((u) => Object.keys(u).join(',') === 'unit,count'), name + ': the unit bonus counts Members of one unit');
         ok(Array.isArray(r.items) && Array.isArray(r.armed) && r.items.concat(r.armed).every((id) => named('toolName', id) && named('toolDesc', id)) && r.items.length + r.armed.length <= 3, name + ': every item carried or set has its text');
         if (r.gacha) {
           eq(Object.keys(r.gacha).join(','), 'stop,rolls,left,price,card', name + ': gacha keys');
@@ -974,8 +998,8 @@ async function fixtureChecks() {
           ok(r.event.stop === r.stop && EVENTS.includes(r.event.id) && ['eventTitle', 'eventText', 'eventA', 'eventB'].every((f) => named(f, r.event.id)), name + ': the event has its text');
           eq(r.event.options.map((o) => o.id).join(','), 'a,b', name + ': two options');
           r.event.options.forEach((o) => {
-            eq(Object.keys(o).join(','), 'id,can,card,item,n,prize', name + ': event option keys');
-            ok(typeof o.can === 'boolean' && (o.card === '' || !!ALL_CARDS[o.card]) && (o.item === '' || named('toolName', o.item)) && whole(o.n) && whole(o.prize), name + ': event option ' + o.id);
+            eq(Object.keys(o).join(','), 'id,can,card,item,relic,curse,n,prize', name + ': event option keys');
+            ok(typeof o.can === 'boolean' && (o.card === '' || !!ALL_CARDS[o.card]) && (o.item === '' || named('toolName', o.item)) && (o.relic === '' || named('relicName', o.relic)) && (o.curse === '' || named('curseName', o.curse)) && whole(o.n) && whole(o.prize), name + ': event option ' + o.id);
           });
         }
         if (r.draft) {
@@ -1012,8 +1036,9 @@ async function fixtureChecks() {
     for (const loc of LOCALES) {
       const pack = JSON.parse(read('tour_' + loc + '.json'));
       const want = { venue: ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore'].concat(VISIT_KINDS), kind: MATCH_KINDS.concat(VISIT_KINDS),
-        tier: ['common', 'rare', 'top'], eventTitle: EVENTS, eventText: EVENTS, eventA: EVENTS, eventB: EVENTS, toolName: TOOLS, toolDesc: TOOLS,
-        stakes: MATCH_KINDS.concat('bossRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
+        tier: ['common', 'rare', 'top'], eventTitle: EVENTS, eventText: EVENTS, eventA: EVENTS, eventB: EVENTS, toolName: TOOLS, toolDesc: TOOLS, relicName: RELICS, relicDesc: RELICS, curseName: CURSES, curseDesc: CURSES,
+        spotName: Object.keys(SPOTLIGHT), spotDesc: Object.keys(SPOTLIGHT),
+        stakes: MATCH_KINDS.concat('bossRetry', 'bossNoRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'],
         upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance'], upgradeEffect: ['rehearsal', 'stamina', 'advance'] };
       Object.keys(want).forEach((family) => want[family].forEach((id) => {
         const v = (pack[family] || {})[id];
@@ -1045,6 +1070,16 @@ async function run() {
     eq(view(), 'setup', 'Setup is shown');
     eq(rootEl().querySelectorAll('.tour-starter').length, 7, 'seven starter tiles');
     ok(rootEl().querySelectorAll('.tour-starter').every((b) => textOf(b) !== ''), 'every tile is named');
+    const spotOpts = () => rootEl().querySelectorAll('.tour-spot-opt');
+    eq(JSON.stringify(spotOpts().map((b) => b.getAttribute('data-tour-key'))), JSON.stringify(Object.keys(SPOTLIGHT)), 'every Spotlight level can be chosen');
+    ok(spotOpts().every((b) => b.getAttribute('aria-checked') === 'false' && has(b, T('spotName.' + b.getAttribute('data-tour-key'))) && has(b, T('spotDesc.' + b.getAttribute('data-tour-key')))
+      && has(b, T('spotlight.bonus', { n: SPOTLIGHT[b.getAttribute('data-tour-key')] }))), 'each level is named, described, priced and off');
+    eq(textOf($id('tour-spot-total')), T('spotlight.none'), 'no level is chosen at first');
+    click('spot', { 'data-tour-key': 'pricey' });
+    click('spot', { 'data-tour-key': 'cpu_up' });
+    eq(textOf($id('tour-spot-total')), T('spotlight.total', { n: 30 }), 'the bonus of the chosen levels is added up');
+    click('spot', { 'data-tour-key': 'pricey' });
+    eq(spotOpts().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.getAttribute('data-tour-key')).join(','), 'cpu_up', 'a level is turned off again by a second tap');
     audit('setup');
     click('begin');
     await idle();
@@ -1058,6 +1093,7 @@ async function run() {
     eq(world.net.log.filter((l) => l.action === 'tour_new').length, 1, 'a double tap on Begin starts one Tour');
     const sent = world.net.log[0].body;
     ok(sent.deck === fx.run.starter && !('seed' in sent) && typeof sent.name === 'string' && sent.name !== '', 'tour_new body: deck and name, no code');
+    eq(JSON.stringify(sent.spotlight), JSON.stringify(['cpu_up']), 'tour_new body: the chosen Spotlight levels');
     eq(view(), 'route', 'Route after Begin');
     const ptr = storedPointer();
     ok(ptr && ptr.run_id === fx.run.run_id && ptr.run_token === fx.run_token && ptr.seed === fx.run.seed && ptr.room_id === null, 'the run is remembered on this device');
@@ -2448,6 +2484,12 @@ async function run() {
     const modLine = (m) => T('mod.' + m.type, { n: m.value, color: m.color ? T('color.' + (m.color === 'gray' ? 'any' : m.color)) : '' });
     b.offer.forEach((row) => row.mods.forEach((m) => ok(has(rootEl(), modLine(m)), 'the change "' + modLine(m) + '" is named')));
     ok(findAct('mod-apply').disabled && has(rootEl(), T('intermission.hint')), 'nothing can be applied before a choice');
+    const relicBtns = () => rootEl().querySelectorAll('.tour-relic-opt');
+    eq(relicBtns().length, b.relics.length, 'one button per offered relic');
+    ok(b.relics.length > 1 && b.relics.every((id, i) => has(relicBtns()[i], T('relicName.' + id)) && has(relicBtns()[i], T('relicDesc.' + id))), 'each relic is named and described');
+    eq(relicBtns().map((x) => x.getAttribute('aria-checked')).join(','), b.relics.map((id, i) => String(i === 0)).join(','), 'the first relic is chosen until another is');
+    click('relic-choose', { 'data-tour-i': '1' });
+    eq(relicBtns().map((x) => x.getAttribute('aria-checked')).join(','), b.relics.map((id, i) => String(i === 1)).join(','), 'a tapped relic is the chosen one');
     eq(textOf(findAct('mod-reroll')), T('intermission.reroll', { n: b.rerolls }), 'the reroll button says how many are left');
     audit('intermission');
 
@@ -2463,13 +2505,14 @@ async function run() {
     await idle();
     const b2 = FX.tour_mod_reroll.run.backstage;
     ok(view() === 'backstage' && findAct('mod-apply').disabled, 'a new offer starts without a choice');
+    eq(relicBtns().map((x) => x.getAttribute('aria-checked')).join(','), b2.relics.map((id, i) => String(i === 1)).join(','), 'the chosen relic stays chosen through a reroll');
     eq(textOf(findAct('mod-reroll')), T('intermission.reroll', { n: b2.rerolls }), 'one reroll fewer');
     b2.offer.forEach((row) => row.mods.forEach((m) => ok(has(rootEl(), modLine(m)), 'after the reroll "' + modLine(m) + '" is named')));
     audit('intermission after a reroll');
 
     click('mod-choose', { 'data-tour-i': '0', 'data-tour-j': '0' });
     prepare('tour_mod_pick', (body) => {
-      eq(JSON.stringify([body.leg, body.card, body.choice]), JSON.stringify([b2.leg, 0, 0]), 'tour_mod_pick names the map, the card and the change');
+      eq(JSON.stringify([body.leg, body.card, body.choice, body.relic]), JSON.stringify([b2.leg, 0, 0, 1]), 'tour_mod_pick names the map, the card, the change and the relic');
       return FX.tour_mod_pick;
     });
     click('mod-apply');
@@ -2672,7 +2715,8 @@ async function run() {
     ok(textOf(rootEl().querySelector('.tour-title')) === T('venue.event') && has(rootEl(), T('eventTitle.' + ev.id)) && has(rootEl(), T('eventText.' + ev.id)), 'the event is named and told');
     const opts = rootEl().querySelectorAll('.tour-event-opt');
     eq(opts.length, 2, 'two options');
-    const vars = (o) => ({ n: o.n, prize: o.prize, item: o.item ? T('toolName.' + o.item) : '', card: o.card ? cardName(o.card) : '' });
+    const vars = (o) => ({ n: o.n, prize: o.prize, item: o.item ? T('toolName.' + o.item) : '', card: o.card ? cardName(o.card) : '',
+      relic: o.relic ? T('relicName.' + o.relic) : '', curse: o.curse ? T('curseName.' + o.curse) : '' });
     ok(has(opts[0], T('eventA.' + ev.id, vars(ev.options[0]))) && has(opts[1], T('eventB.' + ev.id, vars(ev.options[1]))), 'each option says what it does');
     ok(!findAct('stop-leave') && !findAct('start-stop'), 'an event is left by choosing');
     checkHud(fx.run, 'event');
@@ -2703,6 +2747,45 @@ async function run() {
       audit('event ' + id);
       endScenario();
     }
+  });
+
+  await scenario('relics, a curse, Spotlight and the unit bonus: a promoter, then the Route', async () => {
+    const fx = FX.tour_state_promoter;
+    const ev = fx.run.event;
+    const o = ev.options[0];
+    await openWithRun(fx, {});
+    eq(view(), 'event', 'the run opens on the promoter');
+    ok(RELICS.includes(o.relic) && CURSES.includes(o.curse) && o.can, 'the first option carries a relic and a curse');
+    const opt = rootEl().querySelectorAll('.tour-event-opt')[0];
+    ok(has(opt, T('eventA.promoter', { relic: T('relicName.' + o.relic), curse: T('curseName.' + o.curse) })) && has(opt, T('relicDesc.' + o.relic)) && has(opt, T('curseDesc.' + o.curse)) && has(opt, T('relics.curseEnds')),
+      'the option names the relic and the curse and says what each does');
+    checkHud(fx.run, 'promoter');
+    audit('promoter');
+    prepare('tour_stop_act', FX.tour_promoter_pick);
+    click('event-pick', { 'data-tour-i': '0' });
+    await idle();
+    const toast = { textContent: lastToast() };
+    ok(has(toast, T('relics.got', { name: T('relicName.' + o.relic) })) && has(toast, T('relics.cursed', { name: T('curseName.' + o.curse) })), 'what the promoter gave is said (' + lastToast() + ')');
+    endScenario();
+
+    const fx2 = FX.tour_state_relics;
+    await openWithRun(fx2, {});
+    eq(view(), 'route', 'the run with relics opens on the Route');
+    ok(fx2.run.relics.length === 2 && fx2.run.curses.length === 1 && fx2.run.spotlight.levels.length === 2 && fx2.run.sets.tier === 1, 'the fixture has relics, a curse, Spotlight levels and a unit bonus');
+    checkHud(fx2.run, 'route with relics');
+    click('tip', { 'data-tour-tip': T('relicDesc.' + fx2.run.relics[0]) });
+    eq(lastToast(), T('relicDesc.' + fx2.run.relics[0]), 'tapping a relic says what it does');
+    audit('route with relics');
+    endScenario();
+
+    // One shot: the headliner stop says that a loss ends the Tour.
+    const boss = JSON.parse(JSON.stringify(FX.tour_state_boss_retry));
+    await openWithRun(boss, {});
+    ok(has(rootEl(), T('stakes.bossRetry')) && !has(rootEl(), T('stakes.bossNoRetry')), 'a headliner can be tried again');
+    endScenario();
+    boss.run.spotlight = { levels: ['no_retry'], pct: 25 };
+    await openWithRun(boss, {});
+    ok(has(rootEl(), T('stakes.bossNoRetry')) && !has(rootEl(), T('stakes.bossRetry')), 'with One shot the stop says a loss ends the Tour');
   });
 
   await scenario('items: set one against the opponent, take it back; elite prize', async () => {

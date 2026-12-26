@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "064576D82528",
+        "run_id": "50DF3D9F3FB8",
         "status": "active",
         "seed": "10000078",
         "seed_display": "1000-0078",
@@ -76,6 +76,11 @@
                         }
                     ]
                 }
+            ],
+            "relics": [
+                "lucky_coin",
+                "stage_lights",
+                "fan_club"
             ]
         },
         "stops": [
@@ -110,6 +115,35 @@
         "event": null,
         "items": [],
         "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "Printemps",
+            "count": 20,
+            "need": [
+                23,
+                26
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "Printemps",
+                    "count": 20
+                },
+                {
+                    "unit": "lily white",
+                    "count": 16
+                },
+                {
+                    "unit": "BiBi",
+                    "count": 12
+                }
+            ]
+        },
         "wallet": {
             "have": 60,
             "earned": 60,
@@ -227,7 +261,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246100,
-        "updated_at": 1798246100
+        "created_at": 1798249070,
+        "updated_at": 1798249071
     }
 }

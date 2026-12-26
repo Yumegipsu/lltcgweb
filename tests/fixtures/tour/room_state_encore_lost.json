@@ -1,5 +1,5 @@
 {
-    "room_id": "3FB97BBC",
+    "room_id": "C1533358",
     "status": "finished",
     "turn": 3,
     "phase": "live_judge",
@@ -10,7 +10,7 @@
     "turn_limit": 3,
     "turn_limit_loser": "p1",
     "tour": {
-        "run_id": "D0B8B79C5206",
+        "run_id": "312952758C0F",
         "stop": 1,
         "attempt": 0,
         "kind": "encore",

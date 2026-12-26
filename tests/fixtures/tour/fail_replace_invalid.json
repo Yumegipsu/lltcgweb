@@ -2,7 +2,7 @@
     "success": false,
     "code": "replace_invalid",
     "run": {
-        "run_id": "BCEA87319859",
+        "run_id": "57DFD1A0AE4C",
         "status": "active",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -274,6 +274,35 @@
         "event": null,
         "items": [],
         "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "5yncri5e!",
+            "count": 20,
+            "need": [
+                23,
+                26
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "5yncri5e!",
+                    "count": 20
+                },
+                {
+                    "unit": "CatChu!",
+                    "count": 16
+                },
+                {
+                    "unit": "KALEIDOSCORE",
+                    "count": 12
+                }
+            ]
+        },
         "wallet": {
             "have": 20,
             "earned": 20,
@@ -555,7 +584,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246095,
-        "updated_at": 1798246095
+        "created_at": 1798249064,
+        "updated_at": 1798249064
     }
 }

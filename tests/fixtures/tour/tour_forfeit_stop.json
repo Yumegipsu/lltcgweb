@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "D0B8B79C5206",
+        "run_id": "312952758C0F",
         "status": "active",
         "seed": "14000092",
         "seed_display": "1400-0092",
@@ -316,6 +316,35 @@
         "event": null,
         "items": [],
         "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "AZALEA",
+            "count": 16,
+            "need": [
+                19,
+                22
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "AZALEA",
+                    "count": 16
+                },
+                {
+                    "unit": "CYaRon!",
+                    "count": 16
+                },
+                {
+                    "unit": "Guilty Kiss",
+                    "count": 16
+                }
+            ]
+        },
         "wallet": {
             "have": 0,
             "earned": 0,
@@ -433,7 +462,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246096,
-        "updated_at": 1798246097
+        "created_at": 1798249066,
+        "updated_at": 1798249066
     }
 }

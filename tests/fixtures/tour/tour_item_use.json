@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "4B12688A0EF1",
+        "run_id": "CC53D8ADDCDA",
         "status": "active",
         "seed": "100000BM",
         "seed_display": "1000-00BM",
@@ -182,6 +182,35 @@
         "armed": [
             "power_cut"
         ],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "Printemps",
+            "count": 19,
+            "need": [
+                23,
+                26
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "Printemps",
+                    "count": 19
+                },
+                {
+                    "unit": "lily white",
+                    "count": 17
+                },
+                {
+                    "unit": "BiBi",
+                    "count": 12
+                }
+            ]
+        },
         "wallet": {
             "have": 240,
             "earned": 300,
@@ -316,7 +345,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246100,
-        "updated_at": 1798246100
+        "created_at": 1798249071,
+        "updated_at": 1798249071
     }
 }

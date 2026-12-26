@@ -1,12 +1,12 @@
 {
     "success": true,
-    "room_id": "996CB1D5",
+    "room_id": "789EC2CD",
     "player_token": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
     "cpu_token": "2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c",
     "player_id": "p1",
     "cpu_difficulty": "easy",
     "run": {
-        "run_id": "A99F51BE40EC",
+        "run_id": "5A1DB99FD42E",
         "status": "active",
         "seed": "14000092",
         "seed_display": "1400-0092",
@@ -295,6 +295,35 @@
         "event": null,
         "items": [],
         "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "AZALEA",
+            "count": 16,
+            "need": [
+                19,
+                22
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "AZALEA",
+                    "count": 16
+                },
+                {
+                    "unit": "CYaRon!",
+                    "count": 16
+                },
+                {
+                    "unit": "Guilty Kiss",
+                    "count": 16
+                }
+            ]
+        },
         "wallet": {
             "have": 20,
             "earned": 20,
@@ -394,7 +423,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "996CB1D5",
+            "room_id": "789EC2CD",
             "stop": 1,
             "attempt": 0,
             "status": "playing"
@@ -417,8 +446,8 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246096,
-        "updated_at": 1798246096
+        "created_at": 1798249066,
+        "updated_at": 1798249066
     },
     "sync_enabled": false
 }

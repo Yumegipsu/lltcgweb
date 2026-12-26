@@ -2,7 +2,7 @@
     "success": false,
     "code": "room_busy",
     "run": {
-        "run_id": "BCEA87319859",
+        "run_id": "57DFD1A0AE4C",
         "status": "active",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -302,6 +302,35 @@
         "event": null,
         "items": [],
         "armed": [],
+        "relics": [],
+        "curses": [],
+        "spotlight": {
+            "levels": [],
+            "pct": 0
+        },
+        "sets": {
+            "unit": "5yncri5e!",
+            "count": 20,
+            "need": [
+                23,
+                26
+            ],
+            "tier": 0,
+            "units": [
+                {
+                    "unit": "5yncri5e!",
+                    "count": 20
+                },
+                {
+                    "unit": "CatChu!",
+                    "count": 16
+                },
+                {
+                    "unit": "KALEIDOSCORE",
+                    "count": 12
+                }
+            ]
+        },
         "wallet": {
             "have": 0,
             "earned": 0,
@@ -401,7 +430,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "168B8307",
+            "room_id": "B286BEA7",
             "stop": 0,
             "attempt": 0,
             "status": "playing"
@@ -415,7 +444,7 @@
             "balance": null,
             "run_cap": 600
         },
-        "created_at": 1798246095,
-        "updated_at": 1798246095
+        "created_at": 1798249064,
+        "updated_at": 1798249064
     }
 }
