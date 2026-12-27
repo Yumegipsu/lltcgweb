@@ -306,6 +306,9 @@ button.tour-node{cursor:pointer}
 .tour-swap-row .tour-cardname{font-size:13px;text-align:left}
 .tour-swap-row .tour-btn{flex:0 0 auto}
 .tour-skip{text-align:center;margin:0}
+.tour-retry{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.tour-retry p{flex:1 1 220px;margin:0;font-weight:700;line-height:1.5}
+#btn-tour-leave[hidden]{display:none!important}
 .tour-view--draft.is-swapping .tour-offer.is-on{animation:tourPop .6s ease}
 .tour-view--draft.is-swapping .tour-offer:not(.is-on){opacity:.25;transition:opacity .3s ease}
 .tour-view--draft.is-swapping .tour-swap-out{animation:tourOut .6s ease forwards}
@@ -683,5 +686,3 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-scout-list{margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.5}
 .tour-scout-list li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
 .tour-scout-list li:first-child{border-top:0}
-/* Permanent upgrades without item art: a drawn shape on the same tile */
-.tour-item-icon--drawn{box-sizing:border-box;padding:7px;fill:#fff;background:linear-gradient(145deg,#ff7fb6,#8a6bff);border:2px solid rgba(255,255,255,.55)}

@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 8;
+  const PACK_VERSION = 9;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -1441,6 +1441,14 @@
       + '</div></div>';
   }
 
+  /** A lost stop that can be played again: what that costs, and that the run may go on instead. */
+  function retryText() {
+    const r = run.retry;
+    if (r.paid) return tx(['route', 'retryPaid']);
+    if (Number(r.price) > 0) return tx(['route', 'retryPay'], { n: Number(r.price) });
+    return tx(['charms', 'retry']);
+  }
+
   function renderRoute() {
     wantCatalog();
     syncRouteUi();
@@ -1455,6 +1463,7 @@
     } else if (playing) {
       let label = tx(['route', 'start']);
       if (run.room) label = tx(['route', 'resume']);
+      else if (run.retry) label = Number(run.retry.price) > 0 ? tx(['route', 'replayFor'], { n: Number(run.retry.price) }) : tx(['route', 'replay']);
       else if (cur.kind === 'boss' && ((Number(run.attempt) || 0) > 0 || (Number(cur.attempts_lost) || 0) > 0)) label = tx(['route', 'retryBoss']);
       primary = btnHtml(label, 'start-stop', 'primary', ' id="tour-start"');
     } else {
@@ -1483,7 +1492,6 @@
         + '</section>'
         + (choosing ? routePreviewHtml() : '')
         + (playing ? stopCardHtml(cur) + itemsPanelHtml(cur) : '')
-        + (playing && run.charm_can && run.charm_can.retry ? '<p class="tour-note tour-rested" role="status">' + esc(tx(['charms', 'retry'])) + '</p>' : '')
         + (playing && run.charm_can && run.charm_can.skip ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="charm-skip" data-tour-lock>'
           + esc(tx(['charms', 'skip'])) + '</button></p>' : '')
         + (run.charm_can && run.charm_can.switch && run.charm_can.spare ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="charm-switch" data-tour-lock>'
@@ -1501,6 +1509,8 @@
       + (run.mine === false ? '<p class="tour-note">' + esc(tx(['route', 'notYours'])) + '</p>' : '')
       + '</section>'
       + (rested ? '<p class="tour-note tour-rested" role="status">' + esc(rested) + '</p>' : '')
+      + (playing && run.retry && !run.room ? '<section class="tour-card tour-retry" role="status"><p>' + esc(retryText()) + '</p>'
+        + btnHtml(tx(['route', 'moveOn']), 'move-on', 'ghost', ' id="tour-move-on"') + '</section>' : '')
       + middle
       + fresh
       + '<div class="tour-bar">'
@@ -1823,28 +1833,14 @@
   }
 
   // Item art for the Stamina refill ("refill") and for each run or permanent upgrade, by id.
-  const ITEM_ICONS = { refill: 1, opening_act: 1, extra_energy: 1, big_hand: 1, rehearsal: 1, stamina: 1, advance: 1 };
-
-  /** Drawn shapes for the permanent upgrades that have no item art. */
-  const UPGRADE_ICONS = {
-    fan_mail: 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
-    loose_change: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-3.5 5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zm7 10a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zM8 17.4L6.6 16 16 6.600 17.400 8 8 17.400z',
-    encore_tips: 'M12 17.300l-6.200 3.700 1.600-7L2 9.200l7.200-.6L12 2l2.800 6.600 7.200.6-5.400 4.800 1.600 7z',
-    collector: 'M7 2h10v6l-3.100 2.300a6 6 0 1 1-3.800 0L7 8V2zm5 10.500l-1 2.100-2.300.3 1.700 1.600-.4 2.300 2-1.100 2 1.100-.4-2.300 1.700-1.600-2.300-.3-1-2.100z',
-    warmup: 'M4 5h9v14H4V5zm11-1h5v13h-3V6h-2V4zM8 9v2H6v2h2v2h2v-2h2v-2h-2V9H8z',
-    charm_pocket: 'M4 3h16v8a8 8 0 0 1-16 0V3zm4 5l4 4 4-4 1.400 1.400L12 14.800 6.600 9.400 8 8z',
-    reroll_token: 'M12 5V2L7 6l5 4V7a5 5 0 1 1-4.9 6H5.070A7 7 0 1 0 12 5z',
-    trainee: 'M15 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM6 10V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.700 0-8 1.300-8 4v2h16v-2c0-2.700-5.300-4-8-4z',
-    souvenir: 'M20 7h-2.200A3 3 0 0 0 12 4.500 3 3 0 0 0 6.200 7H4a1 1 0 0 0-1 1v3h8V7h2v4h8V8a1 1 0 0 0-1-1zM4 13v7h7v-7H4zm9 0v7h7v-7h-7z',
-    scout: 'M10 3a7 7 0 1 0 4.200 12.600L19.600 21 21 19.600l-5.400-5.400A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',
-    polish: 'M9 3l1.800 5.200L16 10l-5.200 1.800L9 17l-1.800-5.200L2 10l5.200-1.800L9 3zm9 9l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z',
+  const ITEM_ICONS = {
+    refill: 1, opening_act: 1, extra_energy: 1, big_hand: 1, rehearsal: 1, stamina: 1, advance: 1,
+    fan_mail: 1, loose_change: 1, encore_tips: 1, collector: 1, warmup: 1, charm_pocket: 1,
+    reroll_token: 1, trainee: 1, souvenir: 1, scout: 1, polish: 1,
   };
 
   function itemIconHtml(id) {
     const key = String(id || '');
-    if (Object.prototype.hasOwnProperty.call(UPGRADE_ICONS, key)) {
-      return '<svg class="tour-item-icon tour-item-icon--drawn" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + UPGRADE_ICONS[key] + '"/></svg>';
-    }
     if (!Object.prototype.hasOwnProperty.call(ITEM_ICONS, key)) return '';
     return '<img class="tour-item-icon" src="assets/ui/tour/item-' + key + '.png" alt="" aria-hidden="true" width="48" height="48" loading="lazy">';
   }
@@ -3463,13 +3459,13 @@
     }
   }
 
-  async function endFromRoute(action) {
+  async function endFromRoute(action, extra) {
     if (busy || !run || !pointer) return;
     const openRoom = run.room && run.room.room_id;
     const staminaBefore = Number(run.stamina) || 0;
     setBusy(true);
     try {
-      const res = await call(action, {});
+      const res = await call(action, extra || {});
       if (!res.ok) { await recover(res); return; }
       forgetLocalRoom(openRoom);
       if (action === 'tour_forfeit_stop' && run && (Number(run.stamina) || 0) < staminaBefore) {
@@ -3853,6 +3849,8 @@
       if (!won && lr && lr.gain && lr.gain.saved) body += '<p class="tour-result-coins tour-result-medals">' + esc(tx(['relics', 'saved'])) + '</p>';
       if (run && lr) body += charms()?.resultHtml(run, lr) || '';
       if (!won && !ended && result.kind === 'boss') body += '<p class="tour-result-text">' + esc(tx(['stakes', 'bossRetry'])) + '</p>';
+      // The Route behind the card has both ways on: play the stop again, or move on.
+      if (!won && !ended && run.retry && Number(run.retry.price) > 0) body += '<p class="tour-result-text">' + esc(tx(['route', 'retryPay'], { n: Number(run.retry.price) })) + '</p>';
       body += '<div class="tour-result-actions">' + btnHtml(next, 'result-continue', 'primary') + '</div>';
     }
     box.innerHTML = '<div class="tour-result-card ' + cls + '" role="dialog" aria-modal="true" aria-label="' + esc(tx(['title'])) + '">'
@@ -3977,11 +3975,34 @@
     showRunView();
   }
 
+  /**
+   * Leave an open match without giving it up: the board goes away, the room stays, and the Route
+   * offers "Resume match" (also after a reload or later on, while the room exists).
+   */
+  function leaveMatch() {
+    const btn = $('btn-tour-leave');
+    if (!pointer || !pointer.room_id || resultOpen() || !btn || btn.hidden) return;
+    teardownMatch();
+    hidePill();
+    if (typeof global.showScr === 'function') global.showScr('tour');
+    lastRendered = null;
+    view = 'loading';
+    render();
+    notifyOk(tx(['match', 'left']), 4200);
+    void refreshState().then((ok) => {
+      if (!tourActive()) return;
+      if (!ok && pointer && !run) { errorTries++; view = 'error'; render(); return; }
+      showRunView();
+    });
+  }
+
   // ── In-match pill ────────────────────────────────────
 
   function hidePill() {
     const pill = $('tour-match-pill');
     if (pill) pill.hidden = true;
+    const leave = $('btn-tour-leave');
+    if (leave) leave.hidden = true;
   }
 
   /**
@@ -4035,6 +4056,12 @@
       if (info.goal_live) html += '<span class="tour-pill-goal">' + esc(tx(['match', 'encoreGoal'], { live: cardName(info.goal_live) })) + '</span>';
       if (pill.innerHTML !== html) pill.innerHTML = html;
       pill.hidden = false;
+      const leave = $('btn-tour-leave');
+      if (leave) {
+        const text = tx(['match', 'leave']);
+        if (leave.textContent !== text) leave.textContent = text;
+        leave.hidden = !!(g.gameState && g.gameState.status === 'finished');
+      }
       return;
     }
     hidePill();
@@ -4217,6 +4244,10 @@
         askConfirm(tx(['route', 'forfeit']), tx(['route', 'forfeitConfirm']), tx(['route', 'forfeit']), tx(['route', 'abandonNo']),
           () => endFromRoute('tour_forfeit_stop'));
         break;
+      case 'move-on':
+        if (busy || !run || !run.retry) break;
+        void endFromRoute('tour_forfeit_stop', { stop: Number(run.stop) || 0, attempt: Number(run.attempt) || 0 });
+        break;
       case 'abandon':
         askConfirm(tx(['route', 'abandonConfirmTitle']),
           // Only a signed-in player on their own Tour has Coins coming; nobody else is told about them.
@@ -4362,6 +4393,7 @@
     }
     $('overlay-tour-result')?.addEventListener('click', onClick);
     $('btn-hub-tour')?.addEventListener('click', () => { void open(); });
+    $('btn-tour-leave')?.addEventListener('click', leaveMatch);
     $('btn-auth-tour')?.addEventListener('click', () => { void open(); });
     document.addEventListener('click', (ev) => {
       if (!ev.target.closest?.('.tour-more')) toggleMenu(false);

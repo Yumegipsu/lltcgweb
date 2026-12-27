@@ -246,7 +246,8 @@ function apiTourState(array $body): array {
  * Response: {"success": true, "room_id": "AB12CD34", "player_token": "<hex>", "cpu_token": "<hex>",
  *            "player_id": "p1", "cpu_difficulty": "normal", "run": {...}, "sync_enabled": false}
  * Failures: run_not_found, run_over, stage_mismatch (a draft pick is due), stop_settled (the open
- *           room had finished: the run in the answer shows the result)
+ *           room had finished: the run in the answer shows the result), medals_short (a lost stop is
+ *           played again for Tour Medals, see "retry" in the run)
  *
  * A second call while the room is open returns the same room and tokens. When the room no longer
  * exists the stop starts over with the same seeded opening and no Stamina is lost.
@@ -285,6 +286,11 @@ function apiTourMatchStart(array $body): array {
             } else {
                 if ($stage !== 'ready') {
                     throw new TourFail('stage_mismatch', $run);
+                }
+                try {
+                    tourRunRetryPay($run);
+                } catch (TourFail $e) {
+                    throw new TourFail($e->tourCode, $run);
                 }
                 $built = tourBuildRoom($run, tcgLoadCardsData());
                 // A brand-new room id: no room lock exists for it yet.
@@ -391,7 +397,7 @@ function apiTourForfeitStop(array $body): array {
         }
         tourApiResignRoom($peek['room'] ?? null);
 
-        $out = tourApiWithRun($body, static function (array &$run, bool &$dirty) use ($body): array {
+        $out = tourApiWithRun($body, static function (array &$run, bool &$dirty) use ($body, $peek): array {
             if (tourRunSettle($run)) {
                 $dirty = true;
             }
@@ -404,7 +410,11 @@ function apiTourForfeitStop(array $body): array {
                 && is_numeric($body['stop']) && is_numeric($body['attempt'])
                 && intval($body['stop']) === intval($run['stop'] ?? 0)
                 && intval($body['attempt']) === intval($run['attempt'] ?? 0);
-            if ($named && tourRunForfeitCurrent($run)) {
+            // A match given up here is a decision to move on: no other try is offered for it.
+            $gaveUp = is_array($peek['room'] ?? null) && tourRunRetryOpen($run)
+                && intval($peek['room']['stop'] ?? -1) === intval($run['stop'] ?? 0)
+                && intval($peek['room']['attempt'] ?? -1) + 1 === intval($run['attempt'] ?? 0);
+            if (($named || $gaveUp) && tourRunForfeitCurrent($run)) {
                 $dirty = true;
             }
             return ['success' => true, 'run' => tourRunView($run)];

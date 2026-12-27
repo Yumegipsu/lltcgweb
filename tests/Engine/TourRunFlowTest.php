@@ -63,7 +63,7 @@ final class TourRunFlowTest extends TestCase
         $run = $resp['run'];
         $this->assertSame([
             'run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label',
-            'stamina', 'stamina_max', 'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'charm', 'charm_pop', 'charm_can', 'charms', 'charm_news', 'bond', 'item_max', 'wallet', 'bank',
+            'stamina', 'stamina_max', 'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'charm', 'charm_pop', 'charm_can', 'retry', 'charms', 'charm_news', 'bond', 'item_max', 'wallet', 'bank',
             'perks', 'meta', 'deck', 'swaps', 'draft', 'room', 'last_result', 'coins', 'archive', 'created_at', 'updated_at',
         ], array_keys($run));
         $this->assertMatchesRegularExpression('/^[0-9A-F]{12}$/', $run['run_id']);
@@ -800,6 +800,18 @@ final class TourRunFlowTest extends TestCase
                         $node = $run['plan']['stops'][$stop];
                         $this->assertTrue(\tourPlanIsMatchKind($node['kind']), "$label: only a match waits to be started");
                         $this->assertSame($node['id'], $run['plan']['layers'][$stop][$run['path'][$stop]]['id'], $label);
+                        if ($view['retry'] !== null) {
+                            $this->assertSame(['price' => 25, 'paid' => false], $view['retry'], $label);
+                            if (mt_rand(0, 1) === 0) {
+                                $have = [$run['stamina'], \tourRunWallet($run), count($run['results'])];
+                                $this->assertTrue(\tourRunForfeitCurrent($run), $label);
+                                $this->assertGreaterThan($stop, $run['stop'], "$label: the run moves on");
+                                $this->assertCount($have[2], $run['results'], "$label: passing up another try is no second loss");
+                                continue;
+                            }
+                            \tourRunRetryPay($run);
+                            $spent += 25;
+                        }
                         $won = mt_rand(0, 99) < $winPct;
                         $seen['retry'] += $run['attempt'] > 0 ? 1 : 0;
                         \tourRunApplyResult($run, ['stop' => $stop, 'attempt' => $run['attempt'], 'kind' => $node['kind'], 'won' => $won, 'turns' => 4, 'end_reason' => 'game', 'room_id' => 'AAAAAAAA', 'at' => 0]);

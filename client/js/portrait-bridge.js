@@ -752,6 +752,13 @@
       pip.classList.toggle('is-active', pipOn);
       pip.setAttribute('aria-pressed', pipOn ? 'true' : 'false');
     }
+    // A Live Tour match can be left and resumed later: the item stands in for the sidebar's button.
+    const tourLeave = global.document.getElementById('btn-portrait-menu-tour-leave');
+    if (tourLeave) {
+      const real = global.document.getElementById('btn-tour-leave');
+      tourLeave.hidden = !real || real.hidden;
+      tourLeave.textContent = real ? real.textContent.trim() : '';
+    }
     if (resignItem) {
       if (spectating) {
         resignItem.textContent = t('spectate.leave', 'Leave');
@@ -898,6 +905,7 @@
         '<button type="button" class="pb-menu-item" id="btn-portrait-menu-stamps" role="menuitem" hidden></button>' +
         '<button type="button" class="pb-menu-item" id="btn-portrait-menu-refresh" role="menuitem"></button>' +
         '<button type="button" class="pb-menu-item" id="btn-portrait-menu-log" role="menuitem"></button>' +
+        '<button type="button" class="pb-menu-item" id="btn-portrait-menu-tour-leave" role="menuitem" hidden></button>' +
         '<button type="button" class="pb-menu-item pb-menu-danger" id="btn-portrait-menu-resign" role="menuitem"></button>' +
       '</div>';
     actions.appendChild(menuWrap);
@@ -1348,6 +1356,12 @@
           e.preventDefault();
           closePortraitMenu();
           openLogSheet();
+          return;
+        }
+        if (t.closest('#btn-portrait-menu-tour-leave')) {
+          e.preventDefault();
+          closePortraitMenu();
+          global.document.getElementById('btn-tour-leave')?.click();
           return;
         }
         if (t.closest('#btn-portrait-menu-resign')) {

@@ -21,8 +21,8 @@ final class TourModeGuardTest extends TestCase
     private const SERVER_VALUES = [
         'venue' => ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore', 'shop', 'rest', 'gacha', 'workshop', 'studio', 'event'],
         'charmName' => self::CHARMS, 'charmDesc' => self::CHARMS, 'idol' => self::CHARMS,
-        'charmL2' => ['nozomi', 'hanayo', 'chika', 'ruby', 'shizuku', 'shioriko', 'kanon', 'keke', 'ren', 'mei', 'margarete', 'ginko', 'erena'],
-        'charmL3' => ['honoka', 'kotori', 'riko', 'hanamaru', 'mari', 'kanata', 'mia', 'lanzhu', 'kanon', 'keke', 'mei', 'ginko', 'kosuzu', 'erena', 'leah'],
+        'charmL2' => ['nozomi', 'hanayo', 'chika', 'ruby', 'shizuku', 'shioriko', 'kanon', 'keke', 'ren', 'mei', 'margarete', 'ginko', 'kosuzu', 'erena'],
+        'charmL3' => ['honoka', 'kotori', 'riko', 'hanamaru', 'mari', 'kanata', 'mia', 'lanzhu', 'kanon', 'keke', 'mei', 'ginko', 'erena', 'leah'],
         'charmNote' => ['medals', 'stamina', 'grow', 'close', 'encore', 'double', 'revive', 'retry', 'skip'],
         'kind' => ['sprint', 'head', 'encore', 'boss', 'shop', 'rest', 'elite', 'gacha', 'workshop', 'studio', 'event', 'hidden'],
         'stakes' => ['sprint', 'head', 'encore', 'boss', 'bossEven', 'bossRetry', 'bossNoRetry', 'elite'],
@@ -319,6 +319,19 @@ final class TourModeGuardTest extends TestCase
                 sort($got[0]);
                 $this->assertSame($want[0], $got[0], $locale . ':' . $path . ' placeholders');
             }
+        }
+    }
+
+    public function testEveryPermanentUpgradeHasItemArt(): void
+    {
+        $this->assertSame(1, preg_match('/const TOUR_META_UPGRADES\s*=\s*\[(.*?)\n\];/s', $this->read('src/Game/Tour/TourMeta.php'), $m), 'the upgrade list');
+        preg_match_all("/^\s*'(\w+)'\s*=>/m", $m[1], $ids);
+        $this->assertGreaterThanOrEqual(14, count($ids[1]));
+        $this->assertSame(1, preg_match('/const ITEM_ICONS = \{(.*?)\};/s', $this->module(), $icons));
+        foreach ($ids[1] as $id) {
+            $this->assertMatchesRegularExpression('/\b' . $id . ': 1\b/', $icons[1], $id);
+            $size = getimagesize($this->root() . '/assets/ui/tour/item-' . $id . '.png');
+            $this->assertSame([128, 128], [$size[0] ?? 0, $size[1] ?? 0], $id);
         }
     }
 

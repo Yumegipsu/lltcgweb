@@ -38,7 +38,7 @@
     "howTitle": "Comment se déroule une Tournée",
     "how1": "Remontez la carte une étape à la fois et choisissez par où passer. Tous les chemins mènent au Dôme.",
     "how2": "Gagnez un match pour obtenir des Pièces et des Médailles de Tournée, et ajouter une nouvelle carte à votre deck.",
-    "how3": "Perdez un match et vous perdez 1 Endurance. À 0, la Tournée s'arrête.",
+    "how3": "Perdez un match et vous perdez 1 Endurance. À 0, la Tournée s'arrête. Vous pouvez rejouer une étape perdue contre quelques Médailles de Tournée.",
     "start": "Commencer une Tournée",
     "continue": "Continuer la Tournée",
     "continueSub": "Étape {n} sur {total}",
@@ -104,7 +104,12 @@
     "perks": "Améliorations de cette Tournée",
     "myStageSure": "Vous commencez avec un Membre sur la Scène.",
     "myStageChance": "{n} % de chances de commencer avec un Membre sur la Scène.",
-    "fromCode": "Commencée avec un code : cette Tournée ne donne pas de Pièces et ne conserve pas de Médailles de Tournée."
+    "fromCode": "Commencée avec un code : cette Tournée ne donne pas de Pièces et ne conserve pas de Médailles de Tournée.",
+    "replay": "Rejouer",
+    "replayFor": "Rejouer · {n} Médailles de Tournée",
+    "moveOn": "Continuer la Tournée",
+    "retryPay": "Vous avez perdu cette étape. Rejouez-la pour {n} Médailles de Tournée, ou continuez la Tournée.",
+    "retryPaid": "Vous avez déjà payé pour rejouer cette étape. Vous pouvez aussi continuer la Tournée."
   },
   "map": {
     "title": "Carte de la Tournée",
@@ -190,7 +195,9 @@
   },
   "match": {
     "pill": "Tournée Live · Étape {n}/{total}",
-    "encoreGoal": "Réussissez « {live} » ce tour"
+    "encoreGoal": "Réussissez « {live} » ce tour",
+    "leave": "Quitter et reprendre plus tard",
+    "left": "Match enregistré. Appuyez sur « Reprendre le match » pour continuer."
   },
   "result": {
     "winTitle": "Étape réussie !",
@@ -641,7 +648,7 @@
     "skipTitle": "Dormir pendant ce match ?",
     "skipBody": "Il compte comme une victoire. Cela utilise votre Oreiller pour cette carte.",
     "skipYes": "Dormir",
-    "retry": "Votre Drapeau du défi vous permet de rejouer ce match. Vous pouvez aussi abandonner l'étape depuis le menu sans rien payer.",
+    "retry": "Votre Drapeau du défi vous permet de rejouer cette étape gratuitement. Vous pouvez aussi continuer la Tournée.",
     "second": "Choisissez une deuxième carte dans la même offre.",
     "gMuse": "μ's",
     "gAqours": "Aqours",
@@ -668,7 +675,7 @@
     "encore": "{name} : aucune Endurance perdue",
     "double": "{name} : cette défaite a coûté 2 Endurance",
     "revive": "{name} : votre Tournée continue",
-    "retry": "{name} : vous pouvez rejouer ce match",
+    "retry": "{name} : vous pouvez rejouer cette étape gratuitement",
     "skip": "{name} : match passé"
   },
   "idol": {
@@ -842,7 +849,7 @@
     "tsuzuri": "À chaque match, un Membre aléatoire de votre main de départ coûte {n} de moins.",
     "megumi": "Les matchs gagnés rapportent {pct} % de Pièces en plus. La limite de Pièces d'une Tournée s'applique toujours.",
     "ginko": "Les choix de reliques proposent 1 relique de plus.",
-    "kosuzu": "Après avoir perdu un match qui n'est pas contre la tête d'affiche, vous pouvez le rejouer. Utilisations par carte : {uses}.",
+    "kosuzu": "Rejouez gratuitement une étape perdue, aussi souvent que vous voulez tant qu'il vous reste de l'Endurance.",
     "hime": "Chaque victoire d'affilée rapporte {n} Médailles de Tournée de plus que la précédente (jusqu'à 5 d'affilée).",
     "ceras": "Après avoir choisi une nouvelle carte, choisissez-en une deuxième dans la même offre. Utilisations par carte : {uses}.",
     "izumi": "Rater un Rappel ne coûte pas d'Endurance. En réussir un rapporte {pct} % de Médailles de Tournée en plus.",
@@ -867,7 +874,8 @@
     "mei": "Les adversaires des matchs d'élite aussi.",
     "margarete": "Cela rend aussi 1 Endurance.",
     "ginko": "Le stand de reliques coûte {stall} % de moins.",
-    "erena": "Cela vaut pour tous les adversaires."
+    "erena": "Cela vaut pour tous les adversaires.",
+    "kosuzu": "Cartes supplémentaires en main quand vous rejouez une étape : {card}."
   },
   "charmL3": {
     "honoka": "Un Membre de votre deck commence aussi sur la Scène.",
@@ -882,7 +890,6 @@
     "keke": "La moitié de vos tirages Gacha sont des invitées d'autres groupes.",
     "mei": "Les têtes d'affiche aussi.",
     "ginko": "Commencez la Tournée avec une relique aléatoire.",
-    "kosuzu": "Le deuxième essai commence avec 1 carte de plus en main.",
     "erena": "Ils commencent avec 2 de moins.",
     "leah": "Ils coûtent 2 de plus."
   }

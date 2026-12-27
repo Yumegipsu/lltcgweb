@@ -195,11 +195,10 @@ function tourCharmCoinsFor(array $run, int $base): int {
 function tourCharmCanView(array $run): array {
     $stop = intval($run['stop'] ?? 0);
     $ready = tourRunIsActive($run) && ($run['stage'] ?? '') === 'ready' && empty($run['room']);
-    $retry = $ready && is_array($run['retry'] ?? null) && intval($run['retry']['stop'] ?? -1) === $stop;
     $kind = (string)($run['plan']['stops'][$stop]['kind'] ?? '');
-    $skip = $ready && !$retry && tourCharmLv($run, 'kanata') > 0 && tourCharmUses($run)[1] > 0
+    $skip = $ready && !tourRunRetryOpen($run) && tourCharmLv($run, 'kanata') > 0 && tourCharmUses($run)[1] > 0
         && tourPlanIsMatchKind($kind) && $stop < tourRunLastStop($run);
-    $out = ['skip' => $skip, 'retry' => $retry];
+    $out = ['skip' => $skip];
     // Second Charm Pocket (permanent upgrade): the spare charm, and whether it can be taken up now.
     $spare = tourMetaSpare($run);
     if ($spare !== null) {

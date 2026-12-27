@@ -272,6 +272,7 @@ function renderGame(s, opts = {}) {
     G.liveSel = [];
     G._liveSetLockPid = null;
     G._liveSetHealEndSent = false;
+    G._liveSetConfirmInFlight = false;
     setLiveSelMultiPreviewVisible(false);
     if (typeof tcgPortraitSyncLiveSelSheet === 'function') tcgPortraitSyncLiveSelSheet(s, myId);
     el('overlay-live')?.classList.remove('open');

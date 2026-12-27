@@ -38,7 +38,7 @@
     "howTitle": "Como funciona a Turnê",
     "how1": "Suba pelo mapa uma parada por vez e escolha por onde seguir. Todos os caminhos levam ao Dome.",
     "how2": "Vença uma partida para ganhar Moedas e Medalhas da Turnê e adicionar uma carta nova ao seu deck.",
-    "how3": "Perca uma partida e você perde 1 de Fôlego. Com 0, a Turnê acaba.",
+    "how3": "Perca uma partida e você perde 1 de Fôlego. Com 0, a Turnê acaba. Você pode jogar de novo uma parada perdida por algumas Medalhas da Turnê.",
     "start": "Iniciar Turnê",
     "continue": "Continuar Turnê",
     "continueSub": "Parada {n} de {total}",
@@ -104,7 +104,12 @@
     "perks": "Melhorias desta Turnê",
     "myStageSure": "Você começa com um Membro no Palco.",
     "myStageChance": "{n}% de chance de começar com um Membro no Palco.",
-    "fromCode": "Iniciada com um código: esta Turnê não dá Moedas nem guarda Medalhas da Turnê."
+    "fromCode": "Iniciada com um código: esta Turnê não dá Moedas nem guarda Medalhas da Turnê.",
+    "replay": "Jogar de novo",
+    "replayFor": "Jogar de novo · {n} Medalhas da Turnê",
+    "moveOn": "Seguir em frente",
+    "retryPay": "Você perdeu esta parada. Jogue de novo por {n} Medalhas da Turnê ou siga em frente.",
+    "retryPaid": "Você já pagou para jogar esta parada de novo. Também pode seguir em frente."
   },
   "map": {
     "title": "Mapa da Turnê",
@@ -190,7 +195,9 @@
   },
   "match": {
     "pill": "Turnê ao vivo · Parada {n}/{total}",
-    "encoreGoal": "Conclua “{live}” neste turno"
+    "encoreGoal": "Conclua “{live}” neste turno",
+    "leave": "Sair e retomar depois",
+    "left": "Partida salva. Toque em “Retomar partida” para continuar."
   },
   "result": {
     "winTitle": "Parada concluída!",
@@ -641,7 +648,7 @@
     "skipTitle": "Dormir durante esta partida?",
     "skipBody": "Ela conta como vitória. Isso usa o seu Travesseiro neste mapa.",
     "skipYes": "Dormir",
-    "retry": "Sua Bandeira de desafio permite jogar esta partida de novo. Você também pode desistir da parada pelo menu sem custo.",
+    "retry": "Sua Bandeira de desafio permite jogar esta parada de novo de graça. Você também pode seguir em frente.",
     "second": "Escolha uma segunda carta da mesma oferta.",
     "gMuse": "μ's",
     "gAqours": "Aqours",
@@ -668,7 +675,7 @@
     "encore": "{name}: nenhum Fôlego perdido",
     "double": "{name}: esta derrota custou 2 de Fôlego",
     "revive": "{name}: sua Turnê continua",
-    "retry": "{name}: você pode jogar esta partida de novo",
+    "retry": "{name}: você pode jogar esta parada de novo de graça",
     "skip": "{name}: partida pulada"
   },
   "idol": {
@@ -842,7 +849,7 @@
     "tsuzuri": "Em cada partida, um Membro aleatório da sua mão inicial custa {n} a menos.",
     "megumi": "Partidas vencidas dão {pct}% mais Moedas. O limite de Moedas de uma Turnê continua valendo.",
     "ginko": "Escolhas de relíquia mostram 1 relíquia a mais.",
-    "kosuzu": "Depois de perder uma partida que não seja contra a atração principal, você pode jogá-la de novo. Usos por mapa: {uses}.",
+    "kosuzu": "Jogue de novo, de graça, uma parada perdida, quantas vezes quiser enquanto tiver Fôlego.",
     "hime": "Cada vitória seguida paga {n} Medalhas da Turnê a mais que a anterior (até 5 seguidas).",
     "ceras": "Depois de escolher uma carta nova, escolha uma segunda da mesma oferta. Usos por mapa: {uses}.",
     "izumi": "Falhar em um Bis não custa Fôlego. Concluir um dá {pct}% mais Medalhas da Turnê.",
@@ -867,7 +874,8 @@
     "mei": "Os oponentes das partidas de elite também.",
     "margarete": "Também recupera 1 de Fôlego.",
     "ginko": "A barraca de relíquias custa {stall}% a menos.",
-    "erena": "Vale para todos os oponentes."
+    "erena": "Vale para todos os oponentes.",
+    "kosuzu": "Cartas extras na mão ao jogar uma parada de novo: {card}."
   },
   "charmL3": {
     "honoka": "Um Membro do seu deck também começa no Palco.",
@@ -882,7 +890,6 @@
     "keke": "Metade dos seus sorteios do Gacha são convidadas de outros grupos.",
     "mei": "As atrações principais também.",
     "ginko": "Comece a Turnê com uma relíquia aleatória.",
-    "kosuzu": "A segunda tentativa começa com 1 carta a mais na mão.",
     "erena": "Eles começam com 2 a menos.",
     "leah": "Eles custam 2 a mais."
   }

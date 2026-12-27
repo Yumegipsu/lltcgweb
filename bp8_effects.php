@@ -754,7 +754,7 @@ function bp8RefreshContinuousLiveReductions(array $state, string $pid): array {
             if ($sum < intval($ab['min_success_score_sum'] ?? 6)) continue;
             $orig = $lc;
             mergeCardCatalogFields($orig);
-            $printed = intval(tcgCatalogCardByNo((string)($lc['card_no'] ?? ''))['score'] ?? $orig['score'] ?? 0);
+            $printed = intval(tcgCatalogCardByNo((string)($lc['card_no'] ?? ''))['score'] ?? $orig['score'] ?? 0) + liveCardTourScore($lc);
             if ($printed > intval($ab['max_original_score'] ?? 4)) continue;
             if (!cardInGroup($orig, (string)($ab['group'] ?? ''))) continue;
             $n += intval($ab['amount'] ?? 1);

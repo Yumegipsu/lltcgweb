@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const NEWS_JSON = './news.json?v=50';
+  const NEWS_JSON = './news.json?v=51';
   const LAST_SEEN_KEY = 'lltcg.news.lastSeenNewestId';
   /** Matches catalog card_no tokens in news copy (PL!… / LL-…). */
   const NEWS_CARD_ID_RE = /(PL![A-Za-z0-9!＋._-]+|LL-[A-Za-z0-9!＋._-]+|PL!-[A-Za-z0-9!＋._-]+)/g;
@@ -41,8 +41,17 @@
     });
   }
 
+  /** A picture inside a post: ![caption](news/file) on a line of its own. Only the site's own news/ folder. */
+  const NEWS_IMAGE_RE = /\n*!\[([^\]]*)\]\((news\/[A-Za-z0-9._-]+)\)\n*/g;
+
+  function newsFigureHtml(caption, src) {
+    return `<figure class="news-figure"><img src="${src}" alt="" decoding="async">`
+      + (caption ? `<figcaption>${caption}</figcaption>` : '') + '</figure>';
+  }
+
   function formatBody(text) {
     return linkNewsCardIds(String(text || ''))
+      .replace(NEWS_IMAGE_RE, (m, caption, src) => newsFigureHtml(caption, src))
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(
         /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,

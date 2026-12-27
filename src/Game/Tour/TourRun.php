@@ -53,6 +53,8 @@ const TOUR_COIN_RUN_CAP = 600;
 const TOUR_COIN_DAY_CAP = 600;
 /** Tour Medals a rest stop gives instead when Stamina is already full. */
 const TOUR_REST_MEDALS = 20;
+/** Tour Medals to play a lost stop again (free with the Challenge Flag charm). The headliner is always replayed for free. */
+const TOUR_RETRY_PRICE = 25;
 
 /** Backstage (between two maps): Tour Medals given, and how many cards and changes are offered. */
 const TOUR_BACKSTAGE_MEDALS = 30;
@@ -759,6 +761,8 @@ function tourRunView(array $run): array {
         'charm' => tourCharmRunView($run),
         'charm_pop' => is_array($run['charm_pop'] ?? null) ? $run['charm_pop'] : null,
         'charm_can' => tourCharmCanView($run),
+        // The stop just lost, when it can be played again: its price in Tour Medals.
+        'retry' => tourRunRetryView($run),
         'charms' => (string)($run['charms'] ?? ''),
         'charm_news' => is_array($run['charm_news'] ?? null) ? $run['charm_news'] : null,
         'bond' => tourCharmBondView($run),
@@ -1015,6 +1019,7 @@ function tourRunApplyResult(array &$run, array $result): void {
     $coinsDelta = 0;
     $medalsDelta = 0;
     $gain = null;
+    $moveOn = false;
     // Items set against this opponent are used up, whatever the result.
     $run['armed'] = [];
     if ($won) {
@@ -1092,15 +1097,8 @@ function tourRunApplyResult(array &$run, array $result): void {
             // The last stop is played again, with a new seeded shuffle.
             $run['attempt'] = intval($run['attempt'] ?? 0) + 1;
             $run['stage'] = 'ready';
-        } elseif (tourCharmLv($run, 'kosuzu') > 0 && tourCharmUses($run)[1] > 0 && $kind !== 'encore' && ($result['end_reason'] ?? '') !== 'forfeit') {
-            // Challenge Flag (charm): the match can be played again (or passed up, see tourRunForfeitCurrent).
-            tourCharmSpend($run);
-            $run['attempt'] = intval($run['attempt'] ?? 0) + 1;
-            $run['stage'] = 'ready';
-            $run['retry'] = ['stop' => $stop, 'leg' => $leg];
-            $charm['notes'][] = 'retry';
         } else {
-            tourRunEnter($run, $stop + 1);
+            $moveOn = true;
         }
     }
     // Pink Ribbon (charm): surplus Hearts of the Lives won pay Medals, win or lose.
@@ -1110,6 +1108,20 @@ function tourRunApplyResult(array &$run, array $result): void {
         $medalsDelta += $ribbon;
         $charm['medals'] += $ribbon;
         $charm['notes'][] = 'hearts';
+    }
+    if ($moveOn) {
+        $free = tourCharmLv($run, 'kosuzu') > 0;
+        if (($result['end_reason'] ?? '') !== 'forfeit' && ($free || tourRunPrice($run, TOUR_RETRY_PRICE) <= tourRunWallet($run))) {
+            // The stop can be played again for Tour Medals, or passed up (tourRunForfeitCurrent).
+            $run['attempt'] = intval($run['attempt'] ?? 0) + 1;
+            $run['stage'] = 'ready';
+            $run['retry'] = ['stop' => $stop, 'leg' => $leg, 'paid' => false];
+            if ($free) {
+                $charm['notes'][] = 'retry';
+            }
+        } else {
+            tourRunEnter($run, $stop + 1);
+        }
     }
     $run['last_result'] = [
         'stop' => $stop,
@@ -1281,6 +1293,36 @@ function tourRunSettleByRoom(array $state): void {
     tourRunSyncOwed($ended);
 }
 
+/** Whether the run stands at a stop it lost and may play again. */
+function tourRunRetryOpen(array $run): bool {
+    return tourRunIsActive($run) && ($run['stage'] ?? '') === 'ready' && empty($run['room'])
+        && is_array($run['retry'] ?? null) && intval($run['retry']['stop'] ?? -1) === intval($run['stop'] ?? 0);
+}
+
+/** Tour Medals the next try of a lost stop costs: 0 with the Challenge Flag, or when already paid. */
+function tourRunRetryPrice(array $run): int {
+    if (!empty($run['retry']['paid']) || tourCharmLv($run, 'kosuzu') > 0) {
+        return 0;
+    }
+    return tourRunPrice($run, TOUR_RETRY_PRICE);
+}
+
+/** The lost stop on offer for another try, or null. */
+function tourRunRetryView(array $run): ?array {
+    if (!tourRunRetryOpen($run)) {
+        return null;
+    }
+    return ['price' => tourRunRetryPrice($run), 'paid' => !empty($run['retry']['paid'])];
+}
+
+/** Pay for the next try of a lost stop. Paid once: a room that vanished is started again for free. @throws TourFail medals_short */
+function tourRunRetryPay(array &$run): void {
+    if (tourRunRetryOpen($run) && empty($run['retry']['paid'])) {
+        tourRunPay($run, tourRunRetryPrice($run));
+        $run['retry']['paid'] = true;
+    }
+}
+
 /**
  * Give up the current stop without a room: it counts as a loss. Returns false (and changes nothing)
  * unless the run is active and waiting to start a stop.
@@ -1290,8 +1332,8 @@ function tourRunForfeitCurrent(array &$run): bool {
         return false;
     }
     $stop = intval($run['stop'] ?? 0);
-    // Challenge Flag (charm): passing up the second try costs nothing, the run just moves on.
-    if (is_array($run['retry'] ?? null) && intval($run['retry']['stop'] ?? -1) === $stop) {
+    // Passing up another try of a lost stop costs nothing, the run just moves on.
+    if (tourRunRetryOpen($run)) {
         tourRunEnter($run, $stop + 1);
         return true;
     }

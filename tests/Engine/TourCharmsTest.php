@@ -398,13 +398,13 @@ final class TourCharmsTest extends TestCase
     {
         [$cred] = $this->runWith('kanata', 2, ['sprint', 'sprint', 'boss']);
         $view = \tourRunView($this->tourRun($cred));
-        $this->assertSame(['skip' => true, 'retry' => false], $view['charm_can']);
+        $this->assertSame(['skip' => true], $view['charm_can']);
         $resp = \apiTourStopAct($cred + ['stop' => 0, 'act' => 'charm_skip']);
         $this->assertTrue($resp['success'], json_encode($resp));
         $run = $resp['run'];
         $this->assertSame([1, 'route'], [$run['stop'], $run['stage']], 'no card is offered at level 2');
         $this->assertSame([true, true, 15, 0], [$run['last_result']['won'], $run['last_result']['skipped'], $run['last_result']['medals_delta'], $run['last_result']['coins_delta']]);
-        $this->assertSame(['skip' => false, 'retry' => false], \tourRunView($this->step($cred))['charm_can'], 'once per map');
+        $this->assertSame(['skip' => false], \tourRunView($this->step($cred))['charm_can'], 'once per map');
         $again = \apiTourStopAct($cred + ['stop' => 1, 'act' => 'charm_skip']);
         $this->assertFalse($again['success']);
         $this->assertSame([], \tourCharmRunDelta($this->tourRun($cred))['use'], 'a match slept through is no win for the charm');
@@ -416,7 +416,8 @@ final class TourCharmsTest extends TestCase
         $this->tourPlayStop($cred, false);
         $run = $this->tourRun($cred);
         $this->assertSame([0, 1, 'ready', 2], [$run['stop'], $run['attempt'], $run['stage'], $run['stamina']]);
-        $this->assertTrue(\tourRunView($run)['charm_can']['retry']);
+        $this->assertSame(['price' => 0, 'paid' => false], \tourRunView($run)['retry']);
+        $this->assertContains('retry', $run['last_result']['charm']['notes']);
         // Passing the second try up is free.
         $resp = \apiTourForfeitStop($cred + ['stop' => 0, 'attempt' => 1]);
         $this->assertTrue($resp['success']);
@@ -425,7 +426,19 @@ final class TourCharmsTest extends TestCase
         $this->step($cred);
         $this->tourPlayStop($cred, false);
         $run = $this->tourRun($cred);
-        $this->assertSame([2, 1], [$run['stop'], $run['stamina']], 'one use per map at level 1');
+        $this->assertSame([1, 1, 'ready', 0], [$run['stop'], $run['stamina'], $run['stage'], \tourRunView($run)['retry']['price']], 'free as often as Stamina allows');
+        $this->tourPlayStop($cred, true);
+        $this->assertSame(['draft', 0], [$this->tourRun($cred)['stage'], $this->tourRun($cred)['wallet']['spent']]);
+
+        // From level 2 a match played again starts with more cards in hand.
+        foreach ([1 => 0, 2 => 1, 3 => 2] as $lv => $more) {
+            $this->tourFreshIp();
+            [$c] = $this->runWith('kosuzu', $lv, ['sprint', 'sprint', 'boss']);
+            $doc = $this->tourRun($c);
+            $plain = count($this->room($doc)['players']['p1']['hand']);
+            $doc['retry'] = ['stop' => 0, 'leg' => 0, 'paid' => true];
+            $this->assertCount($plain + $more, $this->room($doc)['players']['p1']['hand'], "level $lv");
+        }
 
         $this->tourFreshIp();
         [$c2, $run] = $this->tourNew(['seed' => \tourSeedEncode(1, 'muse', 22), 'name' => 'Guest']);

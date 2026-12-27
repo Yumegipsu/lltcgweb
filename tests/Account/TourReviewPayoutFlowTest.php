@@ -52,7 +52,7 @@ final class TourReviewPayoutFlowTest extends TestCase
         for ($i = 0; $i < 3; $i++) {
             $this->tourFreshIp();
             $this->tourWalk($cred);
-            $this->tourPlayStop($cred, false);
+            $this->tourLoseStop($cred);
         }
         return [$uid, $cred];
     }

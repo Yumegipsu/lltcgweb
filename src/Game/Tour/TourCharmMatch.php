@@ -308,7 +308,7 @@ function tourCharmRoomSetup(array $state, array $run, array $ps, array $allCards
                 break;
             case 'kosuzu':
                 if ($P('card') > 0 && is_array($run['retry'] ?? null)) {
-                    $draw($p1, 1);
+                    $draw($p1, $P('card'));
                 }
                 break;
         }

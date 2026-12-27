@@ -38,7 +38,7 @@
     "howTitle": "Cómo funciona una Gira",
     "how1": "Sube por el mapa parada a parada y elige por dónde seguir. Todos los caminos llevan al Domo.",
     "how2": "Gana una partida para conseguir monedas y Medallas de Gira, y para añadir una carta nueva a tu mazo.",
-    "how3": "Si pierdes una partida, pierdes 1 de Aguante. Al llegar a 0, la Gira termina.",
+    "how3": "Si pierdes una partida, pierdes 1 de Aguante. Al llegar a 0, la Gira termina. Puedes volver a jugar una parada perdida por algunas Medallas de Gira.",
     "start": "Empezar una Gira",
     "continue": "Continuar la Gira",
     "continueSub": "Parada {n} de {total}",
@@ -104,7 +104,12 @@
     "perks": "Mejoras de esta Gira",
     "myStageSure": "Empiezas con un Miembro en el Escenario.",
     "myStageChance": "{n}% de probabilidad de empezar con un Miembro en el Escenario.",
-    "fromCode": "Empezada con un código: esta Gira no da Monedas ni conserva Medallas de Gira."
+    "fromCode": "Empezada con un código: esta Gira no da Monedas ni conserva Medallas de Gira.",
+    "replay": "Jugar otra vez",
+    "replayFor": "Jugar otra vez · {n} Medallas de Gira",
+    "moveOn": "Seguir adelante",
+    "retryPay": "Has perdido esta parada. Juégala otra vez por {n} Medallas de Gira o sigue adelante.",
+    "retryPaid": "Ya has pagado por volver a jugar esta parada. También puedes seguir adelante."
   },
   "map": {
     "title": "Mapa de la Gira",
@@ -190,7 +195,9 @@
   },
   "match": {
     "pill": "Gira en vivo · Parada {n}/{total}",
-    "encoreGoal": "Completa “{live}” este turno"
+    "encoreGoal": "Completa “{live}” este turno",
+    "leave": "Salir y seguir luego",
+    "left": "Partida guardada. Pulsa “Reanudar partida” para continuar."
   },
   "result": {
     "winTitle": "¡Parada superada!",
@@ -641,7 +648,7 @@
     "skipTitle": "¿Dormir durante esta partida?",
     "skipBody": "Cuenta como victoria. Esto gasta tu Almohada en este mapa.",
     "skipYes": "Dormir",
-    "retry": "Tu Bandera de desafío te permite volver a jugar esta partida. También puedes rendirte en la parada desde el menú sin coste.",
+    "retry": "Tu Bandera de desafío te permite volver a jugar esta parada gratis. También puedes seguir adelante.",
     "second": "Elige una segunda carta de la misma oferta.",
     "gMuse": "μ's",
     "gAqours": "Aqours",
@@ -668,7 +675,7 @@
     "encore": "{name}: no perdiste Aguante",
     "double": "{name}: esta derrota costó 2 de Aguante",
     "revive": "{name}: tu Gira continúa",
-    "retry": "{name}: puedes volver a jugar esta partida",
+    "retry": "{name}: puedes volver a jugar esta parada gratis",
     "skip": "{name}: partida saltada"
   },
   "idol": {
@@ -842,7 +849,7 @@
     "tsuzuri": "En cada partida, un Miembro aleatorio de tu mano inicial cuesta {n} menos.",
     "megumi": "Las partidas ganadas dan un {pct}% más de monedas. El límite de monedas de una Gira se sigue aplicando.",
     "ginko": "Las elecciones de reliquias muestran 1 reliquia más.",
-    "kosuzu": "Si pierdes una partida que no sea contra la cabeza de cartel, puedes volver a jugarla. Usos por mapa: {uses}.",
+    "kosuzu": "Vuelve a jugar gratis una parada perdida, tantas veces como quieras mientras te quede Aguante.",
     "hime": "Cada victoria seguida da {n} Medallas de Gira más que la anterior (hasta 5 seguidas).",
     "ceras": "Tras elegir una carta nueva, elige una segunda de la misma oferta. Usos por mapa: {uses}.",
     "izumi": "Fallar un Encore no cuesta Aguante. Superarlo da un {pct}% más de Medallas de Gira.",
@@ -867,7 +874,8 @@
     "mei": "También los rivales de las partidas de élite.",
     "margarete": "Además recupera 1 de Aguante.",
     "ginko": "El puesto de reliquias cuesta un {stall}% menos.",
-    "erena": "Les pasa a todos los rivales."
+    "erena": "Les pasa a todos los rivales.",
+    "kosuzu": "Cartas extra en la mano al volver a jugar una parada: {card}."
   },
   "charmL3": {
     "honoka": "Un Miembro de tu mazo también empieza en el Escenario.",
@@ -882,7 +890,6 @@
     "keke": "La mitad de tus tiradas de Gacha son invitadas de otros grupos.",
     "mei": "También las cabezas de cartel.",
     "ginko": "Empiezas la Gira con una reliquia aleatoria.",
-    "kosuzu": "El segundo intento empieza con 1 carta más en la mano.",
     "erena": "Empiezan con 2 menos.",
     "leah": "Cuestan 2 más."
   }

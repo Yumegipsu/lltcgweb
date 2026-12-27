@@ -504,8 +504,27 @@ function liveCardScoreForJudge(array $card): int {
     return intval($card['score'] ?? 0) + intval($card['live_score_bonus'] ?? 0);
 }
 
+/** Score this copy gained for good in the Live Tour. Part of the card, unlike a bonus for one Live. */
+function liveCardTourScore(array $card): int {
+    $n = 0;
+    foreach (is_array($card['tour_mods'] ?? null) ? $card['tour_mods'] : [] as $mod) {
+        if (is_array($mod) && ($mod['type'] ?? '') === 'score') {
+            $n += intval($mod['value'] ?? 0);
+        }
+    }
+    return $n;
+}
+
 /** Printed Live score (元々のスコア) — ignores Live Start / judge bumps on `score`. */
 function liveCardPrintedScore(array $card): int {
+    $tour = liveCardTourScore($card);
+    if ($tour > 0) {
+        // Always from the catalog: a stored _printed_score may have been taken without the change (#413).
+        $base = tcgCatalogCardByNo((string)($card['card_no'] ?? ''));
+        if ($base !== null) {
+            return intval($base['score'] ?? 0) + $tour;
+        }
+    }
     if (isset($card['_printed_score'])) {
         return intval($card['_printed_score']);
     }

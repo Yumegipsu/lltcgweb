@@ -85,7 +85,7 @@ const TOUR_CHARMS = [
     'tsuzuri' => ['g' => 'hasu', 'jp' => '夕霧綴理', 'by' => 'stage', 'need' => 6, 'p' => ['n' => [2, 3, 5]]],
     'megumi' => ['g' => 'hasu', 'jp' => '藤島慈', 'by' => 'stage', 'need' => 6, 'p' => ['pct' => [20, 30, 40]]],
     'ginko' => ['g' => 'hasu', 'jp' => '百生吟子', 'by' => 'stage', 'need' => 12, 'p' => ['stall' => [0, 30, 30], 'start' => [0, 0, 1]]],
-    'kosuzu' => ['g' => 'hasu', 'jp' => '徒町小鈴', 'by' => 'stage', 'need' => 12, 'p' => ['uses' => [1, 2, 2], 'card' => [0, 0, 1]]],
+    'kosuzu' => ['g' => 'hasu', 'jp' => '徒町小鈴', 'by' => 'stage', 'need' => 12, 'p' => ['card' => [0, 1, 2]]],
     'hime' => ['g' => 'hasu', 'jp' => '安養寺姫芽', 'by' => 'stage', 'need' => 12, 'p' => ['n' => [4, 6, 8]]],
     'ceras' => ['g' => 'hasu', 'jp' => 'セラス柳田リリエンフェルト', 'by' => 'stage', 'need' => 12, 'p' => ['uses' => [1, 2, 3]]],
     'izumi' => ['g' => 'hasu', 'jp' => '桂城泉', 'by' => 'stage', 'need' => 12, 'p' => ['pct' => [25, 50, 100]]],

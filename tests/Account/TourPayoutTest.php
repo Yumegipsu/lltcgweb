@@ -376,7 +376,7 @@ final class TourPayoutTest extends TestCase
         foreach ([1, 2, 3] as $stop) {
             $this->tourFreshIp();
             $this->assertSame($stop, $this->tourWalk($cred)['stop']);
-            $this->tourPlayStop($cred, false);
+            $this->tourLoseStop($cred);
         }
         $run = apiTourState($cred)['run'];
         $this->assertSame(['failed', 'done', 0], [$run['status'], $run['stage'], $run['stamina']]);

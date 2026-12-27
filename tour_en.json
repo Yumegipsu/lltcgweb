@@ -38,7 +38,7 @@
     "howTitle": "How a Tour works",
     "how1": "Travel up the map one stop at a time and choose which way to go. Every way leads to the Dome.",
     "how2": "Win a match to earn Coins and Tour Medals and to add a new card to your deck.",
-    "how3": "Lose a match and you lose 1 Stamina. At 0 the Tour ends.",
+    "how3": "Lose a match and you lose 1 Stamina. At 0 the Tour ends. You can play a lost stop again for some Tour Medals.",
     "start": "Start a Tour",
     "continue": "Continue Tour",
     "continueSub": "Stop {n} of {total}",
@@ -104,7 +104,12 @@
     "perks": "Upgrades this Tour",
     "myStageSure": "You start with a Member on Stage.",
     "myStageChance": "{n}% chance to start with a Member on Stage.",
-    "fromCode": "Started from a code: this Tour gives no Coins and keeps no Tour Medals."
+    "fromCode": "Started from a code: this Tour gives no Coins and keeps no Tour Medals.",
+    "replay": "Play again",
+    "replayFor": "Play again · {n} Tour Medals",
+    "moveOn": "Move on",
+    "retryPay": "You lost this stop. Play it again for {n} Tour Medals, or move on.",
+    "retryPaid": "You already paid to play this stop again. You can also move on."
   },
   "map": {
     "title": "Tour map",
@@ -190,7 +195,9 @@
   },
   "match": {
     "pill": "Live Tour · Stop {n}/{total}",
-    "encoreGoal": "Clear “{live}” this turn"
+    "encoreGoal": "Clear “{live}” this turn",
+    "leave": "Leave, resume later",
+    "left": "Match saved. Press “Resume match” to go on."
   },
   "result": {
     "winTitle": "Stop cleared!",
@@ -641,7 +648,7 @@
     "skipTitle": "Sleep through this match?",
     "skipBody": "It counts as won. This uses your Pillow for this map.",
     "skipYes": "Sleep",
-    "retry": "Your Challenge Flag lets you play this match again. You can also give up the stop from the menu at no cost.",
+    "retry": "Your Challenge Flag lets you play this stop again for free. You can also move on.",
     "second": "Choose a second card from the same offer.",
     "gMuse": "μ's",
     "gAqours": "Aqours",
@@ -668,7 +675,7 @@
     "encore": "{name}: no Stamina lost",
     "double": "{name}: this loss cost 2 Stamina",
     "revive": "{name}: your Tour goes on",
-    "retry": "{name}: you can play this match again",
+    "retry": "{name}: you can play this stop again for free",
     "skip": "{name}: match skipped"
   },
   "idol": {
@@ -842,7 +849,7 @@
     "tsuzuri": "Each match, a random Member in your opening hand costs {n} less.",
     "megumi": "Match wins pay {pct}% more Coins. The Coin limit of a Tour still applies.",
     "ginko": "Relic choices show 1 more relic.",
-    "kosuzu": "After losing a match that is not the headliner, you may play it again. Uses per map: {uses}.",
+    "kosuzu": "Play a lost stop again for free, as often as you like while you have Stamina.",
     "hime": "Each win in a row pays {n} more Tour Medals than the last (up to 5 in a row).",
     "ceras": "After choosing a new card, choose a second one from the same offer. Uses per map: {uses}.",
     "izumi": "Failing an Encore costs no Stamina. Clearing one pays {pct}% more Tour Medals.",
@@ -867,7 +874,8 @@
     "mei": "Opponents in Elite matches too.",
     "margarete": "It also restores 1 Stamina.",
     "ginko": "The relic stall costs {stall}% less.",
-    "erena": "All opponents do."
+    "erena": "All opponents do.",
+    "kosuzu": "Extra cards in hand when you play a stop again: {card}."
   },
   "charmL3": {
     "honoka": "A Member from your deck also starts on Stage.",
@@ -882,7 +890,6 @@
     "keke": "Half of your Gacha rolls are guests from other groups.",
     "mei": "Headliners too.",
     "ginko": "Start the Tour with a random relic.",
-    "kosuzu": "The second try starts with 1 more card in hand.",
     "erena": "They start with 2 fewer.",
     "leah": "They cost 2 more."
   }

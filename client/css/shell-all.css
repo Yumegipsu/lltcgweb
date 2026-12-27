@@ -5853,6 +5853,11 @@ body.news-overlay-open{overflow:hidden}
   max-height:clamp(180px,42vw,320px);object-fit:contain;object-position:center;
   border:none;border-radius:8px;background:transparent;box-shadow:none}
 #overlay-news .news-detail-body{margin:0;padding-bottom:8px;overflow-wrap:anywhere;word-break:break-word}
+#overlay-news .news-figure{margin:14px 0 18px}
+#overlay-news .news-figure img{
+  display:block;width:100%;max-width:460px;height:auto;margin:0 auto;
+  border-radius:10px;border:1px solid rgba(255,255,255,.4)}
+#overlay-news .news-figure figcaption{margin-top:6px;text-align:center;font-size:.92em;opacity:.85}
 #overlay-news .news-detail-body strong{font-weight:700;color:#fff}
 #overlay-news .news-detail-body a.news-ext-link{
   color:#bae4ff;font-weight:700;text-decoration:underline;text-underline-offset:2px}
