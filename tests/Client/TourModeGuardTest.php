@@ -355,12 +355,27 @@ final class TourModeGuardTest extends TestCase
         foreach (array_diff($kinds[1], ['hidden']) as $kind) {
             $this->assertStringContainsString("'" . $kind . "'", $guide[1] ?? '', $kind);
         }
+        // Matches go by the names the map gives them: the venues of the rows each kind can stand in.
+        require_once $this->root() . '/src/Game/Tour/TourPlan.php';
+        $venues = [];
+        for ($map = 0; $map < TOUR_MAPS; $map++) {
+            foreach (tourPlanMapLayers($map) as $row) {
+                foreach ($row['fixed'] ?? array_keys($row['types']) as $kind) {
+                    if (tourPlanIsMatchKind($kind) && $kind !== 'encore') {
+                        $venues[$kind][$row['venue']] = true;
+                    }
+                }
+            }
+        }
+        foreach ($venues as $kind => $names) {
+            $this->assertStringContainsString($kind . ": ['" . implode("', '", array_keys($names)) . "']", $js, 'names of ' . $kind);
+        }
         // From the Live Tour menu and from the map.
         $this->assertSame(3, substr_count($js, 'guideBtnHtml()'));
         $this->assertStringContainsString("case 'guide': openSheet('guide'); break;", $js);
         foreach (['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'] as $loc) {
             $pack = json_decode($this->read('tour_' . $loc . '.json'), true);
-            foreach (['title', 'open', 'matches', 'matchesSub', 'others', 'elite', 'encore', 'boss', 'bossLater'] as $key) {
+            foreach (['title', 'open', 'matches', 'matchesSub', 'venues', 'others', 'elite', 'encore', 'boss', 'bossLater'] as $key) {
                 $this->assertNotSame('', trim((string) ($pack['guide'][$key] ?? '')), $loc . ' ' . $key);
             }
         }

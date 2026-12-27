@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 15;
+  const PACK_VERSION = 16;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -3061,6 +3061,13 @@
 
   /** What each icon on the map stands for: matches first, then the other stops. */
   const GUIDE_KINDS = [['matches', ['sprint', 'head', 'elite', 'encore', 'boss']], ['others', ['shop', 'rest', 'gacha', 'workshop', 'studio', 'event']]];
+  /** The names a kind of stop goes by on the map, when it is not just its own (the rows of TOUR_PLAN_LAYERS). */
+  const GUIDE_VENUES = {
+    sprint: ['street', 'livehouse', 'hall', 'arena'],
+    head: ['livehouse', 'hall', 'arena', 'stadium'],
+    elite: ['arena', 'stadium'],
+    boss: ['dome'],
+  };
 
   function guideHtml() {
     const say = (kind) => {
@@ -3074,15 +3081,13 @@
       }[kind]];
     };
     return GUIDE_KINDS.map(([head, kinds]) => '<h4 class="tour-h4">' + esc(head === 'matches' ? tx(['guide', 'matches']) : tx(['guide', 'others'])) + '</h4>'
-      + (head === 'matches' ? '<p class="tour-note">' + esc(tx(['guide', 'matchesSub'])) + '</p>' : '')
+      + (head === 'matches' ? '<p class="tour-note">' + esc(tx(['guide', 'matchesSub'])) + ' ' + esc(tx(['guide', 'venues'])) + '</p>' : '')
       + '<ul class="tour-guide">' + kinds.map((kind) => {
         const name = tx(['kind', kind]);
-        // A match's venue only says how far up the map it is, so its kind is the name here.
-        const place = kind === 'boss' ? 'dome' : kind;
-        const venue = isMatchKind(kind) && kind !== 'boss' ? '' : tx(['venue', place]);
+        const names = (GUIDE_VENUES[kind] || [kind]).map((v) => tx(['venue', v]));
         return '<li class="tour-guide-row"><span class="tour-stop-mark" aria-hidden="true">' + iconHtml(kind) + '</span>'
-          + '<div><p class="tour-guide-name">' + esc(venue || name)
-          + (venue && venue !== name ? ' <span class="tour-guide-kind">' + esc(name) + '</span>' : '') + '</p>'
+          + '<div><p class="tour-guide-name">' + names.map((v) => '<span class="tour-guide-venue">' + esc(v) + '</span>').join(' \u00b7 ')
+          + (names[0] !== name ? ' <span class="tour-guide-kind">' + esc(name) + '</span>' : '') + '</p>'
           + '<p class="tour-note">' + say(kind).filter(Boolean).map(esc).join(' ') + '</p></div></li>';
       }).join('') + '</ul>').join('');
   }

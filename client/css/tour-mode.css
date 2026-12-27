@@ -203,6 +203,7 @@ body:has(#screen-tour.active) #social-rail{display:none!important}
 .tour-guide .tour-stop-mark{flex-basis:40px;width:40px;height:40px;background:rgba(186,228,255,.28)}
 .tour-guide p{margin:0}
 .tour-guide-name{font-size:15px;font-weight:800;line-height:1.35}
+.tour-guide-venue{white-space:nowrap}
 .tour-guide-kind{font-size:12px;font-weight:700;color:rgba(255,255,255,.72)}
 .tour-sheet-body .tour-guide + .tour-h4{margin-top:20px}
 .tour-sheet-body .tour-h4 + .tour-note{margin:-4px 0 10px}
