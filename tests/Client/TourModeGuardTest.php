@@ -335,6 +335,27 @@ final class TourModeGuardTest extends TestCase
         }
     }
 
+    public function testTheMapGuideExplainsEveryKindOfStop(): void
+    {
+        $js = str_replace("\r", '', $this->module());
+        preg_match('/const GUIDE_KINDS = (.*);/', $js, $guide);
+        preg_match('/const KIND_ICONS = \{(.*?)\n  \};/s', $js, $icons);
+        preg_match_all('/^    (\w+): /m', $icons[1] ?? '', $kinds);
+        $this->assertGreaterThanOrEqual(12, count($kinds[1]));
+        foreach (array_diff($kinds[1], ['hidden']) as $kind) {
+            $this->assertStringContainsString("'" . $kind . "'", $guide[1] ?? '', $kind);
+        }
+        // From the Live Tour menu and from the map.
+        $this->assertSame(3, substr_count($js, 'guideBtnHtml()'));
+        $this->assertStringContainsString("case 'guide': openSheet('guide'); break;", $js);
+        foreach (['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'] as $loc) {
+            $pack = json_decode($this->read('tour_' . $loc . '.json'), true);
+            foreach (['title', 'open', 'matches', 'matchesSub', 'others', 'elite', 'encore', 'boss', 'bossLater'] as $key) {
+                $this->assertNotSame('', trim((string) ($pack['guide'][$key] ?? '')), $loc . ' ' . $key);
+            }
+        }
+    }
+
     public function testTheClientContractCheckAndItsFixturesAreInPlace(): void
     {
         // scripts/test_tour_client_contract.mjs runs the module against real server answers.

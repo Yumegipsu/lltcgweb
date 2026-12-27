@@ -1,4 +1,15 @@
 {
+  "guide": {
+    "title": "Map stops",
+    "open": "What do the icons mean?",
+    "matches": "Matches",
+    "matchesSub": "Win a match to earn Tour Medals and choose 1 of 3 new cards. Lose and you lose 1 Stamina.",
+    "others": "Other stops",
+    "elite": "Winning pays double Tour Medals and gives you an item.",
+    "encore": "Found only on the first map.",
+    "boss": "The last match of each map.",
+    "bossLater": "From the second map on, the headliner also starts with 1 Success Live."
+  },
   "archive": {
     "title": "Past Tours",
     "sub": "Every Tour you complete is kept here, with the deck that got you there.",

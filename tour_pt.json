@@ -1,4 +1,15 @@
 {
+  "guide": {
+    "title": "Paradas do mapa",
+    "open": "O que os ícones significam?",
+    "matches": "Partidas",
+    "matchesSub": "Vença uma partida para ganhar Medalhas da Turnê e escolher 1 de 3 cartas novas. Se perder, você perde 1 de Fôlego.",
+    "others": "Outras paradas",
+    "elite": "Ao vencer, você ganha o dobro de Medalhas da Turnê e um item.",
+    "encore": "Aparece só no primeiro mapa.",
+    "boss": "A última partida de cada mapa.",
+    "bossLater": "A partir do segundo mapa, a atração principal também começa com 1 Live Bem-Sucedida."
+  },
   "archive": {
     "title": "Turnês anteriores",
     "sub": "Toda Turnê que você completa fica guardada aqui, com o deck que levou você até o fim.",

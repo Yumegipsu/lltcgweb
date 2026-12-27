@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 12;
+  const PACK_VERSION = 13;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -1294,7 +1294,7 @@
       + '<li>' + esc(tx(['home', 'how7'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how5'])) + '</li>'
       + '<li>' + esc(tx(['home', 'how8'])) + '</li>'
-      + '</ol></section>'
+      + '</ol>' + guideBtnHtml() + '</section>'
       + (signedIn() ? '' : '<p class="tour-note">' + esc(tx(['home', 'guestNote'])) + '</p>')
       // Permanent upgrades belong to an account: a guest has none to look at.
       + (signedIn() ? '<section class="tour-card tour-home-up"><span class="tour-medal tour-medal--lg" aria-hidden="true"></span>'
@@ -1490,6 +1490,7 @@
         + '<span class="tour-stop-num">' + (legsTotal() > 1 ? esc(tx(['map', 'leg'], { n: legNumber(), total: legsTotal() })) + ' \u00b7 ' : '')
         + esc(tx(['map', 'progress'], { n: stopNumber(run), total: Number(run.total) || mapLayers().length })) + '</span></div>'
         + mapHtml(true)
+        + guideBtnHtml()
         + '</section>'
         + (choosing ? routePreviewHtml() : '')
         + (playing ? stopCardHtml(cur) + itemsPanelHtml(cur) : '')
@@ -2956,7 +2957,7 @@
     if (view === 'shop' && !run.shop) view = viewForRun();
     if (view === 'backstage' && !run.backstage) view = viewForRun();
     if (stopView && !run[view]) view = viewForRun();
-    if (view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage' && view !== 'gacha' && view !== 'workshop' && view !== 'event' && view !== 'studio') closeSheet();
+    if (!(sheetKind === 'guide' && view === 'home') && view !== 'draft' && view !== 'route' && view !== 'shop' && view !== 'backstage' && view !== 'gacha' && view !== 'workshop' && view !== 'event' && view !== 'studio') closeSheet();
     let html;
     try {
       switch (view) {
@@ -3056,12 +3057,47 @@
     return { members, lives, memberCount: total(members), liveCount: total(lives) };
   }
 
+  /** What each icon on the map stands for: matches first, then the other stops. */
+  const GUIDE_KINDS = [['matches', ['sprint', 'head', 'elite', 'encore', 'boss']], ['others', ['shop', 'rest', 'gacha', 'workshop', 'studio', 'event']]];
+
+  function guideHtml() {
+    const say = (kind) => {
+      if (kind === 'boss') return [tx(['guide', 'boss']), tx(['stakes', 'bossEven']), tx(['guide', 'bossLater'])];
+      if (kind === 'elite') return [tx(['stakes', kind]), tx(['guide', 'elite'])];
+      if (kind === 'encore') return [tx(['stakes', kind]), tx(['guide', 'encore'])];
+      if (isMatchKind(kind)) return [tx(['stakes', kind])];
+      return [{
+        shop: tx(['map', 'shopDesc']), rest: tx(['map', 'restDesc']), gacha: tx(['map', 'gachaDesc']),
+        workshop: tx(['map', 'workshopDesc']), studio: tx(['map', 'studioDesc']), event: tx(['map', 'eventDesc']),
+      }[kind]];
+    };
+    return GUIDE_KINDS.map(([head, kinds]) => '<h4 class="tour-h4">' + esc(head === 'matches' ? tx(['guide', 'matches']) : tx(['guide', 'others'])) + '</h4>'
+      + (head === 'matches' ? '<p class="tour-note">' + esc(tx(['guide', 'matchesSub'])) + '</p>' : '')
+      + '<ul class="tour-guide">' + kinds.map((kind) => {
+        const name = tx(['kind', kind]);
+        // A match's venue only says how far up the map it is, so its kind is the name here.
+        const place = kind === 'boss' ? 'dome' : kind;
+        const venue = isMatchKind(kind) && kind !== 'boss' ? '' : tx(['venue', place]);
+        return '<li class="tour-guide-row"><span class="tour-stop-mark" aria-hidden="true">' + iconHtml(kind) + '</span>'
+          + '<div><p class="tour-guide-name">' + esc(venue || name)
+          + (venue && venue !== name ? ' <span class="tour-guide-kind">' + esc(name) + '</span>' : '') + '</p>'
+          + '<p class="tour-note">' + say(kind).filter(Boolean).map(esc).join(' ') + '</p></div></li>';
+      }).join('') + '</ul>').join('');
+  }
+
+  function guideBtnHtml() {
+    return '<button type="button" class="tour-link tour-guide-btn" data-tour-act="guide">' + esc(tx(['guide', 'open'])) + '</button>';
+  }
+
   function renderSheet() {
     const box = sheetBox();
-    if (!sheetKind || !run || !packReady()) { closeSheet(); return; }
+    if (!sheetKind || (!run && sheetKind !== 'guide') || !packReady()) { closeSheet(); return; }
     let title;
     let body = '';
-    if (sheetKind === 'deck') {
+    if (sheetKind === 'guide') {
+      title = tx(['guide', 'title']);
+      body = guideHtml();
+    } else if (sheetKind === 'deck') {
       title = tx(['deck', 'title']);
       const g = deckGroups();
       const grid = (rows, live) => '<div class="tour-grid' + (live ? ' tour-grid--live' : '') + '">' + rows.map((r) => cardBtnHtml(r.no, {
@@ -3136,11 +3172,11 @@
   }
 
   function openSheet(kind) {
-    if (!run) return;
+    if (!run && kind !== 'guide') return;
     // Remember which control opened the sheet, so focus can go back to it.
-    if (!sheetKind) sheetOpener = kind === 'deck' ? 'deck' : 'change';
+    if (!sheetKind) sheetOpener = kind === 'deck' || kind === 'guide' ? kind : 'change';
     sheetKind = kind;
-    wantCatalog();
+    if (kind !== 'guide') wantCatalog();
     renderSheet();
   }
 
@@ -4286,6 +4322,7 @@
       case 'share': void shareCode(); break;
       case 'menu': toggleMenu(); break;
       case 'deck': openSheet('deck'); break;
+      case 'guide': openSheet('guide'); break;
       case 'sheet-close': closeSheet(); break;
       case 'start-stop': void startStop(); break;
       case 'forfeit':

@@ -1,4 +1,15 @@
 {
+  "guide": {
+    "title": "Étapes de la carte",
+    "open": "Que signifient les icônes ?",
+    "matches": "Matchs",
+    "matchesSub": "Gagnez un match pour recevoir des Médailles de Tournée et choisir 1 nouvelle carte sur 3. En cas de défaite, vous perdez 1 Endurance.",
+    "others": "Autres étapes",
+    "elite": "En cas de victoire, vous recevez deux fois plus de Médailles de Tournée et un objet.",
+    "encore": "Présent uniquement sur la première carte.",
+    "boss": "Le dernier match de chaque carte.",
+    "bossLater": "À partir de la deuxième carte, la tête d'affiche commence aussi avec 1 Live réussi."
+  },
   "archive": {
     "title": "Tournées passées",
     "sub": "Chaque Tournée terminée est conservée ici, avec le deck qui vous a mené au bout.",

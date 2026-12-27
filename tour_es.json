@@ -1,4 +1,15 @@
 {
+  "guide": {
+    "title": "Paradas del mapa",
+    "open": "¿Qué significan los iconos?",
+    "matches": "Partidas",
+    "matchesSub": "Gana una partida para conseguir Medallas de Gira y elegir 1 de 3 cartas nuevas. Si pierdes, pierdes 1 de Aguante.",
+    "others": "Otras paradas",
+    "elite": "Si ganas, recibes el doble de Medallas de Gira y un objeto.",
+    "encore": "Solo aparece en el primer mapa.",
+    "boss": "La última partida de cada mapa.",
+    "bossLater": "A partir del segundo mapa, la cabeza de cartel también empieza con 1 Live exitoso."
+  },
   "archive": {
     "title": "Giras anteriores",
     "sub": "Cada Gira que completes se guarda aquí, con el mazo que te llevó hasta el final.",
