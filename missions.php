@@ -76,7 +76,8 @@ function tcgMissionDefinitionsRaw(): array {
         ['id' => 'monthly_weekly_4', 'type' => 'monthly', 'reward' => 3, 'reward_type' => 'multi', 'rewards' => [['type' => 'ticket_sr', 'amount' => 3]], 'sort' => 40, 'i18n_key' => 'missions.monthly.weeklyAll4', 'threshold' => 4],
         ['id' => 'monthly_complete_all', 'type' => 'monthly', 'reward' => 1, 'reward_type' => 'multi', 'rewards' => [['type' => 'ticket_ur', 'amount' => 1]], 'sort' => 50, 'i18n_key' => 'missions.monthly.completeAll', 'threshold' => 4],
 
-        // Temporary: each only exists during its ranked season (2026-10 Season 1, 2026-11 Season 2). Pinned above the other milestones.
+        // Temporary: each only exists during its ranked season (2026-10 Season 1, 2026-11 Season 2, 2026-12 Season 3). Pinned above the other milestones.
+        ['id' => 'ms_season_feedback_2026_12', 'type' => 'milestone', 'reward' => 1, 'reward_type' => 'multi', 'rewards' => [['type' => 'ticket_sr', 'amount' => 1]], 'sort' => 1, 'pinned_top' => true, 'only_season' => '2026-12', 'i18n_key' => 'missions.milestone.seasonFeedback3'],
         ['id' => 'ms_season_feedback_2026_11', 'type' => 'milestone', 'reward' => 1, 'reward_type' => 'multi', 'rewards' => [['type' => 'ticket_sr', 'amount' => 1]], 'sort' => 1, 'pinned_top' => true, 'only_season' => '2026-11', 'i18n_key' => 'missions.milestone.seasonFeedback2'],
         ['id' => 'ms_season_feedback_2026_10', 'type' => 'milestone', 'reward' => 1, 'reward_type' => 'multi', 'rewards' => [['type' => 'ticket_sr', 'amount' => 1]], 'sort' => 1, 'pinned_top' => true, 'only_season' => '2026-10', 'i18n_key' => 'missions.milestone.seasonFeedback1'],
         ['id' => 'ms_profile_banner', 'type' => 'milestone', 'reward' => 100, 'sort' => 100, 'i18n_key' => 'missions.milestone.profileBanner'],

@@ -238,6 +238,7 @@ const TCG_SEASON_FEEDBACK_CLOSES_AT = [
 const TCG_SEASON_FEEDBACK_MILESTONES = [
     '2026-10' => 'ms_season_feedback_2026_10',
     '2026-11' => 'ms_season_feedback_2026_11',
+    '2026-12' => 'ms_season_feedback_2026_12',
 ];
 
 function tcgSeasonFeedbackMilestoneId(string $seasonId): string {
