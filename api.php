@@ -800,7 +800,7 @@ function joinRoom(array $body): array {
         $state['cpu_difficulty'] = $cpuDiff;
         $state['cpu_solo'] = true;
         unset($state['players']['p2']['discord_id']);
-        // Long ranked-queue escape hatch: daily mission credit only (no Elo / season points).
+        // Long ranked-queue escape hatch: daily ranked and weekly Random decks mission credit (no Elo / season points).
         if (!empty($body['mission_queue_cpu'])) {
             $state['mission_queue_cpu'] = true;
         }

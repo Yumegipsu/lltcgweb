@@ -162,6 +162,48 @@ final class MissionProgressTest extends TestCase
         $this->assertFalse(tcgMissionIsCompleted($this->discordId, 'ms_ranked_1', ''));
     }
 
+    /** @return list<string> ids completed by a CPU match in this game mode */
+    private function cpuMatchCompletions(string $gameMode, bool $fromRankedQueue): array
+    {
+        return array_column(tcgMissionOnGameFinished([
+            'room_id' => 'CPUQ' . bin2hex(random_bytes(3)),
+            'status' => 'finished',
+            'mode' => 'unranked',
+            'game_mode' => $gameMode,
+            'cpu_solo' => true,
+            'mission_queue_cpu' => $fromRankedQueue,
+            'winner' => 'p1',
+            'players' => [
+                'p1' => ['id' => 'p1', 'name' => 'Human', 'discord_id' => $this->discordId],
+                'p2' => ['id' => 'p2', 'name' => 'CPU (Normal)', 'deck_choice' => 'cpu:normal'],
+            ],
+        ]), 'id');
+    }
+
+    public function testMissionQueueCpuInRandomModeCreditsTheWeeklyRandomMission(): void
+    {
+        // Not an ordinary CPU match, and not another mode.
+        $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('randomized', false));
+        $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('standard', true));
+        $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('starters', true));
+
+        $ids = $this->cpuMatchCompletions('randomized', true);
+        $this->assertContains('weekly_ranked_random', $ids);
+        $this->assertTrue(tcgMissionIsCompleted($this->discordId, 'weekly_ranked_random', tcgMissionWeekKey()));
+        // The other weekly and monthly ranked missions still need real opponents.
+        $this->assertNotContains('weekly_ranked_win', $ids);
+        $this->assertSame(0, tcgMissionCounterGet($this->discordId, 'ranked', tcgMissionWeekKey()));
+        $this->assertSame(0, tcgMissionCounterGet($this->discordId, 'ranked', tcgMissionMonthKey()));
+        $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('randomized', true), 'once a week');
+    }
+
+    public function testFinishReportCarriesTheGameMode(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $this->assertStringContainsString("'game_mode' => (string)(\$state['game_mode'] ?? '')", (string)file_get_contents($root . '/match_bridge.php'));
+        $this->assertStringContainsString("'game_mode' => (string)(\$body['game_mode'] ?? '')", (string)file_get_contents($root . '/account.php'));
+    }
+
     public function testOrdinaryCpuSoloDoesNotCreditDailyRankedMatch(): void
     {
         $state = [

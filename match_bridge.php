@@ -186,6 +186,8 @@ function tcgPostMissionGameFinishedBundleToHostinger(array $state): array {
         'cpu_difficulty' => (string)($state['cpu_difficulty'] ?? ''),
         // Long ranked-queue escape hatch — must survive the Hostinger hop or daily_ranked_match never credits.
         'mission_queue_cpu' => !empty($state['mission_queue_cpu']),
+        // Which mode it was: a Random decks match also credits weekly_ranked_random.
+        'game_mode' => (string)($state['game_mode'] ?? ''),
         'turn' => intval($state['turn'] ?? 0),
         'event_match' => is_array($state['event_match'] ?? null) ? $state['event_match'] : null,
         'mission_peaks' => function_exists('missionPeaksExport')

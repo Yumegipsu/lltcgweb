@@ -1312,7 +1312,8 @@ function tcgMissionOnGameFinished(array $state): array {
             $seats[$pid] = $discordId;
         }
     }
-    // Long ranked-queue CPU: credit the daily ranked mission only (no Elo / season / weekly).
+    // Long ranked-queue CPU: credits the daily ranked mission, and the weekly Random decks mission when
+    // played in that mode. No Elo, season points or ranked match counters.
     $missionQueueCpu = !empty($state['mission_queue_cpu']) && !empty($state['cpu_solo']);
     // Pass 1 — the credit every finished match owes each human seat.
     foreach ($seats as $pid => $discordId) {
@@ -1333,6 +1334,13 @@ function tcgMissionOnGameFinished(array $state): array {
     foreach ($seats as $pid => $discordId) {
         if ($isRanked) {
             $safe("ranked periodic $pid", static fn() => tcgMissionOnRankedFinished($discordId, $state));
+        } elseif ($missionQueueCpu) {
+            $safe("queue cpu weekly $pid", static function () use ($discordId, $state) {
+                require_once __DIR__ . '/game_mode.php';
+                return tcgNormalizeGameMode($state['game_mode'] ?? '') === TCG_GAME_MODE_RANDOMIZED
+                    ? tcgMissionMarkCompleted($discordId, 'weekly_ranked_random')
+                    : [];
+            });
         } elseif (($state['mode'] ?? '') === 'tournament') {
             $safe("tournament $pid", static fn() => tcgMissionMarkCompleted($discordId, 'monthly_tournament'));
         }
