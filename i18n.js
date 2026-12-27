@@ -21981,6 +21981,8 @@
   }
 
   window.LLTCG_I18N = {
+    // The same number as i18n.js?v= in index.html: raise both together (i18n-refresh.js compares them).
+    VERSION: 284,
     LLTCG_LOCALE_KEY: LLTCG_LOCALE_KEY,
     LOCALES: LOCALES,
     STRINGS: STRINGS,

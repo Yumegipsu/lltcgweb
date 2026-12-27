@@ -56,7 +56,15 @@
     if (vars.idol) return String(vars.idol) + (vars.n != null ? (' ×' + vars.n) : '');
     if (vars.group) return String(vars.group) + (vars.n != null ? (' ×' + vars.n) : '');
     if (vars.subunit) return String(vars.subunit) + (vars.n != null ? (' ×' + vars.n) : '');
-    return key || fallbackId || '';
+    // Never show a raw text key (see ensureTitles, which fetches text this page does not have yet).
+    return /^missions\./.test(key) ? '…' : key;
+  }
+
+  /** Missions the server added after this page was loaded: fetch their text before showing them. */
+  function ensureTitles(items) {
+    const refresher = global.LLTCGI18nRefresh;
+    if (!refresher) return Promise.resolve();
+    return refresher.ensure((items || []).map((m) => m && m.i18n_key).filter(Boolean));
   }
 
   function starGemIconHtml(size) {
@@ -148,14 +156,14 @@
 
   function onMissionCompletions(completions) {
     if (!Array.isArray(completions) || !completions.length) return;
-    completions.forEach((item) => {
+    void ensureTitles(completions).then(() => completions.forEach((item) => {
       const title = missionTitle(item.i18n_key, item.i18n_vars, item.id);
       if (typeof global.toastSuccess === 'function') {
         global.toastSuccess(t('missions.completeToast', { title }), 3200);
       } else if (typeof global.toast === 'function') {
         global.toast(t('missions.completeToast', { title }), 3200);
       }
-    });
+    }));
     if (state.claimableCount >= 0) {
       state.claimableCount += completions.length;
       syncHubBadge(state.claimableCount);
@@ -286,6 +294,7 @@
     try {
       const res = await global.accountGet('missions_list');
       if (res.success) {
+        await ensureTitles(res.missions);
         state.missions = res.missions || [];
         syncHubBadge(res.claimable_count ?? 0);
       }

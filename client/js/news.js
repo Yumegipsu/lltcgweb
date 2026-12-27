@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const NEWS_JSON = './news.json?v=53';
+  const NEWS_JSON = './news.json?v=54';
   const LAST_SEEN_KEY = 'lltcg.news.lastSeenNewestId';
   /** Matches catalog card_no tokens in news copy (PL!… / LL-…). */
   const NEWS_CARD_ID_RE = /(PL![A-Za-z0-9!＋._-]+|LL-[A-Za-z0-9!＋._-]+|PL!-[A-Za-z0-9!＋._-]+)/g;
@@ -66,6 +66,11 @@
     if (!block || typeof block !== 'object') return '';
     const loc = locale();
     return block[loc] || block.en || '';
+  }
+
+  /** A post's banner in the player's language (`banners`: {ja: …}), else the shared one. */
+  function bannerSrc(post) {
+    return postField(post, 'banners') || String(post?.banner || '').trim();
   }
 
   function bannerStyle(post) {
@@ -291,7 +296,7 @@
     if (titleEl) titleEl.textContent = postField(post, 'title') || post.id || '';
     if (dateEl) dateEl.textContent = formatPostDate(post.date);
     if (bannerWrapEl && bannerEl) {
-      const src = String(post.banner || '').trim();
+      const src = bannerSrc(post);
       const style = bannerStyle(post);
       bannerWrapEl.classList.remove('news-detail-banner-wrap--crop', 'news-detail-banner-wrap--full', 'news-detail-banner-wrap--wide');
       bannerWrapEl.classList.add(
