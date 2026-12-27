@@ -49,7 +49,7 @@
     "upgrades": "Melhorias",
     "how6": "Uma Turnê tem {n} mapas, cada um mais difícil que o anterior. Entre os mapas, um Intervalo permite melhorar 1 carta até o fim da Turnê.",
     "how7": "As paradas de Gacha, Oficina e Evento mudam seu deck pelo caminho. Um Estúdio de habilidades ensina a 1 Membro uma habilidade de outra carta. As partidas de elite são mais difíceis e dão itens para usar contra um oponente.",
-    "how8": "A Turnê ao vivo é experimental. Cartas, habilidades e Medalhas da Turnê ficam dentro da Turnê ao vivo. Só as Moedas que você ganha chegam ao jogo principal."
+    "how8": "A Turnê ao vivo é experimental. Cartas, habilidades e Medalhas da Turnê ficam dentro da Turnê ao vivo. As Moedas que você ganha e as recompensas das missões da Turnê ao vivo chegam ao jogo principal."
   },
   "setup": {
     "title": "Escolha seu deck",
@@ -232,7 +232,7 @@
     "skip": "Manter meu deck como está",
     "added": "{in} entrou no seu deck. {out} saiu.",
     "details": "Detalhes da carta",
-    "reroll": "Ver outras cartas (Fichas de nova rolagem: {n})"
+    "again": "Ver outras cartas"
   },
   "shop": {
     "sub": "Gaste Medalhas da Turnê em cartas, Fôlego, melhorias e itens para esta Turnê.",
@@ -259,6 +259,8 @@
     "rerollName": "Nova oferta",
     "rerollDesc": "Mais 1 nova oferta para o Intervalo. Você tem {n}.",
     "boughtReroll": "+1 nova oferta",
+    "restock": "Renovar estoque",
+    "restockDesc": "Outras cartas, outro item e outras melhorias. O que você comprou continua vendido.",
     "removeName": "Remover uma carta",
     "removeDesc": "Tire 1 Membro do deck até o fim desta Turnê.",
     "removePick": "Escolha a carta a remover",
@@ -309,6 +311,7 @@
     "opening_act": "Show de Abertura",
     "extra_energy": "Passagem de Som",
     "big_hand": "Setlist",
+    "second_look": "Segunda olhada",
     "rehearsal": "Ensaio",
     "stamina": "Fôlego Extra",
     "advance": "Adiantamento",
@@ -319,6 +322,8 @@
     "warmup": "Aquecimento",
     "charm_pocket": "Segundo bolso de amuleto",
     "reroll_token": "Ficha de nova rolagem",
+    "reroll_deal": "Desconto em novas ofertas",
+    "matching_set": "Conjunto combinando",
     "trainee": "Banco de trainees",
     "souvenir": "Lembrança",
     "scout": "Relatório de olheiro",
@@ -328,6 +333,7 @@
     "opening_act": "Comece toda partida com um Membro do seu deck no Palco.",
     "extra_energy": "Comece toda partida com 1 de Energia a mais.",
     "big_hand": "Comece toda partida com 7 cartas na mão inicial.",
+    "second_look": "A primeira nova oferta de cada parada é grátis pelo resto desta turnê: Estande de Produtos, ofertas de cartas, Gacha, Estúdio de habilidades e Intervalo.",
     "rehearsal": "Em toda partida, uma chance de começar com um Membro do seu deck no Palco.",
     "stamina": "Comece toda Turnê com 1 de Fôlego a mais.",
     "advance": "Comece toda Turnê com Medalhas da Turnê. Elas são gastas primeiro e não ficam guardadas.",
@@ -337,7 +343,9 @@
     "collector": "Vencer partidas rende mais Medalhas de turnê.",
     "warmup": "Comece a primeira partida da turnê com mais cartas na mão e, ao subir de nível, também a primeira de cada mapa.",
     "charm_pocket": "Leve um amuleto reserva. Depois de uma parada de descanso você pode trocar para ele. Você usa apenas um por vez.",
-    "reroll_token": "Novas rolagens grátis em cada turnê. Use para ver outras cartas em uma oferta, em uma rolagem paga do Gacha ou para outras habilidades em um Estúdio.",
+    "reroll_token": "Novas rolagens grátis em cada turnê. Use para ver outras cartas em uma oferta, renovar um Estande de Produtos, em uma rolagem paga do Gacha ou para outras habilidades em um Estúdio.",
+    "reroll_deal": "Cada nova oferta custa menos Medalhas de turnê: Estande de Produtos, ofertas de cartas, Gacha, Estúdio de habilidades e Intervalo.",
+    "matching_set": "Uma mudança da Oficina também vale para outras cópias da mesma carta no seu deck. No nível máximo vale para todas, até as que você adicionar depois na Turnê.",
     "trainee": "A primeira oferta de cartas de cada turnê tem uma carta a mais.",
     "souvenir": "Comece cada turnê com itens aleatórios.",
     "scout": "O mapa da turnê mostra o oponente de cada partida à frente na sua rota.",
@@ -353,6 +361,10 @@
     "collector": "+{n}% de Medalhas de turnê por partida vencida",
     "charm_pocket": "{n} amuleto reserva",
     "reroll_token": "{n} grátis por turnê",
+    "reroll_deal": "{n}% de desconto em cada nova oferta",
+    "matching_set1": "Cada mudança vale para 2 cópias",
+    "matching_set2": "Cada mudança vale para 3 cópias",
+    "matching_set3": "Cada mudança vale para todas as cópias",
     "trainee": "+{n} carta na primeira oferta",
     "souvenir": "{n} item(ns) aleatório(s) no início",
     "scout": "Oponentes visíveis no mapa",
@@ -374,7 +386,8 @@
     "levelAria": "Nível {n} de {max}",
     "bought": "{name} melhorada.",
     "signIn": "Entre para guardar Medalhas da Turnê e comprar melhorias.",
-    "tokenFree": "Grátis com uma Ficha de nova rolagem."
+    "tokenFree": "Grátis com uma Ficha de nova rolagem.",
+    "lookFree": "Grátis com Segunda olhada."
   },
   "deck": {
     "title": "Seu deck da Turnê",
@@ -456,6 +469,7 @@
     "sub": "Compre uma melhoria para qualquer carta do seu deck. Ela dura até o fim desta Turnê.",
     "left": "Melhorias restantes aqui: {n}.",
     "hint": "Toque em uma carta e depois escolha a melhoria.",
+    "copies": "Em {n} cópias",
     "none": "Esta Oficina não tem mais nada para vender.",
     "buy": "Comprar melhoria",
     "leave": "Sair"
@@ -572,7 +586,8 @@
     "no_retry": "Chance única",
     "pricey": "Preços altos",
     "no_reroll": "Sem novas ofertas",
-    "strong_opp": "Rivais energizados"
+    "strong_opp": "Rivais energizados",
+    "early_lives": "Lives antecipados"
   },
   "spotDesc": {
     "cpu_up": "Todo oponente joga um nível acima.",
@@ -580,7 +595,8 @@
     "no_retry": "Perder para uma atração principal encerra sua Turnê.",
     "pricey": "Tudo o que você compra custa 25% a mais.",
     "no_reroll": "Nenhuma nova oferta no início nem no Intervalo.",
-    "strong_opp": "Todo oponente começa com 1 de Energia a mais."
+    "strong_opp": "Todo oponente começa com 1 de Energia a mais.",
+    "early_lives": "No mapa 1, os oponentes podem jogar Lives no turno 1. Sem este nível, nesse turno eles só jogam Membros. Nos mapas seguintes isso é sempre permitido."
   },
   "relics": {
     "label": "Relíquias",

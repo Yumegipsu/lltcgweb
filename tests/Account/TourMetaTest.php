@@ -211,13 +211,13 @@ final class TourMetaTest extends TestCase
         $this->assertSame([true, 400, 1200], [$res['success'], $res['medals_granted'], $res['medals_balance']]);
         $res = $this->accountHost(['run_id' => $this->runId(), 'discord_id' => $this->uid, 'amount' => 0, 'medals' => -7]);
         $this->assertSame([0, 1200], [$res['medals_granted'], $res['medals_balance']]);
-        // A run on Spotlight levels may keep that many percent more, never more than twice the cap.
+        // A run on Spotlight levels may keep that many percent more, never more than all levels together give.
         $res = tcgTourApplyPayout($this->runId(), $this->uid, 0, 100000, 45);
         $this->assertSame([580, 1780], [$res['medals_granted'], $res['medals_balance']]);
         $res = $this->accountHost(['run_id' => $this->runId(), 'discord_id' => $this->uid, 'amount' => 0, 'medals' => 999999, 'spot_pct' => 5000]);
-        $this->assertSame([800, 2580], [$res['medals_granted'], $res['medals_balance']]);
+        $this->assertSame([860, 2640], [$res['medals_granted'], $res['medals_balance']]);
         $res = $this->accountHost(['run_id' => $this->runId(), 'discord_id' => $this->uid, 'amount' => 0, 'medals' => 999999, 'spot_pct' => -40]);
-        $this->assertSame([400, 2980], [$res['medals_granted'], $res['medals_balance']]);
+        $this->assertSame([400, 3040], [$res['medals_granted'], $res['medals_balance']]);
     }
 
     /** Item 5: a guest run keeps nothing, whatever it earned. */
@@ -255,7 +255,7 @@ final class TourMetaTest extends TestCase
             'rehearsal' => [150, 300, 500], 'stamina' => [400], 'advance' => [100, 200, 300],
             'fan_mail' => [40, 60, 80, 100, 120], 'loose_change' => [50, 75, 100, 125], 'encore_tips' => [40, 60, 80, 100],
             'collector' => [60, 90, 120, 150, 180], 'warmup' => [80, 120, 160], 'charm_pocket' => [300],
-            'reroll_token' => [150, 250], 'trainee' => [200], 'souvenir' => [150, 250], 'scout' => [200], 'polish' => [500, 700],
+            'reroll_token' => [150, 250], 'reroll_deal' => [250, 400, 600], 'matching_set' => [250, 400, 600], 'trainee' => [200], 'souvenir' => [150, 250], 'scout' => [200], 'polish' => [500, 700],
         ], TOUR_META_UPGRADES);
         $zero = \tourMetaLevels([]);
 
@@ -276,8 +276,8 @@ final class TourMetaTest extends TestCase
         $this->assertSame(['balance' => 0, 'upgrades' => ['rehearsal' => 1] + $zero], tcgTourMetaRow($this->uid));
 
         // Every level of every upgrade, in order: each costs its own price, and the top level is the end.
-        $this->setMeta($this->uid, 9000);
-        $balance = 9000;
+        $this->setMeta($this->uid, 12000);
+        $balance = 12000;
         $levels = $zero;
         foreach (TOUR_META_UPGRADES as $id => $costs) {
             foreach ($costs as $lv => $cost) {
@@ -291,7 +291,7 @@ final class TourMetaTest extends TestCase
             $res = tcgTourMetaBuy($this->uid, $id);
             $this->assertSame(['success' => false, 'code' => 'upgrade_maxed', 'balance' => $balance, 'upgrades' => $levels], $res, $id);
         }
-        $this->assertSame(9000 - array_sum(array_map('array_sum', TOUR_META_UPGRADES)), $balance);
+        $this->assertSame(12000 - array_sum(array_map('array_sum', TOUR_META_UPGRADES)), $balance);
         $this->assertSame(array_map('count', TOUR_META_UPGRADES), $levels);
         $this->assertSame(['balance' => $balance, 'upgrades' => $levels], tcgTourMetaRow($this->uid));
 

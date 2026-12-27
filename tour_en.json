@@ -49,7 +49,7 @@
     "upgrades": "Upgrades",
     "how6": "A Tour is {n} maps long, each harder than the last. Between maps, an Intermission lets you change 1 card for the rest of the Tour.",
     "how7": "Gacha, Workshop and Event stops change your deck along the way. A Skill Studio teaches one Member a skill from another card. Elite matches are harder and win you items to use against an opponent.",
-    "how8": "Live Tour is experimental. Cards, skills and Tour Medals stay inside Live Tour. Only the Coins you earn reach the main game."
+    "how8": "Live Tour is experimental. Cards, skills and Tour Medals stay inside Live Tour. The Coins you earn and the rewards of Live Tour missions reach the main game."
   },
   "setup": {
     "title": "Choose your deck",
@@ -232,7 +232,7 @@
     "skip": "Keep my deck as it is",
     "added": "{in} joined your deck. {out} left.",
     "details": "Card details",
-    "reroll": "Show other cards (Reroll Tokens: {n})"
+    "again": "Show other cards"
   },
   "shop": {
     "sub": "Spend Tour Medals on cards, Stamina, upgrades and items for this Tour.",
@@ -259,6 +259,8 @@
     "rerollName": "Reroll",
     "rerollDesc": "1 more reroll for the Intermission. You have {n}.",
     "boughtReroll": "+1 reroll",
+    "restock": "Restock",
+    "restockDesc": "Other cards, item and upgrades. What you bought stays sold.",
     "removeName": "Remove a card",
     "removeDesc": "Take 1 Member out of your deck for the rest of this Tour.",
     "removePick": "Choose a card to remove",
@@ -309,6 +311,7 @@
     "opening_act": "Opening Act",
     "extra_energy": "Sound Check",
     "big_hand": "Set List",
+    "second_look": "Second Look",
     "rehearsal": "Rehearsal",
     "stamina": "Extra Stamina",
     "advance": "Advance",
@@ -319,6 +322,8 @@
     "warmup": "Warm-up",
     "charm_pocket": "Second Charm Pocket",
     "reroll_token": "Reroll Token",
+    "reroll_deal": "Reroll Discount",
+    "matching_set": "Matching Set",
     "trainee": "Trainee Bench",
     "souvenir": "Souvenir",
     "scout": "Scout Report",
@@ -328,6 +333,7 @@
     "opening_act": "Start every match with a Member from your deck on Stage.",
     "extra_energy": "Start every match with 1 more Energy.",
     "big_hand": "Start every match with 7 cards in your opening hand.",
+    "second_look": "The first reroll at every stop is free for the rest of this Tour: Merch Booth, card offers, Gacha, Skill Studio and Intermission.",
     "rehearsal": "A chance in every match to start with a Member from your deck on Stage.",
     "stamina": "Start every Tour with 1 more Stamina.",
     "advance": "Start every Tour with Tour Medals in hand. They are spent first and are not kept.",
@@ -337,7 +343,9 @@
     "collector": "Match wins pay more Tour Medals.",
     "warmup": "Start the first match of a Tour with extra cards in hand, and later the first match of every map too.",
     "charm_pocket": "Take a spare charm along. After a rest stop you can switch to it. You still carry one charm at a time.",
-    "reroll_token": "Free rerolls for every Tour. Use one for other cards at a card offer, a paid Gacha roll or other skills at a Studio.",
+    "reroll_token": "Free rerolls for every Tour. Use one for other cards at a card offer, other stock at a Merch Booth, a paid Gacha roll or other skills at a Studio.",
+    "reroll_deal": "Every reroll costs fewer Tour Medals: Merch Booth, card offers, Gacha, Skill Studio and Intermission.",
+    "matching_set": "A Workshop change also goes on other copies of the same card in your deck. At the top level it goes on every copy, even ones you add later in the Tour.",
     "trainee": "The first card offer of every Tour has one more card.",
     "souvenir": "Start every Tour with random items.",
     "scout": "The Tour map names the opponent of every match ahead on your route.",
@@ -353,6 +361,10 @@
     "collector": "+{n}% Tour Medals from match wins",
     "charm_pocket": "{n} spare charm",
     "reroll_token": "{n} free per Tour",
+    "reroll_deal": "{n}% off every reroll",
+    "matching_set1": "Each change goes on 2 copies",
+    "matching_set2": "Each change goes on 3 copies",
+    "matching_set3": "Each change goes on every copy",
     "trainee": "+{n} card in the first offer",
     "souvenir": "{n} random item(s) at the start",
     "scout": "Opponents shown on the map",
@@ -374,7 +386,8 @@
     "levelAria": "Level {n} of {max}",
     "bought": "{name} upgraded.",
     "signIn": "Sign in to keep Tour Medals and buy upgrades.",
-    "tokenFree": "Free with a Reroll Token."
+    "tokenFree": "Free with a Reroll Token.",
+    "lookFree": "Free with Second Look."
   },
   "deck": {
     "title": "Your Tour deck",
@@ -456,6 +469,7 @@
     "sub": "Buy a change for any card in your deck. It lasts for the rest of this Tour.",
     "left": "Changes left here: {n}.",
     "hint": "Tap a card, then choose its change.",
+    "copies": "On {n} copies",
     "none": "This Workshop has nothing more to sell.",
     "buy": "Buy change",
     "leave": "Leave"
@@ -572,7 +586,8 @@
     "no_retry": "One shot",
     "pricey": "Price hike",
     "no_reroll": "No rerolls",
-    "strong_opp": "Charged rivals"
+    "strong_opp": "Charged rivals",
+    "early_lives": "Early Lives"
   },
   "spotDesc": {
     "cpu_up": "Every opponent plays one level higher.",
@@ -580,7 +595,8 @@
     "no_retry": "Losing to a headliner ends your Tour.",
     "pricey": "Everything you buy costs 25% more.",
     "no_reroll": "No reroll at the start, and none from the Intermission.",
-    "strong_opp": "Every opponent starts with 1 more Energy."
+    "strong_opp": "Every opponent starts with 1 more Energy.",
+    "early_lives": "On map 1, opponents may play Lives on turn 1. Without this level they only play Members on that turn. Later maps always allow it."
   },
   "relics": {
     "label": "Relics",

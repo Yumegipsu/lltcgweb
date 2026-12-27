@@ -45,8 +45,8 @@ function tcgTourApplyPayout(string $runId, string $discordId, int $amount, int $
         throw new Exception('run_id and discord_id required', 400);
     }
     $want = max(0, min($amount, TOUR_COIN_RUN_CAP));
-    // A run played on Spotlight levels may keep that many percent more, up to twice the cap.
-    $medalCap = (int)round(TOUR_MEDAL_RUN_CAP * (100 + max(0, min($spotPct, 100))) / 100);
+    // A run played on Spotlight levels may keep that many percent more.
+    $medalCap = (int)round(TOUR_MEDAL_RUN_CAP * (100 + max(0, min($spotPct, TOUR_SPOT_PCT_MAX))) / 100);
     $medals = max(0, min($medals, $medalCap));
     tcgTourMetaEnsureSchema();
     // The grant row references the account row.
@@ -128,6 +128,8 @@ function tcgTourApplyPayout(string $runId, string $discordId, int $amount, int $
 
 /** Most Tour Medals one run can add to an account (match wins pay 265 at most, rest stops a little more). */
 const TOUR_MEDAL_RUN_CAP = 400;
+/** Every Spotlight level together (the sum of TOUR_SPOTLIGHT, which this host does not load). */
+const TOUR_SPOT_PCT_MAX = 115;
 
 function tcgTourMetaEnsureSchema(): void {
     static $done = false;

@@ -44,6 +44,7 @@ require_once __DIR__ . '/TourGrafts.php';
 require_once __DIR__ . '/TourCharms.php';
 require_once __DIR__ . '/TourCharmRun.php';
 require_once __DIR__ . '/TourMetaRun.php';
+require_once __DIR__ . '/TourReroll.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -1380,10 +1381,13 @@ function tourRunDraftView(array $run): ?array {
     [$legal, $suggest] = tourRunSwapOptions($run, $offer);
     // "second": this is the second card of the same offer (Edelweiss charm).
     $second = intval($run['draft2'] ?? -1) === $stop;
-    // "reroll": Reroll Tokens that can be spent here for other cards (tour_stop_act "draft_reroll").
+    // "again": what other cards would cost (tour_stop_act "draft_reroll"). "reroll" is the Reroll Tokens
+    // left, read by pages opened before "again" existed.
+    $again = $second ? null : tourDraftRerollTerms($run);
     return ['stop' => $stop, 'offer' => $offer, 'suggest' => $suggest, 'legal' => $legal]
         + ($second ? ['second' => true] : [])
-        + (!$second && tourMetaTokens($run) > 0 ? ['reroll' => tourMetaTokens($run)] : []);
+        + ($again !== null && $again['left'] > 0 && tourMetaTokens($run) > 0 ? ['reroll' => tourMetaTokens($run)] : [])
+        + ($again !== null ? ['again' => $again] : []);
 }
 
 /**
@@ -1491,6 +1495,8 @@ function tourRunSwapIn(array &$run, int $stop, string $in, int $replaceIndex, ar
             static fn($m): bool => is_array($m) && intval($m['index'] ?? -1) !== $replaceIndex
         ));
     }
+    // Matching Set: another copy of a card the Workshop changed comes in changed too.
+    tourWorkshopMatchNewCopy($run, $replaceIndex);
 }
 
 /** The changes the run has made to its cards, as the client may see them. */
@@ -1705,6 +1711,8 @@ function tourRunBackstageView(array $run): ?array {
         'leg' => intval($mod['leg'] ?? 0),
         'rolls' => intval($mod['rolls'] ?? 0),
         'rerolls' => max(0, intval($run['mod_rerolls'] ?? 0)),
+        // What a reroll costs when none of those is used: free by Second Look, else Tour Medals.
+        'again' => tourModRerollTerms($run),
         'stamina_delta' => intval($mod['stamina_delta'] ?? 0),
         'medals_delta' => intval($mod['medals_delta'] ?? 0),
         'offer' => $offer,
@@ -1785,16 +1793,24 @@ function tourRunModPick(array &$run, int $leg, int $card, int $choice, int $reli
 }
 
 /**
- * Spend a reroll: Backstage offers other cards and changes.
+ * Backstage offers other cards and changes: free by Second Look, else for a reroll the run holds,
+ * else for Tour Medals.
  *
- * @throws TourFail stage_mismatch, pick_invalid (no reroll left)
+ * @throws TourFail stage_mismatch, pick_invalid (no reroll left), medals_short
  */
 function tourRunModReroll(array &$run, int $leg): void {
     tourRunBackstageCheck($run, $leg);
-    if (intval($run['mod_rerolls'] ?? 0) <= 0) {
+    $terms = tourModRerollTerms($run);
+    if (empty($terms['look']) && intval($run['mod_rerolls'] ?? 0) > 0) {
+        $run['mod_rerolls'] = intval($run['mod_rerolls']) - 1;
+    } elseif ($terms['left'] <= 0) {
         throw new TourFail('pick_invalid');
+    } else {
+        tourRerollPay($run, $terms);
+        if (empty($terms['look'])) {
+            $run['mod']['paid'] = intval($run['mod']['paid'] ?? 0) + 1;
+        }
     }
-    $run['mod_rerolls'] = intval($run['mod_rerolls']) - 1;
     $run['mod']['rolls'] = intval($run['mod']['rolls'] ?? 0) + 1;
     $run['mod']['offer'] = tourRunModRoll($run, $run['mod']['rolls']);
 }
@@ -1836,8 +1852,8 @@ function tourRunDraftPick(array &$run, int $stop, int $pick, int $replaceIndex):
 }
 
 /**
- * The shop the run stands in, or null. "bought" lists the items bought here. Items are named "card0".."card2", "perk0", "perk1" and
- * "stamina". "sold" marks an item that cannot be bought any more (bought here, an upgrade the run
+ * The shop the run stands in, or null. "bought" lists the items bought here. Items are named "card0".."card2", "perk0", "perk1",
+ * "look" (Second Look), "stamina", "tool", "reroll" and "remove". "sold" marks an item that cannot be bought any more (bought here, an upgrade the run
  * already has, Stamina that is full); cards carry "legal" and "suggest" like a draft offer.
  */
 function tourRunShopView(array $run): ?array {
@@ -1869,6 +1885,13 @@ function tourRunShopView(array $run): ?array {
             'sold' => tourRunHasPerk($run, (string)($it['id'] ?? '')),
         ];
     }
+    // Second Look is always for sale: it is not part of the random stock.
+    $perks[] = [
+        'item' => 'look',
+        'id' => TOUR_LOOK_PERK,
+        'price' => tourRunPrice($run, TOUR_LOOK_PRICE),
+        'sold' => tourRunHasPerk($run, TOUR_LOOK_PERK),
+    ];
     $out = [
         'stop' => $stop,
         'bought' => array_values(array_map('strval', array_keys(array_filter($bought)))),
@@ -1891,7 +1914,7 @@ function tourRunShopView(array $run): ?array {
     }
     if (isset($stock['reroll'])) {
         // Sketch Board (charm): rerolls cost less here.
-        $out['reroll'] = ['item' => 'reroll', 'price' => (int)(round(tourRunPrice($run, intval($stock['reroll'])) * (100 - tourCharmP($run, 'rina', 'pct')) / 100 / 5) * 5), 'sold' => !empty($bought['reroll'])];
+        $out['reroll'] = ['item' => 'reroll', 'price' => tourRerollPrice($run, intval($stock['reroll']), tourCharmP($run, 'rina', 'pct')), 'sold' => !empty($bought['reroll'])];
     }
     if (isset($stock['remove'])) {
         $removable = tourRunRemovable($run);
@@ -1902,6 +1925,8 @@ function tourRunShopView(array $run): ?array {
             'removable' => $removable,
         ];
     }
+    // Other stock for the random rows (tour_stop_act "shop_restock").
+    $out['restock'] = tourShopRestockTerms($run);
     return $out;
 }
 

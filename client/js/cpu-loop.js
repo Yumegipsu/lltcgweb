@@ -3538,10 +3538,13 @@ function cpuLiveSet() {
   }
 
   const pool = ctx.liveCtx?.pool || cpuClearHeartPool(cpu, s, cpuId, tier);
-  const liveInHand = hand.filter(c => isCpuLiveCard(c));
+  // Live Tour, first map: no Lives on turn 1, only Members (the server refuses them too).
+  const holdsLives = !!s.tour?.cpu_holds_lives && Number(s.turn || 1) === 1;
+  const liveInHand = holdsLives ? [] : hand.filter(c => isCpuLiveCard(c));
   const members = hand.filter(c => isCpuMemberCard(c));
   const liveCtx = ctx.liveCtx || cpuHandLiveContext(cpu, { s, pid: cpuId, tier });
-  const viableLives = liveCtx.viableLives || liveInHand.filter(c => cpuCheckHearts(pool, cpuLiveRequiredHearts(c)));
+  const viableLives = holdsLives ? []
+    : liveCtx.viableLives || liveInHand.filter(c => cpuCheckHearts(pool, cpuLiveRequiredHearts(c)));
   ctx.liveCtx = liveCtx;
 
   let desiredTotal = cpuDesiredLiveStorageTotal(ctx, hand, viableLives, alreadyStored);

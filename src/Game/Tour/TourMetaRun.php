@@ -4,7 +4,7 @@
  * A run keeps the levels it began with in "meta"; what an upgrade has used up is in "meta_st":
  *
  *   meta_st{shop: "leg:stop" of the first shop of the Tour, draft: 1 once the first card offer was
- *           made, tokens: Reroll Tokens left}
+ *           made, tokens: Reroll Tokens left}; rerolls (TourReroll.php) keep their own marks there
  */
 
 /** The level of permanent upgrade $id this run began with. */
@@ -117,41 +117,6 @@ function tourMetaExtendOffer(array &$run, int $stop): void {
     } catch (Throwable $e) {
         // The planned offer stands.
     }
-}
-
-/**
- * Reroll Token at a card offer: other cards to choose from, as many as before.
- *
- * @throws TourFail stage_mismatch, item_invalid (no token left, or the second card of an offer)
- */
-function tourMetaDraftReroll(array &$run, int $stop): void {
-    if ($stop >= 0 && $stop < intval($run['stop'] ?? 0)) {
-        return;
-    }
-    $offer = $run['plan']['stops'][$stop]['offer'] ?? null;
-    if (!tourRunIsActive($run) || ($run['stage'] ?? '') !== 'draft' || $stop !== intval($run['stop'] ?? 0) || !is_array($offer) || !$offer) {
-        throw new TourFail('stage_mismatch');
-    }
-    if (tourMetaTokens($run) <= 0 || intval($run['draft2'] ?? -1) === $stop) {
-        throw new TourFail('item_invalid');
-    }
-    $cardMap = tourCardMap();
-    $offered = [];
-    $shape = [];
-    foreach ($offer as $no) {
-        $offered[tcgDeckCopyIdentity((string)$no)] = true;
-        $shape[] = tourCardIsLive($cardMap[(string)$no] ?? null) ? 'L' : 'M';
-    }
-    try {
-        $new = tourPlanOffer(
-            (string)($run['seed'] ?? ''), 'meta:reroll:' . tourRunLeg($run) . ':' . $stop . ':' . tourMetaTokens($run),
-            tourPoolLoad(intval($run['gen'] ?? TOUR_GEN)), (string)($run['starter'] ?? ''), $cardMap, $shape, [0.15, 0.65], $offered
-        );
-    } catch (Throwable $e) {
-        throw new TourFail('tour_unavailable');
-    }
-    $run['plan']['stops'][$stop]['offer'] = array_values(array_map('strval', $new));
-    tourMetaSpendToken($run);
 }
 
 /**

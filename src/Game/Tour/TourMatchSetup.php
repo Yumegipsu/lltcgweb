@@ -233,6 +233,9 @@ function tourApplyRoomFields(array $state, array $run, array $ps, bool $passiveC
         'legs' => tourRunLegs($run),
         'passive_cpu' => $passiveCpu,
         'goal_live' => $goalLive,
+        // On the first map the opponent puts only Members in Live storage on turn 1, unless the Spotlight
+        // level allows Lives. Later maps always allow them.
+        'cpu_holds_lives' => tourRunLeg($run) === 0 && !tourRunSpotHas($run, 'early_lives'),
     ];
     $state['rng'] = ['v' => 1, 'seed' => tourMatchSeed($run, $stop, $attempt), 'c' => []];
     // No per-match Coins, missions, Event Points or bundle post: the finish paths skip a room that

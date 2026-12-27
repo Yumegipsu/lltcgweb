@@ -49,7 +49,7 @@
     "upgrades": "Améliorations",
     "how6": "Une Tournée compte {n} cartes, chacune plus difficile que la précédente. Entre deux cartes, un Entracte permet d'améliorer 1 carte pour le reste de la Tournée.",
     "how7": "Les étapes Gacha, Atelier et Événement modifient votre deck en chemin. Un Studio de compétences apprend à 1 Membre une compétence d'une autre carte. Les matchs d'élite sont plus difficiles et rapportent des objets à utiliser contre un adversaire.",
-    "how8": "La Tournée Live est expérimentale. Les cartes, les compétences et les Médailles de Tournée restent dans la Tournée Live. Seules les Pièces gagnées arrivent dans le jeu principal."
+    "how8": "La Tournée Live est expérimentale. Les cartes, les compétences et les Médailles de Tournée restent dans la Tournée Live. Les Pièces gagnées et les récompenses des missions de Tournée Live arrivent dans le jeu principal."
   },
   "setup": {
     "title": "Choisissez votre deck",
@@ -232,7 +232,7 @@
     "skip": "Garder mon deck tel quel",
     "added": "{in} rejoint votre deck. {out} le quitte.",
     "details": "Détails de la carte",
-    "reroll": "Voir d'autres cartes (Jetons de relance : {n})"
+    "again": "Voir d'autres cartes"
   },
   "shop": {
     "sub": "Dépensez vos Médailles de Tournée en cartes, Endurance, améliorations et objets pour cette Tournée.",
@@ -259,6 +259,8 @@
     "rerollName": "Nouveau tirage",
     "rerollDesc": "1 nouveau tirage de plus pour l'Entracte. Vous en avez {n}.",
     "boughtReroll": "+1 nouveau tirage",
+    "restock": "Renouveler le stock",
+    "restockDesc": "D'autres cartes, un autre objet et d'autres améliorations. Vos achats restent vendus.",
     "removeName": "Retirer une carte",
     "removeDesc": "Retirez 1 Membre de votre deck jusqu'à la fin de cette Tournée.",
     "removePick": "Choisissez la carte à retirer",
@@ -309,6 +311,7 @@
     "opening_act": "Première partie",
     "extra_energy": "Balance son",
     "big_hand": "Setlist",
+    "second_look": "Second regard",
     "rehearsal": "Répétition",
     "stamina": "Endurance bonus",
     "advance": "Avance",
@@ -319,6 +322,8 @@
     "warmup": "Échauffement",
     "charm_pocket": "Deuxième poche à porte-bonheur",
     "reroll_token": "Jeton de relance",
+    "reroll_deal": "Remise sur les tirages",
+    "matching_set": "Ensemble assorti",
     "trainee": "Banc des stagiaires",
     "souvenir": "Souvenir",
     "scout": "Rapport de repérage",
@@ -328,6 +333,7 @@
     "opening_act": "Commencez chaque match avec un Membre de votre deck sur la Scène.",
     "extra_energy": "Commencez chaque match avec 1 Énergie de plus.",
     "big_hand": "Commencez chaque match avec 7 cartes dans votre main de départ.",
+    "second_look": "Le premier nouveau tirage de chaque étape est gratuit pour le reste de cette tournée : Stand de merch, offres de cartes, Gacha, Studio de compétences et Entracte.",
     "rehearsal": "À chaque match, une chance de commencer avec un Membre de votre deck sur la Scène.",
     "stamina": "Commencez chaque Tournée avec 1 Endurance de plus.",
     "advance": "Commencez chaque Tournée avec des Médailles de Tournée. Elles sont dépensées en premier et ne sont pas conservées.",
@@ -337,7 +343,9 @@
     "collector": "Gagner des matchs rapporte plus de Médailles de tournée.",
     "warmup": "Commencez le premier match de la tournée avec plus de cartes en main et, au niveau suivant, aussi le premier match de chaque carte.",
     "charm_pocket": "Emportez un porte-bonheur de rechange. Après une halte de repos, vous pouvez passer à celui-ci. Vous n'en portez toujours qu'un à la fois.",
-    "reroll_token": "Des relances gratuites à chaque tournée. Utilisez-les pour voir d'autres cartes lors d'une offre, pour un tirage payant du Gacha ou pour d'autres compétences au Studio.",
+    "reroll_token": "Des relances gratuites à chaque tournée. Utilisez-les pour voir d'autres cartes lors d'une offre, renouveler le stock d'un Stand de merch, pour un tirage payant du Gacha ou pour d'autres compétences au Studio.",
+    "reroll_deal": "Chaque nouveau tirage coûte moins de Médailles de tournée : Stand de merch, offres de cartes, Gacha, Studio de compétences et Entracte.",
+    "matching_set": "Un changement de l'Atelier s'applique aussi à d'autres exemplaires de la même carte dans ton deck. Au niveau maximum, il s'applique à tous, même à ceux ajoutés plus tard dans la Tournée.",
     "trainee": "La première offre de cartes de chaque tournée contient une carte de plus.",
     "souvenir": "Commencez chaque tournée avec des objets au hasard.",
     "scout": "La carte de la tournée indique l'adversaire de chaque match à venir sur votre route.",
@@ -353,6 +361,10 @@
     "collector": "+{n} % de Médailles de tournée par match gagné",
     "charm_pocket": "{n} porte-bonheur de rechange",
     "reroll_token": "{n} gratuite(s) par tournée",
+    "reroll_deal": "{n} % de réduction sur chaque nouveau tirage",
+    "matching_set1": "Chaque changement s'applique à 2 exemplaires",
+    "matching_set2": "Chaque changement s'applique à 3 exemplaires",
+    "matching_set3": "Chaque changement s'applique à tous les exemplaires",
     "trainee": "+{n} carte dans la première offre",
     "souvenir": "{n} objet(s) au hasard au départ",
     "scout": "Adversaires affichés sur la carte",
@@ -374,7 +386,8 @@
     "levelAria": "Niveau {n} sur {max}",
     "bought": "{name} améliorée.",
     "signIn": "Connectez-vous pour conserver vos Médailles de Tournée et acheter des améliorations.",
-    "tokenFree": "Gratuit avec un Jeton de relance."
+    "tokenFree": "Gratuit avec un Jeton de relance.",
+    "lookFree": "Gratuit avec Second regard."
   },
   "deck": {
     "title": "Votre deck de Tournée",
@@ -456,6 +469,7 @@
     "sub": "Achetez une amélioration pour n'importe quelle carte de votre deck. Elle dure jusqu'à la fin de cette Tournée.",
     "left": "Améliorations restantes ici : {n}.",
     "hint": "Touchez une carte, puis choisissez son amélioration.",
+    "copies": "Sur {n} exemplaires",
     "none": "Cet Atelier n'a plus rien à vendre.",
     "buy": "Acheter l'amélioration",
     "leave": "Partir"
@@ -572,7 +586,8 @@
     "no_retry": "Un seul essai",
     "pricey": "Hausse des prix",
     "no_reroll": "Aucun nouveau tirage",
-    "strong_opp": "Rivaux survoltés"
+    "strong_opp": "Rivaux survoltés",
+    "early_lives": "Lives précoces"
   },
   "spotDesc": {
     "cpu_up": "Chaque adversaire joue un niveau au-dessus.",
@@ -580,7 +595,8 @@
     "no_retry": "Perdre contre une tête d'affiche met fin à votre Tournée.",
     "pricey": "Tout ce que vous achetez coûte 25 % de plus.",
     "no_reroll": "Aucun nouveau tirage au départ ni à l'Entracte.",
-    "strong_opp": "Chaque adversaire commence avec 1 Énergie de plus."
+    "strong_opp": "Chaque adversaire commence avec 1 Énergie de plus.",
+    "early_lives": "Sur la carte 1, les adversaires peuvent jouer des Lives au tour 1. Sans ce niveau, ils ne jouent que des Membres à ce tour. Les cartes suivantes l'autorisent toujours."
   },
   "relics": {
     "label": "Reliques",

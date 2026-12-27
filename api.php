@@ -2626,6 +2626,8 @@ function actionSetLiveCards(array $state, string $pid, array $data): array {
     }
 
     $added = 0;
+    $holdsLives = !empty($state['tour']['cpu_holds_lives']) && intval($state['turn'] ?? 1) === 1
+        && isCpuPlayer($state['players'][$pid]);
     // cannot_live (Rurino bp2-014 etc.): Lives may still be placed in storage;
     // they are dumped to WR as a discard before Performance and never attempt.
     foreach ($cardIds as $cid) {
@@ -2633,6 +2635,8 @@ function actionSetLiveCards(array $state, string $pid, array $data): array {
         if ($idx === false) continue;
         $c = $p['hand'][$idx];
         if (!isLiveStorageEligible($c)) continue;
+        // Live Tour: on the first map the opponent places no Lives on turn 1 (unless the Spotlight level allows it).
+        if ($holdsLives && isLiveTypeCard($c)) continue;
         $want = $preferredSlots[$added] ?? null;
         $slot = -1;
         if ($want !== null && $want >= 0 && $want <= 2
@@ -2663,6 +2667,11 @@ function actionSetLiveCards(array $state, string $pid, array $data): array {
             ]);
         }
         $added++;
+    }
+
+    // Nothing but Lives was sent: the opponent is done, so the match never waits for another choice.
+    if ($holdsLives && $added === 0 && $cardIds) {
+        return actionEndLiveSet($state, $pid);
     }
 
     if ($added > 0) {

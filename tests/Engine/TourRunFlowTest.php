@@ -439,7 +439,7 @@ final class TourRunFlowTest extends TestCase
         $this->assertNull($view['route'], 'the way on is chosen after the pick');
         $this->assertSame(['have' => 30, 'earned' => 30, 'spent' => 0, 'advance' => 0], $view['wallet']);
         $this->assertSame(['amount' => 30, 'granted' => 0, 'balance' => null], $view['bank'], 'what the run would keep if it ended now');
-        $this->assertSame(['stop', 'offer', 'suggest', 'legal'], array_keys($view['draft']));
+        $this->assertSame(['stop', 'offer', 'suggest', 'legal', 'again'], array_keys($view['draft']));
         $this->assertSame(0, $view['draft']['stop']);
         $this->assertCount(3, $view['draft']['offer']);
         $this->assertSame($seq, $this->tourRun($cred)['seq'], 'tour_state had nothing to write');

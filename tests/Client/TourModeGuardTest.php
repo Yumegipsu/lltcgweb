@@ -37,14 +37,14 @@ final class TourModeGuardTest extends TestCase
         'relicDesc' => ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad', 'heckler', 'stage_lights', 'lucky_coin'],
         'curseName' => ['sore_throat', 'debt', 'stage_nerves', 'short_pay'],
         'curseDesc' => ['sore_throat', 'debt', 'stage_nerves', 'short_pay'],
-        'spotName' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp'],
-        'spotDesc' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp'],
+        'spotName' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp', 'early_lives'],
+        'spotDesc' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp', 'early_lives'],
         'difficulty' => ['easy', 'normal', 'hard'],
         'mod' => ['blade', 'heart', 'discount', 'score', 'easier', 'skill'],
         'color' => ['pink', 'red', 'yellow', 'green', 'blue', 'purple', 'any'],
-        'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
-        'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
-        'upgradeEffect' => ['rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup1', 'warmup2', 'warmup3', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
+        'upgradeName' => ['opening_act', 'extra_energy', 'big_hand', 'second_look', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'reroll_deal', 'matching_set', 'trainee', 'souvenir', 'scout', 'polish'],
+        'upgradeDesc' => ['opening_act', 'extra_energy', 'big_hand', 'second_look', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'reroll_deal', 'matching_set', 'trainee', 'souvenir', 'scout', 'polish'],
+        'upgradeEffect' => ['rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup1', 'warmup2', 'warmup3', 'charm_pocket', 'reroll_token', 'reroll_deal', 'matching_set1', 'matching_set2', 'matching_set3', 'trainee', 'souvenir', 'scout', 'polish'],
     ];
     private const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
     private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -223,7 +223,7 @@ final class TourModeGuardTest extends TestCase
         $this->assertSame(2, substr_count($html, '<span class="llc-menu-item-sub" data-i18n="hub.liveTour.sub">Experimental single-player mode</span>'));
         // The how-it-works list says what does and does not reach the main game.
         $this->assertStringContainsString("esc(tx(['home', 'how8']))", $this->module());
-        $this->assertStringContainsString('Only the Coins you earn reach the main game.', $this->read('tour_en.json'));
+        $this->assertStringContainsString('The Coins you earn and the rewards of Live Tour missions reach the main game.', $this->read('tour_en.json'));
         $this->assertStringContainsString('#btn-hub-tour[hidden],#btn-auth-tour[hidden]{display:none!important}', $this->read('client/css/tour-mode.css'), 'the hidden attribute alone loses to .llc-menu-item{display:flex}');
         // Nothing un-hides the tiles.
         $this->assertSame(0, preg_match('/btn-(?:hub|auth)-tour[^\\n]*\\.hidden\\s*=|removeAttribute\\(\'hidden\'\\)/', $this->module()), 'tour-mode.js must not un-hide the menu tiles');

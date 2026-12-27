@@ -4,6 +4,10 @@
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/stamps.php';
+// Tutorial and Live Tour milestones. Optional include so a partial upload cannot take missions down.
+if (is_file(__DIR__ . '/tour_tutorial_missions.php')) {
+    require_once __DIR__ . '/tour_tutorial_missions.php';
+}
 
 const TCG_MISSION_DAILY_SUB_IDS = [
     'daily_open_all_boosters',
@@ -46,7 +50,8 @@ function tcgMissionDefIsLive(array $def): bool {
 
 /** @return list<array{id: string, type: string, reward: int, sort: int, i18n_key: string, group?: string, threshold?: int}> */
 function tcgMissionDefinitions(): array {
-    return array_values(array_filter(tcgMissionDefinitionsRaw(), 'tcgMissionDefIsLive'));
+    $more = function_exists('tcgTourTutorialMissionDefinitions') ? tcgTourTutorialMissionDefinitions() : [];
+    return array_merge(array_values(array_filter(tcgMissionDefinitionsRaw(), 'tcgMissionDefIsLive')), $more);
 }
 
 /** @return list<array<string,mixed>> */
@@ -569,6 +574,7 @@ function tcgMissionListForUser(string $discordId): array {
     $rankedGames = intval((tcgRankRow($discordId)['games'] ?? 0));
     $unrankedGames = tcgGetUnrankedGames($discordId);
     $starterOptions = null;
+    $trackCounts = function_exists('tcgTourTutorialCounts') ? tcgTourTutorialCounts($discordId) : [];
     $missions = [];
     foreach (tcgMissionAllDefinitions() as $def) {
         $periodKey = tcgMissionPeriodKey($def);
@@ -607,6 +613,9 @@ function tcgMissionListForUser(string $discordId): array {
         $periodicProgress = tcgMissionPeriodicProgress($discordId, $def);
         if ($periodicProgress !== null) {
             $entry['progress'] = $periodicProgress;
+        }
+        if (isset($def['track'])) {
+            $entry['progress'] = min(intval($trackCounts[$def['track']] ?? 0), intval($def['threshold']));
         }
         if ($rewardType === 'starter_choice') {
             if ($starterOptions === null) {
@@ -1934,6 +1943,9 @@ function tcgMissionBackfillRetroactive(string $discordId): void {
     tcgTouchLoginDays($discordId);
     tcgMissionCheckLoginDays($discordId);
     tcgMissionCheckPeriodic($discordId);
+    if (function_exists('tcgMissionCheckTourTutorial')) {
+        tcgMissionCheckTourTutorial($discordId);
+    }
 }
 
 /** Mark login-days milestone when threshold met. */

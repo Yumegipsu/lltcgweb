@@ -125,7 +125,15 @@ final class TourBackstageTest extends TestCase
         $this->assertSame([1, TOUR_MOD_REROLLS], [$again['run']['backstage']['rolls'], $again['run']['backstage']['rerolls']]);
         $this->assertSame(\tourRunModRoll($run, 1), $this->tourRun($cred)['mod']['offer']);
         $this->assertTrue(\apiTourModReroll($cred + ['leg' => 0])['success']);
-        $this->assertSame('pick_invalid', \apiTourModReroll($cred + ['leg' => 0])['code'] ?? null, 'no reroll left');
+        // None held any more: two are for sale, as far as the Medals go.
+        $have = \tourRunWallet($this->tourRun($cred));
+        $sold = 0;
+        while (($more = \apiTourModReroll($cred + ['leg' => 0]))['success']) {
+            $sold++;
+            $this->assertSame($have - $sold * TOUR_REROLL['mod']['price'], $more['run']['wallet']['have']);
+        }
+        $this->assertSame(min(2, intdiv($have, TOUR_REROLL['mod']['price'])), $sold);
+        $this->assertSame($sold === 2 ? 'pick_invalid' : 'medals_short', $more['code']);
 
         $offer = $this->tourRun($cred)['mod']['offer'];
         $picked = \apiTourModPick($cred + ['leg' => 0, 'card' => 1, 'choice' => 0]);

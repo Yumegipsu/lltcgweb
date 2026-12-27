@@ -588,7 +588,7 @@ function apiTourModPick(array $body): array {
  * tour_mod_reroll — Backstage: spend a reroll for another offer.
  * Request:  {"run_id": "...", "run_token": "...", "leg": 0}
  * Response: {"success": true, "run": {...}}
- * Failures: run_not_found, stage_mismatch, pick_invalid (no reroll left)
+ * Failures: run_not_found, stage_mismatch, pick_invalid (no reroll left), medals_short
  */
 function apiTourModReroll(array $body): array {
     return tourApiStep($body, static function (array &$run) use ($body): void {
@@ -604,6 +604,8 @@ function apiTourModReroll(array $body): array {
  *                "workshop" + card (deck position), choice buy that change for that card
  *                "studio_roll"                             pay to see three other skills
  *                "studio_take" + card (deck position), choice  buy that offered skill for that Member
+ *                "draft_reroll"                            other cards at a card offer
+ *                "shop_restock"                            other cards, item and upgrades at a shop
  *                "event" + choice (0 or 1)                 choose an option; the run moves on
  * Response: {"success": true, "run": {...}}
  * Failures: run_not_found, stage_mismatch, item_invalid (nothing left to roll or buy), pick_invalid,
@@ -629,8 +631,9 @@ function apiTourStopAct(array $body): array {
             case 'event': tourRunEventPick($run, $stop, $choice); break;
             // Pillow (charm): sleep through the match about to start; it counts as won.
             case 'charm_skip': tourRunCharmSkip($run, $stop); break;
-            // Reroll Token (permanent upgrade): other cards at a card offer.
-            case 'draft_reroll': tourMetaDraftReroll($run, $stop); break;
+            // Other cards at a card offer, and other stock at a shop.
+            case 'draft_reroll': tourRunDraftReroll($run, $stop); break;
+            case 'shop_restock': tourRunShopRestock($run, $stop); break;
             // Second Charm Pocket (permanent upgrade): after a rest, the charm and the spare trade places.
             case 'charm_switch': tourMetaCharmSwitch($run); break;
             default: throw new TourFail('stage_mismatch');

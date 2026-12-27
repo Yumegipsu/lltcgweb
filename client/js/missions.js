@@ -162,7 +162,33 @@
     }
   }
 
+  // Tutorial progress the server already has: "<account>|<lesson ids>".
+  let progressSent = '';
+
+  /**
+   * Send the tutorial lessons this browser has finished, and have the server complete every tutorial
+   * and Live Tour mission reached. Does nothing for a guest, or when nothing changed (unless force).
+   */
+  async function syncProgress(force) {
+    if (typeof global.accountPost !== 'function') return;
+    if (!(typeof global.isSignedInAccount === 'function' && global.isSignedInAccount())) return;
+    const lessons = global.TutorialLessons?.doneIds?.() || [];
+    const user = global.A?.user;
+    const key = String(user?.id || user?.username || '') + '|' + lessons.slice().sort().join(',');
+    if (!force && (!lessons.length || key === progressSent)) return;
+    const before = progressSent;
+    progressSent = key;
+    try {
+      const res = await global.accountPost('tutorial_sync', { lessons });
+      onMissionCompletions(res.mission_completions);
+      if (typeof res.claimable_count === 'number') syncHubBadge(res.claimable_count);
+    } catch (e) {
+      progressSent = before; // sent again next time
+    }
+  }
+
   function applyProfileMissions(profile) {
+    void syncProgress(false);
     const m = profile && profile.missions;
     if (m && typeof m.claimable_count === 'number') {
       syncHubBadge(m.claimable_count);
@@ -586,6 +612,7 @@
     syncHubBadge,
     applyProfileMissions,
     onMissionCompletions,
+    syncProgress,
     loadMissions,
     openMissionsModal,
     closeMissionsModal,

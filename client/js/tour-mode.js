@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 9;
+  const PACK_VERSION = 12;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -97,7 +97,7 @@
   let lastStateAt = 0;
   let pendingCode = '';
   /** Spotlight levels (handicaps chosen before a run) and the percent of Tour Medals each adds. The server holds the same table. */
-  const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20 };
+  const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20, early_lives: 15 };
   let setupUi = { starter: null, code: '', check: null, serverCode: '', spot: [], charm: '', spare: '' };
   let draftUi = null;
   let freshIn = null;
@@ -109,6 +109,7 @@
   let summaryTimer = null;
   let summaryPolls = { runId: null, n: 0 };
   let coinsSyncedFor = null;
+  let missionsSyncedFor = null;
   let catalogWait = null;
   let catalogFailed = false;
   let autoOpenTimer = null;
@@ -1575,6 +1576,8 @@
     }
     const offer = modOffer();
     const rerolls = Math.max(0, Number(b.rerolls) || 0);
+    // Free by Second Look first, then the rerolls the run holds, then for Tour Medals.
+    const again = b.again && (b.again.look || (!rerolls && Number(b.again.left) > 0)) && offer.length ? b.again : null;
     let gains = '';
     if (Number(b.stamina_delta) > 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainStamina'])) + '</li>';
     if (Number(b.medals_delta) > 0) gains += '<li class="tour-chip tour-gain">' + esc(tx(['intermission', 'gainMedals'], { n: Number(b.medals_delta) })) + '</li>';
@@ -1611,8 +1614,8 @@
       + '<h3 class="tour-h3">' + esc(tx(['intermission', 'choose'])) + '</h3>'
       + '<p class="tour-note">' + esc(tx(['intermission', 'chooseSub'])) + '</p>'
       + body
-      + '<p class="tour-modreroll">' + btnHtml(rerolls > 0 ? tx(['intermission', 'reroll'], { n: rerolls }) : tx(['intermission', 'rerollNone']),
-        'mod-reroll', 'ghost', rerolls > 0 && offer.length ? '' : ' data-tour-off disabled') + '</p>'
+      + (again ? rerollHtml(again, tx(['shop', 'rerollName']), 'mod-reroll') : '<p class="tour-modreroll">' + btnHtml(rerolls > 0 ? tx(['intermission', 'reroll'], { n: rerolls }) : tx(['intermission', 'rerollNone']),
+        'mod-reroll', 'ghost', rerolls > 0 && offer.length ? '' : ' data-tour-off disabled') + '</p>')
       + '</section>'
       + '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="mod-skip" data-tour-lock>'
       + esc(tx(['intermission', 'skip'])) + '</button></p>'
@@ -1659,7 +1662,8 @@
 
   async function modReroll() {
     if (busy || view !== 'backstage' || !run || !run.backstage) return;
-    if ((Number(run.backstage.rerolls) || 0) <= 0) return;
+    const again = run.backstage.again;
+    if ((Number(run.backstage.rerolls) || 0) <= 0 && !(again && Number(again.left) > 0 && (Number(again.price) || 0) <= walletHave())) return;
     setBusy(true);
     try {
       const res = await call('tour_mod_reroll', { leg: run.backstage.leg });
@@ -1764,8 +1768,7 @@
       + '<p class="tour-tagline">' + esc(d.second ? tx(['charms', 'second']) : tx(['draft', 'sub'])) + '</p>'
       + '<div class="tour-offers" role="group" aria-label="' + esc(tx(['draft', 'title'])) + '">' + cards + '</div>'
       + swap
-      + (Number(d.reroll) > 0 ? '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="draft-reroll" data-tour-lock>'
-        + esc(tx(['draft', 'reroll'], { n: Number(d.reroll) })) + '</button></p>' : '')
+      + (d.again ? rerollHtml(d.again, tx(['draft', 'again']), 'draft-reroll') : '')
       + '<p class="tour-skip"><button type="button" class="tour-link" data-tour-act="draft-skip" data-tour-lock>'
       + esc(tx(['draft', 'skip'])) + '</button></p>'
       + '<div class="tour-bar">'
@@ -1836,13 +1839,31 @@
   const ITEM_ICONS = {
     refill: 1, opening_act: 1, extra_energy: 1, big_hand: 1, rehearsal: 1, stamina: 1, advance: 1,
     fan_mail: 1, loose_change: 1, encore_tips: 1, collector: 1, warmup: 1, charm_pocket: 1,
-    reroll_token: 1, trainee: 1, souvenir: 1, scout: 1, polish: 1,
+    reroll_token: 1, trainee: 1, souvenir: 1, scout: 1, polish: 1, second_look: 1, reroll_deal: 1,
+    matching_set: 1,
   };
 
   function itemIconHtml(id) {
     const key = String(id || '');
     if (!Object.prototype.hasOwnProperty.call(ITEM_ICONS, key)) return '';
     return '<img class="tour-item-icon" src="assets/ui/tour/item-' + key + '.png" alt="" aria-hidden="true" width="48" height="48" loading="lazy">';
+  }
+
+  /** Why a reroll costs nothing right now ('' when it is paid for, or free by a charm). */
+  function rerollFreeText(terms) {
+    if (terms.look) return tx(['meta', 'lookFree']);
+    return terms.token ? tx(['meta', 'tokenFree']) : '';
+  }
+
+  /** A reroll with its price ({ left, price, look, token }), how many are left here and why it is free. */
+  function rerollHtml(terms, label, act, desc) {
+    const left = Math.max(0, Number(terms.left) || 0);
+    const price = Number(terms.price) || 0;
+    const can = left > 0 && price <= walletHave();
+    const note = [desc, tx(['studio', 'left'], { n: left }), left > 0 ? rerollFreeText(terms) : ''].filter(Boolean).join(' ');
+    return '<div class="tour-reroll"><button type="button" class="tl-btn tl-btn-ghost tour-btn tour-shop-buy" data-tour-act="' + act + '" data-tour-lock'
+      + (can ? '' : ' data-tour-off disabled') + '><span>' + esc(label) + '</span>' + priceHtml(price) + '</button>'
+      + '<p class="tour-note">' + esc(note) + '</p></div>';
   }
 
   function shopRowHtml(item, name, desc, icon, iconRaw) {
@@ -1918,6 +1939,7 @@
           + '<div class="tour-offers" role="group" aria-label="' + esc(tx(['shop', 'cards'])) + '">' + cards + '</div>'
           + swap
         : '')
+      + (shop.restock ? rerollHtml(shop.restock, tx(['shop', 'restock']), 'shop-restock', tx(['shop', 'restockDesc'])) : '')
       + (extras
         ? '<h3 class="tour-h3 tour-h3--section">' + esc(tx(['shop', 'extras'])) + '</h3>'
           + '<ul class="tour-shop-list">' + extras + '</ul>'
@@ -2101,7 +2123,7 @@
       + table
       + '<p class="tour-gacha-roll"><button type="button" class="tl-btn tl-btn-' + (c ? 'ghost' : 'primary') + ' tour-btn tour-shop-buy" data-tour-act="gacha-roll" data-tour-lock'
       + (canRoll ? '' : ' data-tour-off disabled') + '>' + rollLabel + '</button></p>'
-      + (g.token ? '<p class="tour-note tour-hint--center tour-prize">' + esc(tx(['meta', 'tokenFree'])) + '</p>' : '')
+      + (rerollFreeText(g) ? '<p class="tour-note tour-hint--center tour-prize">' + esc(rerollFreeText(g)) + '</p>' : '')
       + '<p class="tour-note tour-hint--center">' + esc(left > 0 ? tx(['gacha', 'left'], { n: left }) : tx(['gacha', 'none']))
       + (c && left > 0 ? ' ' + esc(tx(['gacha', 'rollNote'])) : '') + '</p>'
       + '</section>'
@@ -2171,6 +2193,17 @@
     return { row, mod: mod || null };
   }
 
+  /** On how many copies of the card a Workshop change goes (Matching Set), or ''. */
+  function workCopiesText(m) {
+    const n = Number(m && m.copies) || 1;
+    return n > 1 ? tx(['workshop', 'copies'], { n: n }) : '';
+  }
+
+  function workCopiesHtml(m) {
+    const text = workCopiesText(m);
+    return text ? ' <span class="tour-modpick-copies">' + esc(text) + '</span>' : '';
+  }
+
   function renderWorkshop() {
     wantCatalog();
     const w = run.workshop;
@@ -2208,7 +2241,7 @@
         const short = (Number(m.price) || 0) > walletHave();
         picks += '<button type="button" class="tour-modpick' + (on ? ' is-on' : '') + '" data-tour-act="work-choose" data-tour-i="' + j + '" data-tour-lock'
           + (short ? ' data-tour-off disabled' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
-          + modBadgeHtml(m) + '<span class="tour-modpick-text">' + esc(modText(m)) + '</span>' + priceHtml(m.price) + '</button>';
+          + modBadgeHtml(m) + '<span class="tour-modpick-text">' + esc(modText(m)) + workCopiesHtml(m) + '</span>' + priceHtml(m.price) + '</button>';
       });
       const name = cardName(picked.row.no);
       panel = '<section class="tour-card tour-workpanel" id="tour-workpanel">'
@@ -2259,7 +2292,7 @@
     const picked = workChosen();
     if (!picked || !picked.mod || (Number(picked.mod.price) || 0) > walletHave()) return;
     const body = { stop: run.workshop.stop, act: 'workshop', card: Number(picked.row.index), choice: workUi.choice };
-    const said = tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) });
+    const said = [tx(['intermission', 'applied'], { card: cardName(picked.row.no), change: modText(picked.mod) }), workCopiesText(picked.mod)].filter(Boolean).join(' · ');
     workUi = null;
     await stopAct(body, () => notifyOk(said, 3600));
   }
@@ -2315,7 +2348,7 @@
           + '<span class="tour-cardname" aria-hidden="true">' + esc(name) + '</span>'
           + '</button>';
       }).join('');
-      body = '<p class="tour-note">' + esc(tx(['studio', 'hint'])) + ' ' + esc(tx(['studio', 'left'], { n: left })) + (st.token ? ' ' + esc(tx(['meta', 'tokenFree'])) : '') + '</p>'
+      body = '<p class="tour-note">' + esc(tx(['studio', 'hint'])) + ' ' + esc(tx(['studio', 'left'], { n: left })) + (rerollFreeText(st) ? ' ' + esc(rerollFreeText(st)) : '') + '</p>'
         + '<div class="tour-skillpicks" role="group" aria-label="' + esc(tx(['venue', 'studio'])) + '">' + picks + '</div>'
         + '<div class="tour-grid">' + tiles + '</div>';
     }
@@ -2416,8 +2449,8 @@
 
   function metaEffect(id, value) {
     const n = Number(value) || 0;
-    // Warm-up does something else at each level, so each has its own line.
-    const key = id === 'warmup' ? 'warmup' + n : String(id || '');
+    // These say something else at each level, so each level has its own line.
+    const key = id === 'warmup' || id === 'matching_set' ? id + n : String(id || '');
     return tx(['upgradeEffect', key], { n: n });
   }
 
@@ -2503,7 +2536,10 @@
     if (!code) {
       metaUi.state = 'ready';
       metaUi.code = '';
-      if (buy) notifyOk(tx(['meta', 'bought'], { name: upgradeName(buy) }), 3200);
+      if (buy) {
+        notifyOk(tx(['meta', 'bought'], { name: upgradeName(buy) }), 3200);
+        void syncMissions();
+      }
     } else if (code === 'sign_in_required') {
       metaUi.state = 'signin';
       metaUi.data = null;
@@ -2845,10 +2881,22 @@
         if (tourActive() && view === 'summary') showRunView();
       }, 3000);
     }
+    // Missions first: the profile request behind syncCoins would complete them without a word.
+    const missionKey = [run.run_id, c.state, run.charms, run.archive].join('|');
+    let missions = Promise.resolve();
+    if (signedIn() && c.state !== 'pending' && missionsSyncedFor !== missionKey) {
+      missionsSyncedFor = missionKey;
+      missions = syncMissions();
+    }
     if (c.state === 'paid' && coinsSyncedFor !== run.run_id) {
       coinsSyncedFor = run.run_id;
-      void syncCoins(c.balance);
+      void missions.then(() => syncCoins(c.balance));
     }
+  }
+
+  /** Complete the Live Tour missions this account has reached (first clear, charms, upgrades). */
+  async function syncMissions() {
+    try { await global.TCGMissions?.syncProgress?.(true); } catch (e) { /* missions are optional */ }
   }
 
   async function syncCoins(balance) {
@@ -4192,7 +4240,7 @@
         }
         break;
       case 'draft-reroll':
-        if (busy || view !== 'draft' || !run || !run.draft || !run.draft.reroll) break;
+        if (busy || view !== 'draft' || !run || !run.draft || !run.draft.again) break;
         void stopAct({ stop: Number(run.draft.stop) || 0, act: 'draft_reroll' }, () => { draftUi = null; });
         break;
       case 'charm-swap': if (!busy && view === 'backstage' && modUi) { modUi.charm = btn.getAttribute('data-tour-key') || ''; render(); } break;
@@ -4305,6 +4353,10 @@
       case 'mod-apply': void modPick(false); break;
       case 'mod-skip': void modPick(true); break;
       case 'mod-reroll': void modReroll(); break;
+      case 'shop-restock':
+        if (busy || view !== 'shop' || !run || !run.shop || !run.shop.restock) break;
+        void stopAct({ stop: Number(run.shop.stop) || 0, act: 'shop_restock' }, () => { shopUi = null; });
+        break;
       case 'item-toggle': void itemToggle(btn.getAttribute('data-tour-item')); break;
       case 'remove-pick': askRemove(Number(btn.getAttribute('data-tour-i'))); break;
       case 'gacha-roll': void gachaRoll(); break;

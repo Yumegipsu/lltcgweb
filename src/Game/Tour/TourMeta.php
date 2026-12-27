@@ -17,7 +17,9 @@
  *   warmup        extra cards in the opening hand of the first match (of the Tour, then of each map)
  * One or two levels:
  *   charm_pocket  a spare charm to switch to at a rest stop
- *   reroll_token  free rerolls: a card offer, a paid gacha roll or a studio reroll
+ *   reroll_token  free rerolls: a card offer, a shop's stock, a paid gacha roll or a studio reroll
+ *   reroll_deal   every reroll costs fewer Tour Medals
+ *   matching_set  a Workshop change goes on more copies of the card, at the top level on all of them
  *   trainee       the first card offer of a Tour holds one more card
  *   souvenir      start with random items
  *   scout         the map names the opponent of every match on it
@@ -38,6 +40,8 @@ const TOUR_META_UPGRADES = [
     'warmup' => [80, 120, 160],
     'charm_pocket' => [300],
     'reroll_token' => [150, 250],
+    'reroll_deal' => [250, 400, 600],
+    'matching_set' => [250, 400, 600],
     'trainee' => [200],
     'souvenir' => [150, 250],
     'scout' => [200],
@@ -50,6 +54,7 @@ const TOUR_META_VALUES = [
     'loose_change' => [0, 5, 10, 15, 20],
     'encore_tips' => [0, 5, 10, 15, 20],
     'collector' => [0, 3, 6, 9, 12, 15],
+    'reroll_deal' => [0, 20, 40, 60],
     'polish' => [0, 25, 50],
 ];
 /** Fan Mail counts for a Tour with at least this many match wins. */

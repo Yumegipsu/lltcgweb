@@ -49,7 +49,7 @@
     "upgrades": "Mejoras",
     "how6": "Una Gira tiene {n} mapas, cada uno más difícil que el anterior. Entre mapas, un Intermedio te deja mejorar 1 carta para el resto de la Gira.",
     "how7": "Las paradas de Gacha, Taller y Evento cambian tu mazo por el camino. Un Estudio de habilidades enseña a 1 Miembro una habilidad de otra carta. Las partidas de élite son más difíciles y te dan objetos para usar contra un rival.",
-    "how8": "La Gira en vivo es experimental. Las cartas, las habilidades y las Medallas de Gira se quedan dentro de la Gira en vivo. Solo las monedas que consigas llegan al juego principal."
+    "how8": "La Gira en vivo es experimental. Las cartas, las habilidades y las Medallas de Gira se quedan dentro de la Gira en vivo. Las monedas que consigas y las recompensas de las misiones de la Gira en vivo sí llegan al juego principal."
   },
   "setup": {
     "title": "Elige tu mazo",
@@ -232,7 +232,7 @@
     "skip": "Dejar mi mazo como está",
     "added": "{in} entró a tu mazo. {out} salió.",
     "details": "Detalles de la carta",
-    "reroll": "Ver otras cartas (Fichas de repetición: {n})"
+    "again": "Ver otras cartas"
   },
   "shop": {
     "sub": "Gasta Medallas de Gira en cartas, Aguante, mejoras y objetos para esta Gira.",
@@ -259,6 +259,8 @@
     "rerollName": "Nueva oferta",
     "rerollDesc": "1 nueva oferta más para el Intermedio. Tienes {n}.",
     "boughtReroll": "+1 nueva oferta",
+    "restock": "Renovar existencias",
+    "restockDesc": "Otras cartas, otro objeto y otras mejoras. Lo que compraste sigue vendido.",
     "removeName": "Quitar una carta",
     "removeDesc": "Saca 1 Miembro de tu mazo durante el resto de esta Gira.",
     "removePick": "Elige la carta que quieres quitar",
@@ -309,6 +311,7 @@
     "opening_act": "Teloneras",
     "extra_energy": "Prueba de sonido",
     "big_hand": "Setlist",
+    "second_look": "Segunda mirada",
     "rehearsal": "Ensayo",
     "stamina": "Aguante extra",
     "advance": "Anticipo",
@@ -319,6 +322,8 @@
     "warmup": "Calentamiento",
     "charm_pocket": "Segundo bolsillo de amuleto",
     "reroll_token": "Ficha de repetición",
+    "reroll_deal": "Descuento en nuevas ofertas",
+    "matching_set": "Conjunto a juego",
     "trainee": "Banco de aprendices",
     "souvenir": "Recuerdo",
     "scout": "Informe de exploración",
@@ -328,6 +333,7 @@
     "opening_act": "Empiezas cada partida con un Miembro de tu mazo en el Escenario.",
     "extra_energy": "Empiezas cada partida con 1 de Energía más.",
     "big_hand": "Empiezas cada partida con 7 cartas en tu mano inicial.",
+    "second_look": "La primera nueva oferta de cada parada es gratis durante el resto de esta gira: Puesto de merch, ofertas de cartas, Gacha, Estudio de habilidades e Intermedio.",
     "rehearsal": "En cada partida, una probabilidad de empezar con un Miembro de tu mazo en el Escenario.",
     "stamina": "Empiezas cada Gira con 1 de Aguante más.",
     "advance": "Empiezas cada Gira con Medallas de Gira. Se gastan primero y no se conservan.",
@@ -337,7 +343,9 @@
     "collector": "Ganar partidas da más Medallas de gira.",
     "warmup": "Empieza la primera partida de la gira con más cartas en la mano y, al subir de nivel, también la primera de cada mapa.",
     "charm_pocket": "Lleva un amuleto de repuesto. Tras una parada de descanso puedes cambiar a él. Solo llevas uno equipado a la vez.",
-    "reroll_token": "Repeticiones gratis en cada gira. Úsalas para ver otras cartas en una oferta, en una tirada de pago del Gacha o para otras habilidades en un Estudio.",
+    "reroll_token": "Repeticiones gratis en cada gira. Úsalas para ver otras cartas en una oferta, renovar un Puesto de merch, en una tirada de pago del Gacha o para otras habilidades en un Estudio.",
+    "reroll_deal": "Cada nueva oferta cuesta menos Medallas de gira: Puesto de merch, ofertas de cartas, Gacha, Estudio de habilidades e Intermedio.",
+    "matching_set": "Un cambio del Taller también se aplica a otras copias de la misma carta en tu mazo. En el nivel máximo se aplica a todas, incluso a las que añadas más tarde en la Gira.",
     "trainee": "La primera oferta de cartas de cada gira tiene una carta más.",
     "souvenir": "Empiezas cada gira con objetos al azar.",
     "scout": "El mapa de la gira muestra el rival de cada partida que te espera en tu ruta.",
@@ -353,6 +361,10 @@
     "collector": "+{n}% de Medallas de gira por partida ganada",
     "charm_pocket": "{n} amuleto de repuesto",
     "reroll_token": "{n} gratis por gira",
+    "reroll_deal": "{n}% menos en cada nueva oferta",
+    "matching_set1": "Cada cambio se aplica a 2 copias",
+    "matching_set2": "Cada cambio se aplica a 3 copias",
+    "matching_set3": "Cada cambio se aplica a todas las copias",
     "trainee": "+{n} carta en la primera oferta",
     "souvenir": "{n} objeto(s) al azar al empezar",
     "scout": "Rivales visibles en el mapa",
@@ -374,7 +386,8 @@
     "levelAria": "Nivel {n} de {max}",
     "bought": "{name} mejorada.",
     "signIn": "Inicia sesión para conservar Medallas de Gira y comprar mejoras.",
-    "tokenFree": "Gratis con una Ficha de repetición."
+    "tokenFree": "Gratis con una Ficha de repetición.",
+    "lookFree": "Gratis con Segunda mirada."
   },
   "deck": {
     "title": "Tu mazo de Gira",
@@ -456,6 +469,7 @@
     "sub": "Compra una mejora para cualquier carta de tu mazo. Dura el resto de esta Gira.",
     "left": "Mejoras disponibles aquí: {n}.",
     "hint": "Toca una carta y luego elige su mejora.",
+    "copies": "En {n} copias",
     "none": "Este Taller ya no tiene nada más que vender.",
     "buy": "Comprar mejora",
     "leave": "Salir"
@@ -572,7 +586,8 @@
     "no_retry": "Una sola oportunidad",
     "pricey": "Subida de precios",
     "no_reroll": "Sin nuevas ofertas",
-    "strong_opp": "Rivales con energía"
+    "strong_opp": "Rivales con energía",
+    "early_lives": "Lives tempranos"
   },
   "spotDesc": {
     "cpu_up": "Cada rival juega un nivel por encima.",
@@ -580,7 +595,8 @@
     "no_retry": "Perder contra una cabeza de cartel termina tu Gira.",
     "pricey": "Todo lo que compras cuesta un 25% más.",
     "no_reroll": "Sin nueva oferta al empezar ni en el Intermedio.",
-    "strong_opp": "Cada rival empieza con 1 de Energía más."
+    "strong_opp": "Cada rival empieza con 1 de Energía más.",
+    "early_lives": "En el mapa 1, los rivales pueden jugar Lives en el turno 1. Sin este nivel, en ese turno solo juegan Miembros. En los mapas siguientes siempre pueden."
   },
   "relics": {
     "label": "Reliquias",

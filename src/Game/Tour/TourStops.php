@@ -275,17 +275,10 @@ function tourRunGachaView(array $run): ?array {
             'suggest' => $suggest[0],
         ];
     }
-    $price = $rolls <= tourCharmP($run, 'mari', 'free') ? 0 : tourRunPrice($run, intval($g['price'] ?? 0));
-    // Reroll Token (permanent upgrade): a roll that would cost is free while a token is left.
-    $token = $price > 0 && $max - $rolls > 0 && tourMetaTokens($run) > 0;
-    return [
-        'stop' => $stop,
-        'rolls' => $rolls,
-        'left' => max(0, $max - $rolls),
-        // The first roll is free (Shiny Star charm at its top level: the second too).
-        'price' => $token ? 0 : $price,
-        'card' => $card,
-    ] + ($token ? ['token' => true] : []);
+    // The first roll is free (Shiny Star charm at its top level: the second too).
+    $price = $rolls <= tourCharmP($run, 'mari', 'free') ? 0 : tourRerollPrice($run, intval($g['price'] ?? 0));
+    $terms = tourRerollTerms($run, $price, $max - $rolls);
+    return ['stop' => $stop, 'rolls' => $rolls, 'left' => $terms['left'], 'price' => $terms['price'], 'card' => $card] + $terms;
 }
 
 /**
@@ -308,10 +301,7 @@ function tourRunGachaRoll(array &$run, int $stop): void {
     if ($card === null) {
         throw new TourFail('tour_unavailable');
     }
-    tourRunPay($run, $view['price']);
-    if (!empty($view['token'])) {
-        tourMetaSpendToken($run);
-    }
+    tourRerollPay($run, $view);
     $run['visit']['rolls'] = $view['rolls'] + 1;
     $run['visit']['card'] = $card;
 }
@@ -377,8 +367,82 @@ function tourModOptionsAt(array $run, int $index, array $colors): array {
 }
 
 /**
+ * The deck positions a Workshop change of kind $kind bought for the card at $index goes on: that
+ * card and, with Matching Set (permanent upgrade), more copies of it: one more, two more, then all.
+ * Copies that already have this kind of change, or as many changes as a card can take, are left out.
+ * Copies with the same changes as the chosen one come first, then plain ones.
+ *
+ * @return array<int,int>
+ */
+function tourWorkshopTargets(array $run, int $index, string $kind): array {
+    $lv = tourMetaLv($run, 'matching_set');
+    if ($lv <= 0) {
+        return [$index];
+    }
+    $id = tourCardCopyId((string)($run['deck']['main'][$index] ?? ''));
+    $own = tourRunModsKey($run, $index);
+    $groups = [[], [], []];
+    foreach (array_values($run['deck']['main'] ?? []) as $idx => $no) {
+        if ($idx === $index || tourCardCopyId((string)$no) !== $id) {
+            continue;
+        }
+        $have = tourRunModKindsAt($run, $idx);
+        if (count($have) >= TOUR_MOD_MAX_PER_CARD || in_array($kind, $have, true)) {
+            continue;
+        }
+        $key = tourRunModsKey($run, $idx);
+        $groups[$key === $own ? 0 : ($key === '' ? 1 : 2)][] = $idx;
+    }
+    $more = array_merge(...$groups);
+    $top = count(TOUR_META_UPGRADES['matching_set']);
+    return array_merge([$index], $lv >= $top ? $more : array_slice($more, 0, $lv));
+}
+
+/** What tells copies of one card from other cards, whichever printing they are. */
+function tourCardCopyId(string $no): string {
+    require_once __DIR__ . '/../../../deckgen.php';
+    return tcgDeckCopyIdentity($no);
+}
+
+/** The changes on the deck card at $index as one string ('' for a plain card): equal for copies that are alike. */
+function tourRunModsKey(array $run, int $index): string {
+    $keys = array_map(static fn(array $m): string => implode(':', [$m['type'] ?? '', $m['value'] ?? '', $m['color'] ?? '', $m['skill'] ?? '']), tourRunModsAt($run, $index));
+    sort($keys);
+    return implode('|', $keys);
+}
+
+/**
+ * Matching Set at its top level: a copy that joins the deck later gets the Workshop changes its card
+ * already has (from the copy with the most of them). Called when the card at $index has just come in.
+ */
+function tourWorkshopMatchNewCopy(array &$run, int $index): void {
+    if (tourMetaLv($run, 'matching_set') < count(TOUR_META_UPGRADES['matching_set'])) {
+        return;
+    }
+    $no = (string)($run['deck']['main'][$index] ?? '');
+    $id = tourCardCopyId($no);
+    $byCopy = [];
+    foreach ($run['mods'] ?? [] as $m) {
+        $at = intval($m['index'] ?? -1);
+        if (!empty($m['work']) && $at !== $index && tourCardCopyId((string)($run['deck']['main'][$at] ?? '')) === $id) {
+            $byCopy[$at][] = $m;
+        }
+    }
+    $best = [];
+    foreach ($byCopy as $mods) {
+        if (count($mods) > count($best)) {
+            $best = $mods;
+        }
+    }
+    foreach ($best as $m) {
+        $run['mods'][] = ['index' => $index, 'no' => $no] + $m;
+    }
+}
+
+/**
  * The workshop the run stands at, or null. "cards" lists the deck cards that can take a change, one
- * row for all plain copies of a card and one for each copy already changed, with what each may buy.
+ * row for all copies of a card that are alike, with what each may buy. A change that goes on more
+ * than one copy says on how many ("copies").
  */
 function tourRunWorkshopView(array $run): ?array {
     $visit = tourRunVisit($run, 'workshop');
@@ -391,12 +455,18 @@ function tourRunWorkshopView(array $run): ?array {
     $cards = [];
     $seen = [];
     foreach (array_values(array_map('strval', $run['deck']['main'] ?? [])) as $idx => $no) {
-        $key = tourRunModsAt($run, $idx) ? $no . '|' . $idx : $no;
+        $key = $no . '|' . tourRunModsKey($run, $idx);
         if (isset($seen[$key])) {
             continue;
         }
         $seen[$key] = true;
         $mods = tourModOptionsAt($run, $idx, $colors);
+        foreach ($mods as $i => $m) {
+            $copies = count(tourWorkshopTargets($run, $idx, $m['type']));
+            if ($copies > 1) {
+                $mods[$i]['copies'] = $copies;
+            }
+        }
         if ($mods) {
             $cards[] = ['index' => $idx, 'no' => $no, 'mods' => $mods];
         }
@@ -423,14 +493,17 @@ function tourRunWorkshopBuy(array &$run, int $stop, int $index, int $choice): vo
         throw new TourFail('pick_invalid');
     }
     tourRunPay($run, $mod['price']);
-    $run['mods'][] = [
-        'index' => $index,
-        'no' => (string)$run['deck']['main'][$index],
-        'type' => $mod['type'],
-        'value' => $mod['value'],
-        'color' => $mod['color'],
-        'leg' => tourRunLeg($run),
-    ];
+    foreach (tourWorkshopTargets($run, $index, $mod['type']) as $idx) {
+        $run['mods'][] = [
+            'index' => $idx,
+            'no' => (string)$run['deck']['main'][$idx],
+            'type' => $mod['type'],
+            'value' => $mod['value'],
+            'color' => $mod['color'],
+            'leg' => tourRunLeg($run),
+            'work' => true,
+        ];
+    }
     $run['visit']['bought'] = $view['bought'] + 1;
 }
 

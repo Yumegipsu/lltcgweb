@@ -17,7 +17,7 @@ const TOUR_RELICS = ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad',
 /** Curses. A curse holds until the map it was picked up on is over. */
 const TOUR_CURSES = ['sore_throat', 'debt', 'stage_nerves', 'short_pay'];
 /** Spotlight levels and the percent of Tour Medals each adds to every match win. */
-const TOUR_SPOTLIGHT = ['cpu_up' => 20, 'low_stamina' => 15, 'no_retry' => 25, 'pricey' => 10, 'no_reroll' => 10, 'strong_opp' => 20];
+const TOUR_SPOTLIGHT = ['cpu_up' => 20, 'low_stamina' => 15, 'no_retry' => 25, 'pricey' => 10, 'no_reroll' => 10, 'strong_opp' => 20, 'early_lives' => 15];
 
 /** Relics offered after a headliner win. */
 const TOUR_RELIC_OFFER = 3;

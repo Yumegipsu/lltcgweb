@@ -79,7 +79,7 @@ final class TourShopTest extends TestCase
 
         $shop = $view['shop'];
         $stock = $run['plan']['stops'][0]['stock'];
-        $this->assertSame(['stop', 'bought', 'cards', 'perks', 'stamina', 'tool', 'reroll', 'remove'], array_keys($shop));
+        $this->assertSame(['stop', 'bought', 'cards', 'perks', 'stamina', 'tool', 'reroll', 'remove', 'restock'], array_keys($shop));
         $this->assertSame(0, $shop['stop']);
         $this->assertSame([], $shop['bought']);
         $this->assertSame(['card0', 'card1', 'card2'], array_column($shop['cards'], 'item'));
@@ -96,11 +96,11 @@ final class TourShopTest extends TestCase
             }
             $this->assertSame($i === 2, \tourCardIsLive($map[$card['no']]));
         }
-        $this->assertSame(['perk0', 'perk1'], array_column($shop['perks'], 'item'));
-        $this->assertSame(array_column($stock['perks'], 'id'), array_column($shop['perks'], 'id'));
+        $this->assertSame(['perk0', 'perk1', 'look'], array_column($shop['perks'], 'item'));
+        $this->assertSame(array_merge(array_column($stock['perks'], 'id'), [TOUR_LOOK_PERK]), array_column($shop['perks'], 'id'));
         foreach ($shop['perks'] as $perk) {
             $this->assertSame(['item', 'id', 'price', 'sold'], array_keys($perk));
-            $this->assertSame(\TOUR_PLAN_PERKS[$perk['id']], $perk['price']);
+            $this->assertSame(\TOUR_PLAN_PERKS[$perk['id']] ?? TOUR_LOOK_PRICE, $perk['price']);
             $this->assertFalse($perk['sold']);
         }
         // Stamina is full: there is nothing to refill.
@@ -276,7 +276,7 @@ final class TourShopTest extends TestCase
         $view = $resp['run'];
         $this->assertSame([$b['id']], $view['perks']);
         $this->assertSame(['have' => 160 - $b['price'], 'earned' => 100, 'spent' => $b['price'], 'advance' => 60], $view['wallet']);
-        $this->assertSame([false, true], array_column($view['shop']['perks'], 'sold'));
+        $this->assertSame([false, true, false], array_column($view['shop']['perks'], 'sold'));
         $this->assertSame(['perk1'], $view['shop']['bought']);
         $this->assertSame('shop', $view['stage']);
         $stored = $this->tourRun($cred);
@@ -296,7 +296,7 @@ final class TourShopTest extends TestCase
         $this->assertSame([$b['id'], $a['id']], $resp['run']['perks']);
         $left = 160 - $a['price'] - $b['price'];
         $this->assertSame($left, $resp['run']['wallet']['have']);
-        $this->assertSame([true, true], array_column($resp['run']['shop']['perks'], 'sold'));
+        $this->assertSame([true, true, false], array_column($resp['run']['shop']['perks'], 'sold'));
 
         // The next shop stocks two of the three upgrades: the ones the run owns are sold there.
         $view = $this->leaveAndStepOn($cred);

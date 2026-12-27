@@ -461,6 +461,10 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-modpick:disabled{opacity:.5;cursor:default}
 .tour-modpick .tour-mod{flex:none;animation:none}
 .tour-modpick-text{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.tour-reroll{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0 0;text-align:center}
+.tour-reroll .tour-note{margin:0}
+.tour-modpick-copies{display:block;font-size:12px;font-weight:700;opacity:.8}
+.tour-reroll .tour-price .tour-medals{color:inherit}
 .tour-modreroll{display:flex;justify-content:center;margin:12px 0 0}
 @media (max-width:520px){
   .tour-modcards{grid-template-columns:1fr}

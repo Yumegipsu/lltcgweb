@@ -13,7 +13,7 @@ ini_set('log_errors', '1');
  *   gacha_info, gacha_rates, open_gacha, gacha_sim, gifts_list, gift_claim, gifts_admin_create,
  *   deck_list, deck_save, deck_set_sleeve, deck_delete, deck_equip, deck_equip_starter, deck_reset_starter, deck_auto_build, deck_import_decklog, reset_account,
  *   ranked_join, ranked_leave, ranked_status, ranked_apply_result, mission_stamp_sent, mission_game_finished, rank_stats, rank_banner_set, rank_flag_set, titles_list, title_set, stamp_favorites_set, active_game, leave_active_game,
- *   replay_save, replay_list, replay_get, replay_start, missions_list, missions_claim, login_bonus_status, login_bonus_claim, public_profile,
+ *   replay_save, replay_list, replay_get, replay_start, missions_list, missions_claim, tutorial_sync, login_bonus_status, login_bonus_claim, public_profile,
  *   public_leaderboard, sticker_shop_catalog, sticker_shop_cards, convert_to_seal, convert_to_seals_batch, upgrade_seals, sticker_buy,
  *   presence_action_mint, presence_action_redeem,
  *   tournament_* (local-flagged: list/get/create/update/cancel/deposit/register/checkin/tick/…)
@@ -153,6 +153,7 @@ try {
         case 'replay_preserve':    echo json_encode(tcgApiReplayPreserve($body)); break;
         case 'missions_list':      echo json_encode(tcgApiMissionsList($body)); break;
         case 'missions_claim':     echo json_encode(tcgApiMissionsClaim($body)); break;
+        case 'tutorial_sync':      echo json_encode(tcgApiTutorialSync($body)); break;
         case 'gifts_list':         echo json_encode(tcgApiGiftsList($body)); break;
         case 'gift_claim':         echo json_encode(tcgApiGiftClaim($body)); break;
         case 'gifts_admin_create': echo json_encode(tcgApiGiftsAdminCreate($body)); break;

@@ -95,7 +95,8 @@ final class TourRelicsTest extends TestCase
         $this->assertSame(30, \tourRunMedalsFor(['relics' => ['fan_club']] + $run, 20));
         $this->assertSame(0, \tourRunMedalsFor(['relics' => ['fan_club']] + $run, 0), 'a stop that pays nothing stays so');
         $this->assertSame(array_sum(TOUR_SPOTLIGHT), \tourRunSpotPct(['spotlight' => array_keys(TOUR_SPOTLIGHT)]));
-        $this->assertSame(100, array_sum(TOUR_SPOTLIGHT), 'all levels together double the Medals of a win');
+        require_once dirname(__DIR__, 2) . '/tour_payout.php';
+        $this->assertSame(TOUR_SPOT_PCT_MAX, array_sum(TOUR_SPOTLIGHT), 'the account host allows what all levels together give');
 
         // A paid gacha roll, a shop and a workshop all read the same price.
         [$cred] = $this->runOn(['gacha', 'shop', 'workshop', 'boss'], static function (array &$r): void {
@@ -206,7 +207,7 @@ final class TourRelicsTest extends TestCase
         });
         $this->tourPlayStop($cred, true);
         $bs = \apiTourState($cred)['run']['backstage'];
-        $this->assertSame(['leg', 'rolls', 'rerolls', 'stamina_delta', 'medals_delta', 'offer', 'charm_swap', 'relics'], array_keys($bs));
+        $this->assertSame(['leg', 'rolls', 'rerolls', 'again', 'stamina_delta', 'medals_delta', 'offer', 'charm_swap', 'relics'], array_keys($bs));
         $this->assertCount(TOUR_RELIC_OFFER, $bs['relics']);
         $this->assertSame($bs['relics'], array_values(array_unique($bs['relics'])));
         $this->assertSame([], array_diff($bs['relics'], TOUR_RELICS));

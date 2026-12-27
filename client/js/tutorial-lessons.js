@@ -95,6 +95,13 @@
     const p = readProgress();
     p[id] = 1;
     try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch (e) { /* private mode */ }
+    try { void global.TCGMissions?.syncProgress?.(false); } catch (e) { /* missions are optional */ }
+  }
+
+  /** Lessons finished in this browser. */
+  function doneIds() {
+    const p = readProgress();
+    return Object.keys(p).filter((id) => p[id]);
   }
 
   function lessonDef(id) {
@@ -647,6 +654,7 @@
     afterExit,
     syncChrome,
     markDone,
+    doneIds,
     isOpen: () => !!$('screen-tutorials')?.classList.contains('active'),
   };
 })(typeof window !== 'undefined' ? window : globalThis);
