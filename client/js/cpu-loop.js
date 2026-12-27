@@ -2476,12 +2476,41 @@ function cpuActivateMinScore(tier, winPressure, posture) {
   return min;
 }
 
+/** Everything an ability can change on the table, as text (the log and seq change on every action). */
+function cpuBoardSignature(s) {
+  return JSON.stringify([s?.pending_prompt || null, ...Object.values(s?.players || {}).map(p => [
+    p.stage, p.energy_zone, p.success_lives, p.live_zone, (p.hand || []).map(c => c?.instance_id),
+    (p.waiting_room || []).map(c => [c?.instance_id, c?.abilities_used]),
+    (p.main_deck || []).length || p.main_deck_count || 0, (p.energy_deck || []).length || p.energy_deck_count || 0,
+  ])]);
+}
+
+/**
+ * The server accepts an ability without a valid target, changes nothing and leaves it unused, so the
+ * CPU would pick it again forever. Once the board shows that the last one did nothing, drop it for the turn.
+ */
+function cpuNoteActivate(s, data) {
+  G._cpuLastActivate = { data, seq: s?.seq ?? 0, turn: s?.turn, board: cpuBoardSignature(s) };
+}
+
+function cpuDropActivateWithoutEffect(s) {
+  const last = G._cpuLastActivate;
+  if (!last || !s || (s.seq ?? 0) === last.seq) return null;
+  G._cpuLastActivate = null;
+  if (s.turn === last.turn && cpuBoardSignature(s) === last.board) {
+    cpuBlacklistAbility(last.data?.card_id, last.data?.ability_index);
+    return last.data;
+  }
+  return null;
+}
+
 function cpuListActivateCandidates(s, cpu, ctx) {
   const { tier, winPressure, read } = ctx;
   const posture = cpuPosture(ctx);
   const minScore = cpuActivateMinScore(tier, winPressure, posture);
   const cpuId = ctx.cpuId || (typeof cpuOpponentId === 'function' ? cpuOpponentId() : 'p2');
   cpuClearAbilityBlacklistIfNewTurn(s);
+  cpuDropActivateWithoutEffect(s);
   const hasViableLive = cpuHandHasViableLive(cpu);
   let abilities = collectActivatableAbilities(s, cpuId)
     .map(a => {
@@ -2920,9 +2949,12 @@ function cpuTryDebugTestCard(s, cpu, tier, winPressure, read) {
     }
   }
   if (found.zone === 'stage') {
+    cpuClearAbilityBlacklistIfNewTurn(s);
+    cpuDropActivateWithoutEffect(s);
     const abilities = collectActivatableAbilities(s, typeof cpuOpponentId === 'function' ? cpuOpponentId() : 'p2').filter(a => {
       const card = a.card;
-      return card && (card.debug_test_card || card.instance_id === found.card.instance_id);
+      return card && (card.debug_test_card || card.instance_id === found.card.instance_id)
+        && !cpuAbilityBlacklisted(card.instance_id, a.idx);
     });
     if (abilities.length) {
       cpuAct('activate_ability', cpuBuildActivatePayload(abilities[0], cpu, tier, winPressure, read));
@@ -6399,6 +6431,15 @@ async function cpuAct(type,data) {
       return;
     }
     if (key) G._cpuResolveBusy = key;
+  }
+  if (type === 'activate_ability') {
+    // This may be a repeat queued while the first try was still on its way.
+    const dropped = cpuDropActivateWithoutEffect(G.gameState);
+    if (dropped && dropped.card_id === data?.card_id && dropped.ability_index === data?.ability_index) {
+      cpuSchedule(() => doCPU(G.gameState), 150);
+      return;
+    }
+    cpuNoteActivate(G.gameState, data);
   }
   if (inflightKey) G._cpuActInflight = inflightKey;
   G._cpuActBusy = true;
