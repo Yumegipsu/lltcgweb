@@ -3474,7 +3474,7 @@ try {
 <script src="client/js/presentation-guards.js?v=13"></script>
 <script src="client/js/spectate-pip.js?v=3"></script>
 <script src="client/js/resign-escape.js?v=1"></script>
-<script src="client/js/game-sync.js?v=80"></script>
+<script src="client/js/game-sync.js?v=81"></script>
 <script src="client/js/state-apply.js?v=97"></script>
 <script src="client/js/stamps.js?v=23"></script>
 <script src="client/js/replay-debug.js?v=16"></script>
@@ -6794,6 +6794,9 @@ async function reconnectToGame(saved, opts = {}) {
       G._reconnectLastFail = 'ui';
       return false;
     }
+    // The CPU is moved by state updates, and this board did not come from one. If the page was
+    // reloaded on the CPU's turn, no update would ever follow: tell the CPU to carry on.
+    if (G.isCPU && !waiting && !isReplayViewing()) doCPU(G.gameState);
     toast(t('toast.reconnected'), 2600);
     return true;
   } catch (e) {

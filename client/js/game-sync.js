@@ -718,6 +718,14 @@
     if (G.isSpectator) saveSpectatorSession();
     else saveActiveGameSession();
     if ((G.isTutorial && !G.tutorialLive)) return;
+    // The clear above also stops the CPU watchdog. On the CPU's own turn no newer state can arrive
+    // to start it again (only the CPU's move makes one), so a board that is already up needs it back.
+    const board = G.gameState;
+    if (G.isCPU && board && board.status !== 'finished'
+        && String(board.room_id || '').toUpperCase() === String(G.roomId || '').toUpperCase()
+        && typeof global.armWatchdog === 'function') {
+      global.armWatchdog(board);
+    }
     void beginGameSync();
   };
 
