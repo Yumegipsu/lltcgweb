@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_settled",
     "run": {
-        "run_id": "9ABDEE2792E9",
+        "run_id": "57DC07A6936C",
         "status": "cleared",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -314,9 +314,9 @@
         "charm": null,
         "charm_pop": null,
         "charm_can": {
-            "skip": false,
-            "retry": false
+            "skip": false
         },
+        "retry": null,
         "charms": "pending",
         "charm_news": null,
         "bond": {
@@ -472,7 +472,7 @@
             "run_cap": 600
         },
         "archive": "pending",
-        "created_at": 1798326815,
-        "updated_at": 1798326817
+        "created_at": 1798394885,
+        "updated_at": 1798394886
     }
 }

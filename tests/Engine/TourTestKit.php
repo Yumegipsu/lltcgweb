@@ -387,6 +387,18 @@ trait TourTestKit
         return $start;
     }
 
+    /** Lose the stop and move on, also when it could be played again for Tour Medals. */
+    protected function tourLoseStop(array $cred): array
+    {
+        $start = $this->tourPlayStop($cred, false);
+        $run = $this->tourRun($cred);
+        if (\tourRunRetryOpen($run)) {
+            $resp = \apiTourForfeitStop($cred + ['stop' => $run['stop'], 'attempt' => $run['attempt']] + $this->tourActionExtra);
+            $this->assertTrue($resp['success'] ?? false, 'tour_forfeit_stop: ' . json_encode($resp['code'] ?? null));
+        }
+        return $start;
+    }
+
     /** Keep the deck at the draft that follows a win. */
     protected function tourSkipDraft(array $cred): array
     {

@@ -2,7 +2,7 @@
     "success": false,
     "code": "medals_short",
     "run": {
-        "run_id": "9ABDEE2792E9",
+        "run_id": "57DC07A6936C",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -540,9 +540,9 @@
         "charm": null,
         "charm_pop": null,
         "charm_can": {
-            "skip": false,
-            "retry": false
+            "skip": false
         },
+        "retry": null,
         "charms": "",
         "charm_news": null,
         "bond": {
@@ -697,7 +697,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798326815,
-        "updated_at": 1798326816
+        "created_at": 1798394885,
+        "updated_at": 1798394886
     }
 }

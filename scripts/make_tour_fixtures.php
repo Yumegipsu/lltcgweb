@@ -324,6 +324,19 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->tourPlayStop($gcred, false);
         $this->put('tour_state_failed', \apiTourState($gcred));
 
+        // ── A lost stop that can be played again for Tour Medals: offered, paid, passed up ──
+        $this->tourFreshIp();
+        $new = $this->tourNewClassic(['seed' => $encoreCode, 'name' => 'Guest'], [['sprint'], ['encore', 'gacha', 'sprint'], ['head', 'shop', 'rest'], ['elite', 'elite', 'workshop'], ['rest', 'elite', 'shop'], ['shop', 'rest'], ['boss']]);
+        $gcred = ['run_id' => $new['run']['run_id'], 'run_token' => $new['run_token']];
+        $this->tourPatchRun($gcred, static function (array &$run): void { $run['wallet']['earned'] = 60; });
+        $this->tourPlayStop($gcred, false);
+        $this->put('tour_state_retry', \apiTourState($gcred));
+        $lost = $this->tourRun($gcred);
+        $this->put('tour_forfeit_stop_retry', \apiTourForfeitStop($gcred + ['stop' => 0, 'attempt' => 1]));
+        // The same run once more from the lost stop, this time paying for another try.
+        \tourRunSave($lost);
+        $this->put('tour_match_start_retry', \apiTourMatchStart($gcred));
+
         // ── A guest run that is cleared (nothing is written for a guest) ──
         $this->tourFreshIp();
         $new = $this->tourApiNew(['seed' => \tourSeedEncode(1, 'sunshine', 5), 'name' => 'Guest']);

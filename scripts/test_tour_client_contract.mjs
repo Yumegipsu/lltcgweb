@@ -81,7 +81,7 @@ const NEEDED = [
   'tour_state_gacha', 'tour_gacha_roll', 'tour_gacha_take', 'tour_state_workshop', 'tour_workshop_buy', 'tour_state_event', 'tour_event_pick',
   'tour_state_items', 'tour_item_use', 'tour_state_elite_won',
   'tour_state_promoter', 'tour_promoter_pick', 'tour_state_relics',
-  'tour_new_code', 'tour_abandon_code', 'tour_state_studio', 'tour_studio_roll', 'tour_studio_take', 'tour_studio_leave', 'tour_state_skill',
+  'tour_state_retry', 'tour_match_start_retry', 'tour_forfeit_stop_retry', 'tour_new_code', 'tour_abandon_code', 'tour_state_studio', 'tour_studio_roll', 'tour_studio_take', 'tour_studio_leave', 'tour_state_skill',
 ];
 const missingFx = NEEDED.filter((n) => !FX[n]);
 if (missingFx.length) {
@@ -296,7 +296,8 @@ function cut(re, what) {
 }
 const MOUNTS = cut(/<div id="screen-tour"[^\n]*<\/div><\/div>/, 'the Tour screen mount')
   + cut(/<div id="overlay-tour-result"[^\n]*<\/div>/, 'the result overlay mount')
-  + cut(/<div id="tour-match-pill"[^\n]*<\/div>/, 'the match pill mount');
+  + cut(/<div id="tour-match-pill"[^\n]*<\/div>/, 'the match pill mount')
+  + cut(/<button type="button" class="btn-ghost" id="btn-tour-leave"[^\n]*<\/button>/, 'the leave button of a match');
 const HUB_BUTTON = cut(/<button class="[^"]*" id="btn-hub-tour"[\s\S]*?<\/button>/, 'the menu button');
 const AUTH_BUTTON = cut(/<button class="[^"]*" id="btn-auth-tour"[\s\S]*?<\/button>/, 'the guest menu button');
 const HANDLED_ACTS = new Set([...moduleSrc.slice(moduleSrc.indexOf('function onClick(')).matchAll(/case '([a-z-]+)':/g)].map((m) => m[1]));
@@ -807,7 +808,7 @@ const sentTo = (action) => world.net.log.filter((l) => l.action === action);
 async function fixtureChecks() {
   await scenario('fixtures: shapes the client relies on', async () => {
     const RUN_KEYS = ['run_id', 'status', 'seed', 'seed_display', 'from_code', 'gen', 'signed_in', 'mine', 'starter', 'group', 'deck_label', 'stamina', 'stamina_max',
-      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'charm', 'charm_pop', 'charm_can', 'charms', 'charm_news', 'bond', 'item_max', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
+      'stop', 'attempt', 'stage', 'total', 'leg', 'legs', 'mods', 'mod_rerolls', 'backstage', 'stops', 'map', 'route', 'shop', 'gacha', 'workshop', 'studio', 'event', 'items', 'armed', 'relics', 'curses', 'spotlight', 'sets', 'charm', 'charm_pop', 'charm_can', 'retry', 'charms', 'charm_news', 'bond', 'item_max', 'wallet', 'bank', 'perks', 'meta', 'deck', 'swaps', 'draft', 'room',
       'last_result', 'coins', 'archive', 'created_at', 'updated_at'];
     const whole = (v) => Number.isInteger(v) && v >= 0;
     const named = (family, id) => typeof (enPack[family] || {})[id] === 'string';
@@ -1768,6 +1769,93 @@ async function run() {
     await idle();
     ok(has(card, T('result.winTitle')), 'Try again: saved');
     audit('result saved after retry');
+  });
+
+  await scenario('a lost stop: play it again for Tour Medals, or move on', async () => {
+    const after = FX.tour_state_retry;
+    // The first try of the same run, laid out by hand from the guest fixture.
+    const start = clone(FX.tour_match_start_guest);
+    start.run.run_id = after.run.run_id;
+    const before = { success: true, run: clone(start.run) };
+    before.run.room = null;
+    before.run.stage = 'ready';
+    await openWithRun(before);
+    prepare('tour_match_start', start);
+    click('start-stop');
+    await idle();
+    const lostRoom = finished(FX.room_state_sprint_finished);
+    lostRoom.room_id = start.room_id;
+    lostRoom.tour.run_id = start.run.run_id;
+    lostRoom.winner = 'p2';
+    world.w.G.gameState = lostRoom;
+    const price = after.run.retry.price;
+    ok(price > 0 && after.run.stage === 'ready', 'the server offers the stop again for Tour Medals');
+    prepare('tour_state', after);
+    TM().onMatchFinished(lostRoom, {});
+    await idle();
+    const card = $id('overlay-tour-result');
+    ok(has(card, T('result.loseTitle')) && has(card, T('route.retryPay', { n: price })), 'result card: lost, with what another try costs');
+    eq(textOf(findAct('result-continue')), T('result.continue'), 'Continue');
+    audit('result lost, another try');
+    click('result-continue');
+    eq(view(), 'route', 'Route');
+    eq(textOf($id('tour-start')), T('route.replayFor', { n: price }), 'the main button names the price');
+    ok(has(rootEl().querySelector('.tour-retry'), T('route.retryPay', { n: price })) && textOf($id('tour-move-on')) === T('route.moveOn'), 'Move on is offered next to it');
+    checkMap(after.run, 'route with another try', true);
+    audit('route with another try');
+    prepare('tour_match_start', FX.tour_match_start_retry);
+    click('start-stop');
+    await idle();
+    eq(world.w.G.roomId, FX.tour_match_start_retry.room_id, 'the match opens');
+    eq(FX.tour_match_start_retry.run.wallet.have, after.run.wallet.have - price, 'the server took the price once');
+  });
+
+  await scenario('a lost stop: moving on, the free try of a charm, a try already paid', async () => {
+    const fx = FX.tour_state_retry;
+    await openWithRun(fx);
+    prepare('tour_forfeit_stop', FX.tour_forfeit_stop_retry);
+    click('move-on');
+    await idle();
+    const sent = sentTo('tour_forfeit_stop');
+    ok(sent.length === 1 && sent[0].body.stop === fx.run.stop && sent[0].body.attempt === fx.run.attempt, 'Move on names the stop and the try');
+    ok(view() === 'route' && !$id('tour-move-on') && textOf($id('tour-go')) === T('map.go'), 'the next stop is chosen');
+    eq(world.toasts.length, 0, 'no Stamina is lost, so nothing is said');
+    audit('route after moving on');
+    for (const [paid, key] of [[false, 'charms.retry'], [true, 'route.retryPaid']]) {
+      const free = clone(fx);
+      free.run.retry = { price: 0, paid };
+      await openWithRun(free);
+      eq(textOf($id('tour-start')), T('route.replay'), 'no price on the button');
+      ok(has(rootEl().querySelector('.tour-retry'), T(key)), key);
+      audit('route with a free try');
+    }
+  });
+
+  await scenario('leave a match and resume it', async () => {
+    await openWithRun(FX.tour_state_ready, { signedIn: true, local: { tcg_cpu_difficulty: 'hard' } });
+    const leave = $id('btn-tour-leave');
+    ok(leave.hidden, 'no leave button outside a match');
+    const st = FX.tour_match_start;
+    prepare('tour_match_start', st);
+    click('start-stop');
+    await idle();
+    world.w.G.gameState = clone(FX.room_state_sprint);
+    await advance(1000);
+    ok(!leave.hidden && textOf(leave) === T('match.leave'), 'the board offers to leave and resume later');
+    prepare('tour_state', FX.tour_state_match);
+    leave.click();
+    await idle();
+    ok($id('screen-tour').classList.contains('active') && view() === 'route', 'the Tour screen');
+    eq(textOf($id('tour-start')), T('route.resume'), 'the match can be resumed');
+    eq(lastToast(), T('match.left'), 'the player is told how to go on');
+    ok(leave.hidden && !world.w.G.roomId && storedPointer().room_id === null && !!storedPointer().run_id, 'the board is let go, the run stays');
+    eq(world.storage.local.tcg_cpu_difficulty, 'hard', 'the player\'s own CPU difficulty is put back');
+    ok(sentTo('tour_forfeit_stop').length === 0 && sentTo('tour_abandon').length === 0, 'nothing is given up');
+    audit('route after leaving a match');
+    prepare('tour_match_start', st);
+    click('start-stop');
+    await idle();
+    eq(world.w.G.roomId, st.room_id, 'the same match opens again');
   });
 
   await scenario('give up a stop from the Route', async () => {

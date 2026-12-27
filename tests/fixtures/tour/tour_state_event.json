@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "D34C312CF083",
+        "run_id": "B58FDF4B59F8",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -197,9 +197,9 @@
         "charm": null,
         "charm_pop": null,
         "charm_can": {
-            "skip": false,
-            "retry": false
+            "skip": false
         },
+        "retry": null,
         "charms": "",
         "charm_news": null,
         "bond": [],
@@ -332,7 +332,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798326823,
-        "updated_at": 1798326823
+        "created_at": 1798394893,
+        "updated_at": 1798394893
     }
 }

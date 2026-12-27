@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "B48781EA3AED",
+        "run_id": "E38A3D928ACB",
         "status": "failed",
         "seed": "140000PS",
         "seed_display": "1400-00PS",
@@ -313,9 +313,9 @@
         "charm": null,
         "charm_pop": null,
         "charm_can": {
-            "skip": false,
-            "retry": false
+            "skip": false
         },
+        "retry": null,
         "charms": "",
         "charm_news": null,
         "bond": [],
@@ -450,7 +450,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798326818,
-        "updated_at": 1798326818
+        "created_at": 1798394887,
+        "updated_at": 1798394888
     }
 }
