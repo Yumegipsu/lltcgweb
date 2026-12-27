@@ -668,6 +668,8 @@
     "cancel": "Cancelar",
     "bondTitle": "Vínculo ganho nesta Turnê",
     "bondSaving": "Salvando seu vínculo…",
+    "bondLater": "Entra no seu vínculo quando a Turnê termina, mesmo que você perca ou a encerre antes.",
+    "when": "O vínculo é somado quando uma Turnê termina, não enquanto você ainda joga.",
     "bondNone": "Nenhum vínculo ganho nesta Turnê.",
     "bondCode": "Uma Turnê iniciada com um código não dá vínculo.",
     "bondGuest": "Entre na conta para ganhar vínculo e desbloquear amuletos.",

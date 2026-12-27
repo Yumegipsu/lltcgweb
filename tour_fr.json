@@ -668,6 +668,8 @@
     "cancel": "Annuler",
     "bondTitle": "Lien gagné pendant cette Tournée",
     "bondSaving": "Enregistrement de votre lien…",
+    "bondLater": "Ajouté à votre lien à la fin de la Tournée, même en cas de défaite ou d'arrêt anticipé.",
+    "when": "Le lien est ajouté à la fin d'une Tournée, pas pendant que vous la jouez.",
     "bondNone": "Aucun lien gagné pendant cette Tournée.",
     "bondCode": "Une Tournée commencée avec un code ne donne pas de lien.",
     "bondGuest": "Connectez-vous pour gagner du lien et débloquer des porte-bonheur.",

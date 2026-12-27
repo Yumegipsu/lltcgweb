@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 13;
+  const PACK_VERSION = 14;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -1560,7 +1560,8 @@
       // The charm for the next map: the one carried now until the player picks another.
       modUi = { runId: run.run_id, leg: b.leg, rolls, card: null, choice: null, relic: keep || 0, charm: same ? modUi.charm : (run.charm ? String(run.charm.id) : '') };
     }
-    if (b.charm_swap) void charms()?.load();
+    // The account's charms: the ones to swap to, and whose bond is already full.
+    if (b.charm_swap || signedIn()) void charms()?.load();
     const relics = Array.isArray(b.relics) ? b.relics.filter(Boolean) : [];
     if (!relics[modUi.relic]) modUi.relic = 0;
     let relicBox = '';
@@ -1610,6 +1611,7 @@
       + '<p class="tour-tagline">' + esc(tx(['intermission', 'sub'], { n: (Number(b.leg) || 0) + 1, total: legsTotal() })) + '</p>'
       + '<section class="tour-card tour-status"><ul class="tour-gains">' + gains + '</ul>' + hudHtml(false) + '</section>'
       + relicBox
+      + (charms()?.bondHtml(run) || '')
       + (b.charm_swap ? (charms()?.pickerHtml(modUi.charm, 'swap') || '') : '')
       + '<section class="tour-card tour-modbox">'
       + '<h3 class="tour-h3">' + esc(tx(['intermission', 'choose'])) + '</h3>'

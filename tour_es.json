@@ -668,6 +668,8 @@
     "cancel": "Cancelar",
     "bondTitle": "Vínculo ganado en esta Gira",
     "bondSaving": "Guardando tu vínculo…",
+    "bondLater": "Se suma a tu vínculo al terminar la Gira, aunque pierdas o la termines antes.",
+    "when": "El vínculo se suma al terminar una Gira, no mientras la sigues jugando.",
     "bondNone": "No ganaste vínculo en esta Gira.",
     "bondCode": "Una Gira empezada con un código no da vínculo.",
     "bondGuest": "Inicia sesión para ganar vínculo y desbloquear amuletos.",

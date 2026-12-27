@@ -162,6 +162,8 @@
   async function load(force) {
     if (!signedIn()) { acct = { state: 'signin', rows: [] }; return; }
     if (!force && (acct.state === 'ready' || acct.state === 'loading')) return;
+    // Screens ask while they draw, and an answer draws them again: after a failure, wait a little.
+    if (!force && acct.state === 'error' && Date.now() - acct.at < 15000) return;
     const mine = ++acctSeq;
     acct = { state: 'loading', rows: acct.rows };
     let rows = null;
@@ -175,7 +177,7 @@
       }
     } catch (e) { /* shown as an error below */ }
     if (mine !== acctSeq) return;
-    acct = rows ? { state: 'ready', rows } : { state: 'error', rows: [] };
+    acct = rows ? { state: 'ready', rows } : { state: 'error', rows: [], at: Date.now() };
     if (env && env.rerender) env.rerender();
   }
 
@@ -299,7 +301,7 @@
       body = waitHtml();
     } else {
       const open = unlockedRows().length;
-      body = '<p class="tour-tagline">' + esc(tx(['charms', 'sub'])) + '</p>'
+      body = '<p class="tour-tagline">' + esc(tx(['charms', 'sub'])) + ' ' + esc(tx(['charms', 'when'])) + '</p>'
         + '<p class="tour-charm-count"><span class="tour-chip">' + esc(tx(['charms', 'count'], { n: open, total: acct.rows.length })) + '</span></p>';
       GROUPS.forEach((g) => {
         const rows = acct.rows.filter((r) => r && r.g === g);
@@ -375,6 +377,26 @@
     try { global.sessionStorage.setItem(key, String(pop.n)); } catch (e) { /* ignore */ }
     const text = popText(run);
     if (text && run.status === 'active' && env.notifyOk) env.notifyOk(text, 4200);
+  }
+
+  /** Intermission: the bond earned so far, one chip for each idol. It is added when the Tour ends. */
+  function bondHtml(run) {
+    if (!run || run.mine === false) return '';
+    let body;
+    if (run.signed_in === false) {
+      body = '<p class="tour-note">' + esc(tx(['charms', 'bondGuest'])) + '</p>';
+    } else if (run.from_code) {
+      body = '<p class="tour-note">' + esc(tx(['charms', 'bondCode'])) + '</p>';
+    } else {
+      // An idol whose charm is unlocked has all the bond there is.
+      const got = run.bond || {};
+      const ids = Object.keys(got).filter((id) => Number(got[id]) > 0 && !unlockedRows().some((r) => String(r.id) === id));
+      if (!ids.length) return '';
+      body = '<ul class="tour-bond-chips">' + ids.map((id) => '<li class="tour-bond-chip" title="' + esc(name(id)) + '">' + iconHtml(id, 'is-sm')
+        + '<span class="tour-bond-who">' + esc(name(id)) + '</span> <span class="tour-bond-n">+' + Number(got[id]) + '</span></li>').join('') + '</ul>'
+        + '<p class="tour-note">' + esc(tx(['charms', 'bondLater'])) + '</p>';
+    }
+    return '<section class="tour-card tour-bond"><h3 class="tour-h3">' + esc(tx(['charms', 'bondTitle'])) + '</h3>' + body + '</section>';
   }
 
   /** Summary: the bond this Tour earned, idol by idol. */
@@ -599,7 +621,7 @@
   else startMatchWatch();
 
   global.TourCharms = {
-    bind, load, forget, name, iconHtml, pickerHtml, galleryHtml, hudHtml, resultHtml, summaryHtml, notePop, celebrate, celebrating,
+    bind, load, forget, name, iconHtml, pickerHtml, galleryHtml, hudHtml, resultHtml, bondHtml, summaryHtml, notePop, celebrate, celebrating,
     isUnlocked: (id) => unlockedRows().some((r) => String(r.id) === String(id)),
     upgradeLevel: (id) => Number(upLevels[String(id)]) || 0,
     _debug: { get acct() { return acct; }, get queue() { return newsQueue.slice(); }, paintMatch },

@@ -164,6 +164,7 @@ final class TourCharmAccountTest extends TestCase
         $max = $resp['run']['stamina_max'];
         $this->tourPatchRun($cred, static function (array &$run): void {
             $run['charm_wins'] = ['kanan' => 2];
+            $run['bond'] = ['umi' => 2];
             $run['stamina'] = $run['stamina_max'];
             $run['later'] = [$run['plan']['layers']];
             tourRunBackstageOpen($run);
@@ -171,6 +172,9 @@ final class TourCharmAccountTest extends TestCase
         $view = apiTourState($cred + $auth)['run'];
         $this->assertSame('mod', $view['stage']);
         $this->assertTrue($view['backstage']['charm_swap']);
+        // Between maps the bond is only shown; it is added to the account when the Tour ends.
+        $this->assertSame(['', 2], [$view['charms'], $view['bond']['umi']]);
+        $this->assertArrayNotHasKey('umi', tcgTourCharmData($uid)['bond']);
         $leg = $view['backstage']['leg'];
 
         // A charm the account does not have is refused and nothing moves.
@@ -207,6 +211,7 @@ final class TourCharmAccountTest extends TestCase
         $end = apiTourAbandon($cred + $auth);
         $this->assertSame('saved', $end['run']['charms']);
         $this->assertSame(['kotori' => 9, 'kanan' => 2], tcgTourCharmData($uid)['use']);
+        $this->assertGreaterThanOrEqual(2, tcgTourCharmData($uid)['bond']['umi']);
 
         // "No charm" is a choice too.
         $this->tourFreshIp();

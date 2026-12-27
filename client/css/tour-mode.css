@@ -645,6 +645,10 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-bond-text{flex:1;min-width:0}
 .tour-bond-name{font-size:13px;font-weight:700}
 .tour-bond-row .tour-charm-bar{margin-top:4px}
+.tour-bond-chips{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tour-bond-chip{position:relative;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:12px;background:rgba(255,255,255,.08)}
+.tour-bond-who{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tour-bond-n{font-size:15px;font-weight:800;color:#FFE08A}
 .tour-bond-row.is-done .tour-chip{background:rgba(255,210,63,.9);color:#3b2a00}
 
 /* Unlocked / level up */

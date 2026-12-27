@@ -668,6 +668,8 @@
     "cancel": "Cancel",
     "bondTitle": "Bond earned this Tour",
     "bondSaving": "Saving your bond…",
+    "bondLater": "Added to your bond when the Tour ends, even if you lose or end it early.",
+    "when": "Bond is added when a Tour ends, not while you are still playing it.",
     "bondNone": "No bond earned this Tour.",
     "bondCode": "A Tour started from a code earns no bond.",
     "bondGuest": "Sign in to earn bond and unlock charms.",
