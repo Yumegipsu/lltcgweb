@@ -335,6 +335,16 @@ final class TourModeGuardTest extends TestCase
         }
     }
 
+    public function testTheStopNamesAreTranslated(): void
+    {
+        $en = $this->pack('en')['venue'];
+        $sameWord = ['es' => ['encore', 'arena'], 'pt' => ['arena'], 'fr' => ['arena', 'event']];
+        foreach (['ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'] as $loc) {
+            $same = array_keys(array_intersect_assoc($this->pack($loc)['venue'], $en));
+            $this->assertSame([], array_values(array_diff($same, $sameWord[$loc] ?? [])), $loc . ' shows English stop names');
+        }
+    }
+
     public function testTheMapGuideExplainsEveryKindOfStop(): void
     {
         $js = str_replace("\r", '', $this->module());

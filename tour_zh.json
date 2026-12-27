@@ -147,8 +147,8 @@
     "scoutStop": "第 {n} 站"
   },
   "venue": {
-    "street": "街头 Live",
-    "livehouse": "Live House",
+    "street": "街头演出",
+    "livehouse": "展演空间",
     "encore": "安可",
     "arena": "体育馆",
     "dome": "巨蛋终场",
