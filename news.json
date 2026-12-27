@@ -35,14 +35,14 @@
       "banner": "news/physical-collection-banner.webp",
       "bannerStyle": "wide",
       "title": {
-        "en": "Keep track of your real-life cards",
-        "ja": "実際に持っているカードを記録しよう",
-        "es": "Lleva el registro de tus cartas reales",
-        "ko": "실제로 가지고 있는 카드를 기록하세요",
-        "zh": "记录你实际拥有的卡片",
-        "th": "บันทึกการ์ดจริงที่คุณมี",
-        "pt": "Registre suas cartas da vida real",
-        "fr": "Suivez votre collection de vraies cartes"
+        "en": "Keep track of your Physical collection",
+        "ja": "実物カードコレクションを記録しよう",
+        "es": "Lleva el registro de tu Colección física",
+        "ko": "실물 카드 컬렉션을 기록하세요",
+        "zh": "记录你的实体卡收藏",
+        "th": "บันทึกคอลเลกชันการ์ดจริงของคุณ",
+        "pt": "Registre sua Coleção física",
+        "fr": "Suivez votre Collection physique"
       },
       "body": {
         "en": "Do you collect the real cards too? You can now record them on your **Profile** under **Physical collection**, and other players can see them there.\n\n![Tick the cards you own and set how many copies you have](news/physical-checklist.webp)\n- **Checklist:** tick each card you own and set the number of copies. Bars show how much of each set you have.\n- **Card list:** see every card set by set. Cards you own are in full color, and the rest are greyed out.\n- **Add cards:** search by name or card number and add several cards at once.\n- **Timeline:** look back at when you added each card.\n\n![The card list, with your progress in each set](news/physical-card-list.webp)\nYour real-life cards are separate from your in-game cards, so they cannot be used in decks or matches.",
