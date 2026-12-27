@@ -85,6 +85,22 @@
                 "next": 1
             },
             {
+                "id": "reroll_deal",
+                "level": 0,
+                "max": 3,
+                "cost": 250,
+                "now": 0,
+                "next": 20
+            },
+            {
+                "id": "matching_set",
+                "level": 0,
+                "max": 3,
+                "cost": 250,
+                "now": 0,
+                "next": 1
+            },
+            {
                 "id": "trainee",
                 "level": 0,
                 "max": 1,

@@ -188,6 +188,47 @@ function checkAuditOutput(text) {
   }
 }
 
+// Live Tour: the opponent puts only Members in Live storage on turn 1 (state.tour.cpu_holds_lives).
+{
+  const from = loopSrc.indexOf('function cpuLiveSet() {');
+  const src = loopSrc.slice(from, loopSrc.indexOf('\nfunction ', from + 10));
+  const sentLives = (tour, turn) => {
+    const live = { instance_id: 'live', live: true, score: 3 };
+    const member = { instance_id: 'member', cost: 1 };
+    const cpu = { live_zone: [], hand: [live, member], success_lives: [] };
+    const s = { phase: 'live_set', active_player: 'p2', live_ready: {}, turn, tour };
+    let sent = null;
+    const env = {
+      cpuSnapshot: () => ({ s, cpu, cpuId: 'p2' }),
+      cpuCtx: () => ({ tier: 'normal', winPressure: 0, read: null, liveCtx: { pool: {}, viableLives: [live] } }),
+      isCpuLiveCard: (c) => !!c.live,
+      isCpuMemberCard: (c) => !c.live,
+      cpuDesiredLiveStorageTotal: () => 2,
+      cpuPickLiveSetByOdds: undefined,
+      cpuTierHardPlus: () => false,
+      cpuPosture: () => '',
+      cpuTierLiveCommitMin: () => 0,
+      cpuSelectIndependentLives: (pool, lives) => lives,
+      cpuScoreLiveForSet: () => 1,
+      cpuBluffSlotsWanted: () => 1,
+      cpuLiveBluffMembers: (members) => members.slice(0, 1),
+      cpuTraceScore: () => {},
+      cpuAct: (type, data) => { sent = data.card_ids || []; },
+    };
+    new Function(...Object.keys(env), src + '\ncpuLiveSet();')(...Object.values(env));
+    return (sent || []).join(',');
+  };
+  const cases = [
+    [{ cpu_holds_lives: true }, 1, 'member'],
+    [{ cpu_holds_lives: true }, 2, 'live,member'],
+    [{ cpu_holds_lives: false }, 1, 'live,member'],
+    [undefined, 1, 'live,member'],
+  ];
+  const bad = cases.filter(([tour, turn, want]) => sentLives(tour, turn) !== want);
+  if (bad.length) fail('cpuLiveSet turn 1 rule: ' + JSON.stringify(bad.map(([t, n]) => [t, n, sentLives(t, n)])));
+  else ok('Live Tour opponent holds its Lives on turn 1 only');
+}
+
 if (process.exitCode) {
   console.error('\nCPU contract checks failed.');
   process.exit(process.exitCode);

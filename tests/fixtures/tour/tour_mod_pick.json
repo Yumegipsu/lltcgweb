@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "1227F3DF5134",
+        "run_id": "B1E04C42A9CF",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -161,6 +161,8 @@
             "warmup": 0,
             "charm_pocket": 0,
             "reroll_token": 0,
+            "reroll_deal": 0,
+            "matching_set": 0,
             "trainee": 0,
             "souvenir": 0,
             "scout": 0,
@@ -268,7 +270,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798394893,
-        "updated_at": 1798394893
+        "created_at": 1798400064,
+        "updated_at": 1798400064
     }
 }

@@ -223,6 +223,12 @@ $t = new class('fixtures') extends PHPUnit\Framework\TestCase {
         $this->step($call, 5, 0, 'shop');
         $shopState = \apiTourState($call);
         $this->put('tour_state_shop', $shopState);
+        // The same shop restocked; the run goes on from before that.
+        $asWas = \tourRunLoad($cred['run_id']);
+        $this->put('tour_shop_restock', \apiTourStopAct($call + ['stop' => 5, 'act' => 'shop_restock']));
+        \tourRunWithLock($cred['run_id'], static function () use ($asWas): void {
+            \tourRunSave($asWas);
+        });
         $shop = $shopState['run']['shop'];
         $this->put('tour_shop_buy_card', \apiTourShopBuy($call + ['stop' => 5, 'item' => 'card0', 'replace_index' => $shop['cards'][0]['suggest']]));
         $this->put('tour_shop_buy_perk', \apiTourShopBuy($call + ['stop' => 5, 'item' => 'perk0']));

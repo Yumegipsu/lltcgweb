@@ -2,7 +2,7 @@
     "success": true,
     "run_token": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
     "run": {
-        "run_id": "14A0C7384B68",
+        "run_id": "6EE68B9B7E0B",
         "status": "active",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -494,6 +494,8 @@
             "warmup": 0,
             "charm_pocket": 0,
             "reroll_token": 0,
+            "reroll_deal": 0,
+            "matching_set": 0,
             "trainee": 0,
             "souvenir": 0,
             "scout": 0,
@@ -592,7 +594,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798394887,
-        "updated_at": 1798394887
+        "created_at": 1798400056,
+        "updated_at": 1798400056
     }
 }

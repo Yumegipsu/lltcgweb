@@ -179,6 +179,10 @@ trait TourTestKit
             }
         }
         $state['players'][$winner] = $w;
+        if ($winner === 'p2') {
+            // The opponent wins right here with its Live, also on turn 1.
+            $state['tour']['cpu_holds_lives'] = false;
+        }
         $state['seq'] = intval($state['seq'] ?? 0) + 1;
         \saveGame($roomId, $state);
         $this->tourRigLive[$roomId][$winner] = $live['instance_id'];

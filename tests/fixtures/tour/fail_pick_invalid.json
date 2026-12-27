@@ -2,7 +2,7 @@
     "success": false,
     "code": "pick_invalid",
     "run": {
-        "run_id": "57DC07A6936C",
+        "run_id": "BC6254FD0AA1",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -340,6 +340,8 @@
             "warmup": 0,
             "charm_pocket": 0,
             "reroll_token": 0,
+            "reroll_deal": 0,
+            "matching_set": 0,
             "trainee": 0,
             "souvenir": 0,
             "scout": 0,
@@ -589,7 +591,11 @@
                     46,
                     47
                 ]
-            ]
+            ],
+            "again": {
+                "left": 2,
+                "price": 30
+            }
         },
         "room": null,
         "last_result": {
@@ -611,7 +617,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798394885,
-        "updated_at": 1798394885
+        "created_at": 1798400055,
+        "updated_at": 1798400055
     }
 }

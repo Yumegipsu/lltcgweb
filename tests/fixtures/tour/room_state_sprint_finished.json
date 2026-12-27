@@ -1,5 +1,5 @@
 {
-    "room_id": "9A9BB6ED",
+    "room_id": "15C66FB6",
     "status": "finished",
     "turn": 1,
     "phase": "live_judge",
@@ -8,7 +8,7 @@
     "winner": "p1",
     "end_reason": "game",
     "tour": {
-        "run_id": "57DC07A6936C",
+        "run_id": "BC6254FD0AA1",
         "stop": 0,
         "attempt": 0,
         "kind": "sprint",
@@ -18,6 +18,7 @@
         "legs": 1,
         "passive_cpu": false,
         "goal_live": null,
+        "cpu_holds_lives": true,
         "head": {
             "p1": 2,
             "p2": 2

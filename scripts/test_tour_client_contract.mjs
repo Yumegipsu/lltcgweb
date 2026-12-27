@@ -75,7 +75,7 @@ const NEEDED = [
   'fail_stage_mismatch', 'fail_stop_in_progress', 'fail_stop_settled', 'fail_pick_invalid', 'fail_replace_invalid',
   'fail_room_busy', 'fail_tour_unavailable',
   'tour_state_route', 'tour_route_pick', 'tour_route_pick_rest', 'fail_route_invalid',
-  'tour_state_shop', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave',
+  'tour_state_shop', 'tour_shop_restock', 'tour_shop_buy_card', 'tour_shop_buy_perk', 'tour_shop_buy_stamina', 'tour_shop_leave',
   'fail_item_invalid', 'fail_medals_short', 'tour_meta', 'tour_meta_buy', 'fail_upgrade_maxed', 'fail_sign_in_required',
   'tour_state_backstage', 'tour_mod_reroll', 'tour_mod_pick',
   'tour_state_gacha', 'tour_gacha_roll', 'tour_gacha_take', 'tour_state_workshop', 'tour_workshop_buy', 'tour_state_event', 'tour_event_pick',
@@ -107,7 +107,7 @@ const TOOLS = ['stage_fright', 'power_cut', 'late_arrival'];
 const EVENTS = ['fan_letter', 'overtime', 'vendor', 'wager', 'clearout', 'promoter', 'charm'];
 const RELICS = ['fan_club', 'backstage_pass', 'second_wind', 'cheer_squad', 'heckler', 'stage_lights', 'lucky_coin'];
 const CURSES = ['sore_throat', 'debt', 'stage_nerves', 'short_pay'];
-const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20 };
+const SPOTLIGHT = { cpu_up: 20, low_stamina: 15, no_retry: 25, pricey: 10, no_reroll: 10, strong_opp: 20, early_lives: 15 };
 const LOCALES = ['en', 'ja', 'es', 'ko', 'zh', 'th', 'pt', 'fr'];
 const BODY_KEYS = {
   tour_new: ['deck', 'name', 'seed', 'spotlight'],
@@ -758,13 +758,13 @@ function checkMeta(meta, where, tr) {
     ok(has(row, name) && has(row, tr('upgradeDesc.' + u.id)), at + ' is named and described');
     eq(row.querySelectorAll('.tour-pip').length + '/' + row.querySelectorAll('.tour-pip.is-on').length, u.max + '/' + u.level, at + ' level (steps / reached)');
     eq(row.querySelector('.tour-pips').getAttribute('aria-label'), tr('meta.levelAria', { n: u.level, max: u.max }), at + ' level is announced');
-    ok(has(row, tr('meta.now')) && has(row, u.level > 0 ? tr('upgradeEffect.' + (u.id === 'warmup' ? 'warmup' + u.now : u.id), { n: u.now }) : tr('meta.notOwned')), at + ' says what it gives now');
+    ok(has(row, tr('meta.now')) && has(row, u.level > 0 ? tr('upgradeEffect.' + (u.id === 'warmup' || u.id === 'matching_set' ? u.id + u.now : u.id), { n: u.now }) : tr('meta.notOwned')), at + ' says what it gives now');
     const btn = row.querySelector('[data-tour-act="meta-buy"]');
     if (u.cost === null) {
       ok(!btn && has(row, tr('meta.max')) && !has(row, tr('meta.next')), at + ' is at its top level: no price, nothing to buy');
       return;
     }
-    ok(has(row, tr('meta.next')) && has(row, tr('upgradeEffect.' + (u.id === 'warmup' ? 'warmup' + u.next : u.id), { n: u.next })), at + ' says what the next level gives');
+    ok(has(row, tr('meta.next')) && has(row, tr('upgradeEffect.' + (u.id === 'warmup' || u.id === 'matching_set' ? u.id + u.next : u.id), { n: u.next })), at + ' says what the next level gives');
     if (!ok(!!btn, at + ' can be bought')) return;
     eq(btn.getAttribute('data-tour-item'), u.id, at + ' buy button names the upgrade');
     eq(textOf(btn.querySelector('.tour-medals-n')), String(u.cost), at + ' price');
@@ -840,7 +840,7 @@ async function fixtureChecks() {
         ok(Array.isArray(fx.meta.upgrades) && fx.meta.upgrades.length > 0, name + ': meta.upgrades');
         fx.meta.upgrades.forEach((u) => {
           eq(Object.keys(u).join(','), 'id,level,max,cost,now,next', name + ': upgrade keys');
-          ok(named('upgradeName', u.id) && named('upgradeDesc', u.id) && named('upgradeEffect', u.id === 'warmup' ? 'warmup1' : u.id), name + ': upgrade "' + u.id + '" has a name, a description and an effect line in the text pack');
+          ok(named('upgradeName', u.id) && named('upgradeDesc', u.id) && named('upgradeEffect', u.id === 'warmup' || u.id === 'matching_set' ? u.id + '1' : u.id), name + ': upgrade "' + u.id + '" has a name, a description and an effect line in the text pack');
           ok(whole(u.level) && whole(u.max) && u.level <= u.max, name + ': ' + u.id + ' level');
           eq(u.cost === null, u.level === u.max, name + ': ' + u.id + ' has no price exactly at its top level');
           eq(u.next === null, u.level === u.max, name + ': ' + u.id + ' has no next level exactly at its top level');
@@ -864,7 +864,7 @@ async function fixtureChecks() {
           ok(r.deck.main[m.index] === m.no && named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)), name + ': a card change names a deck card and has its text');
         });
         if (r.backstage) {
-          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,stamina_delta,medals_delta,offer,charm_swap,relics', name + ': Intermission keys');
+          eq(Object.keys(r.backstage).join(','), 'leg,rolls,rerolls,again,stamina_delta,medals_delta,offer,charm_swap,relics', name + ': Intermission keys');
           ok(r.backstage.relics.length <= 3 && r.backstage.relics.every((id) => named('relicName', id) && named('relicDesc', id) && !r.relics.includes(id)), name + ': every offered relic is new and has its text');
           ok(r.backstage.offer.length > 0 && r.backstage.offer.every((row) => r.deck.main[row.index] === row.no && row.mods.length > 0
             && row.mods.every((m) => named('mod', m.type) && (!m.color || named('color', m.color === 'gray' ? 'any' : m.color)))), name + ': every offered change is for a deck card and has its text');
@@ -890,7 +890,7 @@ async function fixtureChecks() {
         ok(whole(r.bank.amount) && whole(r.bank.granted) && (r.bank.balance === null || whole(r.bank.balance)), name + ': bank amounts');
         ok(r.coins.state === 'paid' || r.bank.balance === null, name + ': the account total is only known once paid');
         ok(Array.isArray(r.perks) && r.perks.every((id) => named('upgradeName', id) && named('upgradeDesc', id)), name + ': every run upgrade owned has a name and a description in the text pack');
-        eq(Object.keys(r.meta).join(','), 'rehearsal,stamina,advance,fan_mail,loose_change,encore_tips,collector,warmup,charm_pocket,reroll_token,trainee,souvenir,scout,polish,rehearsal_pct,rerolls', name + ': meta keys');
+        eq(Object.keys(r.meta).join(','), 'rehearsal,stamina,advance,fan_mail,loose_change,encore_tips,collector,warmup,charm_pocket,reroll_token,reroll_deal,matching_set,trainee,souvenir,scout,polish,rehearsal_pct,rerolls', name + ': meta keys');
         if (r.last_result) {
           eq(Object.keys(r.last_result).filter((k) => k !== 'gain').join(','), 'stop,kind,won,stamina_delta,coins_delta,medals_delta,turns,voided', name + ': last_result keys');
           ok(MATCH_KINDS.concat('rest', 'event').includes(r.last_result.kind), name + ': last_result.kind');
@@ -951,14 +951,14 @@ async function fixtureChecks() {
         });
         if (r.shop) {
           const shop = r.shop;
-          eq(Object.keys(shop).join(','), 'stop,bought,cards,perks,stamina,tool,reroll,remove', name + ': shop keys');
+          eq(Object.keys(shop).join(','), 'stop,bought,cards,perks,stamina,tool,reroll,remove,restock', name + ': shop keys');
           eq(Object.keys(shop.tool).join(','), 'item,tool,price,sold', name + ': shop item keys');
           ok(shop.tool.item === 'tool' && named('toolName', shop.tool.tool) && named('toolDesc', shop.tool.tool) && whole(shop.tool.price) && shop.tool.price > 0, name + ': the shop item has a name and a price');
           eq(Object.keys(shop.reroll).join(','), 'item,price,sold', name + ': shop reroll keys');
           eq(Object.keys(shop.remove).join(','), 'item,price,sold,removable', name + ': shop removal keys');
           ok(shop.remove.removable.every((x) => Number.isInteger(x) && x >= 0 && x < r.deck.main.length && ALL_CARDS[r.deck.main[x]].card_type !== 'ライブ'), name + ': only Members of the deck can be removed');
           eq(shop.stop, r.stop, name + ': shop.stop');
-          eq(shop.cards.length + '/' + shop.perks.length, '3/2', name + ': three cards and two upgrades');
+          eq(shop.cards.length + '/' + shop.perks.length, '3/3', name + ': three cards, two upgrades and Second Look');
           shop.cards.forEach((c, i) => {
             eq(Object.keys(c).join(','), 'item,no,price,sold,legal,suggest', name + ': shop card keys');
             ok(!!ALL_CARDS[c.no] && whole(c.price) && c.price > 0 && typeof c.sold === 'boolean', name + ': shop card ' + i);
@@ -1038,7 +1038,7 @@ async function fixtureChecks() {
     for (const name of Object.keys(FX).filter((n) => n.startsWith('room_state'))) {
       const s = FX[name];
       // head, bond, surplus: what the idol charms read when the match ends (surplus_turn and charm come and go).
-      eq(Object.keys(s.tour).filter((k) => k !== 'surplus_turn' && k !== 'charm').join(','), 'run_id,stop,attempt,kind,venue,total,leg,legs,passive_cpu,goal_live,head,bond,surplus', name + ': s.tour fields');
+      eq(Object.keys(s.tour).filter((k) => k !== 'surplus_turn' && k !== 'charm').join(','), 'run_id,stop,attempt,kind,venue,total,leg,legs,passive_cpu,goal_live,cpu_holds_lives,head,bond,surplus', name + ': s.tour fields');
       ok(/^[0-9A-F]{12}$/.test(s.tour.run_id) && s.tour.total === 7, name + ': s.tour.run_id and total');
       ok(typeof enPack.venue[s.tour.venue] === 'string', name + ': s.tour.venue has a name');
       eq(s.tour.kind === 'encore' ? !!ALL_CARDS[s.tour.goal_live] : s.tour.goal_live === null, true, name + ': goal_live is a card only in an Encore');
@@ -1063,8 +1063,8 @@ async function fixtureChecks() {
       const want = { venue: ['street', 'livehouse', 'hall', 'arena', 'stadium', 'dome', 'encore'].concat(VISIT_KINDS), kind: MATCH_KINDS.concat(VISIT_KINDS),
         tier: ['common', 'rare', 'top'], eventTitle: EVENTS, eventText: EVENTS, eventA: EVENTS, eventB: EVENTS, toolName: TOOLS, toolDesc: TOOLS, relicName: RELICS, relicDesc: RELICS, curseName: CURSES, curseDesc: CURSES,
         spotName: Object.keys(SPOTLIGHT), spotDesc: Object.keys(SPOTLIGHT),
-        stakes: MATCH_KINDS.concat('bossRetry', 'bossNoRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'],
-        upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'], upgradeEffect: ['rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup1', 'warmup2', 'warmup3', 'charm_pocket', 'reroll_token', 'trainee', 'souvenir', 'scout', 'polish'] };
+        stakes: MATCH_KINDS.concat('bossRetry', 'bossNoRetry'), difficulty: ['easy', 'normal', 'hard'], upgradeName: ['opening_act', 'extra_energy', 'big_hand', 'second_look', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'reroll_deal', 'matching_set', 'trainee', 'souvenir', 'scout', 'polish'],
+        upgradeDesc: ['opening_act', 'extra_energy', 'big_hand', 'second_look', 'rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup', 'charm_pocket', 'reroll_token', 'reroll_deal', 'matching_set', 'trainee', 'souvenir', 'scout', 'polish'], upgradeEffect: ['rehearsal', 'stamina', 'advance', 'fan_mail', 'loose_change', 'encore_tips', 'collector', 'warmup1', 'warmup2', 'warmup3', 'charm_pocket', 'reroll_token', 'reroll_deal', 'matching_set1', 'matching_set2', 'matching_set3', 'trainee', 'souvenir', 'scout', 'polish'] };
       Object.keys(want).forEach((family) => want[family].forEach((id) => {
         const v = (pack[family] || {})[id];
         ok(typeof v === 'string' && v.trim() !== '', 'tour_' + loc + '.json has ' + family + '.' + id);
@@ -2411,7 +2411,7 @@ async function run() {
     ok(!rootEl().querySelector('.tour-coins'), 'the shop shows Tour Medals, not the Coin total');
     const offers = () => rootEl().querySelectorAll('.tour-offer');
     const rows = () => rootEl().querySelectorAll('.tour-shop-item');
-    eq(offers().length + '/' + rows().length, shop.cards.length + '/' + (4 + shop.perks.length), 'three cards; the Stamina refill, two upgrades, an item, a reroll and a card removal');
+    eq(offers().length + '/' + rows().length, shop.cards.length + '/' + (4 + shop.perks.length), 'three cards; the Stamina refill, three upgrades, an item, a reroll and a card removal');
     const xr = 1 + shop.perks.length;
     checkShopRow(rows()[xr], shop.tool, T('toolName.' + shop.tool.tool), T('toolDesc.' + shop.tool.tool), '', 'shop item');
     checkShopRow(rows()[xr + 1], shop.reroll, T('shop.rerollName'), T('shop.rerollDesc', { n: fx.run.mod_rerolls }), '', 'shop reroll');
@@ -2635,6 +2635,7 @@ async function run() {
     ok(view() === 'backstage' && findAct('mod-apply').disabled, 'a new offer starts without a choice');
     eq(relicBtns().map((x) => x.getAttribute('aria-checked')).join(','), b2.relics.map((id, i) => String(i === 1)).join(','), 'the chosen relic stays chosen through a reroll');
     eq(textOf(findAct('mod-reroll')), T('intermission.reroll', { n: b2.rerolls }), 'one reroll fewer');
+    ok(!has(rootEl(), T('studio.left', { n: b2.again.left })), 'nothing is for sale while a reroll is held');
     b2.offer.forEach((row) => row.mods.forEach((m) => ok(has(rootEl(), modLine(m)), 'after the reroll "' + modLine(m) + '" is named')));
     audit('intermission after a reroll');
 
@@ -2668,6 +2669,77 @@ async function run() {
     click('mod-apply');
     await idle();
     ok(view() === 'backstage' && findAct('mod-apply').disabled, 'a refused change leaves the Intermission open, with nothing chosen');
+  });
+
+  await scenario('rerolls for Tour Medals: a shop, a card offer, the Intermission', async () => {
+    const free = (fx, where, terms) => { Object.assign(where(fx.run), terms); return fx; };
+    // One reroll button: its price, how many are left, why it is free, and when it cannot be used.
+    const check = (act, terms, have, where) => {
+      const btn = findAct(act);
+      if (!ok(!!btn, where + ': the reroll button is there')) return;
+      eq(textOf(btn.querySelector('.tour-medals-n')), String(terms.price), where + ': price');
+      eq(btn.disabled, terms.left <= 0 || terms.price > have, where + ': usable while one is left and the Medals reach');
+      ok(has(rootEl(), T('studio.left', { n: terms.left })), where + ': how many are left');
+      eq(has(rootEl(), T('meta.lookFree')), !!terms.look, where + ': free with Second Look is said');
+      eq(has(rootEl(), T('meta.tokenFree')), !!terms.token, where + ': free with a Reroll Token is said');
+    };
+    const spots = [
+      ['shop', 'tour_state_shop', 'shop-restock', (r) => r.shop.restock],
+      ['draft', 'tour_state_draft', 'draft-reroll', (r) => r.draft.again],
+      ['backstage', 'tour_state_backstage', 'mod-reroll', (r) => r.backstage.again],
+    ];
+    for (const [name, fixture, act, at] of spots) {
+      for (const terms of [{ left: 2, price: 30 }, { left: 1, price: 0, look: true }, { left: 1, price: 0, token: true }, { left: 0, price: 30 }, { left: 1, price: 9999 }]) {
+        if (name === 'backstage' && (terms.token || !terms.left)) continue;
+        const fx = free(clone(FX[fixture]), at, terms);
+        fx.run.wallet.have = 100;
+        if (name === 'backstage') fx.run.backstage.rerolls = 0;
+        await openWithRun(fx, {});
+        eq(view(), name, name + ' is open');
+        check(act, at(fx.run), 100, name + ' ' + JSON.stringify(terms));
+        audit(name + ' reroll');
+        endScenario();
+      }
+    }
+    // None held and none for sale: the button says so.
+    const out = clone(FX.tour_state_backstage);
+    out.run.backstage.rerolls = 0;
+    out.run.backstage.again = { left: 0, price: 45 };
+    await openWithRun(out, {});
+    ok(findAct('mod-reroll').disabled && textOf(findAct('mod-reroll')) === T('intermission.rerollNone'), 'no reroll left at the Intermission');
+    endScenario();
+
+    // What each one sends.
+    await openWithRun(FX.tour_state_shop, { signedIn: true });
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act]), JSON.stringify([FX.tour_state_shop.run.shop.stop, 'shop_restock']), 'the restock names the shop');
+      return FX.tour_shop_restock;
+    });
+    click('shop-restock');
+    await idle();
+    const shelf = FX.tour_shop_restock.run.shop;
+    ok(view() === 'shop' && shelf.cards.every((c) => has(rootEl(), cardName(c.no))) && has(rootEl(), T('toolName.' + shelf.tool.tool)), 'the new stock is shown');
+    checkHud(FX.tour_shop_restock.run, 'shop after a restock');
+    endScenario();
+    const dfx = clone(FX.tour_state_draft);
+    dfx.run.wallet.have = 100;
+    await openWithRun(dfx, {});
+    prepare('tour_stop_act', (body) => {
+      eq(JSON.stringify([body.stop, body.act]), JSON.stringify([dfx.run.draft.stop, 'draft_reroll']), 'the reroll names the card offer');
+      return dfx;
+    });
+    click('draft-reroll');
+    await idle();
+    eq(sentTo('tour_stop_act').length, 1, 'one request');
+    endScenario();
+    const bfx = clone(FX.tour_state_backstage);
+    bfx.run.wallet.have = 100;
+    bfx.run.backstage.rerolls = 0;
+    await openWithRun(bfx, {});
+    prepare('tour_mod_reroll', FX.tour_mod_reroll);
+    click('mod-reroll');
+    await idle();
+    eq(sentTo('tour_mod_reroll').length, 1, 'a paid reroll at the Intermission is sent');
   });
 
   await scenario('shop: buy the item and the reroll; take a card out of the deck', async () => {

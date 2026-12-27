@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_in_progress",
     "run": {
-        "run_id": "57DC07A6936C",
+        "run_id": "BC6254FD0AA1",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -366,6 +366,8 @@
             "warmup": 0,
             "charm_pocket": 0,
             "reroll_token": 0,
+            "reroll_deal": 0,
+            "matching_set": 0,
             "trainee": 0,
             "souvenir": 0,
             "scout": 0,
@@ -454,7 +456,7 @@
         "swaps": [],
         "draft": null,
         "room": {
-            "room_id": "9A9BB6ED",
+            "room_id": "15C66FB6",
             "stop": 0,
             "attempt": 0,
             "status": "playing"
@@ -469,7 +471,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798394885,
-        "updated_at": 1798394885
+        "created_at": 1798400055,
+        "updated_at": 1798400055
     }
 }
