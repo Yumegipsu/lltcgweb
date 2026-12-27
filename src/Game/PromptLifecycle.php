@@ -140,6 +140,14 @@ function finishPromptEffects(array $state): array {
             return $state;
         }
     }
+    // Resume Yoshiko PBLS02 look-2 / add-1 for each remaining other Guilty Kiss (#412).
+    if (empty($state['pending_prompt']) && !empty($state['_plspb2_look_repeat'])
+        && function_exists('plSPb2ContinueLookRevealRepeat')) {
+        $state = plSPb2ContinueLookRevealRepeat($state);
+        if (!empty($state['pending_prompt'])) {
+            return $state;
+        }
+    }
     // Resume remaining On Enter abilities interrupted by an earlier prompt (#256).
     if (empty($state['pending_prompt']) && !empty($state['_resume_on_enter_abilities'])
         && function_exists('resumeOnEnterAbilityList')) {

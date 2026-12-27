@@ -636,6 +636,12 @@ function plSPb2ResolveEffect(array $state, string $pid, array $source, array $ab
             break;
         }
 
+        // PL!S-pb2-015 Yoshiko — On Enter: for each other Guilty Kiss, look 2 add 1.
+        case 'look_reveal_per_other_subunit': {
+            $state = plSPb2LookRevealPerOtherSubunit($state, $pid, $source, $ab);
+            break;
+        }
+
         default: {
             $state = addLog($state, ($state['players'][$pid]['name'] ?? 'Player') .
                 " — [$name] effect \"$type\" (pending implementation).");
@@ -1273,6 +1279,77 @@ function plSPb2TakeLiveById(array &$state, string $pid, string $liveId): ?array 
         }
     }
     return null;
+}
+
+/** Other Stage Members matching $subunit, excluding $sourceId. */
+function plSPb2CountOtherStageSubunit(array $p, string $subunit, string $sourceId): int {
+    $n = 0;
+    foreach ($p['stage'] ?? [] as $m) {
+        if (!is_array($m)) {
+            continue;
+        }
+        mergeCardCatalogFields($m);
+        if ($sourceId !== '' && (string)($m['instance_id'] ?? '') === $sourceId) {
+            continue;
+        }
+        if ($subunit !== '' && !cardMatchesSubunit($m, $subunit)) {
+            continue;
+        }
+        $n++;
+    }
+    return $n;
+}
+
+function plSPb2LookRevealPerOtherSubunit(array $state, string $pid, array $source, array $ab): array {
+    $subunit = (string)($ab['subunit'] ?? 'Guilty Kiss');
+    $sourceId = (string)($source['instance_id'] ?? '');
+    $others = plSPb2CountOtherStageSubunit($state['players'][$pid], $subunit, $sourceId);
+    $name = $source['name_en'] ?? $source['name'] ?? 'Member';
+    if ($others <= 0) {
+        return addLog($state, $state['players'][$pid]['name'] .
+            " — [$name] no other $subunit Member on Stage.");
+    }
+    $state['_plspb2_look_repeat'] = [
+        'pid' => $pid,
+        'name' => $name,
+        'look' => max(1, intval($ab['look'] ?? 2)),
+        'pick' => max(1, intval($ab['pick'] ?? 1)),
+        'remaining' => $others,
+    ];
+    return plSPb2ContinueLookRevealRepeat($state);
+}
+
+/** Start the next look-2 / add-1 step, or clear the repeat when none remain. */
+function plSPb2ContinueLookRevealRepeat(array $state): array {
+    if (!empty($state['pending_prompt'])) {
+        return $state;
+    }
+    $repeat = $state['_plspb2_look_repeat'] ?? null;
+    if (!is_array($repeat)) {
+        return $state;
+    }
+    $pid = (string)($repeat['pid'] ?? '');
+    $remaining = intval($repeat['remaining'] ?? 0);
+    if ($pid === '' || !isset($state['players'][$pid]) || $remaining <= 0) {
+        unset($state['_plspb2_look_repeat']);
+        return $state;
+    }
+    $state['_plspb2_look_repeat']['remaining'] = $remaining - 1;
+    $name = (string)($repeat['name'] ?? 'Member');
+    $cfg = [
+        'type' => 'look_reveal_filter',
+        'look' => max(1, intval($repeat['look'] ?? 2)),
+        'pick' => max(1, intval($repeat['pick'] ?? 1)),
+        'optional_pick' => false,
+        'filter' => '',
+    ];
+    $p = &$state['players'][$pid];
+    $state = beginLookRevealPick($state, $pid, $name, $p, $cfg);
+    unset($p);
+    if (empty($state['pending_prompt'])) {
+        return plSPb2ContinueLookRevealRepeat($state);
+    }
+    return $state;
 }
 
 function plSPb2FlushLiveWrRest(array $state): array {
