@@ -1220,6 +1220,15 @@
       "orientation": "portrait"
     },
     {
+      "id": "bday-tomari-2026",
+      "name": "Tomari Birthday Visual 2026",
+      "group": "Liella!",
+      "idol": "Tomari",
+      "src": "assets/sleeves/bday-tomari-2026.webp",
+      "orientation": "portrait",
+      "added_at": "2026-12-27"
+    },
+    {
       "id": "bday-wien-2026",
       "name": "Wien Birthday Visual 2026",
       "group": "Liella!",
