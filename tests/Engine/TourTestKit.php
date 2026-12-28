@@ -22,6 +22,8 @@ trait TourTestKit
 
     protected static function tourBoot(): void
     {
+        // Stage Rules change opening hands, Energy and costs; the suites that are not about them plan none.
+        putenv('TCG_TOUR_RULES=off');
         $root = dirname(__DIR__, 2);
         require_once $root . '/deck_validate.php';
         require_once $root . '/coins.php';

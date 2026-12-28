@@ -652,6 +652,22 @@ async function openWithRun(fx, opts) {
 }
 
 const currentStop = (run) => run.stops.find((s) => s.state === 'current');
+/** The server's Stage Rule table (src/Game/TourStageRule.php), so the numbers shown are the numbers played. */
+const STAGE_RULES = (() => {
+  const src = read('src/Game/TourStageRule.php');
+  const block = (src.match(/const TOUR_STAGE_RULES = \[([\s\S]*?)\n\];/) || [])[1] || '';
+  const out = {};
+  for (const m of block.matchAll(/'([a-z_]+)'\s*=>\s*\[([^\]]*)\]/g)) {
+    out[m[1]] = {};
+    for (const kv of m[2].matchAll(/'([a-z_]+)'\s*=>\s*(\d+)/g)) out[m[1]][kv[1]] = Number(kv[2]);
+  }
+  return out;
+})();
+const stageRule = (id) => Object.assign({ id }, STAGE_RULES[id]);
+const ruleVars = (id) => {
+  const r = STAGE_RULES[id];
+  return { n: r.energy || r.energy_turn || r.draw || r.sale_by || r.big_by || r.yell || r.cards, until: r.sale_until || 0, min: r.big_min || 0 };
+};
 /** The English line of a skill copied from another card. */
 const skillLine = (src, line) => { const c = ALL_CARDS[src]; return c ? (String(c.text || '').split('\n').map((l) => l.trim()).filter(Boolean)[line] || '') : ''; };
 const cardName = (no) => { const c = ALL_CARDS[no]; return (c && (c.name_en || c.name)) || no; };
@@ -698,7 +714,11 @@ function checkMap(run, where, canChoose, tr) {
       ok(el.getAttribute('data-tour-act') === null && el.getAttribute('role') === 'img', at + ' is a picture, not a control');
     }
     eq(el.getAttribute('aria-current'), n.state === 'current' ? 'step' : null, at + ' aria-current');
-    eq(el.getAttribute('aria-label'), tr('map.nodeAria', { venue: tr('venue.' + n.venue), kind: tr('kind.' + n.kind), state: nodeStateText(n, tr) }), at + ' is announced with venue, kind and state');
+    // A Stage Rule on a match node: a star on the node, and the rule's name in what is announced.
+    const ruleName = n.rule ? tr('ruleName.' + n.rule.id) : '';
+    eq(!!el.querySelector('.tour-node-rule'), !!n.rule, at + (n.rule ? ' wears the Stage Rule star' : ' has no Stage Rule star'));
+    eq(el.classList.contains('has-rule'), !!n.rule, at + ' has-rule class');
+    eq(el.getAttribute('aria-label'), tr('map.nodeAria', { venue: tr('venue.' + n.venue), kind: tr('kind.' + n.kind), state: nodeStateText(n, tr) }) + (n.rule ? ' \u00b7 ' + tr('rule.mapMark', { name: ruleName }) : ''), at + ' is announced with venue, kind and state');
     eq(textOf(el.querySelector('.tour-node-name')), tr('venue.' + n.venue), at + ' shows its venue');
     ok(String(el.getAttribute('style')).includes('left:' + ((n.lane + 0.5) / layers[n.index].length * 100).toFixed(2) + '%'), at + ' stands in its lane');
     ok(!!el.querySelector('svg') && !!el.querySelector('path'), at + ' has its drawn icon');
@@ -1522,7 +1542,23 @@ async function run() {
     await advance(1000);
     const pill = $id('tour-match-pill');
     ok(!pill.hidden && has(pill, T('match.pill', { n: 1, total: 7 })), 'the pill names the stop');
+    ok(!pill.querySelector('.tour-pill-rule'), 'a match without a Stage Rule shows none in the pill');
     audit('match pill');
+    // The same match with a Stage Rule: the pill names it and says what it does, and drops it when the room has none.
+    for (const id of Object.keys(STAGE_RULES)) {
+      G.gameState = clone(FX.room_state_sprint);
+      G.gameState.tour.rule = stageRule(id);
+      await advance(1000);
+      const line = pill.querySelector('.tour-pill-rule');
+      ok(!!line && has(line, T('ruleName.' + id)) && has(line, T('ruleDesc.' + id, ruleVars(id))) && !/[{}]/.test(textOf(line)), 'the pill names the Stage Rule ' + id + ' and its effect');
+    }
+    audit('match pill with a Stage Rule');
+    G.gameState = clone(FX.room_state_sprint);
+    G.gameState.tour.rule = { id: 'not_a_rule' };
+    await advance(1000);
+    ok(!pill.querySelector('.tour-pill-rule'), 'a rule this client does not know is not shown');
+    G.gameState = clone(FX.room_state_sprint);
+    await advance(1000);
 
     G.replayMode = true;
     eq(TM().onMatchFinished(finished(FX.room_state_sprint_finished), {}), false, 'a replay is ignored');
@@ -2225,6 +2261,70 @@ async function run() {
     await advance(1000);
     eq(recovers(), 1, 'after six quiet ticks the shell is asked to recover');
     ok($id('overlay-tour-result').shown && has($id('overlay-tour-result'), T('result.encoreLoseTitle')), 'the result card is up');
+  });
+
+  await scenario('Stage Rules: the star on the map, the rule before the stop is chosen and on the stop itself, in every language', async () => {
+    const ids = Object.keys(STAGE_RULES);
+    eq(ids.length, 7, 'the server table has seven rules');
+    ids.forEach((id) => ok(Object.keys(STAGE_RULES[id]).length > 0 && Object.values(ruleVars(id)).every((v) => Number.isFinite(v)) && ruleVars(id).n > 0, id + ' has its numbers'));
+    for (const loc of LOCALES) {
+      const pack = loc === 'en' ? enPack : JSON.parse(read('tour_' + loc + '.json'));
+      const tr = (keyPath, vars) => textIn(pack, keyPath, vars);
+      for (const id of ids) {
+        ok(typeof (pack.ruleName || {})[id] === 'string' && pack.ruleName[id] !== '' && typeof (pack.ruleDesc || {})[id] === 'string', loc + ': ' + id + ' has a name and a description');
+        const said = tr('ruleDesc.' + id, ruleVars(id));
+        ok(said !== '' && !/[{}]/.test(said) && said.includes(String(ruleVars(id).n)), loc + ': ' + id + ' says its number and leaves no blank: ' + said);
+        if (loc !== 'en') ok(said !== T('ruleDesc.' + id, ruleVars(id)), loc + ': ' + id + ' is translated');
+      }
+      ok(tr('rule.label') !== '' && tr('rule.guide') !== '' && tr('rule.mapMark', { name: 'X' }).includes('X'), loc + ': label, guide line and map mark exist');
+    }
+    for (const [k, id] of ids.entries()) {
+      const loc = LOCALES[k % LOCALES.length];
+      const pack = loc === 'en' ? enPack : JSON.parse(read('tour_' + loc + '.json'));
+      const tr = (keyPath, vars) => textIn(pack, keyPath, vars);
+      const fx = clone(FX.tour_state_route);
+      const r = fx.run;
+      const row = r.map.layers[r.route.stop];
+      row[1].rule = stageRule(id);
+      // A match further up the map carries one too: its star shows before the stop can be chosen.
+      const ahead = r.map.layers.flat().find((n) => n.state === 'ahead' && MATCH_KINDS.includes(n.kind) && n.kind !== 'encore');
+      if (ahead) ahead.rule = stageRule(ids[(k + 1) % ids.length]);
+      await openWithRun(fx, { signedIn: true, locale: loc });
+      checkMap(r, loc + ' map with Stage Rule ' + id, true, tr);
+      eq(rootEl().querySelectorAll('.tour-node-rule').length, ahead ? 2 : 1, loc + ' ' + id + ': one star per match with a rule');
+      ok(!rootEl().querySelector('.tour-rule'), loc + ' ' + id + ': no rule text before a stop is looked at');
+      click('node', { 'data-tour-i': 1 });
+      const pv = $id('tour-preview');
+      const line = pv && pv.querySelector('.tour-rule');
+      ok(!!line && has(line, tr('rule.label')) && has(line, tr('ruleName.' + id)) && has(line, tr('ruleDesc.' + id, ruleVars(id))), loc + ' ' + id + ': the preview names the rule and its effect before the stop is chosen');
+      ok(has(pv, tr('stakes.' + row[1].kind)) && has(pv, tr('reward.winPay', { cards: 3, ...row[1].pay })), loc + ' ' + id + ': stakes and pay are still there');
+      audit(loc + ' route choice with Stage Rule ' + id);
+      // Another open node without a rule shows none.
+      const other = row.findIndex((n, i) => i !== 1 && !n.rule);
+      if (other >= 0) {
+        click('node', { 'data-tour-i': other });
+        ok(!$id('tour-preview').querySelector('.tour-rule'), loc + ' ' + id + ': a stop without a rule shows none');
+      }
+      endScenario();
+
+      // The stop the run stands on, before Start.
+      const ready = clone(FX.tour_state_ready);
+      const cur = currentStop(ready.run);
+      cur.rule = stageRule(id);
+      await openWithRun(ready, { signedIn: true, locale: loc });
+      const box = rootEl().querySelector('.tour-stop-detail');
+      const detail = box && box.querySelector('.tour-rule');
+      ok(!!detail && has(detail, tr('ruleName.' + id)) && has(detail, tr('ruleDesc.' + id, ruleVars(id))), loc + ' ' + id + ': the stop names its rule before Start');
+      audit(loc + ' ready stop with Stage Rule ' + id);
+      endScenario();
+    }
+    // A rule id this client does not know: no star, no text, nothing broken.
+    const odd = clone(FX.tour_state_route);
+    odd.run.map.layers[odd.run.route.stop][1].rule = { id: 'not_a_rule' };
+    await openWithRun(odd, { signedIn: true });
+    eq(rootEl().querySelectorAll('.tour-node-rule').length, 0, 'an unknown rule shows no star');
+    click('node', { 'data-tour-i': 1 });
+    ok(!$id('tour-preview').querySelector('.tour-rule') && has($id('tour-preview'), T('stakes.' + odd.run.map.layers[odd.run.route.stop][1].kind)), 'and no rule line, with the rest of the preview intact');
   });
 
   await scenario('map: look at the stops that can be chosen, change, then confirm one', async () => {
