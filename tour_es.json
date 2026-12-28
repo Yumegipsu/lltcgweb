@@ -936,5 +936,28 @@
     "ginko": "Empiezas la Gira con una reliquia aleatoria.",
     "erena": "Empiezan con 2 menos.",
     "leah": "Cuestan 2 más."
+  },
+  "rule": {
+    "label": "Regla de escenario",
+    "guide": "Algunas partidas tienen una Regla de escenario (★ en el mapa). Cambia la partida para ambos jugadores, así que revísala antes de elegir tu ruta.",
+    "mapMark": "Regla de escenario: {name}"
+  },
+  "ruleName": {
+    "full_charge": "Carga completa",
+    "double_time": "Doble tiempo",
+    "fan_rush": "Avalancha de fans",
+    "opening_sale": "Oferta de apertura",
+    "big_stage": "Gran escenario",
+    "loud_crowd": "Público entregado",
+    "full_hands": "Manos llenas"
+  },
+  "ruleDesc": {
+    "full_charge": "Ambos jugadores empiezan con {n} de Energía extra.",
+    "double_time": "Ambos jugadores colocan {n} de Energía cada turno.",
+    "fan_rush": "Ambos jugadores roban {n} cartas cada turno.",
+    "opening_sale": "Los Miembros cuestan {n} menos para ambos jugadores en los turnos 1 a {until} (nunca menos de 1).",
+    "big_stage": "Los Miembros que cuestan {min} o más cuestan {n} menos para ambos jugadores.",
+    "loud_crowd": "Cada Yell revela {n} cartas más, para ambos jugadores.",
+    "full_hands": "Ambos jugadores empiezan con {n} cartas más en la mano."
   }
 }

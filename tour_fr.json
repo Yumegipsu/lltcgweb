@@ -936,5 +936,28 @@
     "ginko": "Commencez la Tournée avec une relique aléatoire.",
     "erena": "Ils commencent avec 2 de moins.",
     "leah": "Ils coûtent 2 de plus."
+  },
+  "rule": {
+    "label": "Règle de scène",
+    "guide": "Certains matchs ont une Règle de scène (★ sur la carte). Elle change le match pour les deux joueurs : vérifiez-la avant de choisir votre route.",
+    "mapMark": "Règle de scène : {name}"
+  },
+  "ruleName": {
+    "full_charge": "Pleine charge",
+    "double_time": "Double tempo",
+    "fan_rush": "Ruée des fans",
+    "opening_sale": "Promo d'ouverture",
+    "big_stage": "Grande scène",
+    "loud_crowd": "Public en feu",
+    "full_hands": "Mains pleines"
+  },
+  "ruleDesc": {
+    "full_charge": "Les deux joueurs commencent avec {n} Énergies supplémentaires.",
+    "double_time": "Les deux joueurs placent {n} Énergies à chaque tour.",
+    "fan_rush": "Les deux joueurs piochent {n} cartes à chaque tour.",
+    "opening_sale": "Les Membres coûtent {n} de moins pour les deux joueurs aux tours 1 à {until} (jamais moins de 1).",
+    "big_stage": "Les Membres qui coûtent {min} ou plus coûtent {n} de moins pour les deux joueurs.",
+    "loud_crowd": "Chaque Yell révèle {n} cartes de plus, pour les deux joueurs.",
+    "full_hands": "Les deux joueurs commencent avec {n} cartes de plus en main."
   }
 }

@@ -936,5 +936,28 @@
     "ginko": "Comece a Turnê com uma relíquia aleatória.",
     "erena": "Eles começam com 2 a menos.",
     "leah": "Eles custam 2 a mais."
+  },
+  "rule": {
+    "label": "Regra de palco",
+    "guide": "Algumas partidas têm uma Regra de palco (★ no mapa). Ela muda a partida para os dois jogadores, então confira antes de escolher sua rota.",
+    "mapMark": "Regra de palco: {name}"
+  },
+  "ruleName": {
+    "full_charge": "Carga total",
+    "double_time": "Tempo dobrado",
+    "fan_rush": "Corrida dos fãs",
+    "opening_sale": "Promoção de abertura",
+    "big_stage": "Grande palco",
+    "loud_crowd": "Plateia animada",
+    "full_hands": "Mãos cheias"
+  },
+  "ruleDesc": {
+    "full_charge": "Os dois jogadores começam com {n} de Energia extra.",
+    "double_time": "Os dois jogadores colocam {n} de Energia a cada turno.",
+    "fan_rush": "Os dois jogadores compram {n} cartas a cada turno.",
+    "opening_sale": "Os Membros custam {n} a menos para os dois jogadores nos turnos 1 a {until} (nunca menos de 1).",
+    "big_stage": "Os Membros que custam {min} ou mais custam {n} a menos para os dois jogadores.",
+    "loud_crowd": "Cada Grito revela {n} cartas a mais, para os dois jogadores.",
+    "full_hands": "Os dois jogadores começam com {n} cartas a mais na mão."
   }
 }

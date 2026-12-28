@@ -936,5 +936,28 @@
     "ginko": "开始巡演时带有一件随机遗物。",
     "erena": "她们开局时少 2 位成员。",
     "leah": "她们的费用 +2。"
+  },
+  "rule": {
+    "label": "舞台规则",
+    "guide": "部分比赛带有舞台规则（地图上的★）。它对双方都有效，选择路线前请先确认。",
+    "mapMark": "舞台规则：{name}"
+  },
+  "ruleName": {
+    "full_charge": "满能开场",
+    "double_time": "双倍节奏",
+    "fan_rush": "粉丝涌入",
+    "opening_sale": "开场特惠",
+    "big_stage": "大舞台",
+    "loud_crowd": "全场欢呼",
+    "full_hands": "满手开局"
+  },
+  "ruleDesc": {
+    "full_charge": "双方开局各多 {n} 张能量。",
+    "double_time": "双方每回合放置 {n} 张能量。",
+    "fan_rush": "双方每回合抽 {n} 张卡。",
+    "opening_sale": "第 1 至 {until} 回合，双方成员的费用减少 {n}（不会低于 1）。",
+    "big_stage": "费用为 {min} 或以上的成员，双方费用减少 {n}。",
+    "loud_crowd": "双方每次 Yell 多翻开 {n} 张卡。",
+    "full_hands": "双方开局手牌各多 {n} 张。"
   }
 }

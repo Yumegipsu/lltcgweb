@@ -19,6 +19,7 @@ require_once __DIR__ . '/src/Game/PromptLifecycle.php';
 require_once __DIR__ . '/src/Game/ZoneMovement.php';
 require_once __DIR__ . '/src/Game/LiveModifiers.php';
 require_once __DIR__ . '/src/Game/SeededRng.php';
+require_once __DIR__ . '/src/Game/TourStageRule.php';
 require_once __DIR__ . '/nijigasaki_effects.php';
 require_once __DIR__ . '/hs_bp6_effects.php';
 require_once __DIR__ . '/hs_pb1_effects.php';
@@ -2657,7 +2658,8 @@ function computeYellRevealCount(array $state, string $pid): int {
     $yellReduction = intval($state['live_modifiers'][$pid]['yell_reveal_reduction'] ?? 0);
     $extraYell = intval($state['live_modifiers'][$pid]['extra_yell_reveal'] ?? 0);
     $n = max(0, $totalBlade - $yellReduction + $extraYell);
-    return $n > 0 ? $n + tourYellBonus($state, $pid) : 0;
+    // Live Tour: the player's deck bonus, and a Stage Rule that holds for both seats.
+    return $n > 0 ? $n + tourYellBonus($state, $pid) + tourRuleYellBonus($state) : 0;
 }
 
 /** Live Tour deck bonus: more Yell cards for the player (p1) on the first turns. Without Blades there is no Yell. */

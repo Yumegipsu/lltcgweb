@@ -565,6 +565,9 @@ function tourRunView(array $run): array {
             if ($row['kind'] === 'elite') {
                 $row['elite'] = ['item' => (string)($ps['elite']['item'] ?? '')];
             }
+            if (isset($ps['rule']) && isset(TOUR_STAGE_RULES[(string)$ps['rule']])) {
+                $row['rule'] = ['id' => (string)$ps['rule']] + TOUR_STAGE_RULES[(string)$ps['rule']];
+            }
             if ($row['kind'] === 'boss') {
                 $row['boss'] = [
                     'stage_card' => (string)($ps['boss']['stage_card'] ?? ''),
@@ -694,6 +697,10 @@ function tourRunView(array $run): array {
                 if ($kind === 'elite') {
                     $n['elite'] = ['item' => (string)($node['elite']['item'] ?? '')];
                 }
+            }
+            // A match's Stage Rule shows on the map as soon as the stop itself does, so a route can be planned around it.
+            if (!$hidden && tourPlanIsMatchKind($kind) && isset($node['rule']) && isset(TOUR_STAGE_RULES[(string)$node['rule']])) {
+                $n['rule'] = ['id' => (string)$node['rule']] + TOUR_STAGE_RULES[(string)$node['rule']];
             }
             $rowOut[] = $n;
         }

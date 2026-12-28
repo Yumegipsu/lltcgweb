@@ -936,5 +936,28 @@
     "ginko": "Start the Tour with a random relic.",
     "erena": "They start with 2 fewer.",
     "leah": "They cost 2 more."
+  },
+  "rule": {
+    "label": "Stage Rule",
+    "guide": "Some matches carry a Stage Rule (★ on the map). It changes the match for both players, so check it before you choose your route.",
+    "mapMark": "Stage Rule: {name}"
+  },
+  "ruleName": {
+    "full_charge": "Full Charge",
+    "double_time": "Double Time",
+    "fan_rush": "Fan Rush",
+    "opening_sale": "Opening Sale",
+    "big_stage": "Big Stage",
+    "loud_crowd": "Loud Crowd",
+    "full_hands": "Full Hands"
+  },
+  "ruleDesc": {
+    "full_charge": "Both players start with {n} extra Energy.",
+    "double_time": "Both players place {n} Energy each turn.",
+    "fan_rush": "Both players draw {n} cards each turn.",
+    "opening_sale": "Members cost {n} less for both players on turns 1 to {until} (never less than 1).",
+    "big_stage": "Members that cost {min} or more cost {n} less for both players.",
+    "loud_crowd": "Every Yell reveals {n} more cards, for both players.",
+    "full_hands": "Both players start with {n} more cards in hand."
   }
 }

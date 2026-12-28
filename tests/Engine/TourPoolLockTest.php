@@ -21,7 +21,14 @@ final class TourPoolLockTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::tourBoot();
+        // The golden plans are the real ones, Stage Rules included.
+        putenv('TCG_TOUR_RULES');
         require_once dirname(__DIR__, 2) . '/src/Game/Tour/TourPoolLock.php';
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        putenv('TCG_TOUR_RULES=off');
     }
 
     public function testLiveCardDataAndGoldenCodesMatchTheLock(): void

@@ -708,3 +708,10 @@ html.tcg-portrait-play #tour-root .tour-shop-buy{font-size:14px}
 .tour-scout-list{margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.5}
 .tour-scout-list li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
 .tour-scout-list li:first-child{border-top:0}
+/* Stage Rule: a twist a match carries for both players */
+.tour-chip--rule{background:rgba(120,200,255,.18);border:1px solid rgba(120,200,255,.6);color:#d6efff}
+.tour-rule{margin:6px 0;line-height:1.45}
+.tour-rule-name{font-weight:800;margin:0 4px 0 2px}
+.tour-node-mark{position:relative}
+.tour-node-rule{position:absolute;left:-7px;top:-8px;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11px;line-height:1;background:#2b7fd6;color:#fff;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none}

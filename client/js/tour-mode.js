@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 17;
+  const PACK_VERSION = 18;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -997,11 +997,32 @@
     return tx(['stakes', kind]);
   }
 
+  /** Name and effect of a match's Stage Rule ({id, numbers...}), in the player's language. */
+  function ruleText(rule) {
+    const id = String((rule && rule.id) || '');
+    const name = id ? tx(['ruleName', id]) : '';
+    if (!name) return null;
+    const vars = {
+      n: rule.energy || rule.energy_turn || rule.draw || rule.sale_by || rule.big_by || rule.yell || rule.cards || 0,
+      until: rule.sale_until || 0,
+      min: rule.big_min || 0,
+    };
+    return { name: name, desc: tx(['ruleDesc', id], vars) };
+  }
+
+  function ruleHtml(rule) {
+    const r = ruleText(rule);
+    if (!r) return '';
+    return '<p class="tour-note tour-rule"><span class="tour-chip tour-chip--rule">\u2605 ' + esc(tx(['rule', 'label'])) + '</span> '
+      + '<strong class="tour-rule-name">' + esc(r.name) + '</strong> <span class="tour-rule-desc">' + esc(r.desc) + '</span></p>';
+  }
+
   function stopDetailHtml(st) {
     const kind = String(st.kind || '');
     let h = '<div class="tour-stop-detail">';
     const stakes = stakesText(st);
     if (stakes) h += '<p class="tour-stakes">' + esc(stakes) + '</p>';
+    h += ruleHtml(st.rule);
     if (kind === 'boss') {
       h += '<p class="tour-note">' + esc(runSpot().indexOf('no_retry') >= 0 ? tx(['stakes', 'bossNoRetry']) : tx(['stakes', 'bossRetry']));
       const lost = Number(st.attempts_lost) || 0;
@@ -1148,8 +1169,12 @@
         } else if (state === 'current') stateText = tx(['map', 'stateCurrent']);
         else if (state === 'open') stateText = tx(['map', 'stateOpen']);
         else if (state === 'off') stateText = tx(['map', 'stateOff']);
-        const label = tx(['map', 'nodeAria'], { venue: name, kind: tx(['kind', kind]) || name, state: stateText });
-        const inner = '<span class="tour-node-mark">' + iconHtml(kind) + badge + '</span>'
+        const nodeRule = ruleText(node.rule);
+        if (nodeRule) cls += ' has-rule';
+        const label = tx(['map', 'nodeAria'], { venue: name, kind: tx(['kind', kind]) || name, state: stateText })
+          + (nodeRule ? ' \u00b7 ' + tx(['rule', 'mapMark'], { name: nodeRule.name }) : '');
+        const inner = '<span class="tour-node-mark">' + iconHtml(kind) + badge
+          + (nodeRule ? '<span class="tour-node-rule" aria-hidden="true">\u2605</span>' : '') + '</span>'
           + '<span class="tour-node-name" aria-hidden="true">' + esc(name) + '</span>';
         const place = ' style="left:' + x.toFixed(2) + '%;top:' + (y - 24) + 'px"';
         if (choosing && state === 'open') {
@@ -1228,6 +1253,7 @@
     if (isMatchKind(kind)) {
       const stakes = stakesText(node);
       if (stakes) body += '<p class="tour-stakes">' + esc(stakes) + '</p>';
+      body += ruleHtml(node.rule);
       body += rewardHtml(kind, node.pay);
       if (node.elite && node.elite.item) body += '<p class="tour-note tour-prize">' + esc(tx(['reward', 'elitePrize'], { name: toolName(node.elite.item) })) + '</p>';
       const tier = String(node.cpu_difficulty || '');
@@ -3084,10 +3110,10 @@
 
   function guideHtml() {
     const say = (kind) => {
-      if (kind === 'boss') return [tx(['guide', 'boss']), tx(['stakes', 'bossEven']), tx(['guide', 'bossLater'])];
-      if (kind === 'elite') return [tx(['stakes', kind]), tx(['guide', 'elite'])];
+      if (kind === 'boss') return [tx(['guide', 'boss']), tx(['stakes', 'bossEven']), tx(['guide', 'bossLater']), tx(['rule', 'guide'])];
+      if (kind === 'elite') return [tx(['stakes', kind]), tx(['guide', 'elite']), tx(['rule', 'guide'])];
       if (kind === 'encore') return [tx(['stakes', kind]), tx(['guide', 'encore'])];
-      if (isMatchKind(kind)) return [tx(['stakes', kind])];
+      if (isMatchKind(kind)) return [tx(['stakes', kind]), tx(['rule', 'guide'])];
       return [{
         shop: tx(['map', 'shopDesc']), rest: tx(['map', 'restDesc']), gacha: tx(['map', 'gachaDesc']),
         workshop: tx(['map', 'workshopDesc']), studio: tx(['map', 'studioDesc']), event: tx(['map', 'eventDesc']),
@@ -4158,6 +4184,8 @@
       const stop = info.stop != null ? Number(info.stop) : (run ? Number(run.stop) || 0 : 0);
       let html = '<span class="tour-pill-main">' + esc(tx(['match', 'pill'], { n: stop + 1, total })) + '</span>';
       if (info.goal_live) html += '<span class="tour-pill-goal">' + esc(tx(['match', 'encoreGoal'], { live: cardName(info.goal_live) })) + '</span>';
+      const pillRule = ruleText(info.rule);
+      if (pillRule) html += '<span class="tour-pill-goal tour-pill-rule">\u2605 ' + esc(pillRule.name) + ': ' + esc(pillRule.desc) + '</span>';
       if (pill.innerHTML !== html) pill.innerHTML = html;
       pill.hidden = false;
       const leave = $('btn-tour-leave');

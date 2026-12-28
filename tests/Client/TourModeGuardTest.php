@@ -39,6 +39,8 @@ final class TourModeGuardTest extends TestCase
         'curseDesc' => ['sore_throat', 'debt', 'stage_nerves', 'short_pay'],
         'spotName' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp', 'early_lives'],
         'spotDesc' => ['cpu_up', 'low_stamina', 'no_retry', 'pricey', 'no_reroll', 'strong_opp', 'early_lives'],
+        'ruleName' => ['full_charge', 'double_time', 'fan_rush', 'opening_sale', 'big_stage', 'loud_crowd', 'full_hands'],
+        'ruleDesc' => ['full_charge', 'double_time', 'fan_rush', 'opening_sale', 'big_stage', 'loud_crowd', 'full_hands'],
         'difficulty' => ['easy', 'normal', 'hard'],
         'deckBonus' => ['muse', 'sunshine', 'nijigasaki', 'liella', 'hasunosora', 'nijigasaki_cheer', 'superstar_cheer'],
         'mod' => ['blade', 'heart', 'discount', 'score', 'easier', 'skill'],
@@ -270,7 +272,7 @@ final class TourModeGuardTest extends TestCase
             $this->assertArrayHasKey($path, $leaves, 'tour-mode.js shows "' . $path . '" but tour_en.json has no such key');
         }
         ksort($families);
-        $this->assertSame(['charmDesc', 'charmL2', 'charmL3', 'charmName', 'charmNote', 'color', 'curseDesc', 'curseName', 'deckBonus', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'idol', 'kind', 'mod', 'relicDesc', 'relicName', 'spotDesc', 'spotName', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
+        $this->assertSame(['charmDesc', 'charmL2', 'charmL3', 'charmName', 'charmNote', 'color', 'curseDesc', 'curseName', 'deckBonus', 'difficulty', 'eventA', 'eventB', 'eventText', 'eventTitle', 'idol', 'kind', 'mod', 'relicDesc', 'relicName', 'ruleDesc', 'ruleName', 'spotDesc', 'spotName', 'stakes', 'tier', 'toolDesc', 'toolName', 'upgradeDesc', 'upgradeEffect', 'upgradeName', 'venue'], array_keys($families), 'key families looked up by a server value');
         $expected = array_keys(self::SERVER_VALUES);
         sort($expected);
         $this->assertSame($expected, array_keys($families), 'SERVER_VALUES lists every family looked up by a server value');

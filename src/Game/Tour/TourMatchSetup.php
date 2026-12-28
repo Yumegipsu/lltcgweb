@@ -449,6 +449,8 @@ function tourBuildRoom(array $run, array $cardsData): array {
     }
 
     $state = tourApplyRoomFields($state, $run, $ps, false, null);
+    // The match's Stage Rule, for both seats: extra Energy or cards, and cost changes on the Members.
+    $state = tourStageRuleRoomSetup($state, isset($ps['rule']) ? (string)$ps['rule'] : null);
     $state = tourCharmRoomSetup($state, $run, $ps, $allCards, $seed);
     $state = tourMetaRoomSetup($state, $run);
     $state['seq']++;

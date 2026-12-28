@@ -3416,7 +3416,9 @@ function doEnergyPhase(array $state, string $pid): array {
         $state = addLog($state, "$name — Energy Phase: no cards left in Energy deck.");
         return $state;
     }
-    [$drawn, $p['energy_deck']] = drawCards($p['energy_deck'], 1);
+    // Live Tour Stage Rule "Double Time": more than one Energy per step, never past the storage limit.
+    $place = min(tourRuleEnergyPerTurn($state), ENERGY_ZONE_MAX - $zoneCount, count($p['energy_deck']));
+    [$drawn, $p['energy_deck']] = drawCards($p['energy_deck'], max(1, $place));
     $anims = [];
     foreach ($drawn as $e) {
         $e['active'] = true;
@@ -3425,7 +3427,7 @@ function doEnergyPhase(array $state, string $pid): array {
             'index' => count($p['energy_zone']) - 1,
         ]);
     }
-    $state = addLog($state, "$name — Energy Phase: placed 1 Energy in storage (" .
+    $state = addLog($state, "$name — Energy Phase: placed " . count($drawn) . " Energy in storage (" .
         count($p['energy_zone']) . '/' . ENERGY_ZONE_MAX . ').', 'action', $anims);
     return $state;
 }
@@ -3433,7 +3435,8 @@ function doEnergyPhase(array $state, string $pid): array {
 function doDrawPhase(array $state, string $pid): array {
     $p = &$state['players'][$pid];
     $name = $p['name'];
-    $drawn = drawMainDeckCards($state, $pid, 1);
+    // Live Tour Stage Rule "Fan Rush": more than one card per draw step.
+    $drawn = drawMainDeckCards($state, $pid, tourRuleDrawPerTurn($state));
     if (!empty($drawn)) {
         $anims = [];
         foreach ($drawn as $c) {
@@ -4833,6 +4836,7 @@ function completeLiveRoundTurnAdvance(array $state, array $meta): array {
 
     $state = clearLiveModifiers($state);
     $state['turn']++;
+    $state = tourStageRuleOnTurn($state);
     $state = addLog($state, '=== Turn ' . $state['turn'] . ' begins ===');
     $state = startTurn($state);
     $state['seq']++;

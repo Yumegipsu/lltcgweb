@@ -259,6 +259,11 @@ function tourPlanBuild(string $seed, array $pool, array $cardsData, ?array $laye
                     }
                     $node['opp'] = tourPlanOpponent($seed, $tag, $pool, $cardMap, $group, null, $upgrades);
                     $node['stage'] = tourPlanStageCards($node['opp']['main'], $cardMap, $caps);
+                    // A Stage Rule changes the match for both seats (its own stream, so nothing else moves).
+                    $rule = tourStageRulePick($seed, $tag, $kind, $map);
+                    if ($rule !== null) {
+                        $node['rule'] = $rule;
+                    }
                 }
                 if ($i < $last) {
                     $node['offer'] = tourPlanOffer($seed, 'offer:' . $tag, $pool, $starterKey, $cardMap, $row['shape'], $row['band'], $offered);
