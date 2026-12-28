@@ -1130,8 +1130,8 @@ async function run() {
     const stopCard = rootEl().querySelector('.tour-stop');
     ok(has(stopCard, T('venue.' + cur.venue)) && has(stopCard, T('route.stop', { n: 1 })) && has(stopCard, T('route.stateCurrent')), 'the card names the venue, the stop and its state');
     // A guest earns no Coins: the reward line names the Tour Medals only.
-    ok(has(rootEl(), T('stakes.sprint')) && has(rootEl(), T('reward.winPayGuest', { medals: cur.pay.medals })) && has(rootEl(), T('reward.lose')), 'stakes and rewards of the current stop');
-    ok(!has(rootEl(), T('reward.winPay', { coins: cur.pay.coins, medals: cur.pay.medals })), 'no Coin amount is promised to a guest');
+    ok(has(rootEl(), T('stakes.sprint')) && has(rootEl(), T('reward.winPayGuest', { cards: 3, medals: cur.pay.medals })) && has(rootEl(), T('reward.lose')), 'stakes and rewards of the current stop');
+    ok(!has(rootEl(), T('reward.winPay', { cards: 3, coins: cur.pay.coins, medals: cur.pay.medals })), 'no Coin amount is promised to a guest');
     ok(has(rootEl(), deckLabel(cur.opp.starter)) && has(rootEl(), T('difficulty.' + cur.cpu_difficulty)), 'opponent deck and difficulty');
     cur.opp.aces.forEach((no) => ok(!!rootEl().querySelector('[data-tour-card="' + no + '"]'), 'card to watch ' + no + ' is shown'));
     ok(cur.stage.length > 0 && has(rootEl(), T('route.bossStage')), 'the opponent\'s starting Stage is announced');
@@ -1233,7 +1233,7 @@ async function run() {
     ok(has(rootEl().querySelector('.tour-stop'), T('route.stateCurrent')), 'the stop to play reads Next stop');
     checkMap(fx.run, 'route ready', true);
     checkHud(fx.run, 'route ready');
-    ok(has(rootEl(), T('reward.winPay', { coins: cur.pay.coins, medals: cur.pay.medals })) && has(rootEl(), T('route.coins', { n: 0 })), 'a signed-in player is told the Coins and Tour Medals of a win');
+    ok(has(rootEl(), T('reward.winPay', { cards: 3, coins: cur.pay.coins, medals: cur.pay.medals })) && has(rootEl(), T('route.coins', { n: 0 })), 'a signed-in player is told the Coins and Tour Medals of a win');
     ok(!findAct('forfeit'), 'no "give up" entry');
     eq(world.toasts.length, 0, 'no message');
     audit('route ready');
@@ -1617,7 +1617,7 @@ async function run() {
     eq(view(), 'route', 'Route');
     ok(has(rootEl(), T('stakes.encore')) && has(rootEl(), T('route.encoreLive')) && !!rootEl().querySelector('[data-tour-card="' + cur.encore.live + '"]'), 'the Encore names its Live');
     ok(!has(rootEl(), T('route.opponent')) && !has(rootEl(), T('route.watchFor')) && !has(rootEl(), T('route.bossStage')), 'no opponent line for the Encore');
-    ok(has(rootEl().querySelector('.tour-stop'), T('venue.encore')) && has(rootEl(), T('reward.winPayGuest', { medals: cur.pay.medals })), 'the Encore card names its venue and its Tour Medals');
+    ok(has(rootEl().querySelector('.tour-stop'), T('venue.encore')) && has(rootEl(), T('reward.winPayGuest', { cards: 3, medals: cur.pay.medals })), 'the Encore card names its venue and its Tour Medals');
     checkMap(ready.run, 'route encore', true);
     audit('route encore');
     prepare('tour_match_start', FX.tour_match_start_encore);
@@ -2254,7 +2254,7 @@ async function run() {
     eq(rootEl().querySelectorAll('.tour-node.is-on').length, 1, 'one node is chosen at a time');
     let pv = $id('tour-preview');
     ok(!!pv && has(pv, T('venue.' + n1.venue)) && has(pv, T('kind.' + n1.kind)) && has(pv, T('stakes.' + n1.kind)), 'the preview names venue, kind and stakes');
-    ok(has(pv, T('reward.winPay', n1.pay)) && has(pv, T('reward.lose')), 'the preview names what a win pays and what a loss costs');
+    ok(has(pv, T('reward.winPay', { cards: 3, ...n1.pay })) && has(pv, T('reward.lose')), 'the preview names what a win pays and what a loss costs');
     ok(has(pv, n1.opp.deck_label) && has(pv, T('difficulty.' + n1.cpu_difficulty)), 'the preview names the opponent deck and the CPU difficulty');
     ok(has(pv, n1.stage_count === 1 ? T('map.oppStageOne') : T('map.oppStage', { n: n1.stage_count })), 'the preview says how many Members the opponent starts with');
     ok(!$id('tour-go').disabled && !has(rootEl(), T('map.hint')), 'Go here is enabled');
@@ -3435,7 +3435,7 @@ async function run() {
       click('node', { 'data-tour-i': 1 });
       const n1 = routeRun.map.layers[routeRun.route.stop][1];
       ok(has(rootEl(), pack.map.choose) && textOf($id('tour-go')) === pack.map.go, loc + ': the route choice is in that language');
-      ok(has($id('tour-preview'), tr('kind.' + n1.kind)) && has($id('tour-preview'), tr('stakes.' + n1.kind)) && has($id('tour-preview'), tr('reward.winPay', n1.pay)), loc + ': the node preview is in that language');
+      ok(has($id('tour-preview'), tr('kind.' + n1.kind)) && has($id('tour-preview'), tr('stakes.' + n1.kind)) && has($id('tour-preview'), tr('reward.winPay', { cards: 3, ...n1.pay })), loc + ': the node preview is in that language');
       checkMap(routeRun, loc + ' route choice', true, tr);
       audit(loc + ' route choice');
 

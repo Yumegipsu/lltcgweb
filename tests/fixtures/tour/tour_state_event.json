@@ -205,13 +205,13 @@
         "bond": [],
         "item_max": 3,
         "wallet": {
-            "have": 240,
+            "have": 270,
             "earned": 300,
-            "spent": 60,
+            "spent": 30,
             "advance": 0
         },
         "bank": {
-            "amount": 240,
+            "amount": 270,
             "granted": 0,
             "balance": null
         },
