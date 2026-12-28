@@ -16829,14 +16829,15 @@ async function refreshRankedOtherMenuHint() {
 }
 
 async function refreshCasualOtherMenuHint() {
-  if (typeof isSignedInAccount === 'function' && !isSignedInAccount()) {
+  // While you wait here, stay here: pointing both waiting players at each other's menu made them swap places.
+  if (A.casualSearching || (typeof isSignedInAccount === 'function' && !isSignedInAccount())) {
     renderQueueOtherMenuHint('casual-queue-other-menu', 0);
     return;
   }
   try {
     const res = await accountGet('ranked_status', { game_mode: rankedGameMode(), include_stats: '1' });
     const total = Number(res?.queue_stats?.queue_total) || 0;
-    if (!el('screen-lobby')?.classList.contains('active')) return;
+    if (A.casualSearching || !el('screen-lobby')?.classList.contains('active')) return;
     renderQueueOtherMenuHint('casual-queue-other-menu', total - (A.rankedSearching ? 1 : 0), 'hub.ranked.title', () => { void openRankedScreen(); });
   } catch (e) { /* keep the last hint */ }
 }
@@ -18098,6 +18099,7 @@ function setCasualSearchingUI(active, waitSeconds) {
   const fl = el('casual-search-float');
   if (fl) fl.hidden = !active;
   if (active) {
+    renderQueueOtherMenuHint('casual-queue-other-menu', 0);
     A.casualWaitSecondsShown = null;
     updateCasualSearchTimerUI(true);
   } else {

@@ -182,7 +182,9 @@ function tcgValidateCasualStartersModeDeck(array $body, ?string $discordId, arra
     if (!in_array($deck, $starterKeys, true)) {
         throw new Exception('Starter decks only mode requires a starter deck');
     }
-    if ($discordId) {
+    // Starter ownership is stored on the main site. The match host only has an old copy, which refused
+    // everyone who got a starter since. The deck menu lists owned starters only, and guests may use any.
+    if ($discordId && !tcgIsMatchHost()) {
         if (!in_array($deck, tcgOwnedStarterKeys($discordId), true)) {
             throw new Exception('You do not own that starter deck');
         }
@@ -629,6 +631,16 @@ function tcgCasualQueueTotal(): int {
     }
 }
 
+/** Players waiting in one Unranked mode right now, ignoring abandoned rows. */
+function tcgCasualQueueWaiting(string $gameMode): int {
+    $stmt = tcgDb()->prepare(
+        'SELECT COUNT(*) FROM tcg_casual_queue
+         WHERE game_mode = ? AND COALESCE(NULLIF(last_seen_at, 0), joined_at) >= CAST(? AS INTEGER)'
+    );
+    $stmt->execute([$gameMode, time() - TCG_CASUAL_QUEUE_MAX_WAIT]);
+    return (int)$stmt->fetchColumn();
+}
+
 function tcgCasualQueuePublicStatsCore(?string $gameMode = null): array {
     require_once __DIR__ . '/game_mode.php';
     $gameMode = ($gameMode !== null && $gameMode !== '')
@@ -639,17 +651,15 @@ function tcgCasualQueuePublicStatsCore(?string $gameMode = null): array {
     if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 15) {
         $cached = json_decode((string)file_get_contents($cacheFile), true);
         if (is_array($cached) && isset($cached['waiting'], $cached['in_game'])) {
-            // Always refresh other-mode waiting — GROUP BY is cheap and avoids stale hints.
+            // Only in_game is worth caching. Queue counts are cheap, and a stale one sends players to an empty queue.
+            $cached['waiting'] = tcgCasualQueueWaiting($gameMode);
             $cached['other_modes_waiting'] = tcgCasualOtherModesWithWaiting($gameMode);
             $cached['game_mode'] = $gameMode;
             return $cached;
         }
     }
 
-    $db = tcgDb();
-    $stmt = $db->prepare('SELECT COUNT(*) FROM tcg_casual_queue WHERE game_mode = ?');
-    $stmt->execute([$gameMode]);
-    $waiting = (int)$stmt->fetchColumn();
+    $waiting = tcgCasualQueueWaiting($gameMode);
     $inGame = tcgCasualCountLivePvpPlayers($gameMode);
     $stats = [
         'waiting' => $waiting,
