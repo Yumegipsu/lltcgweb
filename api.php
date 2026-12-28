@@ -2635,7 +2635,7 @@ function actionSetLiveCards(array $state, string $pid, array $data): array {
         if ($idx === false) continue;
         $c = $p['hand'][$idx];
         if (!isLiveStorageEligible($c)) continue;
-        // Live Tour: on the first map the opponent places no Lives on turn 1 (unless the Spotlight level allows it).
+        // Live Tour: the opponent places no Lives on turn 1 of the first map, or of any map against the Hasunosora deck.
         if ($holdsLives && isLiveTypeCard($c)) continue;
         $want = $preferredSlots[$added] ?? null;
         $slot = -1;
@@ -3519,6 +3519,10 @@ function drawYellCardsForPlayer(array $state, string $pid): array {
     $state = recordYellRevealSnapshot($state, $pid, $yellCards, true);
     // Snapshot actual reveal count so HUD matches cards drawn (#248).
     $state = recordYellBladeDrawn($state, $pid, $drawBlade);
+    $deckBonus = $drawBlade > 0 ? tourYellBonus($state, $pid) : 0;
+    if ($deckBonus > 0) {
+        $state = addLog($state, $state['players'][$pid]['name'] . " — Deck bonus: Yell reveals $deckBonus more card(s).");
+    }
     return [$state, $yellCards, $totalBlade, $drawBlade, $yellReduction];
 }
 

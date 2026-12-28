@@ -45,6 +45,7 @@ require_once __DIR__ . '/TourCharms.php';
 require_once __DIR__ . '/TourCharmRun.php';
 require_once __DIR__ . '/TourMetaRun.php';
 require_once __DIR__ . '/TourReroll.php';
+require_once __DIR__ . '/TourStarter.php';
 
 /** Generation of codes and pool file this server creates. */
 const TOUR_GEN = 1;
@@ -1065,6 +1066,7 @@ function tourRunApplyResult(array &$run, array $result): void {
         } else {
             tourCharmExtendOffer($run, $stop);
             tourMetaExtendOffer($run, $stop);
+            tourStarterExtendOffer($run, $stop);
             $run['stage'] = 'draft';
         }
     } else {
@@ -1680,7 +1682,8 @@ function tourRunBackstageOpen(array &$run): void {
     }
     $run['wallet']['earned'] = intval($run['wallet']['earned'] ?? 0) + TOUR_BACKSTAGE_MEDALS;
     $run['mod_rerolls'] = max(0, intval($run['mod_rerolls'] ?? 0))
-        + (tourRunSpotHas($run, 'no_reroll') ? 0 : 1) + (tourRunHasRelic($run, 'lucky_coin') ? 1 : 0);
+        + (tourRunSpotHas($run, 'no_reroll') ? 0 : 1) + (tourRunHasRelic($run, 'lucky_coin') ? 1 : 0)
+        + tourStarterModRerolls($run);
     $run['stage'] = 'mod';
     $run['mod'] = [
         'leg' => tourRunLeg($run),

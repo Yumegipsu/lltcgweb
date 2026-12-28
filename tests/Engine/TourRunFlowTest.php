@@ -532,7 +532,9 @@ final class TourRunFlowTest extends TestCase
         $this->assertTrue(\tourCardIsMember($map[$draft['offer'][0]]), 'the first offer after stop 0 is a Member');
         $ok = $draft['suggest'][0];
 
-        foreach ([3, -2, 99, 'x', null] as $badPick) {
+        // This deck's bonus is one more card than the plan's three.
+        $this->assertCount(4, $draft['offer']);
+        foreach ([4, -2, 99, 'x', null] as $badPick) {
             $resp = \apiTourDraftPick($cred + ['stop' => 0, 'pick' => $badPick, 'replace_index' => $ok]);
             $this->fail200($resp, 'pick_invalid');
             $this->assertSame('draft', $resp['run']['stage']);
@@ -828,7 +830,12 @@ final class TourRunFlowTest extends TestCase
                 $rests = 0;
                 foreach ($run['path'] as $i => $lane) {
                     $node = $run['plan']['layers'][$i][$lane];
-                    $this->assertSame($node, $run['plan']['stops'][$i], "$label: the row of layer $i is the node taken");
+                    $taken = $run['plan']['stops'][$i];
+                    if (isset($taken['offer_deck'])) { // the deck bonus added a card to this offer
+                        unset($taken['offer_deck']);
+                        array_pop($taken['offer']);
+                    }
+                    $this->assertSame($node, $taken, "$label: the row of layer $i is the node taken");
                     if ($i > 0) {
                         $this->assertContains($lane, $run['plan']['layers'][$i - 1][$run['path'][$i - 1]]['next'], "$label: layer $i was reached along a path");
                     }

@@ -1,10 +1,19 @@
 {
+  "deckBonus": {
+    "hasunosora": "Opponents never play a Live on turn 1, except on map 1 with the Early Lives level.",
+    "sunshine": "Your Yell reveals 1 more card on turns 1 to 3 of every match.",
+    "nijigasaki_cheer": "Your Yell reveals 2 more cards on turns 1 to 3 of every match.",
+    "nijigasaki": "Every card offer after a win has 1 more card.",
+    "superstar_cheer": "The first reroll at a Merch Booth on each map is free.",
+    "muse": "The first Workshop change on each map is half price.",
+    "liella": "You get 1 more reroll at every Intermission."
+  },
   "guide": {
     "title": "Map stops",
     "open": "What do the icons mean?",
     "matches": "Matches",
     "venues": "The same venue can hold different kinds of match: the icon tells you which.",
-    "matchesSub": "Win a match to earn Tour Medals and choose 1 of 3 new cards. Lose and you lose 1 Stamina.",
+    "matchesSub": "Win a match to earn Tour Medals and choose 1 of {cards} new cards. Lose and you lose 1 Stamina.",
     "others": "Other stops",
     "elite": "Winning pays double Tour Medals and gives you an item.",
     "encore": "Found only on the first map.",
@@ -64,6 +73,10 @@
     "how8": "Live Tour is experimental. Cards, skills and Tour Medals stay inside Live Tour. The Coins you earn and the rewards of Live Tour missions reach the main game."
   },
   "setup": {
+    "bonus": "Deck bonus",
+    "bonusHint": "Every deck has its own bonus for the whole Tour. Choose a deck to see it.",
+    "cleared": "Cleared",
+    "clearedTip": "You have cleared a Tour with this deck.",
     "title": "Choose your deck",
     "seedLabel": "Tour code (optional)",
     "seedHint": "Leave this empty for a new Tour. A Tour started from a code gives no Coins and keeps no Tour Medals. A new Tour shows its code when it ends.",
@@ -187,11 +200,11 @@
     "bossNoRetry": "Spotlight: losing this match ends your Tour."
   },
   "reward": {
-    "win": "Win: choose 1 of 3 new cards",
+    "win": "Win: choose 1 of {cards} new cards",
     "winBoss": "Win: your Tour is complete",
     "lose": "Lose: −1 Stamina",
-    "winPay": "Win: {coins} Coins, {medals} Tour Medals and 1 of 3 new cards",
-    "winPayGuest": "Win: {medals} Tour Medals and 1 of 3 new cards",
+    "winPay": "Win: {coins} Coins, {medals} Tour Medals and 1 of {cards} new cards",
+    "winPayGuest": "Win: {medals} Tour Medals and 1 of {cards} new cards",
     "winBossPay": "Win: {coins} Coins, {medals} Tour Medals and your Tour is complete",
     "winBossPayGuest": "Win: {medals} Tour Medals and your Tour is complete",
     "elitePrize": "Winning also gives you an item: {name}"
@@ -386,6 +399,7 @@
     "warmup3": "2 extra cards in the first match of the Tour, 1 in the first match of later maps"
   },
   "meta": {
+    "deckFree": "Free with your deck bonus.",
     "title": "Upgrades",
     "sub": "Spend the Tour Medals you kept on upgrades that last for every Tour.",
     "balance": "Your Tour Medals",

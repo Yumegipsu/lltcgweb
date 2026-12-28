@@ -38,6 +38,11 @@
     if (out.idol != null && typeof I18N.idolLocaleName === 'function') {
       out.idol = I18N.idolLocaleName(String(out.idol), { form: 'full' }) || out.idol;
     }
+    if (out.deck != null && typeof I18N.t === 'function') {
+      const key = 'deck.starters.' + String(out.deck);
+      const name = I18N.t(key);
+      if (name && name !== key) out.deck = name;
+    }
     if (out.group != null && typeof I18N.unitLocaleName === 'function') {
       out.group = I18N.unitLocaleName(String(out.group)) || out.group;
     }

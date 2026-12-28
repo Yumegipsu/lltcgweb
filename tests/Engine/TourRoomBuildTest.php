@@ -135,6 +135,7 @@ final class TourRoomBuildTest extends TestCase
         }
         $this->assertCount(144, array_unique($ids), "$label unique instance ids");
 
+        $yell = $ps['kind'] === 'encore' ? null : (['sunshine' => 1, 'nijigasaki_cheer' => 2][$run['starter']] ?? null);
         $this->assertSame([
             'run_id' => $run['run_id'],
             'stop' => $run['stop'],
@@ -147,6 +148,7 @@ final class TourRoomBuildTest extends TestCase
             'passive_cpu' => $ps['kind'] === 'encore',
             'goal_live' => $ps['kind'] === 'encore' ? $ps['encore']['live'] : null,
             'cpu_holds_lives' => true,
+        ] + ($yell === null ? [] : ['yell_bonus' => ['n' => $yell, 'until' => 3]]) + [
             // What the idol charms read at the end: the Success Lives each side began with, the idols
             // on Stage for each Live won, and the surplus Hearts of those Lives.
             'head' => ['p1' => count($state['players']['p1']['success_lives']), 'p2' => count($state['players']['p2']['success_lives'])],

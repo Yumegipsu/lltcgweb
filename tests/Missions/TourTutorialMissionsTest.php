@@ -93,6 +93,33 @@ final class TourTutorialMissionsTest extends TestCase
         }
     }
 
+    public function testAClearWithEveryStarterDeckIsAMilestone(): void
+    {
+        $this->assertEqualsCanonicalizing(array_column(tcgStarterDecks(), 'id'), array_keys(TCG_TOUR_DECK_MISSIONS));
+        $this->assertSame(TOUR_SEED_STARTERS, array_keys(TCG_TOUR_DECK_MISSIONS));
+        $clear = function (string $starter, int $n): array {
+            $runId = strtoupper(substr(hash('sha256', $this->uid . $starter . $n), 0, 12));
+            $this->assertTrue(tcgTourArchivePut($this->uid, $runId, ['status' => 'cleared', 'starter' => $starter, 'ended_at' => 1000 + $n])['success']);
+            return array_values(array_filter($this->ids(tcgMissionCheckTourTutorial($this->uid)), static fn(string $id): bool => str_starts_with($id, 'ms_tour_deck_')));
+        };
+        // One deck's key is the start of another's: they are counted apart.
+        $this->assertSame(['ms_tour_deck_nijigasaki_cheer'], $clear('nijigasaki_cheer', 1));
+        $this->assertSame(['nijigasaki_cheer'], tcgTourMetaOp(['op' => 'meta_get', 'discord_id' => $this->uid])['decks']);
+        $this->assertSame([], $clear('nijigasaki_cheer', 2));
+        // Its Tours leave the archive (50 are kept), the deck still counts.
+        for ($i = 3; $i <= 54; $i++) {
+            $clear('muse', $i);
+        }
+        $list = array_column(tcgMissionListForUser($this->uid), null, 'id');
+        $this->assertSame([2, 7], [$list['ms_tour_deck_all']['progress'], $list['ms_tour_deck_all']['threshold']]);
+        $this->assertSame('muse', $list['ms_tour_deck_muse']['i18n_vars']['deck']);
+        $n = 60;
+        foreach (['sunshine', 'nijigasaki', 'liella', 'hasunosora'] as $deck) {
+            $this->assertSame(['ms_tour_deck_' . $deck], $clear($deck, $n++));
+        }
+        $this->assertSame(['ms_tour_deck_superstar_cheer', 'ms_tour_deck_all'], $clear('superstar_cheer', $n));
+    }
+
     public function testATourThatWasNotClearedCountsAsPlayed(): void
     {
         tcgTourApplyPayout('ABCDEF012345', $this->uid, 10, 30);
@@ -136,7 +163,7 @@ final class TourTutorialMissionsTest extends TestCase
     {
         $ids = array_column(tcgMissionDefinitions(), 'id');
         $this->assertSame($ids, array_values(array_unique($ids)));
-        $this->assertCount(19, tcgTourTutorialMissionDefinitions());
+        $this->assertCount(27, tcgTourTutorialMissionDefinitions());
         foreach (tcgTourTutorialMissionDefinitions() as $def) {
             foreach ($def['rewards'] as $r) {
                 $this->assertContains($r['type'], ['gems', 'tickets', 'ticket_sr', 'ticket_ur'], $def['id']);

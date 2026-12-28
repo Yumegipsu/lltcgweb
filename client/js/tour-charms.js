@@ -26,6 +26,7 @@
   let acct = { state: 'idle', rows: [] };
   /** The account's permanent upgrade levels ({id: level}), read with the charms. */
   let upLevels = {};
+  let decks = [];
   let acctSeq = 0;
   let newsQueue = [];
   let matchTimer = null;
@@ -172,6 +173,7 @@
       // A server from before charms answers without the list: that reads as "none yet", not as an error.
       if (d && d.success === true && d.meta) rows = Array.isArray(d.meta.charms) ? d.meta.charms : [];
       if (rows) {
+        decks = Array.isArray(d.meta.decks) ? d.meta.decks.map(String) : [];
         upLevels = {};
         (Array.isArray(d.meta.upgrades) ? d.meta.upgrades : []).forEach((u) => { if (u && u.id) upLevels[String(u.id)] = Number(u.level) || 0; });
       }
@@ -181,8 +183,14 @@
     if (env && env.rerender) env.rerender();
   }
 
+  /** True when the account has cleared a Tour with this starter deck. */
+  function deckCleared(key) {
+    return signedIn() && decks.indexOf(String(key)) >= 0;
+  }
+
   function forget() {
     acctSeq++;
+    decks = [];
     acct = { state: 'idle', rows: [] };
   }
 
@@ -621,7 +629,7 @@
   else startMatchWatch();
 
   global.TourCharms = {
-    bind, load, forget, name, iconHtml, pickerHtml, galleryHtml, hudHtml, resultHtml, bondHtml, summaryHtml, notePop, celebrate, celebrating,
+    bind, load, forget, deckCleared, name, iconHtml, pickerHtml, galleryHtml, hudHtml, resultHtml, bondHtml, summaryHtml, notePop, celebrate, celebrating,
     isUnlocked: (id) => unlockedRows().some((r) => String(r.id) === String(id)),
     upgradeLevel: (id) => Number(upLevels[String(id)]) || 0,
     _debug: { get acct() { return acct; }, get queue() { return newsQueue.slice(); }, paintMatch },

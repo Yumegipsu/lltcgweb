@@ -346,6 +346,7 @@ function tourModOptionsAt(array $run, int $index, array $colors): array {
     foreach (tourModKindsFor($card, $have) as $kind) {
         // Birdhouse (charm): workshops charge less.
         $price = (int)(round(tourRunPrice($run, intval(TOUR_WORKSHOP_PRICES[$kind] ?? 0)) * (100 - tourCharmP($run, 'kotori', 'pct')) / 100 / 5) * 5);
+        $price = tourStarterWorkPrice($run, $price);
         if ($kind === 'heart') {
             foreach ($colors as $col) {
                 $out[] = ['type' => 'heart', 'value' => 1, 'color' => (string)$col, 'price' => $price];
@@ -505,6 +506,9 @@ function tourRunWorkshopBuy(array &$run, int $stop, int $index, int $choice): vo
         ];
     }
     $run['visit']['bought'] = $view['bought'] + 1;
+    if (tourStarterIs($run, 'muse')) {
+        tourStarterUse($run, 'deck_work');
+    }
 }
 
 // ── Events ───────────────────────────────────────────

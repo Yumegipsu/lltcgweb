@@ -423,7 +423,7 @@ final class TourMetaTest extends TestCase
             ['id' => 'rehearsal', 'level' => 0, 'max' => 3, 'cost' => 150, 'now' => 0, 'next' => 25],
             ['id' => 'stamina', 'level' => 0, 'max' => 1, 'cost' => 400, 'now' => 0, 'next' => 1],
             ['id' => 'advance', 'level' => 0, 'max' => 3, 'cost' => 100, 'now' => 0, 'next' => 20],
-        ], 'charms' => \tourCharmAccountView([])]], $resp);
+        ], 'charms' => \tourCharmAccountView([]), 'decks' => []]], $resp);
         // Whose Medals: the login's, whatever the body says.
         $this->setMeta($this->uid, 9999);
         $this->assertSame(460, \apiTourMeta(['discord_id' => $this->uid, 'uid' => $this->uid] + $extra)['meta']['balance']);
@@ -508,7 +508,7 @@ final class TourMetaTest extends TestCase
         $this->assertSame(['balance' => 500, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 1])], tcgTourMetaRow($this->uid), 'nothing was bought');
 
         $levels = \tourMetaLevels(['advance' => 1]);
-        $this->assertSame(['success' => true, 'balance' => 500, 'upgrades' => $levels, 'charms' => ['bond' => [], 'use' => [], 'runs' => []]], $this->accountHost($get));
+        $this->assertSame(['success' => true, 'balance' => 500, 'upgrades' => $levels, 'charms' => ['bond' => [], 'use' => [], 'runs' => []], 'decks' => []], $this->accountHost($get));
         $this->assertSame(['success' => true, 'balance' => 350, 'upgrades' => ['rehearsal' => 1] + $levels], $this->accountHost($buy));
         $this->assertSame(['success' => true, 'balance' => 50, 'upgrades' => ['rehearsal' => 2] + $levels], $this->accountHost($buy));
         $this->assertSame(['success' => false, 'code' => 'medals_short', 'balance' => 50, 'upgrades' => ['rehearsal' => 2] + $levels], $this->accountHost($buy));
@@ -518,7 +518,7 @@ final class TourMetaTest extends TestCase
         $this->assertSame(['success' => false, 'code' => 'upgrade_invalid'], $this->accountHost(['op' => 'meta_buy', 'discord_id' => ['x'], 'id' => 'rehearsal']));
         // An account that has no row yet reads as zeros and gets none from being read.
         $fresh = 'test_tourmeta_' . bin2hex(random_bytes(4));
-        $this->assertSame(['success' => true, 'balance' => 0, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0]), 'charms' => ['bond' => [], 'use' => [], 'runs' => []]], $this->accountHost(['op' => 'meta_get', 'discord_id' => $fresh]));
+        $this->assertSame(['success' => true, 'balance' => 0, 'upgrades' => \tourMetaLevels(['rehearsal' => 0, 'stamina' => 0, 'advance' => 0]), 'charms' => ['bond' => [], 'use' => [], 'runs' => []], 'decks' => []], $this->accountHost(['op' => 'meta_get', 'discord_id' => $fresh]));
         $stmt = tcgDb()->prepare('SELECT COUNT(*) FROM tcg_tour_meta WHERE discord_id = ?');
         $stmt->execute([$fresh]);
         $this->assertSame(0, intval($stmt->fetchColumn()));

@@ -201,12 +201,15 @@ final class TourClientFixtureTest extends TestCase
             ON CONFLICT(discord_id) DO UPDATE SET balance = excluded.balance, upgrades = excluded.upgrades')->execute([$uid, $fx['meta']['balance'], '{}']);
         \tcgTourCharmEnsureSchema();
         \tcgDb()->prepare('DELETE FROM tcg_tour_charms WHERE discord_id = ?')->execute([$uid]);
+        // The fixture account has cleared a Tour with one deck.
+        \tcgTourArchivePut($uid, 'FFFFFF000001', ['status' => 'cleared', 'starter' => 'liella', 'ended_at' => 1]);
         try {
             $this->assertMatchesFixture('tour_meta', \apiTourMeta($auth));
             $this->assertMatchesFixture('tour_meta_buy', \apiTourMeta(['buy' => 'stamina'] + $auth));
             $this->assertMatchesFixture('fail_upgrade_maxed', \apiTourMeta(['buy' => 'stamina'] + $auth));
         } finally {
             \tcgDb()->prepare("UPDATE tcg_tour_meta SET balance = 0, upgrades = '{}' WHERE discord_id = ?")->execute([$uid]);
+            \tcgDb()->prepare("DELETE FROM tcg_tour_archive WHERE discord_id = ? AND run_id = 'FFFFFF000001'")->execute([$uid]);
         }
     }
 
@@ -248,7 +251,7 @@ final class TourClientFixtureTest extends TestCase
             } elseif (isset($fx['meta'])) {
                 // A plain read also lists the idol charms; a purchase and a refusal do not.
                 $this->assertSame(['balance', 'upgrades'], array_slice(array_keys($fx['meta']), 0, 2), $name);
-                $this->assertSame([], array_values(array_diff(array_keys($fx['meta']), ['balance', 'upgrades', 'charms'])), $name);
+                $this->assertSame([], array_values(array_diff(array_keys($fx['meta']), ['balance', 'upgrades', 'charms', 'decks'])), $name);
                 if (isset($fx['meta']['charms'])) {
                     $this->assertSame(array_keys(\TOUR_CHARMS), array_column($fx['meta']['charms'], 'id'), $name);
                 }

@@ -226,7 +226,9 @@ function tcgTourMetaOp(array $body): array {
             $entry = tcgTourArchiveGet($discordId, $runId);
             return $entry === null ? ['success' => false, 'code' => 'run_not_found'] : ['success' => true, 'entry' => $entry];
     }
-    return ['success' => true] + tcgTourMetaRow($discordId) + ['charms' => tcgTourCharmData($discordId)];
+    require_once __DIR__ . '/tour_tutorial_missions.php';
+    return ['success' => true] + tcgTourMetaRow($discordId)
+        + ['charms' => tcgTourCharmData($discordId), 'decks' => tcgTourDecksCleared($discordId)];
 }
 
 // ── Idol charms: what an account has earned (TourCharms.php holds the rules) ─────────

@@ -2656,7 +2656,17 @@ function computeYellRevealCount(array $state, string $pid): int {
     $state = initLiveModifiers($state);
     $yellReduction = intval($state['live_modifiers'][$pid]['yell_reveal_reduction'] ?? 0);
     $extraYell = intval($state['live_modifiers'][$pid]['extra_yell_reveal'] ?? 0);
-    return max(0, $totalBlade - $yellReduction + $extraYell);
+    $n = max(0, $totalBlade - $yellReduction + $extraYell);
+    return $n > 0 ? $n + tourYellBonus($state, $pid) : 0;
+}
+
+/** Live Tour deck bonus: more Yell cards for the player (p1) on the first turns. Without Blades there is no Yell. */
+function tourYellBonus(array $state, string $pid): int {
+    $b = $state['tour']['yell_bonus'] ?? null;
+    if ($pid !== 'p1' || !is_array($b) || intval($state['turn'] ?? 1) > intval($b['until'] ?? 0)) {
+        return 0;
+    }
+    return max(0, intval($b['n'] ?? 0));
 }
 
 function liveRequiredHeartCount(array $live): int {

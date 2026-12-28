@@ -1,10 +1,19 @@
 {
+  "deckBonus": {
+    "hasunosora": "Os oponentes nunca jogam um Live no turno 1, exceto no mapa 1 com o nível Lives antecipados.",
+    "sunshine": "Seu Grito revela 1 carta a mais nos turnos 1 a 3 de cada partida.",
+    "nijigasaki_cheer": "Seu Grito revela 2 cartas a mais nos turnos 1 a 3 de cada partida.",
+    "nijigasaki": "Cada oferta de cartas após uma vitória tem 1 carta a mais.",
+    "superstar_cheer": "A primeira nova oferta em um Estande de Produtos de cada mapa é grátis.",
+    "muse": "A primeira mudança da Oficina em cada mapa custa metade do preço.",
+    "liella": "Você ganha mais 1 nova oferta a cada Intervalo."
+  },
   "guide": {
     "title": "Paradas do mapa",
     "open": "O que os ícones significam?",
     "matches": "Partidas",
     "venues": "O mesmo local pode ter tipos diferentes de partida: o ícone mostra qual é.",
-    "matchesSub": "Vença uma partida para ganhar Medalhas da Turnê e escolher 1 de 3 cartas novas. Se perder, você perde 1 de Fôlego.",
+    "matchesSub": "Vença uma partida para ganhar Medalhas da Turnê e escolher 1 de {cards} cartas novas. Se perder, você perde 1 de Fôlego.",
     "others": "Outras paradas",
     "elite": "Ao vencer, você ganha o dobro de Medalhas da Turnê e um item.",
     "encore": "Aparece só no primeiro mapa.",
@@ -64,6 +73,10 @@
     "how8": "A Turnê ao vivo é experimental. Cartas, habilidades e Medalhas da Turnê ficam dentro da Turnê ao vivo. As Moedas que você ganha e as recompensas das missões da Turnê ao vivo chegam ao jogo principal."
   },
   "setup": {
+    "bonus": "Bônus do deck",
+    "bonusHint": "Cada deck tem um bônus próprio durante toda a Turnê. Escolha um deck para ver.",
+    "cleared": "Concluído",
+    "clearedTip": "Você já concluiu uma Turnê com este deck.",
     "title": "Escolha seu deck",
     "seedLabel": "Código da Turnê (opcional)",
     "seedHint": "Deixe vazio para uma nova Turnê. Uma Turnê iniciada com um código não dá Moedas nem guarda Medalhas da Turnê. O código de uma nova Turnê aparece quando ela termina.",
@@ -187,11 +200,11 @@
     "bossNoRetry": "Holofote: perder esta partida encerra sua Turnê."
   },
   "reward": {
-    "win": "Vitória: escolha 1 de 3 cartas novas",
+    "win": "Vitória: escolha 1 de {cards} cartas novas",
     "winBoss": "Vitória: você completa a Turnê",
     "lose": "Derrota: −1 de Fôlego",
-    "winPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e 1 de 3 cartas novas",
-    "winPayGuest": "Vitória: {medals} Medalhas da Turnê e 1 de 3 cartas novas",
+    "winPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e 1 de {cards} cartas novas",
+    "winPayGuest": "Vitória: {medals} Medalhas da Turnê e 1 de {cards} cartas novas",
     "winBossPay": "Vitória: {coins} Moedas, {medals} Medalhas da Turnê e você completa a Turnê",
     "winBossPayGuest": "Vitória: {medals} Medalhas da Turnê e você completa a Turnê",
     "elitePrize": "Ao vencer, você também ganha um item: {name}"
@@ -386,6 +399,7 @@
     "warmup3": "2 cartas a mais na primeira partida da turnê e 1 na primeira dos mapas seguintes"
   },
   "meta": {
+    "deckFree": "Grátis com o bônus do seu deck.",
     "title": "Melhorias",
     "sub": "Gaste as Medalhas da Turnê que você guardou em melhorias que valem para todas as Turnês.",
     "balance": "Suas Medalhas da Turnê",

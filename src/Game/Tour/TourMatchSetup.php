@@ -234,9 +234,14 @@ function tourApplyRoomFields(array $state, array $run, array $ps, bool $passiveC
         'passive_cpu' => $passiveCpu,
         'goal_live' => $goalLive,
         // On the first map the opponent puts only Members in Live storage on turn 1, unless the Spotlight
-        // level allows Lives. Later maps always allow them.
-        'cpu_holds_lives' => tourRunLeg($run) === 0 && !tourRunSpotHas($run, 'early_lives'),
+        // level allows Lives. Later maps allow them, except against the Hasunosora deck (its deck bonus).
+        'cpu_holds_lives' => tourStarterCpuHoldsLives($run),
     ];
+    // Deck bonus: the player's Yell reveals more cards on the first turns (computeYellRevealCount).
+    $yell = tourStarterYell($run, (string)($ps['kind'] ?? ''));
+    if ($yell !== null) {
+        $state['tour']['yell_bonus'] = $yell;
+    }
     $state['rng'] = ['v' => 1, 'seed' => tourMatchSeed($run, $stop, $attempt), 'c' => []];
     // No per-match Coins, missions, Event Points or bundle post: the finish paths skip a room that
     // already carries this flag. A run pays once, when it ends.

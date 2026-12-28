@@ -550,6 +550,7 @@
     [/ — LIVE Phase time expired \(auto lock-in\)\.$/, ' — ライブフェイズ時間切れ（自動確定）。'],
     [/ — Yell retry: drew (\d+) card\(s\) for Blade\.$/, ' — エール再試行：刃分$1枚ドロー。'],
     [/ — Yell retry reduced by (\d+) \(drew 0 of (\d+) Blade\)\.$/, ' — エール再試行：$1減少（刃$2枚中0枚ドロー）。'],
+    [/ — Deck bonus: Yell reveals (\d+) more card\(s\)\.$/, ' — デッキボーナス：エールの公開枚数 +$1。'],
     [/ — Yell reduced by (\d+) \(drew (\d+) of (\d+) Blade\)\.$/, ' — エール：$1減少（刃$3枚中$2枚ドロー）。'],
     [/ — Support LIVE \(Yell\): drew (\d+) card\(s\) for Blade\.$/, ' — サポートライブ（エール）：刃分$1枚ドロー。'],
     [/ — Drew (\d+) card\(s\) from Yell draw icon\(s\)\.$/, ' — エールドローアイコンから$1枚ドロー。'],

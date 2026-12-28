@@ -1,10 +1,19 @@
 {
+  "deckBonus": {
+    "hasunosora": "Les adversaires ne jouent jamais de Live au tour 1, sauf sur la carte 1 avec le niveau Lives précoces.",
+    "sunshine": "Votre Yell révèle 1 carte de plus aux tours 1 à 3 de chaque match.",
+    "nijigasaki_cheer": "Votre Yell révèle 2 cartes de plus aux tours 1 à 3 de chaque match.",
+    "nijigasaki": "Chaque offre de cartes après une victoire contient 1 carte de plus.",
+    "superstar_cheer": "Le premier nouveau tirage à un Stand de merch de chaque carte est gratuit.",
+    "muse": "Le premier changement à l'Atelier sur chaque carte est à moitié prix.",
+    "liella": "Vous recevez 1 nouveau tirage de plus à chaque Entracte."
+  },
   "guide": {
     "title": "Étapes de la carte",
     "open": "Que signifient les icônes ?",
     "matches": "Matchs",
     "venues": "Un même lieu peut accueillir différents types de match : l'icône indique lequel.",
-    "matchesSub": "Gagnez un match pour recevoir des Médailles de Tournée et choisir 1 nouvelle carte sur 3. En cas de défaite, vous perdez 1 Endurance.",
+    "matchesSub": "Gagnez un match pour recevoir des Médailles de Tournée et choisir 1 nouvelle carte sur {cards}. En cas de défaite, vous perdez 1 Endurance.",
     "others": "Autres étapes",
     "elite": "En cas de victoire, vous recevez deux fois plus de Médailles de Tournée et un objet.",
     "encore": "Présent uniquement sur la première carte.",
@@ -64,6 +73,10 @@
     "how8": "La Tournée Live est expérimentale. Les cartes, les compétences et les Médailles de Tournée restent dans la Tournée Live. Les Pièces gagnées et les récompenses des missions de Tournée Live arrivent dans le jeu principal."
   },
   "setup": {
+    "bonus": "Bonus du deck",
+    "bonusHint": "Chaque deck a son propre bonus pendant toute la Tournée. Choisissez un deck pour le voir.",
+    "cleared": "Terminé",
+    "clearedTip": "Vous avez déjà terminé une Tournée avec ce deck.",
     "title": "Choisissez votre deck",
     "seedLabel": "Code de Tournée (facultatif)",
     "seedHint": "Laissez vide pour une nouvelle Tournée. Une Tournée commencée avec un code ne donne pas de Pièces et ne conserve pas de Médailles de Tournée. Le code d'une nouvelle Tournée s'affiche quand elle se termine.",
@@ -187,11 +200,11 @@
     "bossNoRetry": "Projecteur : perdre ce match met fin à votre Tournée."
   },
   "reward": {
-    "win": "Victoire : choisissez 1 nouvelle carte parmi 3",
+    "win": "Victoire : choisissez 1 nouvelle carte parmi {cards}",
     "winBoss": "Victoire : votre Tournée est réussie",
     "lose": "Défaite : −1 Endurance",
-    "winPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et 1 nouvelle carte parmi 3",
-    "winPayGuest": "Victoire : {medals} Médailles de Tournée et 1 nouvelle carte parmi 3",
+    "winPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et 1 nouvelle carte parmi {cards}",
+    "winPayGuest": "Victoire : {medals} Médailles de Tournée et 1 nouvelle carte parmi {cards}",
     "winBossPay": "Victoire : {coins} Pièces, {medals} Médailles de Tournée et votre Tournée est réussie",
     "winBossPayGuest": "Victoire : {medals} Médailles de Tournée et votre Tournée est réussie",
     "elitePrize": "En cas de victoire, vous recevez aussi un objet : {name}"
@@ -386,6 +399,7 @@
     "warmup3": "2 cartes de plus au premier match de la tournée, 1 au premier match des cartes suivantes"
   },
   "meta": {
+    "deckFree": "Gratuit avec le bonus de votre deck.",
     "title": "Améliorations",
     "sub": "Dépensez les Médailles de Tournée conservées en améliorations valables pour toutes vos Tournées.",
     "balance": "Vos Médailles de Tournée",

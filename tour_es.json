@@ -1,10 +1,19 @@
 {
+  "deckBonus": {
+    "hasunosora": "Los rivales nunca juegan un Live en el turno 1, salvo en el mapa 1 con el nivel Lives tempranos.",
+    "sunshine": "Tu Yell revela 1 carta más en los turnos 1 a 3 de cada partida.",
+    "nijigasaki_cheer": "Tu Yell revela 2 cartas más en los turnos 1 a 3 de cada partida.",
+    "nijigasaki": "Cada oferta de cartas tras una victoria tiene 1 carta más.",
+    "superstar_cheer": "La primera nueva oferta en un Puesto de merch de cada mapa es gratis.",
+    "muse": "El primer cambio del Taller en cada mapa cuesta la mitad.",
+    "liella": "Recibes 1 nueva oferta más en cada Intermedio."
+  },
   "guide": {
     "title": "Paradas del mapa",
     "open": "¿Qué significan los iconos?",
     "matches": "Partidas",
     "venues": "Un mismo lugar puede tener distintos tipos de partida: el icono te dice cuál es.",
-    "matchesSub": "Gana una partida para conseguir Medallas de Gira y elegir 1 de 3 cartas nuevas. Si pierdes, pierdes 1 de Aguante.",
+    "matchesSub": "Gana una partida para conseguir Medallas de Gira y elegir 1 de {cards} cartas nuevas. Si pierdes, pierdes 1 de Aguante.",
     "others": "Otras paradas",
     "elite": "Si ganas, recibes el doble de Medallas de Gira y un objeto.",
     "encore": "Solo aparece en el primer mapa.",
@@ -64,6 +73,10 @@
     "how8": "La Gira en vivo es experimental. Las cartas, las habilidades y las Medallas de Gira se quedan dentro de la Gira en vivo. Las monedas que consigas y las recompensas de las misiones de la Gira en vivo sí llegan al juego principal."
   },
   "setup": {
+    "bonus": "Ventaja del mazo",
+    "bonusHint": "Cada mazo tiene su propia ventaja durante toda la Gira. Elige un mazo para verla.",
+    "cleared": "Superado",
+    "clearedTip": "Ya has superado una Gira con este mazo.",
     "title": "Elige tu mazo",
     "seedLabel": "Código de Gira (opcional)",
     "seedHint": "Déjalo vacío para una Gira nueva. Una Gira empezada con un código no da Monedas ni conserva Medallas de Gira. El código de una Gira nueva se muestra cuando termina.",
@@ -187,11 +200,11 @@
     "bossNoRetry": "Foco: perder esta partida termina tu Gira."
   },
   "reward": {
-    "win": "Si ganas: elige 1 de 3 cartas nuevas",
+    "win": "Si ganas: elige 1 de {cards} cartas nuevas",
     "winBoss": "Si ganas: completas tu Gira",
     "lose": "Si pierdes: −1 de Aguante",
-    "winPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y 1 de 3 cartas nuevas",
-    "winPayGuest": "Si ganas: {medals} Medallas de Gira y 1 de 3 cartas nuevas",
+    "winPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y 1 de {cards} cartas nuevas",
+    "winPayGuest": "Si ganas: {medals} Medallas de Gira y 1 de {cards} cartas nuevas",
     "winBossPay": "Si ganas: {coins} monedas, {medals} Medallas de Gira y completas tu Gira",
     "winBossPayGuest": "Si ganas: {medals} Medallas de Gira y completas tu Gira",
     "elitePrize": "Si ganas, también recibes un objeto: {name}"
@@ -386,6 +399,7 @@
     "warmup3": "2 cartas más en la primera partida de la gira y 1 en la primera de los mapas siguientes"
   },
   "meta": {
+    "deckFree": "Gratis con la ventaja de tu mazo.",
     "title": "Mejoras",
     "sub": "Gasta las Medallas de Gira que guardaste en mejoras que duran todas las Giras.",
     "balance": "Tus Medallas de Gira",

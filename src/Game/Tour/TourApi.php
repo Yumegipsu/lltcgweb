@@ -685,6 +685,10 @@ function apiTourMeta(array $body): array {
             if (is_array($res['charms'] ?? null)) {
                 $out['meta']['charms'] = tourCharmAccountView($res['charms']);
             }
+            // The starter decks this account has cleared a Tour with.
+            if (is_array($res['decks'] ?? null)) {
+                $out['meta']['decks'] = array_values(array_filter($res['decks'], 'is_string'));
+            }
         }
         return $out;
     }, $body);

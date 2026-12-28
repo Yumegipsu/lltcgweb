@@ -163,6 +163,7 @@ final class TourStopsTest extends TestCase
     {
         [$cred] = $this->runOn(['workshop', 'boss'], static function (array &$run): void {
             $run['wallet']['earned'] = 200;
+            $run['meta_st']['deck_work'] = 0; // the deck bonus (a cheaper first change) is used up
         });
         $view = \apiTourState($cred)['run'];
         $w = $view['workshop'];

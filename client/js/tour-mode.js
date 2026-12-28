@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const PACK_VERSION = 16;
+  const PACK_VERSION = 17;
   const POINTER_KEY = 'lltcg_tour_v1';
   /** Finished runs this device has left while their Coins were still on the way. */
   const OWED_KEY = 'lltcg_tour_owed_v1';
@@ -901,6 +901,8 @@
       + '<span class="tour-label" aria-hidden="true">' + esc(tx(['route', 'medals'])) + '</span>' + medalHtml(have) + '</span>'
       + (withCoins && earnsCoins() ? '<span class="tour-coins">' + esc(tx(['route', 'coins'], { n: coins })) + '</span>' : '')
       + '</div>';
+    const deckBonus = run.starter ? tx(['deckBonus', String(run.starter)]) : '';
+    if (deckBonus) h += '<p class="tour-note tour-deckbonus-line"><span class="tour-label">' + esc(tx(['setup', 'bonus'])) + '</span> ' + esc(deckBonus) + '</p>';
     const perks = Array.isArray(run.perks) ? run.perks.filter(Boolean) : [];
     if (perks.length) {
       h += '<div class="tour-perks"><span class="tour-label">' + esc(tx(['route', 'perks'])) + '</span>'
@@ -931,6 +933,11 @@
       h += tipRowHtml(tx(['sets', 'label']), 'tour-setchip' + (tier > 0 ? ' is-on' : ''), [{ text, tip: tx(['sets', 'tip'], vars) }]);
     }
     return h;
+  }
+
+  /** Cards in the offer after a won match: three, one more with the Nijigasaki deck's bonus. */
+  function offerCards() {
+    return run && run.starter === 'nijigasaki' ? 4 : 3;
   }
 
   function runRelics() {
@@ -965,9 +972,9 @@
     const coins = pay ? Number(pay.coins) || 0 : 0;
     const medals = pay ? Number(pay.medals) || 0 : 0;
     let win;
-    if (coins <= 0 && medals <= 0) win = boss ? tx(['reward', 'winBoss']) : tx(['reward', 'win']);
-    else if (earnsCoins() && coins > 0) win = boss ? tx(['reward', 'winBossPay'], { coins, medals }) : tx(['reward', 'winPay'], { coins, medals });
-    else win = boss ? tx(['reward', 'winBossPayGuest'], { medals }) : tx(['reward', 'winPayGuest'], { medals });
+    if (coins <= 0 && medals <= 0) win = boss ? tx(['reward', 'winBoss']) : tx(['reward', 'win'], { cards: offerCards() });
+    else if (earnsCoins() && coins > 0) win = boss ? tx(['reward', 'winBossPay'], { coins, medals }) : tx(['reward', 'winPay'], { coins, medals, cards: offerCards() });
+    else win = boss ? tx(['reward', 'winBossPayGuest'], { medals }) : tx(['reward', 'winPayGuest'], { medals, cards: offerCards() });
     return '<ul class="tour-rewards">'
       + '<li class="is-win">' + esc(win) + '</li>'
       + '<li class="is-lose">' + esc(tx(['reward', 'lose'])) + '</li>'
@@ -1326,6 +1333,7 @@
         + ' data-tour-act="starter" data-tour-key="' + esc(key) + '">'
         + faceHtml(cover)
         + '<span class="tour-starter-name">' + esc(deckName(key)) + '</span>'
+        + (charms()?.deckCleared(key) ? '<span class="tour-chip tour-starter-done" title="' + esc(tx(['setup', 'clearedTip'])) + '">' + esc(tx(['setup', 'cleared'])) + '</span>' : '')
         + '</button>';
     });
     return '<div class="tour-view tour-view--setup">'
@@ -1335,6 +1343,8 @@
           + '<button type="button" class="tour-link" data-tour-act="cards-retry">' + esc(tx(['common', 'retry'])) + '</button></p>'
         : '')
       + '<div class="tour-starters" role="radiogroup" aria-label="' + esc(tx(['setup', 'title'])) + '">' + tiles + '</div>'
+      + '<section class="tour-card tour-deckbonus"><h3 class="tour-h3">' + esc(tx(['setup', 'bonus'])) + '</h3>'
+      + '<p class="tour-note" id="tour-deck-bonus" role="status" aria-live="polite"></p></section>'
       + '<div class="tour-field">'
       + '<label class="tour-label" for="tour-seed-input">' + esc(tx(['setup', 'seedLabel'])) + '</label>'
       + '<input id="tour-seed-input" class="tour-seed-input" type="text" inputmode="text" autocapitalize="characters"'
@@ -1383,6 +1393,8 @@
       const firstFree = Array.prototype.find.call(root.querySelectorAll('.tour-starter'), (b) => !b.disabled);
       if (firstFree) firstFree.setAttribute('tabindex', '0');
     }
+    const bonus = $('tour-deck-bonus');
+    if (bonus) bonus.textContent = setupUi.starter ? tx(['deckBonus', String(setupUi.starter)]) : tx(['setup', 'bonusHint']);
     const spot = setupSpot();
     root.querySelectorAll('.tour-spot-opt').forEach((btn) => {
       const on = spot.indexOf(btn.getAttribute('data-tour-key')) >= 0;
@@ -1854,6 +1866,7 @@
 
   /** Why a reroll costs nothing right now ('' when it is paid for, or free by a charm). */
   function rerollFreeText(terms) {
+    if (terms.deck) return tx(['meta', 'deckFree']);
     if (terms.look) return tx(['meta', 'lookFree']);
     return terms.token ? tx(['meta', 'tokenFree']) : '';
   }
@@ -3081,7 +3094,7 @@
       }[kind]];
     };
     return GUIDE_KINDS.map(([head, kinds]) => '<h4 class="tour-h4">' + esc(head === 'matches' ? tx(['guide', 'matches']) : tx(['guide', 'others'])) + '</h4>'
-      + (head === 'matches' ? '<p class="tour-note">' + esc(tx(['guide', 'matchesSub'])) + ' ' + esc(tx(['guide', 'venues'])) + '</p>' : '')
+      + (head === 'matches' ? '<p class="tour-note">' + esc(tx(['guide', 'matchesSub'], { cards: offerCards() })) + ' ' + esc(tx(['guide', 'venues'])) + '</p>' : '')
       + '<ul class="tour-guide">' + kinds.map((kind) => {
         const name = tx(['kind', kind]);
         const names = (GUIDE_VENUES[kind] || [kind]).map((v) => tx(['venue', v]));

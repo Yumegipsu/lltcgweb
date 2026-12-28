@@ -7,6 +7,8 @@
  * free by Second Look (run upgrade: the first reroll at every stop), free by a Reroll Token
  * (permanent upgrade), else paid in Tour Medals less Reroll Discount (permanent upgrade).
  *
+ * Before all of these, the Superstar!! cheer deck restocks its first Merch Booth on each map for free.
+ *
  *   meta_st{look: the stop Second Look was last used at,
  *           draws: [stop, rerolls of its card offer, copy identities of the cards turned down]}
  *   shop{rolls: how often this shop was restocked, seen: copy identities of the cards turned down}
@@ -61,7 +63,9 @@ function tourRerollPay(array &$run, array $terms): void {
         throw new TourFail('item_invalid');
     }
     tourRunPay($run, $terms['price']);
-    if (!empty($terms['look'])) {
+    if (!empty($terms['deck'])) {
+        tourStarterUse($run, 'deck_shop');
+    } elseif (!empty($terms['look'])) {
         if (!is_array($run['meta_st'] ?? null)) {
             $run['meta_st'] = [];
         }
@@ -82,7 +86,11 @@ function tourShopRestockTerms(array $run): array {
     }
     // Sketch Board (charm): rerolls cost less in a shop.
     $price = tourRerollPrice($run, TOUR_REROLL['shop']['price'], tourCharmP($run, 'rina', 'pct'));
-    return tourRerollTerms($run, $price, $open > 0 ? TOUR_REROLL['shop']['max'] - intval($run['shop']['rolls'] ?? 0) : 0);
+    $left = $open > 0 ? TOUR_REROLL['shop']['max'] - intval($run['shop']['rolls'] ?? 0) : 0;
+    if ($price > 0 && $left > 0 && tourStarterIs($run, 'superstar_cheer') && tourStarterUnused($run, 'deck_shop')) {
+        return ['left' => $left, 'price' => 0, 'deck' => true];
+    }
+    return tourRerollTerms($run, $price, $left);
 }
 
 /**

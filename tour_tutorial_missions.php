@@ -67,6 +67,13 @@ function tcgTourTutorialMissionDefinitions(): array {
     foreach ([[1, [$gems(500), $tickets(5)]], [3, [$gems(500), $tickets(5)]], [10, [$gems(1000), $tickets(10)]], [25, [$gems(2000), $sr]], [50, [$gems(3000), $ur]]] as $i => [$n, $rewards]) {
         $add('ms_tour_clear_' . $n, 'tour_cleared', $n, 71 + $i, $n === 1 ? 'tourClear1' : 'tourClear', $rewards);
     }
+    // One per starter deck, and one for all of them (kept once reached, see tcgTourDecksCleared).
+    $decks = array_keys(TCG_TOUR_DECK_MISSIONS);
+    foreach ($decks as $i => $deck) {
+        $add('ms_tour_deck_' . $deck, 'tour_deck:' . $deck, 1, 100 + $i, 'tourDeck', [$gems(300), $tickets(3)]);
+        $defs[count($defs) - 1]['i18n_vars']['deck'] = $deck;
+    }
+    $add('ms_tour_deck_all', 'tour_decks', count($decks), 100 + count($decks), 'tourDeckAll', [$gems(3000), $ur]);
     foreach ([[1, [$gems(200)]], [10, [$gems(500), $tickets(5)]], [30, [$gems(1000), $tickets(10)]]] as $i => [$n, $rewards]) {
         $add('ms_tour_charm_' . $n, 'tour_charms', $n, 80 + $i, $n === 1 ? 'tourCharm1' : 'tourCharm', $rewards);
     }
@@ -90,6 +97,27 @@ function tcgTourMissionValue(string $sql, string $discordId) {
     }
 }
 
+/** The starter decks a Live Tour can begin with, in the order of the deck screen. */
+const TCG_TOUR_DECK_MISSIONS = ['muse' => 1, 'sunshine' => 1, 'nijigasaki' => 1, 'liella' => 1, 'hasunosora' => 1, 'nijigasaki_cheer' => 1, 'superstar_cheer' => 1];
+
+/**
+ * The starter decks an account has cleared a Tour with. Only the newest completed Tours are kept, so
+ * a deck whose milestone was reached before still counts after its Tour has left the archive.
+ *
+ * @return list<string>
+ */
+function tcgTourDecksCleared(string $discordId): array {
+    $have = [];
+    foreach (array_keys(TCG_TOUR_DECK_MISSIONS) as $deck) {
+        // The archive is written by json_encode: one "starter" per entry, without spaces.
+        if (tcgTourMissionValue("SELECT 1 FROM tcg_tour_archive WHERE discord_id = ? AND instr(data, '\"starter\":\"" . $deck . "\"') > 0 LIMIT 1", $discordId) !== null
+            || tcgTourMissionValue("SELECT 1 FROM tcg_mission_progress WHERE discord_id = ? AND mission_id = 'ms_tour_deck_" . $deck . "' AND completed_at > 0 LIMIT 1", $discordId) !== null) {
+            $have[] = $deck;
+        }
+    }
+    return $have;
+}
+
 /** Every count the milestones track, for one account: track => n. */
 function tcgTourTutorialCounts(string $discordId): array {
     $done = [];
@@ -111,6 +139,11 @@ function tcgTourTutorialCounts(string $discordId): array {
     $counts['tour_charms'] = count(array_filter(array_keys(TOUR_CHARMS), static fn($id): bool => tourCharmUnlocked($charms, (string)$id)));
     $counts['tour_upgrades'] = array_sum(tourMetaLevels(json_decode((string)tcgTourMissionValue('SELECT upgrades FROM tcg_tour_meta WHERE discord_id = ?', $discordId), true)));
     $counts['tour_cleared'] = intval(tcgTourMissionValue('SELECT COUNT(*) FROM tcg_tour_archive WHERE discord_id = ?', $discordId));
+    $decks = tcgTourDecksCleared($discordId);
+    foreach (array_keys(TCG_TOUR_DECK_MISSIONS) as $deck) {
+        $counts['tour_deck:' . $deck] = in_array($deck, $decks, true) ? 1 : 0;
+    }
+    $counts['tour_decks'] = count($decks);
     $played = $counts['tour_cleared'] > 0 || $charms['runs']
         || tcgTourMissionValue("SELECT 1 FROM tcg_coin_grants WHERE discord_id = ? AND room_id LIKE 'TOUR%' LIMIT 1", $discordId) !== null;
     $counts['tour_played'] = $played ? 1 : 0;

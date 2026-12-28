@@ -102,6 +102,7 @@ final class TourRelicsTest extends TestCase
         [$cred] = $this->runOn(['gacha', 'shop', 'workshop', 'boss'], static function (array &$r): void {
             $r['relics'] = ['backstage_pass'];
             $r['wallet']['earned'] = 500;
+            $r['meta_st']['deck_work'] = 0; // the deck bonus (a cheaper first Workshop change) is used up
         });
         $this->tourFreshIp();
         $rolled = \apiTourStopAct($cred + ['stop' => 0, 'act' => 'gacha_roll'])['run'];
