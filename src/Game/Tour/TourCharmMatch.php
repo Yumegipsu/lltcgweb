@@ -293,9 +293,11 @@ function tourCharmRoomSetup(array $state, array $run, array $ps, array $allCards
                     if (count($p['success_lives']) >= 2) {
                         continue;
                     }
+                    // The deck is already shuffled, so the Live nearest the bottom is a random one
+                    // (not the lowest score: an upgraded low-score Live must stay worth having).
                     $pick = null;
                     foreach ($p['main_deck'] as $i => $card) {
-                        if (is_array($card) && !isMemberCard($card) && ($pick === null || intval($card['score'] ?? 0) < intval($p['main_deck'][$pick]['score'] ?? 0))) {
+                        if (is_array($card) && !isMemberCard($card)) {
                             $pick = $i;
                         }
                     }

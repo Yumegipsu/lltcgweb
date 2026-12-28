@@ -42,7 +42,9 @@ final class TourReviewLostRoomTest extends TestCase
 
     private function sortedCards(array $room, string $pid): array
     {
-        $all = array_merge($this->tourNos($room['players'][$pid]['hand']), $this->tourNos($room['players'][$pid]['main_deck']));
+        $all = array_merge($this->tourNos($room['players'][$pid]['hand']), $this->tourNos($room['players'][$pid]['main_deck']),
+            // the Live set aside as a Success Live is a random pick, so it differs between the two rooms
+            $this->tourNos($room['players'][$pid]['success_lives']));
         sort($all);
         return $all;
     }

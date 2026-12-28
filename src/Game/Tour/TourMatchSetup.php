@@ -82,15 +82,17 @@ function tourCatalogCard(array $cardMap, string $cardNo): ?array {
 }
 
 /**
- * Take $count Live cards out of a deck list to start the match as Success Lives: lowest printed
- * score first, ties by position in the list. The list keeps its order.
+ * Take $count Live cards out of a deck list to start the match as Success Lives. With a seed the
+ * pick is random (stream $stream), so any Live of the deck can be the one set aside and an upgrade
+ * on a low-score Live is not wasted; without one it is lowest printed score first, ties by position.
+ * The list keeps its order.
  *
  * @param array $list        card_no list, changed in place
  * @param array $keepIndexes positions to pass over while other Lives are available (the newest
  *                           drafted card, so it stays in the deck)
  * @return array<int,string> the card_no taken, in the order they were chosen
  */
-function tourBankSuccessLives(array &$list, int $count, array $cardMap, array $keepIndexes = []): array {
+function tourBankSuccessLives(array &$list, int $count, array $cardMap, array $keepIndexes = [], ?string $seed = null, string $stream = 'bank'): array {
     $list = array_values($list);
     if ($count <= 0) {
         return [];
@@ -103,7 +105,14 @@ function tourBankSuccessLives(array &$list, int $count, array $cardMap, array $k
             $cands[] = [isset($keep[$i]) ? 1 : 0, intval($card['score'] ?? 0), $i];
         }
     }
-    usort($cands, static fn(array $a, array $b): int => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
+    if ($seed !== null) {
+        // Random order among the Lives; the ones to keep still go last.
+        $c = 0;
+        tcgRngShuffle($cands, $seed, $stream, $c);
+        usort($cands, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
+    } else {
+        usort($cands, static fn(array $a, array $b): int => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
+    }
     $taken = [];
     $drop = [];
     foreach (array_slice($cands, 0, $count) as [, , $i]) {
@@ -301,8 +310,8 @@ function tourBuildRoom(array $run, array $cardsData): array {
     }
 
     $banked = [
-        'p1' => tourBankSuccessLives($p1Main, intval($ps['head']['p1'] ?? 0), $cardMap, $keep),
-        'p2' => tourBankSuccessLives($p2Main, intval($ps['head']['p2'] ?? 0), $cardMap),
+        'p1' => tourBankSuccessLives($p1Main, intval($ps['head']['p1'] ?? 0), $cardMap, $keep, $seed, 'bank:p1'),
+        'p2' => tourBankSuccessLives($p2Main, intval($ps['head']['p2'] ?? 0), $cardMap, [], $seed, 'bank:p2'),
     ];
 
     // Items set against this opponent: Late Arrival keeps its last starting Member in the deck.

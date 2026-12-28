@@ -220,7 +220,7 @@ final class TourRoomBuildTest extends TestCase
                     $this->assertSame($this->sorted($ps['opp']['main']), $this->sorted($this->tourNos($m2)), $label);
                     $this->assertSame($this->sorted($ps['opp']['energy']), $this->sorted($this->tourNos($e2)), $label);
 
-                    // Banked Success Lives: the lowest-scoring Lives of each seat's own list.
+                    // Banked Success Lives: Lives of each seat's own list, picked at random per match.
                     foreach ([['p1', $run['deck']['main'], $p1], ['p2', $ps['opp']['main'], $p2]] as [$pid, $list, $seat]) {
                         $scores = [];
                         foreach ($list as $no) {
@@ -234,7 +234,12 @@ final class TourRoomBuildTest extends TestCase
                             $this->assertTrue($this->isLive($card['card_no']), "$label $pid banks only Lives");
                         }
                         sort($banked);
-                        $this->assertSame(array_slice($scores, 0, count($banked)), $banked, "$label $pid lowest scores first");
+                        if ($banked) {
+                            self::$bankSeen++;
+                            if ($banked !== array_slice($scores, 0, count($banked))) {
+                                self::$bankNotLowest++;
+                            }
+                        }
                     }
 
                     // The Members the node names stand on the opponent's Stage, on their slots, active,
@@ -443,6 +448,65 @@ final class TourRoomBuildTest extends TestCase
         }
     }
 
+    private static int $bankSeen = 0;
+    private static int $bankNotLowest = 0;
+
+    /**
+     * The Lives a seat starts with as Success Lives are a seeded random pick, not the lowest scores:
+     * otherwise an upgrade on a low-score Live is wasted, because that Live never reaches the deck.
+     */
+    public function testBankedSuccessLivesAreARandomPick(): void
+    {
+        $notLowest = 0;
+        $seen = 0;
+        $different = 0;
+        foreach (TOUR_SEED_STARTERS as $s => $starter) {
+            for ($i = 0; $i < 8; $i++) {
+                $run = $this->runDoc($starter, 7100 + $s * 53 + $i, 0);
+                $lives = [];
+                foreach ($run['deck']['main'] as $no) {
+                    if ($this->isLive($no)) {
+                        $lives[] = intval(self::$cardMap[$no]['score'] ?? 0);
+                    }
+                }
+                sort($lives);
+                $picks = [];
+                foreach ([0, 1, 2] as $attempt) {
+                    $list = $run['deck']['main'];
+                    $seed = $run['seed'] . '#3#' . $attempt;
+                    $taken = \tourBankSuccessLives($list, 1, self::$cardMap, [], $seed, 'bank:p1');
+                    $again = $run['deck']['main'];
+                    $this->assertSame($taken, \tourBankSuccessLives($again, 1, self::$cardMap, [], $seed, 'bank:p1'), 'same seed, same pick');
+                    $this->assertTrue($this->isLive($taken[0]));
+                    $this->assertCount(count($run['deck']['main']) - 1, $list);
+                    $picks[] = $taken[0];
+                    $seen++;
+                    if (intval(self::$cardMap[$taken[0]]['score'] ?? 0) > $lives[0]) {
+                        $notLowest++;
+                    }
+                }
+                $different += count(array_unique($picks)) > 1 ? 1 : 0;
+            }
+        }
+        $this->assertGreaterThan(intdiv($seen, 5), $notLowest, 'a Live above the lowest score is often the one set aside');
+        $this->assertGreaterThan(10, $different, 'another attempt of the same match can set a different Live aside');
+
+        // A kept position (the newest drafted card) is still passed over.
+        $run = $this->runDoc('muse', 7400, 0);
+        $liveAt = [];
+        foreach ($run['deck']['main'] as $k => $no) {
+            if ($this->isLive($no)) {
+                $liveAt[] = $k;
+            }
+        }
+        foreach ($liveAt as $k) {
+            $list = $run['deck']['main'];
+            $before = count(array_keys($list, $list[$k], true));
+            $taken = \tourBankSuccessLives($list, count($liveAt) - 1, self::$cardMap, [$k], $run['seed'] . '#2#0', 'bank:p1');
+            $this->assertSame($before - count(array_keys($taken, $run['deck']['main'][$k], true)) >= 1, true, 'the kept Live stays in the deck');
+        }
+    }
+
     /** Item 13: the newest drafted card is in the opening six. */
     public function testDraftedCardStartsInTheOpeningHand(): void
     {
@@ -467,7 +531,7 @@ final class TourRoomBuildTest extends TestCase
 
                 // Where it would have been without the rule.
                 $list = $run['deck']['main'];
-                \tourBankSuccessLives($list, 2, self::$cardMap);
+                \tourBankSuccessLives($list, 2, self::$cardMap, [], $run['seed'] . '#1#0', 'bank:p1');
                 $c = 0;
                 \tcgRngShuffle($list, $run['seed'] . '#1#0', 'open:p1:main', $c);
                 if (array_search($in, $list, true) >= 6) {
