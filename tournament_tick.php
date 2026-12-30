@@ -1138,9 +1138,10 @@ function tcgTournamentAdvanceClassicDoubleElim(string $tournamentId, array $sett
 
     for ($pass = 0; $pass < 16; $pass++) {
         $matches = tcgTournamentFetchMatches($tournamentId);
+        $healed = tcgTournamentClassicDeHealSelfSeats($tournamentId);
         $seated = tcgTournamentClassicDeSeatDoneMatches($tournamentId, $bracketSize, $bestOf, $matches);
         $byes = tcgTournamentClassicDeResolveEmptySeats($tournamentId, $bracketSize, $bestOf);
-        if (!$seated && !$byes) {
+        if (!$healed && !$seated && !$byes) {
             break;
         }
     }
@@ -1330,12 +1331,14 @@ function tcgTournamentFinishClassicWalkover(
     }
     $p1 = (string)($m['p1_discord_id'] ?? '');
     $p2 = (string)($m['p2_discord_id'] ?? '');
-    if ($winner !== '' && $p1 === '' && $p2 === '') {
-        $p1 = $winner;
-    } elseif ($winner !== '' && $p1 === '' && $p2 === $winner) {
-        // keep seated player
-    } elseif ($winner !== '' && $p2 === '' && $p1 === $winner) {
-        // keep seated player
+    // Keep a player who is already seated. Filling the empty seat with the
+    // same winner would record a self-match and add a false loss.
+    if ($winner !== '' && $p1 !== $winner && $p2 !== $winner) {
+        if ($p1 === '') {
+            $p1 = $winner;
+        } elseif ($p2 === '') {
+            $p2 = $winner;
+        }
     }
     $meta = tcgTournamentDecodeMatchMeta($m['meta_json'] ?? '{}');
     $meta['walkover'] = true;
@@ -1344,13 +1347,33 @@ function tcgTournamentFinishClassicWalkover(
          SET p1_discord_id = ?, p2_discord_id = ?, status = "done", winner_discord_id = ?, meta_json = ?, updated_at = ?
          WHERE id = ? AND status != "done"'
     )->execute([
-        $p1 !== '' ? $p1 : ($winner !== '' ? $winner : null),
+        $p1 !== '' ? $p1 : null,
         $p2 !== '' ? $p2 : null,
         $winner !== '' ? $winner : null,
         tcgTournamentEncodeMatchMeta($meta),
         time(),
         $m['id'],
     ]);
+}
+
+/** Clear a walkover that seated the winner against themselves. */
+function tcgTournamentClassicDeHealSelfSeats(string $tournamentId): bool {
+    $changed = false;
+    foreach (tcgTournamentFetchMatches($tournamentId) as $m) {
+        if ((string)($m['status'] ?? '') !== 'done') {
+            continue;
+        }
+        $p1 = (string)($m['p1_discord_id'] ?? '');
+        $p2 = (string)($m['p2_discord_id'] ?? '');
+        if ($p1 === '' || $p1 !== $p2) {
+            continue;
+        }
+        tcgDb()->prepare(
+            'UPDATE tcg_tournament_matches SET p2_discord_id = NULL, updated_at = ? WHERE id = ?'
+        )->execute([time(), $m['id']]);
+        $changed = true;
+    }
+    return $changed;
 }
 
 /**

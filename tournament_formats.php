@@ -129,7 +129,7 @@ function tcgTournamentRecordsFromMatches(array $matches, ?string $sideOnly = nul
         }
         $out[$w]['wins']++;
         $loser = ($w === $p1) ? $p2 : (($w === $p2) ? $p1 : '');
-        if ($loser !== '') {
+        if ($loser !== '' && $loser !== $w) {
             $out[$loser]['losses']++;
         }
     }
