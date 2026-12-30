@@ -1136,6 +1136,28 @@ function tcgTournamentAdvanceClassicDoubleElim(string $tournamentId, array $sett
         $bracketSize = max(2, $w1 * 2);
     }
 
+    for ($pass = 0; $pass < 16; $pass++) {
+        $matches = tcgTournamentFetchMatches($tournamentId);
+        $seated = tcgTournamentClassicDeSeatDoneMatches($tournamentId, $bracketSize, $bestOf, $matches);
+        $byes = tcgTournamentClassicDeResolveEmptySeats($tournamentId, $bracketSize, $bestOf);
+        if (!$seated && !$byes) {
+            break;
+        }
+    }
+}
+
+/**
+ * Seat winners and winners-bracket losers from finished classic DE matches.
+ *
+ * @param list<array<string,mixed>> $matches
+ */
+function tcgTournamentClassicDeSeatDoneMatches(
+    string $tournamentId,
+    int $bracketSize,
+    int $bestOf,
+    array $matches
+): bool {
+    $before = tcgTournamentClassicDeSeatSignature($matches);
     foreach ($matches as $m) {
         if ((string)($m['status'] ?? '') !== 'done') {
             continue;
@@ -1209,6 +1231,126 @@ function tcgTournamentAdvanceClassicDoubleElim(string $tournamentId, array $sett
             }
         }
     }
+    $after = tcgTournamentClassicDeSeatSignature(tcgTournamentFetchMatches($tournamentId));
+    return $after !== $before;
+}
+
+/** @param list<array<string,mixed>> $matches */
+function tcgTournamentClassicDeSeatSignature(array $matches): string {
+    $bits = [];
+    foreach ($matches as $m) {
+        $bits[] = implode(':', [
+            (string)($m['bracket_side'] ?? ''),
+            (string)($m['round'] ?? ''),
+            (string)($m['bracket_slot'] ?? ''),
+            (string)($m['status'] ?? ''),
+            (string)($m['p1_discord_id'] ?? ''),
+            (string)($m['p2_discord_id'] ?? ''),
+            (string)($m['winner_discord_id'] ?? ''),
+        ]);
+    }
+    sort($bits);
+    return implode('|', $bits);
+}
+
+/**
+ * Walkovers when a classic DE seat can never be filled because the feeder was a bye.
+ */
+function tcgTournamentClassicDeResolveEmptySeats(string $tournamentId, int $bracketSize, int $bestOf): bool {
+    $changed = false;
+    $counts = tcgTournamentClassicDeLosersRoundCounts($bracketSize);
+    $slots = [];
+    foreach ($counts as $i => $n) {
+        for ($slot = 0; $slot < (int)$n; $slot++) {
+            $slots[] = ['losers', $i + 1, $slot];
+        }
+    }
+    $slots[] = ['grand_final', 1, 0];
+
+    foreach ($slots as [$side, $round, $slot]) {
+        $matches = tcgTournamentFetchMatches($tournamentId);
+        $in0 = tcgTournamentClassicDeSeatPlayer($bracketSize, $side, $round, $slot, 0, $matches);
+        $in1 = tcgTournamentClassicDeSeatPlayer($bracketSize, $side, $round, $slot, 1, $matches);
+        if ($in0 === null || $in1 === null) {
+            continue;
+        }
+        $m = tcgTournamentFindMatchSlot($matches, $side, $round, $slot);
+        if ($m && (string)($m['status'] ?? '') === 'done') {
+            continue;
+        }
+        if ($in0 !== '' && $in1 !== '') {
+            if (!$m) {
+                tcgTournamentPlacePlayerInSlot($tournamentId, $side, $round, $slot, 0, $in0, $bestOf, $matches);
+                $matches = tcgTournamentFetchMatches($tournamentId);
+                tcgTournamentPlacePlayerInSlot($tournamentId, $side, $round, $slot, 1, $in1, $bestOf, $matches);
+                $changed = true;
+            }
+            continue;
+        }
+        if ($in0 === '' && $in1 === '') {
+            tcgTournamentFinishClassicWalkover($tournamentId, $side, $round, $slot, '', $bestOf, $matches);
+            $changed = true;
+            continue;
+        }
+        $winner = $in0 !== '' ? $in0 : $in1;
+        tcgTournamentFinishClassicWalkover($tournamentId, $side, $round, $slot, $winner, $bestOf, $matches);
+        $changed = true;
+    }
+    return $changed;
+}
+
+/**
+ * @param list<array<string,mixed>> $matches
+ */
+function tcgTournamentFinishClassicWalkover(
+    string $tournamentId,
+    string $side,
+    int $round,
+    int $slot,
+    string $winner,
+    int $bestOf,
+    array $matches
+): void {
+    $m = tcgTournamentFindMatchSlot($matches, $side, $round, $slot);
+    if (!$m) {
+        tcgTournamentInsertMatchRow(
+            $tournamentId,
+            $round,
+            $slot,
+            $side,
+            ['p1' => $winner !== '' ? $winner : null, 'p2' => null, 'bye' => null],
+            $bestOf,
+            time()
+        );
+        $matches = tcgTournamentFetchMatches($tournamentId);
+        $m = tcgTournamentFindMatchSlot($matches, $side, $round, $slot);
+    }
+    if (!$m || (string)($m['status'] ?? '') === 'done') {
+        return;
+    }
+    $p1 = (string)($m['p1_discord_id'] ?? '');
+    $p2 = (string)($m['p2_discord_id'] ?? '');
+    if ($winner !== '' && $p1 === '' && $p2 === '') {
+        $p1 = $winner;
+    } elseif ($winner !== '' && $p1 === '' && $p2 === $winner) {
+        // keep seated player
+    } elseif ($winner !== '' && $p2 === '' && $p1 === $winner) {
+        // keep seated player
+    }
+    $meta = tcgTournamentDecodeMatchMeta($m['meta_json'] ?? '{}');
+    $meta['walkover'] = true;
+    tcgDb()->prepare(
+        'UPDATE tcg_tournament_matches
+         SET p1_discord_id = ?, p2_discord_id = ?, status = "done", winner_discord_id = ?, meta_json = ?, updated_at = ?
+         WHERE id = ? AND status != "done"'
+    )->execute([
+        $p1 !== '' ? $p1 : ($winner !== '' ? $winner : null),
+        $p2 !== '' ? $p2 : null,
+        $winner !== '' ? $winner : null,
+        tcgTournamentEncodeMatchMeta($meta),
+        time(),
+        $m['id'],
+    ]);
 }
 
 /**

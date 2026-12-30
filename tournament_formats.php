@@ -535,3 +535,160 @@ function tcgTournamentClassicDeLoserDrop(int $bracketSize, int $winnersRound, in
         'seat' => 1,
     ];
 }
+
+/**
+ * Match that feeds one seat of a classic double-elim slot.
+ *
+ * @return array{side:string,round:int,slot:int,take:string}|null take is winner|loser
+ */
+function tcgTournamentClassicDeSeatFeeder(int $bracketSize, string $side, int $round, int $slot, int $seat): ?array {
+    $size = tcgTournamentBracketSize($bracketSize);
+    $side = (string)$side;
+    $round = max(1, $round);
+    $slot = max(0, $slot);
+    $seat = $seat === 1 ? 1 : 0;
+    $wRounds = tcgTournamentClassicDeWinnersRounds($size);
+
+    if ($side === 'winners') {
+        if ($round <= 1) {
+            return null;
+        }
+        return [
+            'side' => 'winners',
+            'round' => $round - 1,
+            'slot' => ($slot * 2) + $seat,
+            'take' => 'winner',
+        ];
+    }
+    if ($side === 'losers') {
+        if ($round === 1) {
+            return [
+                'side' => 'winners',
+                'round' => 1,
+                'slot' => ($slot * 2) + $seat,
+                'take' => 'loser',
+            ];
+        }
+        if ($round % 2 === 0) {
+            if ($seat === 1) {
+                return [
+                    'side' => 'winners',
+                    'round' => (int)($round / 2) + 1,
+                    'slot' => $slot,
+                    'take' => 'loser',
+                ];
+            }
+            return [
+                'side' => 'losers',
+                'round' => $round - 1,
+                'slot' => $slot,
+                'take' => 'winner',
+            ];
+        }
+        return [
+            'side' => 'losers',
+            'round' => $round - 1,
+            'slot' => ($slot * 2) + $seat,
+            'take' => 'winner',
+        ];
+    }
+    if ($side === 'grand_final' && $round === 1) {
+        if ($seat === 0) {
+            return ['side' => 'winners', 'round' => $wRounds, 'slot' => 0, 'take' => 'winner'];
+        }
+        $counts = tcgTournamentClassicDeLosersRoundCounts($size);
+        return [
+            'side' => 'losers',
+            'round' => max(1, count($counts)),
+            'slot' => 0,
+            'take' => 'winner',
+        ];
+    }
+    return null;
+}
+
+/**
+ * Player who should occupy a seat once its feeder is finished.
+ * Returns the discord id, '' when the feeder is finished and nobody advances, or null while unknown.
+ *
+ * @param list<array<string,mixed>> $matches
+ */
+function tcgTournamentClassicDeSeatPlayer(
+    int $bracketSize,
+    string $side,
+    int $round,
+    int $slot,
+    int $seat,
+    array $matches
+): ?string {
+    $feeder = tcgTournamentClassicDeSeatFeeder($bracketSize, $side, $round, $slot, $seat);
+    if ($feeder === null) {
+        return null;
+    }
+    return tcgTournamentClassicDeMatchTake($bracketSize, $feeder, $matches);
+}
+
+/**
+ * @param array{side:string,round:int,slot:int,take:string} $feeder
+ * @param list<array<string,mixed>> $matches
+ */
+function tcgTournamentClassicDeMatchTake(int $bracketSize, array $feeder, array $matches): ?string {
+    $side = (string)$feeder['side'];
+    $round = (int)$feeder['round'];
+    $slot = (int)$feeder['slot'];
+    $take = (string)$feeder['take'];
+    $m = null;
+    foreach ($matches as $row) {
+        if ((string)($row['bracket_side'] ?? '') === $side
+            && (int)($row['round'] ?? 0) === $round
+            && (int)($row['bracket_slot'] ?? -1) === $slot) {
+            $m = $row;
+            break;
+        }
+    }
+    if ($m === null) {
+        // A losers match is created only when someone is seated. If both feeders
+        // are finished and empty, this slot produces nobody.
+        if ($side !== 'losers' && $side !== 'grand_final') {
+            return null;
+        }
+        $a = tcgTournamentClassicDeSeatPlayer($bracketSize, $side, $round, $slot, 0, $matches);
+        $b = tcgTournamentClassicDeSeatPlayer($bracketSize, $side, $round, $slot, 1, $matches);
+        if ($a === null || $b === null) {
+            return null;
+        }
+        if ($take === 'loser') {
+            return '';
+        }
+        if ($a !== '' && $b !== '') {
+            // Both players should play; the match row has not been created yet.
+            return null;
+        }
+        if ($a !== '') {
+            return $a;
+        }
+        if ($b !== '') {
+            return $b;
+        }
+        return '';
+    }
+    if ((string)($m['status'] ?? '') !== 'done') {
+        return null;
+    }
+    $p1 = (string)($m['p1_discord_id'] ?? '');
+    $p2 = (string)($m['p2_discord_id'] ?? '');
+    $winner = (string)($m['winner_discord_id'] ?? '');
+    if ($take === 'winner') {
+        return $winner;
+    }
+    if ($winner === '') {
+        return '';
+    }
+    if ($winner === $p1) {
+        return $p2;
+    }
+    if ($winner === $p2) {
+        return $p1;
+    }
+    return '';
+}

@@ -1542,13 +1542,17 @@
     return t('tournament.formatCaption.singleElim', 'Single elimination');
   }
 
+  let optsLastLosersRound = 0;
+
   function roundLabel(side, round, slotCount, isPreview, format) {
     const s = String(side || 'winners');
     const r = Number(round) || 1;
     const f = String(format || 'single_elim');
     if (s === 'swiss') return t('tournament.round.swiss', 'Swiss · Round {n}', { n: r });
     if (s === 'losers') {
-      return slotCount === 1
+      const lastLosers = Number(optsLastLosersRound) || 0;
+      const isFinal = lastLosers > 0 ? r === lastLosers : slotCount === 1;
+      return isFinal
         ? t('tournament.round.losersFinal', 'Losers Final')
         : t('tournament.round.losers', 'Losers · R{n}', { n: r });
     }
@@ -2054,6 +2058,20 @@
           + escapeHtml(bracketSideTitle(sideBlock.side, format)) + '</h5>';
       }
       html += '<div class="tournament-bracket-rounds">';
+      optsLastLosersRound = 0;
+      if (sideBlock.side === 'losers') {
+        const bracketSize = Number((trow && trow.settings && trow.settings.bracket_size) || 0);
+        if (bracketSize >= 2) {
+          let size = 2;
+          while (size < bracketSize) size *= 2;
+          const k = Math.round(Math.log2(size));
+          optsLastLosersRound = 2 * Math.max(1, k - 1);
+        } else {
+          sideBlock.rounds.forEach((gr) => {
+            optsLastLosersRound = Math.max(optsLastLosersRound, Number(gr.round) || 0);
+          });
+        }
+      }
       sideBlock.rounds.forEach((g) => {
         const label = g.label || roundLabel(g.side, g.round, g.items.length, isPreview, format);
         html += '<div class="tournament-bracket-round" data-side="' + escapeAttr(g.side)
