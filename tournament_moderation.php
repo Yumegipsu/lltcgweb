@@ -218,7 +218,7 @@ function tcgApiTournamentApplyResult(array $body): array {
         throw new Exception('match_id and winner_discord_id required', 400);
     }
 
-    tcgTournamentRecordGameResult($matchId, $winnerDid, $reason);
+    tcgTournamentRecordGameResult($matchId, $winnerDid, $reason, $roomId !== '' ? $roomId : null);
 
     $stmt = tcgDb()->prepare('SELECT tournament_id FROM tcg_tournament_matches WHERE id = ?');
     $stmt->execute([$matchId]);

@@ -294,8 +294,8 @@ function tcgTournamentCancelAndRefund(string $id, string $reason = 'cancel'): vo
     }
 }
 
-function tcgTournamentResolveMatch(string $matchId, string $winnerDiscordId, string $reason): void {
-    tcgTournamentRecordGameResult($matchId, $winnerDiscordId, $reason);
+function tcgTournamentResolveMatch(string $matchId, string $winnerDiscordId, string $reason, ?string $roomId = null): void {
+    tcgTournamentRecordGameResult($matchId, $winnerDiscordId, $reason, $roomId);
 }
 
 /** Monthly "Participate in a tournament" credit for a game the bracket recorded. */
@@ -318,7 +318,7 @@ function tcgTournamentCreditMissionForGame(array $m, string $roomId, string $rea
 }
 
 /** Record one game result; Bo3 may keep the series open and reseed the next game. */
-function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId, string $reason): void {
+function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId, string $reason, ?string $reportedRoomId = null): void {
     $stmt = tcgDb()->prepare('SELECT * FROM tcg_tournament_matches WHERE id = ?');
     $stmt->execute([$matchId]);
     $m = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -339,20 +339,25 @@ function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId,
     if ($bestOf !== 3) {
         $bestOf = 1;
     }
-    $roomId = (string)($m['room_id'] ?? '');
+    $matchRoom = strtoupper(trim((string)($m['room_id'] ?? '')));
+    $reportedRoom = $reportedRoomId !== null ? strtoupper(trim($reportedRoomId)) : '';
+    // Prefer the room named by the finish report. After a Bo3 game the match room is
+    // cleared, so a retry must still be recognized by the room already stored in games[].
+    $dedupeRoom = $reportedRoom !== '' ? $reportedRoom : $matchRoom;
     // Avoid double-counting the same finished room in a Bo3 series.
     foreach ($meta['games'] as $gi => $g) {
-        if (!is_array($g) || (string)($g['room_id'] ?? '') !== $roomId || $roomId === '') {
+        if (!is_array($g) || $dedupeRoom === '' || strtoupper(trim((string)($g['room_id'] ?? ''))) !== $dedupeRoom) {
             continue;
         }
         // Already recorded — still heal a missing public archive while tokens remain
         // (natural-finish race used to leave games[] without replay_id forever).
-        tcgTournamentCreditMissionForGame($m, $roomId, (string)($g['reason'] ?? $reason), (string)($g['winner_discord_id'] ?? $winnerDiscordId));
+        $recordedRoom = (string)($g['room_id'] ?? $dedupeRoom);
+        tcgTournamentCreditMissionForGame($m, $recordedRoom, (string)($g['reason'] ?? $reason), (string)($g['winner_discord_id'] ?? $winnerDiscordId));
         if (empty($g['replay_id']) && function_exists('tcgTournamentArchiveFinishedGameReplay')) {
             try {
                 $healId = tcgTournamentArchiveFinishedGameReplay(
                     $m,
-                    $roomId,
+                    $recordedRoom,
                     (string)($g['winner_discord_id'] ?? $winnerDiscordId),
                     (string)($g['reason'] ?? $reason),
                     $gi + 1
@@ -369,6 +374,18 @@ function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId,
         }
         return;
     }
+
+    // A finish report for a room that is no longer the open game is a stale retry.
+    if ($reportedRoom !== '' && $matchRoom !== '' && $reportedRoom !== $matchRoom) {
+        return;
+    }
+    // Between Bo3 games the previous result already cleared the room. A second report
+    // with no open room must not be scored as the next game.
+    if ($matchRoom === '' && ((string)$m['status'] === 'pending' || $reportedRoom !== '')) {
+        return;
+    }
+
+    $roomId = (string)($m['room_id'] ?? '');
 
     if ($winnerDiscordId === $p1) {
         $meta['p1_wins'] = (int)$meta['p1_wins'] + 1;
@@ -443,12 +460,14 @@ function tcgTournamentRecordGameResult(string $matchId, string $winnerDiscordId,
                 // Fall through — bracket must still advance.
             }
         }
-        tcgDb()->prepare(
+        $held = tcgDb()->prepare(
             'UPDATE tcg_tournament_matches
              SET room_id = NULL, p1_token = NULL, p2_token = NULL, status = "pending",
                  connect_deadline_at = NULL, meta_json = ?, updated_at = ?
-             WHERE id = ? AND status IN ("ready","live","pending")'
-        )->execute([tcgTournamentEncodeMatchMeta($meta), time(), $matchId]);
+             WHERE id = ? AND status IN ("ready","live","pending")
+               AND UPPER(IFNULL(room_id, "")) = ?'
+        );
+        $held->execute([tcgTournamentEncodeMatchMeta($meta), time(), $matchId, $matchRoom]);
         return;
     }
 
@@ -478,15 +497,19 @@ function tcgTournamentFinalizeMatchSeries(array $m, string $winnerDiscordId, arr
     $loser = ($winnerDiscordId === $p1) ? $p2 : $p1;
     $now = time();
 
+    $claimed = tcgDb()->prepare(
+        'UPDATE tcg_tournament_matches
+         SET status = "done", winner_discord_id = ?, meta_json = ?, updated_at = ?
+         WHERE id = ? AND status <> "done"'
+    );
+    $claimed->execute([$winnerDiscordId, tcgTournamentEncodeMatchMeta($meta), $now, $matchId]);
+    if ($claimed->rowCount() < 1) {
+        return;
+    }
+
     if (function_exists('tcgTournamentStatsRecordSeriesResult')) {
         tcgTournamentStatsRecordSeriesResult($winnerDiscordId, $loser, $meta);
     }
-
-    tcgDb()->prepare(
-        'UPDATE tcg_tournament_matches
-         SET status = "done", winner_discord_id = ?, meta_json = ?, updated_at = ?
-         WHERE id = ?'
-    )->execute([$winnerDiscordId, tcgTournamentEncodeMatchMeta($meta), $now, $matchId]);
 
     $row = tcgTournamentFetch($tournamentId);
     $settings = tcgTournamentDecodeSettings($row['settings_json'] ?? '{}');
@@ -658,7 +681,7 @@ function tcgTournamentApplyRoomResults(string $tournamentId): void {
                 continue;
             }
         }
-        tcgTournamentResolveMatch((string)$m['id'], $winnerDid, (string)($state['end_reason'] ?? 'game'));
+        tcgTournamentResolveMatch((string)$m['id'], $winnerDid, (string)($state['end_reason'] ?? 'game'), $roomId);
     }
 }
 
@@ -730,11 +753,11 @@ function tcgTournamentApplyConnectForfeits(string $tournamentId, int $now): void
         $p1 = (string)($m['p1_discord_id'] ?? '');
         $p2 = (string)($m['p2_discord_id'] ?? '');
         if ($p1Connected && !$p2Connected && $p1 !== '') {
-            tcgTournamentResolveMatch((string)$m['id'], $p1, 'connect_forfeit');
+            tcgTournamentResolveMatch((string)$m['id'], $p1, 'connect_forfeit', $roomId);
         } elseif ($p2Connected && !$p1Connected && $p2 !== '') {
-            tcgTournamentResolveMatch((string)$m['id'], $p2, 'connect_forfeit');
+            tcgTournamentResolveMatch((string)$m['id'], $p2, 'connect_forfeit', $roomId);
         } elseif ($p1 !== '' && $p2 !== '') {
-            tcgTournamentResolveMatch((string)$m['id'], $p1, 'connect_forfeit');
+            tcgTournamentResolveMatch((string)$m['id'], $p1, 'connect_forfeit', $roomId);
         }
     }
 }
