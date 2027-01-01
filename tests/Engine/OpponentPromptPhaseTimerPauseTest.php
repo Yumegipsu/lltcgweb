@@ -89,7 +89,7 @@ final class OpponentPromptPhaseTimerPauseTest extends TestCase
         $this->assertLessThanOrEqual(36, $resumed);
     }
 
-    public function testOwnPromptPausesTurnClockAndResumesRemaining(): void
+    public function testOwnPromptKeepsTurnClockRunning(): void
     {
         $state = $this->baseState();
         \refreshPvpPhaseTimers($state);
@@ -106,57 +106,11 @@ final class OpponentPromptPhaseTimerPauseTest extends TestCase
         ];
         \refreshPvpPhaseTimers($state);
 
-        $paused = intval($state['phase_timer']['paused_remaining']['p1'] ?? 0);
-        $this->assertGreaterThanOrEqual(39, $paused);
-        $this->assertLessThanOrEqual(41, $paused);
-        $choiceLeft = intval($state['phase_timer']['deadlines']['p1']) - time();
-        $this->assertGreaterThanOrEqual(55, $choiceLeft);
-        $this->assertNull($state['phase_timer']['deadlines']['p2']);
-
-        // A later poll must not freeze the choice timer over the saved Main time.
-        \refreshPvpPhaseTimers($state);
-        $pausedAgain = intval($state['phase_timer']['paused_remaining']['p1'] ?? 0);
-        $this->assertGreaterThanOrEqual(39, $pausedAgain);
-        $this->assertLessThanOrEqual(41, $pausedAgain);
-
-        unset($state['pending_prompt']);
-        \refreshPvpPhaseTimers($state);
-
         $this->assertNull($state['phase_timer']['paused_remaining']['p1'] ?? null);
-        $resumed = intval($state['phase_timer']['deadlines']['p1']) - time();
-        $this->assertGreaterThanOrEqual(38, $resumed);
-        $this->assertLessThanOrEqual(41, $resumed);
-    }
-
-    public function testOwnChoiceTimeoutAutoResolvesWithoutBurningPausedClock(): void
-    {
-        $state = $this->baseState();
-        \refreshPvpPhaseTimers($state);
-        $state['phase_timer']['deadlines']['p1'] = time() + 28;
-        $state['phase_timer']['durations']['p1'] = 60;
-
-        $state['pending_prompt'] = [
-            'type' => 'optional_live_start',
-            'responder' => 'p1',
-            'owner' => 'p1',
-            'step' => 'confirm',
-            'choices' => ['yes', 'no'],
-            'prompt' => 'Your choice',
-            'source_id' => 'src4',
-            'source_name' => 'Test Skill',
-        ];
-        \refreshPvpPhaseTimers($state);
-        $pausedBefore = intval($state['phase_timer']['paused_remaining']['p1'] ?? 0);
-        $this->assertGreaterThan(0, $pausedBefore);
-
-        $state['phase_timer']['deadlines']['p1'] = time() - 5;
-        $this->assertTrue(\applyPhaseTimeouts($state));
-        $this->assertNull($state['pending_prompt'] ?? null);
-        $this->assertSame('main_first', $state['phase'] ?? '');
-
-        $resumed = intval($state['phase_timer']['deadlines']['p1'] ?? 0) - time();
-        $this->assertGreaterThanOrEqual($pausedBefore - 2, $resumed);
-        $this->assertLessThanOrEqual($pausedBefore + 2, $resumed);
+        $left = intval($state['phase_timer']['deadlines']['p1']) - time();
+        $this->assertGreaterThanOrEqual(39, $left);
+        $this->assertLessThanOrEqual(41, $left);
+        $this->assertNull($state['phase_timer']['deadlines']['p2']);
     }
 
     public function testOpponentChoiceTimeoutAutoResolvesWithoutBurningPausedClock(): void
