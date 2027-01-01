@@ -2,7 +2,7 @@
     "success": false,
     "code": "stop_settled",
     "run": {
-        "run_id": "BC6254FD0AA1",
+        "run_id": "4963B258FE6F",
         "status": "cleared",
         "seed": "1C0044JD",
         "seed_display": "1C00-44JD",
@@ -474,7 +474,7 @@
             "run_cap": 600
         },
         "archive": "pending",
-        "created_at": 1798400055,
-        "updated_at": 1798400056
+        "created_at": 1798846072,
+        "updated_at": 1798846076
     }
 }

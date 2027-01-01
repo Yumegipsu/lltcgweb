@@ -1,7 +1,7 @@
 {
     "success": true,
     "run": {
-        "run_id": "BC6254FD0AA1",
+        "run_id": "4963B258FE6F",
         "status": "active",
         "seed": "",
         "seed_display": "",
@@ -281,7 +281,7 @@
                 {
                     "item": "card0",
                     "no": "PL!SP-bp5-009-AR",
-                    "price": 45,
+                    "price": 30,
                     "sold": true,
                     "legal": [
                         0,
@@ -338,7 +338,7 @@
                 {
                     "item": "card1",
                     "no": "PL!SP-pb2-011-PP",
-                    "price": 45,
+                    "price": 30,
                     "sold": false,
                     "legal": [
                         0,
@@ -395,7 +395,7 @@
                 {
                     "item": "card2",
                     "no": "PL!SP-pb1-023-L",
-                    "price": 55,
+                    "price": 40,
                     "sold": false,
                     "legal": [
                         48,
@@ -705,7 +705,7 @@
             "run_cap": 600
         },
         "archive": "",
-        "created_at": 1798400055,
-        "updated_at": 1798400056
+        "created_at": 1798846072,
+        "updated_at": 1798846074
     }
 }
