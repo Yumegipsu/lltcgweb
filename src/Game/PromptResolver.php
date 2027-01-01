@@ -4278,6 +4278,9 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
         if (!$picked) throw new Exception('Invalid card');
         if ($promptType === 'live_success_yell_live_deck_bottom') {
             $ownerP['_pending_yell_wr'] = $rest;
+            if (function_exists('bp8NotifyYellCardMoved')) {
+                bp8NotifyYellCardMoved($state, $owner);
+            }
         } else {
             $ownerP['waiting_room'] = $rest;
         }
@@ -4645,6 +4648,9 @@ function actionResolvePromptDispatch(array $state, string $pid, array $data): ar
             throw new Exception('Choose a Live card revealed by Yell');
         }
         $ownerP['hand'][] = $picked;
+        if (function_exists('bp8NotifyYellCardMoved')) {
+            bp8NotifyYellCardMoved($state, $owner);
+        }
         $state = addLog($state, $state['players'][$owner]['name'] .
             ' — [' . ($prompt['source_name'] ?? 'Member') . '] added ' .
             cardDisplayName($picked) . ' from Yell to hand.');

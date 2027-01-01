@@ -1196,6 +1196,9 @@ function sBp6ResolvePrompt(array $state, string $owner, array $prompt, string $c
             }
             unset($ownerP);
             $state = syncPlayerYellPools($state, $owner, $remaining);
+            if (function_exists('bp8NotifyYellCardMoved')) {
+                bp8NotifyYellCardMoved($state, $owner);
+            }
         }
         $extra = min($maxExtra, intdiv($milledCost, $costPer));
         $state = addLog($state, $state['players'][$owner]['name'] .

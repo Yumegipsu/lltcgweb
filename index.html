@@ -34149,7 +34149,11 @@ function wrPickCfgFromPrompt(pr) {
     filter = 'live';
   }
   return {
-    group: pr?.ability?.group || pr?.wr_pick_cfg?.group || '',
+    // Prefer the server pick filter. Ability group can mean something else
+    // (Daydream Mermaid uses group only for the "choose both" Live Success check).
+    group: pr?.wr_pick_cfg
+      ? (pr.wr_pick_cfg.group || '')
+      : (pr?.ability?.group || ''),
     filter,
     max_cost: pr?.wr_pick_cfg?.max_cost ?? pr?.max_cost ?? pr?.ability?.max_cost,
     min_cost: pr?.wr_pick_cfg?.min_cost ?? pr?.min_cost ?? pr?.ability?.min_cost,

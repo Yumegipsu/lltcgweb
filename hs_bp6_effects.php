@@ -1029,6 +1029,9 @@ function hsResolveHasunosoraPrompt(array $state, string $owner, array $prompt, s
             return finishLiveSuccessEffects($state);
         }
         array_unshift($ownerP['main_deck'], $picked);
+        if (function_exists('bp8NotifyYellCardMoved')) {
+            bp8NotifyYellCardMoved($state, $owner);
+        }
         $state = addLog($state, $state['players'][$owner]['name'] .
             ' — [' . ($prompt['source_name'] ?? 'Member') . '] put ' .
             cardDisplayName($picked) . ' on deck top.');

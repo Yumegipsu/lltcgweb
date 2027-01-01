@@ -927,6 +927,9 @@ function sBp5ResolvePrompt(array $state, string $owner, array $prompt, string $c
             }
         }
         $ownerP['_pending_yell_wr'] = array_values($pool);
+        if ($ids && function_exists('bp8NotifyYellCardMoved')) {
+            bp8NotifyYellCardMoved($state, $owner);
+        }
         unset($state['pending_prompt']);
         $state['seq']++;
         return finishPromptEffects($state);

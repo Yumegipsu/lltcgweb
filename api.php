@@ -3615,6 +3615,10 @@ function millPlayerYellCardsToWr(array $state, string $pid, array $ids): array {
     $p['waiting_room'] = array_merge($p['waiting_room'] ?? [], $milled);
     unset($p);
     $state = syncPlayerYellPools($state, $pid, $remaining);
+    // Holiday∞Holiday: a Yell-revealed card moved to another area by this player's effect.
+    if (function_exists('bp8NotifyYellCardMoved')) {
+        bp8NotifyYellCardMoved($state, $pid);
+    }
     return $state;
 }
 
