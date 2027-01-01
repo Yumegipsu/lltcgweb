@@ -111,7 +111,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=216">
+<link rel="stylesheet" href="client/css/shell-all.css?v=217">
 <link rel="stylesheet" href="client/css/season-rank.css?v=21">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
@@ -753,7 +753,13 @@ try {
           <span class="hub-login-bonus-dot" id="hub-login-bonus-dot" hidden aria-hidden="true"></span>
         </button>
       </div>
-      <div class="hub-stat" id="hub-rank"></div>
+      <div class="hub-rank-row">
+        <div class="hub-stat" id="hub-rank"></div>
+        <div class="hub-live-stats" id="hub-live-stats" role="status" aria-live="off" hidden>
+          <span class="hub-live-item" id="hub-live-online" hidden></span>
+          <span class="hub-live-item hub-live-item--ranked" id="hub-live-ranked" hidden></span>
+        </div>
+      </div>
       <div class="llc-menu-list">
         <div class="llc-menu-row llc-menu-row--collect">
           <button class="llc-menu-item llc-menu-hover llc-menu-item--wide llc-menu-accent-pink" id="btn-hub-scout" type="button">
@@ -774,10 +780,6 @@ try {
               <span class="llc-menu-item-sub" data-i18n="hub.shop.sub">Sleeves and playmats</span>
             </span>
           </button>
-        </div>
-        <div class="hub-live-stats" id="hub-live-stats" role="status" aria-live="off" hidden>
-          <span class="hub-live-item" id="hub-live-online" hidden></span>
-          <span class="hub-live-item hub-live-item--ranked" id="hub-live-ranked" hidden></span>
         </div>
         <div class="llc-menu-row llc-menu-row--ranked">
           <button class="llc-menu-item llc-menu-hover llc-menu-item--wide llc-menu-accent-green" id="btn-hub-ranked" type="button">
