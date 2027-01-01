@@ -187,13 +187,15 @@ function tcgApiTournamentGet(array $body): array {
     if (!$row) {
         throw new Exception('Tournament not found', 404);
     }
-    if ((string)($row['status'] ?? '') === 'finished') {
+    $tourneyStatus = (string)($row['status'] ?? '');
+    if ($tourneyStatus === 'finished') {
         tcgTournamentRepairFinishedEntrantStatuses($id, $row);
-        if (function_exists('tcgTournamentRetryMissingReplays')) {
-            // Attach archive ids into match meta / public games for past-bracket Watch buttons.
-            tcgTournamentRetryMissingReplays($id);
-            $matches = tcgTournamentFetchMatches($id);
-        }
+    }
+    if (in_array($tourneyStatus, ['running', 'finished'], true)
+        && function_exists('tcgTournamentRetryMissingReplays')) {
+        // Attach archive ids into match meta / public games for bracket Watch buttons.
+        tcgTournamentRetryMissingReplays($id);
+        $matches = tcgTournamentFetchMatches($id);
     }
     $entrants = tcgTournamentFetchEntrants($id);
     if (!isset($matches)) {

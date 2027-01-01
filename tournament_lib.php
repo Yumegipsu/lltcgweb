@@ -1280,7 +1280,7 @@ function tcgTournamentPublicMatch(array $m, ?array $roomToReplayId = null): arra
         'best_of' => (int)($meta['best_of'] ?? 1),
         'p1_wins' => (int)($meta['p1_wins'] ?? 0),
         'p2_wins' => (int)($meta['p2_wins'] ?? 0),
-        'games' => $gameOut,
+        'games' => $gamesOut,
     ];
 }
 
