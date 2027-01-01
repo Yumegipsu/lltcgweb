@@ -262,3 +262,16 @@
 .phys-bind .phys-tile:not(.is-owned) .phys-cap { opacity: 0.6; }
 .phys-bind .phys-tile.is-owned .phys-card { outline: 2px solid #3ddc84; outline-offset: 1px; }
 .phys-qty[hidden] { display: none; }
+
+/* Add a starter deck (Add cards tab). */
+.phys-deck-panel {
+  margin: 6px 0 16px;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(20, 14, 34, 0.35);
+}
+.phys-deck-panel:empty { display: none; }
+.phys-deck-panel h3 { margin: 0 0 8px; font-size: 15px; }
+.phys-deck-panel .field { margin: 0; }
+.phys-deck-random { margin: 8px 0 0; font-size: 13px; }

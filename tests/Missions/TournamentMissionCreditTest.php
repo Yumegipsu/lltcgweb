@@ -86,6 +86,26 @@ final class TournamentMissionCreditTest extends TestCase
 
         $this->assertTrue(tcgMissionIsCompleted($this->uid, 'monthly_tournament', tcgMissionMonthKey()));
         $this->assertTrue(tcgMissionIsCompleted($this->opp, 'monthly_tournament', tcgMissionMonthKey()));
+        // A tournament game also counts as the day's ranked match, for the loser too.
+        $this->assertTrue(tcgMissionIsCompleted($this->uid, 'daily_ranked_match', tcgTodayJst()));
+        $this->assertTrue(tcgMissionIsCompleted($this->opp, 'daily_ranked_match', tcgTodayJst()));
+    }
+
+    public function testFinishedTournamentMatchCreditsTheDailyRankedMissionButNotRankedCounters(): void
+    {
+        $ids = array_column(tcgMissionOnGameFinished([
+            'room_id' => 'TRN' . bin2hex(random_bytes(3)),
+            'status' => 'finished',
+            'mode' => 'tournament',
+            'winner' => 'p1',
+            'players' => [
+                'p1' => ['id' => 'p1', 'name' => 'A', 'discord_id' => $this->uid],
+                'p2' => ['id' => 'p2', 'name' => 'B', 'discord_id' => $this->opp],
+            ],
+        ]), 'id');
+        $this->assertContains('daily_ranked_match', $ids);
+        $this->assertTrue(tcgMissionIsCompleted($this->opp, 'daily_ranked_match', tcgTodayJst()));
+        $this->assertSame(0, tcgMissionCounterGet($this->uid, 'ranked', tcgMissionWeekKey()));
     }
 
     public function testByeAndNoShowDoNotCount(): void

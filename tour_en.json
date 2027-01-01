@@ -262,7 +262,7 @@
   "shop": {
     "sub": "Spend Tour Medals on cards, Stamina, upgrades and items for this Tour.",
     "cards": "Cards",
-    "cardsHint": "A card you buy replaces one card in your deck.",
+    "cardsHint": "A card you buy replaces one card in your deck. After you buy one here, the other cards cost 30% less.",
     "extras": "Stamina, upgrades and items",
     "buy": "Buy",
     "buyCard": "Buy this card",
@@ -920,6 +920,16 @@
     "ginko": "The relic stall costs {stall}% less.",
     "erena": "All opponents do.",
     "kosuzu": "Extra cards in hand when you play a stop again: {card}."
+  },
+  "charmSub": {
+    "blade": "Your {unit} Members have 1 more Blade.",
+    "cost": "Your {unit} Members costing {min} or more cost 1 less.",
+    "costBig": "Your {unit} Members costing {min} or more cost 1 less.",
+    "hand": "Your opening hand always holds at least {n} {unit} Members.",
+    "energy": "If your opening hand holds {n} or more {unit} Members, you start the match with 1 more Energy.",
+    "medals": "Win a match in which you won a Live with a {unit} Member on your Stage: +{medals} Tour Medals.",
+    "bladeBig": "Your {unit} Members costing {min} or more have 1 more Blade.",
+    "handBig": "Your opening hand always holds a {unit} Member costing {min} or more."
   },
   "charmL3": {
     "honoka": "A Member from your deck also starts on Stage.",

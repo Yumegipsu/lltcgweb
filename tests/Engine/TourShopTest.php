@@ -216,10 +216,10 @@ final class TourShopTest extends TestCase
         // The Live goes over a Live; the other Member over the first one bought, if the player says so.
         $resp = $this->buy($cred, 'card2', ['replace_index' => $liveIndex]);
         $this->assertTrue($resp['success'], json_encode($resp['code'] ?? null));
-        $this->assertSame(100, $resp['run']['wallet']['have']);
+        $this->assertSame(115, $resp['run']['wallet']['have'], 'after the first card the others cost 30% less');
         $resp = $this->buy($cred, 'card1', ['replace_index' => $at]);
         $this->assertTrue($resp['success'], json_encode($resp['code'] ?? null));
-        $this->assertSame(['have' => 55, 'earned' => 200, 'spent' => 145, 'advance' => 0], $resp['run']['wallet']);
+        $this->assertSame(['have' => 85, 'earned' => 200, 'spent' => 115, 'advance' => 0], $resp['run']['wallet']);
         $this->assertSame([true, true, true], array_column($resp['run']['shop']['cards'], 'sold'));
         $this->assertSame(['card0', 'card2', 'card1'], $resp['run']['shop']['bought'], 'what was bought here, in the order it was bought');
         $end = $this->tourRun($cred);

@@ -277,6 +277,113 @@ final class TourCharmsTest extends TestCase
         $this->assertSame($top, intval($s['p2']['main_deck'][count($s['p2']['main_deck']) - 1]['cost']), 'Folding Fan: the most expensive Member is at the bottom');
     }
 
+    public function testEveryCharmHasASecondEffectAtTheTopLevelForItsUnitOrGroup(): void
+    {
+        $this->assertSame([], array_diff(array_keys(TOUR_CHARMS), array_keys(TOUR_CHARM_SUB)));
+        $this->assertCount(count(TOUR_CHARMS), TOUR_CHARM_SUB);
+        $cards = \tcgLoadCardsData()['cards'];
+        foreach (TOUR_CHARM_SUB as $id => $sub) {
+            $this->assertArrayHasKey($sub['t'], TOUR_CHARM_SUB_P, $id);
+            if (!isset($sub['unit'])) {
+                $this->assertSame(TOUR_CHARMS[$id]['deck'], $sub['group'], $id);
+                continue;
+            }
+            // The unit is the one the idol's own cards carry.
+            $seen = [];
+            foreach ($cards as $card) {
+                if (\isMemberCard($card) && \tourCharmIdolsOfName((string)$card['name']) === [$id]) {
+                    $unit = \tourUnitKey((string)($card['subunit'] ?? ''));
+                    $seen[$unit] = ($seen[$unit] ?? 0) + 1;
+                }
+            }
+            arsort($seen);
+            $this->assertSame($sub['unit'], array_key_first($seen), $id);
+        }
+        $this->assertNull(\tourCharmSub(['charm' => ['id' => 'eli', 'lv' => 2]]));
+        $this->assertSame('BiBi', \tourCharmSub(['charm' => ['id' => 'eli', 'lv' => 3]])['unit']);
+    }
+
+    public function testSecondEffectsInAMatch(): void
+    {
+        // A charm whose own effect leaves the room alone, so the room differs by the second one only.
+        $of = ['muse' => 'muse', 'aqours' => 'sunshine', 'niji' => 'nijigasaki', 'liella' => 'liella', 'hasu' => 'hasunosora'];
+        $rooms = function (string $id, string $starter): array {
+            $out = [];
+            foreach ([2, 3] as $lv) {
+                $this->tourFreshIp();
+                [, $run] = $this->runWith($id, $lv, ['sprint', 'sprint', 'boss'], null, $starter);
+                $out[] = $this->room($run)['players']['p1'];
+            }
+            return $out;
+        };
+        $each = static function (array $p): array {
+            return array_values(array_merge($p['main_deck'], $p['hand'], array_values(array_filter($p['stage'], 'is_array'))));
+        };
+        $changed = 0;
+        foreach (['riko', 'kanan', 'chika', 'karin', 'ayumu', 'kanon', 'margarete', 'kinako', 'kaho', 'ceras', 'eli', 'nozomi', 'yoshiko', 'ruby', 'ai', 'sayaka', 'sarah', 'yuna', 'mao'] as $id) {
+            $sub = \tourCharmSubOf($id);
+            $starter = $of[TOUR_CHARMS[$id]['g']] ?? ['Sunshine' => 'sunshine', 'Superstar' => 'liella'][$sub['group']];
+            [$two, $three] = $rooms($id, $starter);
+            // Card copies get new ids in every room, so the two rooms are compared as a whole.
+            $sum = static fn(array $p, string $key): int => array_sum(array_map(static fn(array $c): int => \isMemberCard($c) ? intval($c[$key] ?? 0) : 0, $each($p)));
+            $fits = count(array_filter($each($two), static fn(array $c): bool => \tourCharmSubFits($c, $sub)));
+            $changed += $fits;
+            $blade = strncmp($sub['t'], 'blade', 5) === 0;
+            $this->assertSame(count($each($two)), count($each($three)));
+            $this->assertSame($sum($two, 'blade') + ($blade ? $fits : 0), $sum($three, 'blade'), "$id blade");
+            $this->assertSame($sum($two, 'cost') - ($blade ? 0 : $fits), $sum($three, 'cost'), "$id cost");
+        }
+        $this->assertGreaterThan(20, $changed);
+
+        foreach (['hanayo' => 'muse', 'hanamaru' => 'sunshine', 'rina' => 'nijigasaki', 'tomari' => 'liella'] as $id => $starter) {
+            [$two, $three] = $rooms($id, $starter);
+            $sub = \tourCharmSubOf($id);
+            $fits = static fn(array $c): bool => \tourCharmSubFits($c, $sub);
+            $this->assertGreaterThanOrEqual(2, count(array_filter($three['hand'], $fits)), $id);
+            $this->assertSame(count($two['hand']), count($three['hand']), $id);
+            $this->assertSame(count($two['main_deck']), count($three['main_deck']), $id);
+            $lives = static fn(array $p): int => count(array_filter($p['hand'], static fn(array $c): bool => !\isMemberCard($c)));
+            $this->assertSame($lives($two), $lives($three), "$id: a Live is never traded away");
+        }
+
+        foreach (['kotori' => 'muse', 'you' => 'sunshine', 'izumi' => 'hasunosora'] as $id => $starter) {
+            [$two, $three] = $rooms($id, $starter);
+            $sub = \tourCharmSubOf($id);
+            $have = count(array_filter($three['hand'], static fn(array $c): bool => \tourCharmSubFits($c, $sub)));
+            $this->assertSame(count($two['energy_zone']) + ($have >= 2 ? 1 : 0), count($three['energy_zone']), $id);
+        }
+        // Both sides of that rule, on a hand made for it.
+        $sub = \tourCharmSubOf('kotori');
+        $member = ['card_type' => 'メンバー', 'card_type_en' => 'Member', 'subunit' => 'Printemps', 'cost' => 4];
+        foreach ([1 => 0, 2 => 1] as $n => $want) {
+            $p = ['hand' => array_fill(0, $n, $member), 'main_deck' => [], 'stage' => []];
+            $got = 0;
+            \tourCharmSubSetup($p, $sub, static function (array &$p, int $k) use (&$got): void { $got += $k; });
+            $this->assertSame($want, $got);
+        }
+    }
+
+    public function testSecondEffectPaysMedalsForAWinWithTheUnit(): void
+    {
+        $pay = static function (int $lv, array $bond): int {
+            $charm = ['medals' => 0, 'stamina' => 0, 'notes' => []];
+            return \tourCharmWinMedals(['charm' => ['id' => 'megumi', 'lv' => $lv]], [], ['turns' => 5], ['bond' => $bond], $charm);
+        };
+        $this->assertSame(8, $pay(3, ['hime' => 2, 'rurino' => 1]));
+        $this->assertSame(0, $pay(3, ['kaho' => 2]));
+        $this->assertSame(0, $pay(2, ['hime' => 2]));
+    }
+
+    public function testFurtherCardsInAShopCostLess(): void
+    {
+        $this->assertSame(45, \tourCharmShopCardPrice([], 45, []));
+        $this->assertSame(45, \tourCharmShopCardPrice([], 45, ['perk0' => true]));
+        $this->assertSame(30, \tourCharmShopCardPrice([], 45, ['card1' => true]));
+        $chisato = ['charm' => ['id' => 'chisato', 'lv' => 3]];
+        $this->assertSame(0, \tourCharmShopCardPrice($chisato, 55, []));
+        $this->assertSame(40, \tourCharmShopCardPrice($chisato, 55, ['card0' => true]));
+    }
+
     public function testCharmsUsedDuringAMatch(): void
     {
         [$cred] = $this->runWith('umi', 2, ['sprint', 'sprint', 'boss']);

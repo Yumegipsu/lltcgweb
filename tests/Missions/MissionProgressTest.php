@@ -185,7 +185,7 @@ final class MissionProgressTest extends TestCase
         // Not an ordinary CPU match, and not another mode.
         $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('randomized', false));
         $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('standard', true));
-        $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('starters', true));
+        $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('starters', false));
 
         $ids = $this->cpuMatchCompletions('randomized', true);
         $this->assertContains('weekly_ranked_random', $ids);
@@ -195,6 +195,11 @@ final class MissionProgressTest extends TestCase
         $this->assertSame(0, tcgMissionCounterGet($this->discordId, 'ranked', tcgMissionWeekKey()));
         $this->assertSame(0, tcgMissionCounterGet($this->discordId, 'ranked', tcgMissionMonthKey()));
         $this->assertNotContains('weekly_ranked_random', $this->cpuMatchCompletions('randomized', true), 'once a week');
+    }
+
+    public function testMissionQueueCpuInStarterModeCreditsTheWeeklyMission(): void
+    {
+        $this->assertContains('weekly_ranked_random', $this->cpuMatchCompletions('starters', true));
     }
 
     public function testFinishReportCarriesTheGameMode(): void

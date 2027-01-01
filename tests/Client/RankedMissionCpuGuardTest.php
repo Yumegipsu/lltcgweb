@@ -29,7 +29,7 @@ final class RankedMissionCpuGuardTest extends TestCase
         $stamps = (string) file_get_contents(dirname(__DIR__, 2) . '/client/js/stamps.js');
         $this->assertStringContainsString("\$state['mission_queue_cpu'] = true", $api);
         $this->assertStringContainsString('$missionQueueCpu = !empty($state[\'mission_queue_cpu\'])', $missions);
-        $this->assertStringContainsString('if ($isRanked || $missionQueueCpu)', $missions);
+        $this->assertStringContainsString('if ($isRanked || $isTournament || $missionQueueCpu)', $missions);
         // Hostinger finish webhook must keep the flag or daily_ranked_match never credits on match-primary.
         $this->assertStringContainsString("'mission_queue_cpu' => !empty(\$state['mission_queue_cpu'])", $bridge);
         $this->assertStringContainsString("'mission_queue_cpu' => !empty(\$body['mission_queue_cpu'])", $account);

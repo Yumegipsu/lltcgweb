@@ -262,7 +262,7 @@
   "shop": {
     "sub": "Gaste Medalhas da Turnê em cartas, Fôlego, melhorias e itens para esta Turnê.",
     "cards": "Cartas",
-    "cardsHint": "A carta que você compra substitui uma carta do seu deck.",
+    "cardsHint": "A carta que você compra substitui uma carta do seu deck. Depois de comprar uma aqui, as outras cartas custam 30% a menos.",
     "extras": "Fôlego, melhorias e itens",
     "buy": "Comprar",
     "buyCard": "Comprar esta carta",
@@ -920,6 +920,16 @@
     "ginko": "A barraca de relíquias custa {stall}% a menos.",
     "erena": "Vale para todos os oponentes.",
     "kosuzu": "Cartas extras na mão ao jogar uma parada de novo: {card}."
+  },
+  "charmSub": {
+    "blade": "Seus Membros de {unit} têm 1 Blade a mais.",
+    "cost": "Seus Membros de {unit} de custo {min} ou mais custam 1 a menos.",
+    "costBig": "Seus Membros de {unit} de custo {min} ou mais custam 1 a menos.",
+    "hand": "Sua mão inicial sempre tem pelo menos {n} Membros de {unit}.",
+    "energy": "Se sua mão inicial tiver {n} ou mais Membros de {unit}, você começa a partida com 1 de Energia a mais.",
+    "medals": "Vença uma partida em que você venceu uma Live com um Membro de {unit} no seu Palco: +{medals} Medalhas da Turnê.",
+    "bladeBig": "Seus Membros de {unit} de custo {min} ou mais têm 1 Blade a mais.",
+    "handBig": "Sua mão inicial sempre tem um Membro de {unit} de custo {min} ou mais."
   },
   "charmL3": {
     "honoka": "Um Membro do seu deck também começa no Palco.",

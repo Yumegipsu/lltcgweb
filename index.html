@@ -119,7 +119,7 @@ try {
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
 <link rel="stylesheet" href="client/css/portrait.css?v=138">
 <link rel="stylesheet" href="client/css/social.css?v=32">
-<link rel="stylesheet" href="client/css/physical-collection.css?v=3">
+<link rel="stylesheet" href="client/css/physical-collection.css?v=4">
 <link rel="stylesheet" href="client/css/admin-events.css?v=3">
 <link rel="stylesheet" href="client/css/event-keys.css?v=3">
 <link rel="stylesheet" href="client/css/tutorial-lessons.css?v=8">
@@ -3443,16 +3443,16 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=287"></script>
+<script src="i18n.js?v=288"></script>
 <script src="client/js/i18n-refresh.js?v=1"></script>
 <script src="log_i18n.js?v=26"></script>
 <script src="sfx.js?v=20"></script>
 <script src="client/js/news.js?v=54"></script>
 <script src="client/js/gifts.js?v=5"></script>
-<script src="client/js/physical-collection.js?v=3"></script>
+<script src="client/js/physical-collection.js?v=4"></script>
 <script src="client/js/social.js?v=40"></script>
 <script src="client/js/titles.js?v=5"></script>
-<script src="client/js/season-rank.js?v=26"></script>
+<script src="client/js/season-rank.js?v=27"></script>
 <script src="client/js/friend-push.js?v=12"></script>
 <script src="client/js/runtime-flags.js?v=7"></script>
 <script src="client/js/api-client.js?v=55"></script>
@@ -3491,9 +3491,9 @@ try {
 <script src="client/js/rule-text-icons.js?v=2"></script>
 <script src="client/js/prompt-renderer.js?v=132"></script>
 <script src="client/js/tutorial-interactive.js?v=33"></script>
-<script src="client/js/tour-charms.js?v=6"></script>
+<script src="client/js/tour-charms.js?v=7"></script>
 <script src="client/js/tutorial-lessons.js?v=8"></script>
-<script src="client/js/tour-mode.js?v=22"></script>
+<script src="client/js/tour-mode.js?v=23"></script>
 <!-- Early auth guard: separate script so a main-bundle parse error cannot leave auth stuck forever. -->
 <script>
 (function () {
@@ -16631,7 +16631,7 @@ function isCasualSearchUiActive() {
  * that never finished enterRankedMatch / enterCasualMatch.
  */
 function resumeQueueAfterForeground() {
-  const inLiveGame = !!(G.roomId && el('screen-game')?.classList.contains('active')
+  const inLiveGame = !!(G.roomId && !G.isSpectator && el('screen-game')?.classList.contains('active')
     && G.gameState?.status && G.gameState.status !== 'finished');
   if (inLiveGame) return;
 
@@ -16662,8 +16662,13 @@ function resumeQueueAfterForeground() {
   }
 }
 
+/** Longest the queue check may wait for a side game's animations: an opponent may already be paired with us. */
+const QUEUE_POLL_MAX_HOLD_MS = 15000;
+
 function isGameBusyForRankedSide() {
   if (!G.roomId || G.gameState?.mode === 'ranked') return false;
+  // Spectating is never a reason to stop checking the queue.
+  if (G.isSpectator) return false;
   if (!el('screen-game')?.classList.contains('active')) return false;
   if (G.animating || G._perfSpectacleActive || G._livePollHold) return true;
   if (G._cpuResolveBusy || G._cpuPromptTimer || G._cpuPromptScheduled) return true;
@@ -16722,7 +16727,7 @@ function scheduleRankedStatusPoll() {
   A.rankedPollTimer = setTimeout(async () => {
     A.rankedPollTimer = null;
     if (!A.rankedPollScheduled || !A.rankedSearching) return;
-    if (isGameBusyForRankedSide()) {
+    if (isGameBusyForRankedSide() && Date.now() - (A.rankedLastPollAt || 0) < QUEUE_POLL_MAX_HOLD_MS) {
       scheduleRankedStatusPoll();
       return;
     }
@@ -16958,9 +16963,58 @@ function setRankedSearchingUI(active, waitSeconds) {
   }
 }
 
+/** The server no longer has us queued although the page was still searching: say so instead of waiting forever. */
+function noteQueueLost() {
+  toast(t('toast.queueLost'), 6000);
+}
+
+/**
+ * beforeunload can fire without the page going away (a link that opens an app, a cancelled "Leave site?").
+ * The leave beacon has already taken us out of the queue by then, so if this page is still running shortly
+ * after, join again. A page that really closes never gets here.
+ */
+function rejoinQueueIfPageSurvives(kind, body) {
+  setTimeout(() => {
+    void rejoinQueueAfterFalseUnload(kind, body);
+  }, 1500);
+}
+
+async function rejoinQueueAfterFalseUnload(kind, body) {
+  const ranked = kind === 'ranked';
+  const searching = ranked ? A.rankedSearching : A.casualSearching;
+  const inLiveMatch = G.roomId && !G.isSpectator && !G.isCPU
+    && G.gameState?.status && G.gameState.status !== 'finished';
+  if (searching || inLiveMatch) return;
+  try {
+    const res = ranked ? await accountPost('ranked_join', body) : await apiPost('casual_join', body);
+    if (res.match?.status === 'matched') {
+      await (ranked ? enterRankedMatch(res.match) : enterCasualMatch(res.match));
+      return;
+    }
+    if (ranked) {
+      A.rankedQueuedGameMode = normalizeRankedGameMode(body.game_mode);
+      A.rankedLastJoin = body;
+      setRankedSearchingUI(true, 0);
+      markRankedSearchActive(true);
+      startRankedPoll();
+    } else {
+      A.casualQueuedGameMode = normalizeGameMode(body.game_mode);
+      A.casualLastJoin = body;
+      setCasualSearchingUI(true, 0);
+      markCasualSearchActive(true);
+      startCasualPoll();
+    }
+  } catch (e) {
+    if (ranked) setRankedSearchingUI(false);
+    else setCasualSearchingUI(false);
+    noteQueueLost();
+  }
+}
+
 function applyRankedStatusResponse(res) {
   if (res.queue_stats) updateRankedQueueStats(res.queue_stats);
   const st = res.ranked || {};
+  const wasSearching = !!A.rankedSearching;
   if (st.status === 'searching') {
     if (!A.rankedQueuedGameMode && st.game_mode) A.rankedQueuedGameMode = normalizeRankedGameMode(st.game_mode);
     setRankedSearchingUI(true, st.wait_seconds || 0);
@@ -16972,6 +17026,7 @@ function applyRankedStatusResponse(res) {
     return 'matched';
   }
   setRankedSearchingUI(false);
+  if (wasSearching) noteQueueLost();
   return st.status || 'idle';
 }
 
@@ -17034,10 +17089,22 @@ async function leaveSideGameForRankedMatch(incomingRoomId = null) {
   G.lastSeq = 0;
 }
 
+/**
+ * A match was found while watching someone else's game. Leave that game first: its state (often mode "ranked")
+ * must not be mistaken for a live match of our own, which used to refuse the pairing.
+ */
+async function leaveSpectatedGameForMatch() {
+  if (!G.isSpectator) return;
+  const body = { room_id: G.roomId, token: G.token };
+  if (body.room_id && body.token) apiPost('spectate_leave', body, { silent: true }).catch(() => {});
+  await leaveSpectatorMode({ explicitLeave: false });
+}
+
 async function enterRankedMatch(st) {
   stopRankedPoll();
   markRankedSearchActive(false);
   setRankedSearchingUI(false);
+  await leaveSpectatedGameForMatch();
   // Already seated in this match (refresh / reconnect race with ranked_status=matched).
   if (st?.room_id && G.roomId === st.room_id && G.token && st.player_token
       && G.token === st.player_token) {
@@ -17169,10 +17236,12 @@ function isRankedSearchActiveLocally() {
 }
 
 function sendRankedLeaveBeacon() {
-  if (!A.rankedSearching) return;
+  if (!A.rankedSearching) return null;
+  const rejoin = { ...(A.rankedLastJoin || {}), game_mode: A.rankedQueuedGameMode || rankedGameMode() };
+  A.rankedQueueEpoch = (A.rankedQueueEpoch || 0) + 1;
   markRankedSearchActive(false);
   const token = getAuthToken();
-  if (!token) return;
+  if (!token) return null;
   const url = ACCOUNT_API + '?action=ranked_leave';
   const body = JSON.stringify({ token });
   try {
@@ -17188,6 +17257,7 @@ function sendRankedLeaveBeacon() {
     }
   } catch (e) {}
   A.rankedSearching = false;
+  return rejoin;
 }
 
 async function resumeRankedSearchIfQueued() {
@@ -17795,6 +17865,9 @@ async function onRankedDeckChange() {
 }
 
 async function pollRankedStatus() {
+  // A reply that was asked for before we joined / left / were dropped says nothing about the queue now.
+  const epoch = A.rankedQueueEpoch || 0;
+  A.rankedLastPollAt = Date.now();
   try {
     // Never attach queue_stats on the match-found hot path — VPS in_game probes
     // pushed ranked_status past the 12s client budget, so a match sat on the
@@ -17803,6 +17876,7 @@ async function pollRankedStatus() {
       game_mode: rankedGameMode(),
       include_stats: '0',
     });
+    if (epoch !== (A.rankedQueueEpoch || 0)) return;
     A.rankedPollFails = 0;
     if (A.rankedPollErrShown && el('ranked-err')) {
       el('ranked-err').textContent = '';
@@ -17915,6 +17989,8 @@ async function startRankedSearch() {
       }
     }
     const res = await accountPost('ranked_join', joinBody);
+    A.rankedQueueEpoch = (A.rankedQueueEpoch || 0) + 1;
+    A.rankedLastJoin = joinBody;
     if (res.match?.status === 'matched') {
       if (res.queue_stats) updateRankedQueueStats(res.queue_stats);
       await enterRankedMatch(res.match);
@@ -17933,6 +18009,7 @@ async function cancelRankedSearch(opts = {}) {
   const mode = normalizeRankedGameMode(
     opts.gameMode || A.rankedQueuedGameMode || rankedGameMode()
   );
+  A.rankedQueueEpoch = (A.rankedQueueEpoch || 0) + 1;
   const res = await accountPost('ranked_leave', { game_mode: mode });
   if (res.queue_stats) updateRankedQueueStats(res.queue_stats);
   markRankedSearchActive(false);
@@ -18172,7 +18249,10 @@ function isCasualSearchActiveLocally() {
 }
 
 function sendCasualLeaveBeacon() {
-  if (!A.casualSearching) return;
+  if (!A.casualSearching) return null;
+  const rejoin = A.casualLastJoin
+    || { ...casualJoinPayload(), game_mode: A.casualQueuedGameMode || currentGameMode() };
+  A.casualQueueEpoch = (A.casualQueueEpoch || 0) + 1;
   markCasualSearchActive(false);
   const url = API + '?action=casual_leave';
   const payload = JSON.stringify({
@@ -18185,11 +18265,13 @@ function sendCasualLeaveBeacon() {
     }
   } catch (e) {}
   A.casualSearching = false;
+  return rejoin;
 }
 
 function applyCasualStatusResponse(res) {
   if (res.queue_stats) updateCasualQueueStats(res.queue_stats);
   const st = res.casual || {};
+  const wasSearching = !!A.casualSearching;
   if (st.status === 'searching') {
     if (!A.casualQueuedGameMode && st.game_mode) A.casualQueuedGameMode = normalizeGameMode(st.game_mode);
     setCasualSearchingUI(true, st.wait_seconds || 0);
@@ -18200,6 +18282,7 @@ function applyCasualStatusResponse(res) {
     return 'matched';
   }
   setCasualSearchingUI(false);
+  if (wasSearching) noteQueueLost();
   return 'idle';
 }
 
@@ -18207,6 +18290,7 @@ async function enterCasualMatch(st) {
   stopCasualPoll();
   markCasualSearchActive(false);
   setCasualSearchingUI(false);
+  await leaveSpectatedGameForMatch();
   if (G.roomId && G.gameState?.mode !== 'ranked') {
     stopPoll();
     G.roomId = null;
@@ -18238,8 +18322,10 @@ function casualStatusPayload(extra = {}) {
 }
 
 async function pollCasualStatus() {
+  const epoch = A.casualQueueEpoch || 0;
   try {
     const res = await apiPost('casual_status', casualStatusPayload(), { silent: true });
+    if (epoch !== (A.casualQueueEpoch || 0)) return;
     const outcome = applyCasualStatusResponse(res);
     if (outcome === 'matched') {
       const st = res.casual;
@@ -18273,7 +18359,10 @@ async function startCasualSearch() {
     if (isSignedInAccount() && A.rankedSearching) await cancelRankedSearch();
     await ensureLobbyExperimentDeckReady();
     const deckKey = currentLobbyDeckChoiceKey();
-    const res = await apiPost('casual_join', casualJoinPayload());
+    const joinBody = casualJoinPayload();
+    const res = await apiPost('casual_join', joinBody);
+    A.casualQueueEpoch = (A.casualQueueEpoch || 0) + 1;
+    A.casualLastJoin = joinBody;
     noteMatchStartDeckChoice(deckKey);
     if (res.match?.status === 'matched') {
       if (res.queue_stats) updateCasualQueueStats(res.queue_stats);
@@ -18290,6 +18379,7 @@ async function startCasualSearch() {
 }
 
 async function cancelCasualSearch() {
+  A.casualQueueEpoch = (A.casualQueueEpoch || 0) + 1;
   try {
     await apiPost('casual_leave', casualStatusPayload());
   } catch (e) {}
@@ -20289,8 +20379,10 @@ async function bootApp() {
     stopCasualPoll();
   });
   window.addEventListener('beforeunload', () => {
-    sendRankedLeaveBeacon();
-    sendCasualLeaveBeacon();
+    const ranked = sendRankedLeaveBeacon();
+    const casual = sendCasualLeaveBeacon();
+    if (ranked) rejoinQueueIfPageSurvives('ranked', ranked);
+    if (casual) rejoinQueueIfPageSurvives('casual', casual);
   });
   window.addEventListener('pageshow', () => {
     void resumeQueueAfterForeground();

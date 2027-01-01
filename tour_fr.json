@@ -262,7 +262,7 @@
   "shop": {
     "sub": "Dépensez vos Médailles de Tournée en cartes, Endurance, améliorations et objets pour cette Tournée.",
     "cards": "Cartes",
-    "cardsHint": "Une carte achetée remplace une carte de votre deck.",
+    "cardsHint": "Une carte achetée remplace une carte de votre deck. Après un achat ici, les autres cartes coûtent 30 % de moins.",
     "extras": "Endurance, améliorations et objets",
     "buy": "Acheter",
     "buyCard": "Acheter cette carte",
@@ -920,6 +920,16 @@
     "ginko": "Le stand de reliques coûte {stall} % de moins.",
     "erena": "Cela vaut pour tous les adversaires.",
     "kosuzu": "Cartes supplémentaires en main quand vous rejouez une étape : {card}."
+  },
+  "charmSub": {
+    "blade": "Vos Membres {unit} ont 1 Blade de plus.",
+    "cost": "Vos Membres {unit} de coût {min} ou plus coûtent 1 de moins.",
+    "costBig": "Vos Membres {unit} de coût {min} ou plus coûtent 1 de moins.",
+    "hand": "Votre main de départ contient toujours au moins {n} Membres {unit}.",
+    "energy": "Si votre main de départ contient {n} Membres {unit} ou plus, vous commencez le match avec 1 Énergie de plus.",
+    "medals": "Gagnez un match où vous avez réussi un Live avec un Membre {unit} sur votre Scène : +{medals} Médailles de Tournée.",
+    "bladeBig": "Vos Membres {unit} de coût {min} ou plus ont 1 Blade de plus.",
+    "handBig": "Votre main de départ contient toujours un Membre {unit} de coût {min} ou plus."
   },
   "charmL3": {
     "honoka": "Un Membre de votre deck commence aussi sur la Scène.",

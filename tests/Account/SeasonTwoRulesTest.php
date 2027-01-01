@@ -73,7 +73,8 @@ final class SeasonTwoRulesTest extends TestCase
     {
         $this->assertSame(1, tcgSeasonRulesVersion('2026-10'));
         $this->assertSame(2, tcgSeasonRulesVersion('2026-11'));
-        $this->assertSame(2, tcgSeasonRulesVersion('2027-01'));
+        $this->assertSame(2, tcgSeasonRulesVersion('2026-12'));
+        $this->assertSame(3, tcgSeasonRulesVersion('2027-01'));
         $this->assertSame(2, tcgSeasonRulesVersion(), 'current season (Nov 2026) uses rule set 2');
         $this->at('2026-10-31 23:59:59');
         $this->assertSame(1, tcgSeasonRulesVersion(), 'Season 1 keeps its original rules until it ends');

@@ -67,6 +67,12 @@ final class WeeklyMonthlyMissionsTest extends TestCase
         $this->assertSame($this->month(), tcgMissionPeriodKey(tcgMissionDefById('monthly_pink_c')));
     }
 
+    public function testRankedStarterDecksCreditsTheWeeklyRandomMission(): void
+    {
+        tcgMissionOnGameFinished($this->rankedState('R3' . bin2hex(random_bytes(2)), 'starters'));
+        $this->assertTrue(tcgMissionIsCompleted($this->uid, 'weekly_ranked_random', $this->week()));
+    }
+
     public function testRankedRandomizedCreditsWeeklyOnlyForRandomMode(): void
     {
         tcgMissionOnGameFinished($this->rankedState('R1' . bin2hex(random_bytes(2)), 'standard'));

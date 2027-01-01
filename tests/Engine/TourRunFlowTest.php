@@ -768,6 +768,9 @@ final class TourRunFlowTest extends TestCase
                         $items = array_merge($view['shop']['cards'], $view['shop']['perks'], [$view['shop']['stamina']]);
                         shuffle($items);
                         foreach ($items as $it) {
+                            // A card bought here makes the other cards cheaper: read the price it has now.
+                            $now = \tourRunShopView($run);
+                            $it['price'] = array_column(array_merge($now['cards'], $now['perks'], [$now['stamina']]), 'price', 'item')[$it['item']];
                             if ($it['sold'] || $it['price'] > \tourRunWallet($run) || mt_rand(0, 1) === 0) {
                                 continue;
                             }

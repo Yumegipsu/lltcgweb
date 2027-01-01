@@ -1312,14 +1312,18 @@ function tcgMissionOnGameFinished(array $state): array {
             $seats[$pid] = $discordId;
         }
     }
-    // Long ranked-queue CPU: credits the daily ranked mission, and the weekly Random decks mission when
-    // played in that mode. No Elo, season points or ranked match counters.
+    $isTournament = ($state['mode'] ?? '') === 'tournament';
+    // Long ranked-queue CPU: credits the daily ranked mission, and the weekly Random / Starter decks mission
+    // when played in one of those modes. No Elo, season points or ranked match counters.
     $missionQueueCpu = !empty($state['mission_queue_cpu']) && !empty($state['cpu_solo']);
     // Pass 1 — the credit every finished match owes each human seat.
     foreach ($seats as $pid => $discordId) {
-        $safe("core $pid", static function () use ($isRanked, $missionQueueCpu, $discordId) {
-            return tcgDbRetry(static function () use ($isRanked, $missionQueueCpu, $discordId) {
-                if ($isRanked || $missionQueueCpu) {
+        $safe("core $pid", static function () use ($isRanked, $isTournament, $missionQueueCpu, $discordId) {
+            return tcgDbRetry(static function () use ($isRanked, $isTournament, $missionQueueCpu, $discordId) {
+                if ($isTournament) {
+                    tcgIncrementUnrankedGames($discordId);
+                }
+                if ($isRanked || $isTournament || $missionQueueCpu) {
                     return tcgMissionMergeCompletions(
                         tcgMissionMarkCompleted($discordId, 'daily_ranked_match'),
                         tcgMissionTryCompleteAllDaily($discordId)
@@ -1337,11 +1341,11 @@ function tcgMissionOnGameFinished(array $state): array {
         } elseif ($missionQueueCpu) {
             $safe("queue cpu weekly $pid", static function () use ($discordId, $state) {
                 require_once __DIR__ . '/game_mode.php';
-                return tcgNormalizeGameMode($state['game_mode'] ?? '') === TCG_GAME_MODE_RANDOMIZED
+                return tcgMissionIsRandomOrStarterMode((string)($state['game_mode'] ?? ''))
                     ? tcgMissionMarkCompleted($discordId, 'weekly_ranked_random')
                     : [];
             });
-        } elseif (($state['mode'] ?? '') === 'tournament') {
+        } elseif ($isTournament) {
             $safe("tournament $pid", static fn() => tcgMissionMarkCompleted($discordId, 'monthly_tournament'));
         }
     }
@@ -1439,8 +1443,14 @@ function tcgMissionCheckScorePeaks(string $discordId, array $state, string $play
     return $completions;
 }
 
+/** Modes that count for the weekly Random / Starter decks mission. */
+function tcgMissionIsRandomOrStarterMode(string $gameMode): bool {
+    require_once __DIR__ . '/game_mode.php';
+    return in_array(tcgNormalizeGameMode($gameMode), [TCG_GAME_MODE_RANDOMIZED, TCG_GAME_MODE_STARTERS], true);
+}
+
 /**
- * Ranked finish: weekly Random-decks credit, weekly/monthly ranked match counters, Pink C check.
+ * Ranked finish: weekly Random / Starter decks credit, weekly/monthly ranked match counters, Pink C check.
  *
  * @return list<array<string,mixed>>
  */
@@ -1456,7 +1466,7 @@ function tcgMissionOnRankedFinished(string $discordId, array $state): array {
     }
     $gameMode = tcgNormalizeGameMode($state['ranked']['game_mode'] ?? ($state['game_mode'] ?? ''));
     $completions = [];
-    if ($gameMode === TCG_GAME_MODE_RANDOMIZED) {
+    if (tcgMissionIsRandomOrStarterMode($gameMode)) {
         $completions = tcgMissionMergeCompletions($completions, tcgMissionMarkCompleted($discordId, 'weekly_ranked_random'));
     }
     // Weekly: a win in any ranked mode (a resign or disconnect by the opponent is still a win).
@@ -1585,7 +1595,7 @@ function tcgMissionBackfillPeriodHistory(string $discordId): void {
                     tcgMissionCounterBump($discordId, 'ranked', $weekKey, 1);
                 }
             }
-            if ($inWeek && strtolower((string)($row['game_mode'] ?? '')) === 'randomized') {
+            if ($inWeek && tcgMissionIsRandomOrStarterMode((string)($row['game_mode'] ?? ''))) {
                 $randomThisWeek = true;
             }
         }
@@ -1728,9 +1738,8 @@ function tcgMissionCreditTournamentGame(string $tournamentId, string $p1, string
     } catch (Throwable $e) {
         return;
     }
-    if ($startAt > 0 && tcgMissionMonthKey($startAt) !== tcgMissionMonthKey()) {
-        return;
-    }
+    // The daily mission follows the day the game was recorded; the monthly one follows the tournament's month.
+    $countsForMonth = $startAt <= 0 || tcgMissionMonthKey($startAt) === tcgMissionMonthKey();
     foreach ([$p1, $p2] as $did) {
         if ($reason === 'afk_forfeit' && $did !== $winnerDiscordId) {
             continue;
@@ -1746,7 +1755,13 @@ function tcgMissionCreditTournamentGame(string $tournamentId, string $p1, string
             // Column may be absent; still credit a player who was in the recorded game.
         }
         try {
-            tcgDbRetry(static fn() => tcgMissionMarkCompleted($did, 'monthly_tournament'));
+            tcgDbRetry(static function () use ($did, $countsForMonth) {
+                if ($countsForMonth) {
+                    tcgMissionMarkCompleted($did, 'monthly_tournament');
+                }
+                tcgMissionMarkCompleted($did, 'daily_ranked_match');
+                tcgMissionTryCompleteAllDaily($did);
+            });
         } catch (Throwable $e) {
             tcgMissionLogFailure('tournament game credit', $e);
         }

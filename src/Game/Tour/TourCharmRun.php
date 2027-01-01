@@ -353,6 +353,16 @@ function tourCharmWinMedals(array $run, array $before, array $result, array $sta
             $note = 'streak';
             break;
     }
+    $sub = tourCharmSub($run);
+    if ($sub !== null && $sub['t'] === 'medals') {
+        foreach (is_array($stats['bond'] ?? null) ? $stats['bond'] : [] as $id => $lives) {
+            if (intval($lives) > 0 && (TOUR_CHARM_SUB[$id]['unit'] ?? '') === $sub['unit']) {
+                $extra += $sub['medals'];
+                $note = 'unit';
+                break;
+            }
+        }
+    }
     if ($extra > 0) {
         $charm['medals'] += $extra;
         $charm['notes'][] = $note;
@@ -511,16 +521,23 @@ function tourCharmRelicExtra(array $run): int {
     return (tourCharmLv($run, 'ginko') > 0 ? 1 : 0) + tourCharmP($run, 'lanzhu', 'relic');
 }
 
-/** Takoyaki: the first card bought in a shop costs less. $bought = what was bought there so far. */
+/** What every further card costs less in a shop where a card was already bought, in percent. */
+const TOUR_SHOP_MORE_CARDS_PCT = 30;
+
+/**
+ * The price of a card in a shop: after the first one bought there, every further card costs less.
+ * Takoyaki: the first one costs less too. $bought = what was bought there so far.
+ */
 function tourCharmShopCardPrice(array $run, int $price, array $bought): int {
     $pct = tourCharmP($run, 'chisato', 'pct');
-    if ($pct <= 0) {
-        return $price;
-    }
     foreach ($bought as $item => $on) {
         if ($on && strncmp((string)$item, 'card', 4) === 0) {
-            return $price;
+            $pct = TOUR_SHOP_MORE_CARDS_PCT;
+            break;
         }
+    }
+    if ($pct <= 0) {
+        return $price;
     }
     return max(0, (int)(round($price * (100 - $pct) / 100 / 5) * 5));
 }

@@ -262,7 +262,7 @@
   "shop": {
     "sub": "Gasta Medallas de Gira en cartas, Aguante, mejoras y objetos para esta Gira.",
     "cards": "Cartas",
-    "cardsHint": "La carta que compres reemplaza una carta de tu mazo.",
+    "cardsHint": "La carta que compres reemplaza una carta de tu mazo. Después de comprar una aquí, las demás cartas cuestan un 30% menos.",
     "extras": "Aguante, mejoras y objetos",
     "buy": "Comprar",
     "buyCard": "Comprar esta carta",
@@ -920,6 +920,16 @@
     "ginko": "El puesto de reliquias cuesta un {stall}% menos.",
     "erena": "Les pasa a todos los rivales.",
     "kosuzu": "Cartas extra en la mano al volver a jugar una parada: {card}."
+  },
+  "charmSub": {
+    "blade": "Tus Miembros de {unit} tienen 1 Blade más.",
+    "cost": "Tus Miembros de {unit} de coste {min} o más cuestan 1 menos.",
+    "costBig": "Tus Miembros de {unit} de coste {min} o más cuestan 1 menos.",
+    "hand": "Tu mano inicial siempre tiene al menos {n} Miembros de {unit}.",
+    "energy": "Si tu mano inicial tiene {n} o más Miembros de {unit}, empiezas la partida con 1 de Energía más.",
+    "medals": "Gana una partida en la que hayas ganado un Live con un Miembro de {unit} en tu Escenario: +{medals} Medallas de Gira.",
+    "bladeBig": "Tus Miembros de {unit} de coste {min} o más tienen 1 Blade más.",
+    "handBig": "Tu mano inicial siempre tiene un Miembro de {unit} de coste {min} o más."
   },
   "charmL3": {
     "honoka": "Un Miembro de tu mazo también empieza en el Escenario.",

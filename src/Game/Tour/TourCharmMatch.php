@@ -66,6 +66,64 @@ function tourCharmDeckMembersByCost(array $player, string $zone = 'main_deck'): 
     return $keys;
 }
 
+/** True when $card is a Member a charm's second effect is about. */
+function tourCharmSubFits(array $card, array $sub): bool {
+    if (!isMemberCard($card) || intval($card['cost'] ?? 0) < intval($sub['min'] ?? 0)) {
+        return false;
+    }
+    if (isset($sub['unit'])) {
+        return tourUnitKey((string)($card['subunit'] ?? '')) === $sub['unit'];
+    }
+    return in_array($sub['group'], array_merge([(string)($card['group'] ?? '')],
+        array_map('strval', is_array($card['extra_groups'] ?? null) ? $card['extra_groups'] : [])), true);
+}
+
+/** The charm's second effect on a fresh room. $energy(seat, n) readies n more Energy for the seat. */
+function tourCharmSubSetup(array &$p1, array $sub, callable $energy): void {
+    $fits = static fn(array $card): bool => tourCharmSubFits($card, $sub);
+    switch ($sub['t']) {
+        case 'blade':
+        case 'bladeBig':
+        case 'cost':
+        case 'costBig':
+            $mod = ['type' => strncmp($sub['t'], 'blade', 5) === 0 ? 'blade' : 'discount', 'value' => 1, 'color' => ''];
+            tourCharmEachCard($p1, static function (array &$card) use ($fits, $mod): void {
+                if ($fits($card)) {
+                    tourApplyCardMod($card, $mod);
+                }
+            });
+            break;
+        case 'hand':
+        case 'handBig':
+            // Each one missing trades places with another Member of the hand (never with a Live).
+            for ($have = count(array_filter($p1['hand'], $fits)); $have < $sub['n']; $have++) {
+                $from = null;
+                foreach ($p1['main_deck'] as $i => $card) {
+                    if ($fits($card)) {
+                        $from = $i;
+                        break;
+                    }
+                }
+                $to = null;
+                foreach ($p1['hand'] as $i => $card) {
+                    if (isMemberCard($card) && !$fits($card) && empty($card['tour_guest'])) {
+                        $to = $i;
+                    }
+                }
+                if ($from === null || $to === null) {
+                    break;
+                }
+                [$p1['hand'][$to], $p1['main_deck'][$from]] = [$p1['main_deck'][$from], $p1['hand'][$to]];
+            }
+            break;
+        case 'energy':
+            if (count(array_filter($p1['hand'], $fits)) >= $sub['n']) {
+                $energy($p1, 1);
+            }
+            break;
+    }
+}
+
 /**
  * Apply the run's charm to a freshly built room and note what the match must remember.
  * Call it last, after tourApplyRoomFields.
@@ -315,6 +373,10 @@ function tourCharmRoomSetup(array $state, array $run, array $ps, array $allCards
                 break;
         }
         unset($lv);
+        $sub = tourCharmSub($run);
+        if ($sub !== null) {
+            tourCharmSubSetup($p1, $sub, $energy);
+        }
     }
     // What the charm's own card changes gave earlier in the Tour (kept apart from bought changes).
     if (!$encore && !empty($run['charm_mods'])) {

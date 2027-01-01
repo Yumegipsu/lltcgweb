@@ -772,6 +772,11 @@
     } else {
       add(tt('season.ratesFloorV1', 'C ranks lose no points, and you can\u2019t drop below {rank}.', { rank: floorRank }));
     }
+    if (rates.rematch && Array.isArray(rates.rematch.percents)) {
+      const p = rates.rematch.percents;
+      add(tt('season.ratesRematch', 'Beating the same opponent several times in a row pays less: the 1st and 2nd win pay {p1}%, the 3rd {p3}% and later ones {p4}%.',
+        { p1: p[0], p3: p[2], p4: p[3], n: rates.rematch.daily_full_wins }));
+    }
     add(tt('season.ratesPinkS', 'Pink S is held by the top {n} players who have filled Green S.', { n: rates.pink_s_slots }));
     if (Number(rates.rules_version) >= 2) {
       add(tt('season.ratesRankUp', 'Rank-up rewards are paid once, the first time you reach each rank in a season. Season-end rewards are paid for your highest rank.'));
@@ -1052,7 +1057,7 @@
       note.className = 'win-season-rematch-note';
       note.textContent = tt(
         'season.pointsRematchReduced',
-        'Win streak vs this opponent — season points reduced'
+        'Repeat wins against this opponent — season points reduced'
       );
       host.appendChild(note);
     }

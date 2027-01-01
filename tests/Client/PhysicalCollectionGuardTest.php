@@ -72,6 +72,37 @@ final class PhysicalCollectionGuardTest extends TestCase
         $this->assertStringContainsString("if (!self && !(Number(physical.unique || 0) > 0)) return '';", $js);
     }
 
+    /** Every start deck offers its random parallels, and the pool is exactly what the official box lists. */
+    public function testEveryStarterDeckHasItsRandomPool(): void
+    {
+        $js = $this->read('client/js/physical-collection.js');
+        $data = json_decode($this->read('cards.json'), true);
+        $known = array_flip(array_column($data['cards'], 'card_no'));
+        $start = strpos($js, 'const DECK_RANDOM_POOLS = {');
+        $this->assertNotFalse($start);
+        $block = substr($js, $start, strpos($js, "};", $start) - $start);
+        $sizes = ['nijigasaki' => 12, 'muse' => 9, 'sunshine' => 9, 'liella' => 11, 'hasunosora' => 8, 'superstar_cheer' => 11, 'nijigasaki_cheer' => 11];
+        $this->assertEqualsCanonicalizing(array_keys($data['starter_decks']), array_keys($sizes), 'a new start deck needs its random pool');
+        foreach ($sizes as $id => $size) {
+            $this->assertSame(1, preg_match('/^\s{4}' . $id . ': \[(.*?)\],?$(?=\s*(?:^\s{4}\w+:|\z))/ms', $block, $m), $id);
+            $pool = [];
+            if (preg_match("/\['([^']+)', (\d+), (\d+)\]/", $m[1], $run)) {
+                for ($n = (int)$run[2]; $n <= (int)$run[3]; $n++) {
+                    $pool[] = $run[1] . str_pad((string)$n, 3, '0', STR_PAD_LEFT) . '-P';
+                }
+            } else {
+                preg_match_all("/'([^']+)'/", $m[1], $all);
+                $pool = $all[1];
+            }
+            $this->assertCount($size, array_unique($pool), $id);
+            foreach ($pool as $no) {
+                $this->assertArrayHasKey($no, $known, $no);
+                $this->assertNotContains($no, $data['starter_decks'][$id]['main_deck'], $no);
+            }
+        }
+        $this->assertMatchesRegularExpression('/async function commitDeck\(\) \{\s*if \(_busy \|\| !S \|\| !S\.self/', $js);
+    }
+
     public function testCardListViewGreysOutCardsNotOwned(): void
     {
         $js = (string)file_get_contents(dirname(__DIR__, 2) . '/client/js/physical-collection.js');

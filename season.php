@@ -68,6 +68,9 @@ const TCG_SEASON_END_TICKETS = [
 /** Season ids after this one use rule set 2. */
 const TCG_SEASON_RULES_V2_AFTER = '2026-10';
 
+/** Season ids after this one (January 2027 on) use rule set 3: small losses at B, softer rematches, better A / S rank-ups. */
+const TCG_SEASON_RULES_V3_AFTER = '2026-12';
+
 /**
  * Loss scale by the loser's step (Pink S scores as Green S), per rule set.
  * Same-step base is 16, so e.g. v2 A Green loses about 5, A Pink 7, S 10.
@@ -77,6 +80,7 @@ const TCG_SEASON_RULES_V2_AFTER = '2026-10';
 const TCG_SEASON_LOSS_SCALES = [
     1 => [0 => 0.0, 1 => 0.0, 2 => 0.25, 3 => 0.40, 4 => 0.60, 5 => 0.80, 6 => 1.0],
     2 => [0 => 0.0, 1 => 0.0, 2 => 0.0, 3 => 0.0, 4 => 0.30, 5 => 0.45, 6 => 0.60],
+    3 => [0 => 0.0, 1 => 0.0, 2 => 0.15, 3 => 0.25, 4 => 0.30, 5 => 0.45, 6 => 0.60],
 ];
 
 /**
@@ -95,7 +99,34 @@ const TCG_SEASON_RANKUP_REWARDS = [
     7 => ['coins' => 1500, 'gems' => 500, 'tickets' => 10, 'ticket_sr' => 2],
 ];
 
-/** Rule set for a season id (default: the current season). 1 = Season 1, 2 = Season 2 onward. */
+/**
+ * Rank-up rewards that replace the ones above from rule set 3 on. packs = cards in one PR pack
+ * (a normal ranked PR pack has 3).
+ *
+ * @var array<int,array{coins:int,gems:int,tickets:int,ticket_sr:int,packs:int}>
+ */
+const TCG_SEASON_RANKUP_REWARDS_V3 = [
+    4 => ['coins' => 750, 'gems' => 300, 'tickets' => 5, 'ticket_sr' => 0, 'packs' => 3],
+    5 => ['coins' => 1000, 'gems' => 400, 'tickets' => 5, 'ticket_sr' => 1, 'packs' => 3],
+    6 => ['coins' => 1500, 'gems' => 600, 'tickets' => 10, 'ticket_sr' => 1, 'packs' => 4],
+    7 => ['coins' => 2000, 'gems' => 800, 'tickets' => 10, 'ticket_sr' => 2, 'packs' => 5],
+];
+
+/** The season whose first rank-up gifts went out before the rule set 3 amounts did. */
+const TCG_SEASON_RANKUP_TOPUP_SEASON = '2027-01';
+
+/** @return array<string,int>|null the one-time reward for reaching a step under a rule set */
+function tcgSeasonRankUpReward(int $step, int $rulesVersion): ?array {
+    if ($rulesVersion < 2) {
+        return null;
+    }
+    if ($rulesVersion >= 3 && isset(TCG_SEASON_RANKUP_REWARDS_V3[$step])) {
+        return TCG_SEASON_RANKUP_REWARDS_V3[$step];
+    }
+    return TCG_SEASON_RANKUP_REWARDS[$step] ?? null;
+}
+
+/** Rule set for a season id (default: the current season). 1 = Season 1, 2 = Nov-Dec 2026, 3 = January 2027 onward. */
 function tcgSeasonRulesVersion(?string $seasonId = null): int {
     if ($seasonId === null) {
         $clock = tcgSeasonClockInfo();
@@ -103,6 +134,9 @@ function tcgSeasonRulesVersion(?string $seasonId = null): int {
     }
     if ($seasonId === '' || !preg_match('/^\d{4}-\d{2}$/', $seasonId)) {
         return 1;
+    }
+    if (strcmp($seasonId, TCG_SEASON_RULES_V3_AFTER) > 0) {
+        return 3;
     }
     return strcmp($seasonId, TCG_SEASON_RULES_V2_AFTER) > 0 ? 2 : 1;
 }
@@ -117,7 +151,11 @@ function tcgSeasonRulesVersion(?string $seasonId = null): int {
  */
 function tcgSeasonRules(?int $version = null): array {
     $version = $version ?? tcgSeasonRulesVersion();
-    if ($version >= 2) {
+    if ($version >= 3) {
+        // C loses nothing. B loses a little but never falls back to C; A can fall to B.
+        return ['version' => 3, 'protect_below' => 2, 'floor' => 2, 'win_k' => 40, 'win_min' => 10, 'win_max' => 40];
+    }
+    if ($version === 2) {
         return ['version' => 2, 'protect_below' => 4, 'floor' => 4, 'win_k' => 40, 'win_min' => 10, 'win_max' => 40];
     }
     return ['version' => 1, 'protect_below' => 2, 'floor' => 1, 'win_k' => 32, 'win_min' => 8, 'win_max' => 32];
@@ -370,12 +408,12 @@ function tcgSeasonMovePoints(
         $rules = tcgSeasonRules($rulesVersion);
         // Soft-scaled loss amounts may be below the win floor of 8.
         $delta = tcgSeasonClampLossDelta($delta);
-        // Protected ranks (Season 1: C; Season 2+: C and B): no point loss, no demotion.
+        // Protected ranks (rule sets 1 and 3: C; rule set 2: C and B): no point loss, no demotion.
         if ($step < $rules['protect_below']) {
             return ['step' => $step, 'points' => $points];
         }
         $points -= $delta;
-        // Demote while the bar is overdrawn, never below the floor (Season 1: Pink C; Season 2+: A Green).
+        // Demote while the bar is overdrawn, never below the floor (rule set 1: Pink C; 2: A Green; 3: B Green).
         // Land on the lower tier with the remainder (e.g. 10 − 32 → 78), never wipe to 0 in place.
         while ($points < 0 && $step > $rules['floor']) {
             $step--;
@@ -588,12 +626,13 @@ function tcgSeasonOfferRewardGift(
 /**
  * Record the one-time rank-up and publish a Gifts-menu claim (rule set 2). Currencies are not
  * added to the wallet until the player claims. Returns the reward payload when newly offered,
- * or null (already offered, not in rule set 2, or no reward).
+ * or null (already offered, rule set 1, or no reward).
  *
  * @return array<string,mixed>|null
  */
 function tcgSeasonGrantRankUp(string $discordId, string $gameMode, string $seasonId, int $step, bool $notified): ?array {
-    if (tcgSeasonRulesVersion($seasonId) < 2 || !isset(TCG_SEASON_RANKUP_REWARDS[$step])) {
+    $reward = tcgSeasonRankUpReward($step, tcgSeasonRulesVersion($seasonId));
+    if ($reward === null) {
         return null;
     }
     $db = tcgDb();
@@ -601,13 +640,13 @@ function tcgSeasonGrantRankUp(string $discordId, string $gameMode, string $seaso
     $ins = $db->prepare('INSERT OR IGNORE INTO tcg_season_rankup
         (discord_id, game_mode, season_id, step, granted_at, notified) VALUES (?, ?, ?, ?, ?, 1)');
     $ins->execute([$discordId, $gameMode, $seasonId, $step, tcgSeasonNow()]);
-    if ($ins->rowCount() < 1) {
-        return null;
-    }
-    $reward = TCG_SEASON_RANKUP_REWARDS[$step];
     $def = tcgSeasonStepDef($step);
     $rankLabel = trim($def['letter'] . ' ' . ucfirst($def['tone']));
     $giftId = 'season-rankup-' . $seasonId . '-' . tcgSeasonGiftIdShortMode($gameMode) . '-' . $discordId . '-s' . $step;
+    if ($ins->rowCount() < 1) {
+        tcgSeasonTopUpRankUpGift($discordId, $seasonId, $step, $giftId, $reward, $rankLabel);
+        return null;
+    }
     $items = tcgSeasonRewardToGiftItems($reward);
     // title_key left empty so the personalized title/body (rank + season) are shown as-is.
     tcgSeasonOfferRewardGift(
@@ -627,6 +666,56 @@ function tcgSeasonGrantRankUp(string $discordId, string $gameMode, string $seaso
         'via_gift' => true,
         'gift_id' => $giftId,
     ] + $reward;
+}
+
+/**
+ * Players who reached a rank on January 1 before the raised amounts went live got the old gift.
+ * Offer the difference once as its own gift; the original may already be claimed.
+ *
+ * @param array<string,int> $reward the current reward for the step
+ */
+function tcgSeasonTopUpRankUpGift(
+    string $discordId,
+    string $seasonId,
+    int $step,
+    string $giftId,
+    array $reward,
+    string $rankLabel
+): void {
+    if ($seasonId !== TCG_SEASON_RANKUP_TOPUP_SEASON || !isset(TCG_SEASON_RANKUP_REWARDS_V3[$step])) {
+        return;
+    }
+    if (!function_exists('tcgGiftsOfferToUser')) {
+        require_once __DIR__ . '/gifts.php';
+    }
+    tcgGiftsEnsureSchema();
+    $st = tcgDb()->prepare('SELECT rewards FROM tcg_gifts WHERE id = ?');
+    $st->execute([$giftId]);
+    $raw = $st->fetchColumn();
+    $given = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($given)) {
+        return;
+    }
+    $had = [];
+    foreach ($given as $row) {
+        $had[(string)($row['type'] ?? '')] = (int)($row['amount'] ?? 0);
+    }
+    $missing = [];
+    foreach (tcgSeasonRewardToGiftItems($reward) as $item) {
+        $diff = (int)$item['amount'] - ($had[$item['type']] ?? 0);
+        if ($diff > 0) {
+            $missing[] = ['type' => $item['type'], 'amount' => $diff];
+        }
+    }
+    tcgSeasonOfferRewardGift(
+        $discordId,
+        $giftId . '-topup',
+        tcgSeasonLabel($seasonId) . ' — Rank-up bonus (' . $rankLabel . ')',
+        'Rank-up rewards for ' . $rankLabel . ' were raised this season. Here is the difference.',
+        $missing,
+        '',
+        tcgSeasonIconUrl($step)
+    );
 }
 
 /**
@@ -1299,14 +1388,45 @@ function tcgSeasonPriorConsecutiveWins(
     }
 }
 
+/** Rule set 3: share of the points paid by the 1st, 2nd, 3rd and 4th+ win in a row over one opponent. */
+const TCG_SEASON_REMATCH_SCALES_V3 = [1.0, 1.0, 0.75, 0.5];
+
+/** Rule set 3: after this many wins over one opponent in 24 hours, further wins pay the lowest rematch share. */
+const TCG_SEASON_REMATCH_DAILY_FULL_WINS = 6;
+
+/** Rule set 3: a favorite on a streak who is upset loses at most this many times what their next win would have paid. */
+const TCG_SEASON_STREAK_UPSET_CAP = 1.5;
+
+/** Wins by $winnerId over $loserId in the last 24 hours, whoever else they played in between. */
+function tcgSeasonRecentWinsOver(string $winnerId, string $loserId, string $gameMode, ?int $now = null): int {
+    $now = $now ?? tcgSeasonNow();
+    try {
+        $stmt = tcgDb()->prepare(
+            'SELECT COUNT(*) FROM tcg_ranked_matches
+             WHERE status = \'done\' AND game_mode = ? AND created_at >= ?
+               AND ((p1_id = ? AND p2_id = ? AND winner_pid = \'p1\')
+                 OR (p1_id = ? AND p2_id = ? AND winner_pid = \'p2\'))'
+        );
+        $stmt->execute([tcgNormalizeGameMode($gameMode), $now - 86400, $winnerId, $loserId, $loserId, $winnerId]);
+        return max(0, (int)$stmt->fetchColumn());
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
 /**
  * Season point multiplier for a continuing win streak vs the same opponent.
- * Elo is never dampened. Streak breaks (the other player wins) reset to full:
- * 1st win = full, 2nd = half, 3rd = quarter, 4th+ = small floor (never zero).
+ * Elo is never dampened. Streak breaks (the other player wins) reset to full.
+ * Rule sets 1-2: 1st win = full, 2nd = half, 3rd = quarter, 4th+ = small floor (never zero).
+ * Rule set 3: full, full, 75%, then 50%.
  *
  * @param int $priorConsecutiveWins how many times this winner already beat this loser in a row
  */
-function tcgSeasonRematchPointScale(int $priorConsecutiveWins): float {
+function tcgSeasonRematchPointScale(int $priorConsecutiveWins, int $rulesVersion = 2): float {
+    if ($rulesVersion >= 3) {
+        $last = count(TCG_SEASON_REMATCH_SCALES_V3) - 1;
+        return TCG_SEASON_REMATCH_SCALES_V3[max(0, min($last, $priorConsecutiveWins))];
+    }
     if ($priorConsecutiveWins <= 0) {
         return 1.0;
     }
@@ -1360,7 +1480,21 @@ function tcgSeasonApplyResult(string $winnerId, string $loserId, bool $isDraw, s
     // Same-opponent win-streak farming: dampen season points (not Elo).
     // Only consecutive wins by this winner count — a streak break resets to full.
     $prior = tcgSeasonPriorConsecutiveWins($winnerId, $loserId, $mode);
-    $scale = tcgSeasonRematchPointScale($prior);
+    $scale = tcgSeasonRematchPointScale($prior, $rulesVersion);
+    if ($rulesVersion >= 3) {
+        if (tcgSeasonRecentWinsOver($winnerId, $loserId, $mode) >= TCG_SEASON_REMATCH_DAILY_FULL_WINS) {
+            $scale = min($scale, tcgSeasonRematchPointScale(PHP_INT_MAX, $rulesVersion));
+        }
+        // The loser was on a streak over this winner: keep the loss in line with what their next win would have paid.
+        $brokenStreak = tcgSeasonPriorConsecutiveWins($loserId, $winnerId, $mode);
+        if ($brokenStreak > 0 && $lossDelta > 0) {
+            $nextWin = tcgSeasonScaleDelta(
+                tcgSeasonPointDelta($loserStep, $winnerStep, $rulesVersion),
+                tcgSeasonRematchPointScale($brokenStreak, $rulesVersion)
+            );
+            $lossDelta = min($lossDelta, (int)ceil($nextWin * TCG_SEASON_STREAK_UPSET_CAP));
+        }
+    }
     $winDelta = tcgSeasonScaleDelta($winDelta, $scale);
     $lossDelta = tcgSeasonScaleDelta($lossDelta, $scale);
     $out = [];
@@ -1508,7 +1642,7 @@ function tcgSeasonRatesPayload(?string $seasonId = null): array {
             'loss_same' => $protected ? 0 : tcgSeasonLossDelta(16, $scoreStep, $version),
             'loss_max' => $protected ? 0 : tcgSeasonLossDelta(32, $scoreStep, $version),
             'season_reward' => tcgSeasonRewardForStep($i, $rewardSeasonId),
-            'rankup_reward' => ($version >= 2 && isset(TCG_SEASON_RANKUP_REWARDS[$i])) ? TCG_SEASON_RANKUP_REWARDS[$i] : null,
+            'rankup_reward' => tcgSeasonRankUpReward($i, $version),
         ];
         $rows[] = $row;
     }
@@ -1540,6 +1674,10 @@ function tcgSeasonRatesPayload(?string $seasonId = null): array {
         'win_max' => $rules['win_max'],
         'protect_below' => $rules['protect_below'],
         'floor_step' => $rules['floor'],
+        'rematch' => $version >= 3 ? [
+            'percents' => array_map(static fn(float $s): int => (int)round($s * 100), TCG_SEASON_REMATCH_SCALES_V3),
+            'daily_full_wins' => TCG_SEASON_REMATCH_DAILY_FULL_WINS,
+        ] : null,
         'pink_s_slots' => TCG_SEASON_PINK_S_SLOTS,
         'steps' => $rows,
     ];

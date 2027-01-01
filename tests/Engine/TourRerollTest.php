@@ -64,7 +64,9 @@ final class TourRerollTest extends TestCase
         $this->assertTrue($buy['success'], json_encode($buy['code'] ?? null));
         $this->assertTrue(\apiTourShopBuy($cred + ['stop' => 0, 'item' => 'perk0'])['success']);
         $have = 500 - $before['cards'][0]['price'] - $before['perks'][0]['price'];
-        $cur = $before;
+        // Once a card is bought here the others cost less, on a restocked shelf too.
+        $cur = $this->here($cred)['shop'];
+        $this->assertLessThan($before['cards'][1]['price'], $cur['cards'][1]['price']);
         $shown = array_column($before['cards'], 'no');
         foreach ([1, 0] as $n => $left) {
             $resp = $this->act($cred, 'shop_restock');

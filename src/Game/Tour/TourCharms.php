@@ -99,6 +99,123 @@ const TOUR_CHARMS = [
     'yuna' => ['g' => 'rival', 'jp' => '聖澤悠奈', 'by' => 'match', 'deck' => 'Superstar', 'need' => 12, 'p' => ['pct' => [50, 100, 150]]],
 ];
 
+/** The level at which a charm's second effect starts to work. */
+const TOUR_CHARM_SUB_LV = 3;
+/** Numbers of the second effects: what each type gives, and the cost its Members need. */
+const TOUR_CHARM_SUB_P = [
+    'blade' => ['min' => 0],
+    'cost' => ['min' => 2],
+    'hand' => ['min' => 0, 'n' => 2],
+    'energy' => ['n' => 2],
+    'medals' => ['medals' => 8],
+    'bladeBig' => ['min' => 11],
+    'costBig' => ['min' => 11],
+    'handBig' => ['min' => 11, 'n' => 1],
+];
+/**
+ * The second effect of every charm, at the top level. It favors the idol's own unit ("unit", spelled
+ * as tourUnitKey gives it), or for the rival groups the expensive Members of the group they rival
+ * ("group", as the cards name it):
+ *   blade / bladeBig  those Members have 1 more Blade
+ *   cost / costBig    those Members cost 1 less
+ *   hand / handBig    the opening hand always holds n of them
+ *   energy            an opening hand with n of them starts the match with 1 more Energy
+ *   medals            a won match in which one of them was on Stage for a won Live pays more
+ */
+const TOUR_CHARM_SUB = [
+    // ── Printemps ──
+    'honoka' => ['t' => 'blade', 'unit' => 'Printemps'],
+    'kotori' => ['t' => 'energy', 'unit' => 'Printemps'],
+    'hanayo' => ['t' => 'hand', 'unit' => 'Printemps'],
+    // ── lily white ──
+    'umi' => ['t' => 'energy', 'unit' => 'lily white'],
+    'rin' => ['t' => 'blade', 'unit' => 'lily white'],
+    'nozomi' => ['t' => 'cost', 'unit' => 'lily white'],
+    // ── BiBi ──
+    'eli' => ['t' => 'cost', 'unit' => 'BiBi'],
+    'maki' => ['t' => 'blade', 'unit' => 'BiBi'],
+    'nico' => ['t' => 'energy', 'unit' => 'BiBi'],
+    // ── CYaRon! ──
+    'chika' => ['t' => 'blade', 'unit' => 'CYaRon!'],
+    'you' => ['t' => 'energy', 'unit' => 'CYaRon!'],
+    'ruby' => ['t' => 'cost', 'unit' => 'CYaRon!'],
+    // ── AZALEA ──
+    'kanan' => ['t' => 'blade', 'unit' => 'AZALEA'],
+    'dia' => ['t' => 'energy', 'unit' => 'AZALEA'],
+    'hanamaru' => ['t' => 'hand', 'unit' => 'AZALEA'],
+    // ── Guilty Kiss ──
+    'riko' => ['t' => 'blade', 'unit' => 'Guilty Kiss'],
+    'yoshiko' => ['t' => 'cost', 'unit' => 'Guilty Kiss'],
+    'mari' => ['t' => 'energy', 'unit' => 'Guilty Kiss'],
+    // ── A・ZU・NA ──
+    'ayumu' => ['t' => 'blade', 'unit' => 'A・ZU・NA'],
+    'shizuku' => ['t' => 'hand', 'unit' => 'A・ZU・NA'],
+    'setsuna' => ['t' => 'cost', 'unit' => 'A・ZU・NA'],
+    // ── QU4RTZ ──
+    'kasumi' => ['t' => 'cost', 'unit' => 'QU4RTZ'],
+    'kanata' => ['t' => 'energy', 'unit' => 'QU4RTZ'],
+    'emma' => ['t' => 'blade', 'unit' => 'QU4RTZ'],
+    'rina' => ['t' => 'hand', 'unit' => 'QU4RTZ'],
+    // ── DiverDiva ──
+    'karin' => ['t' => 'blade', 'unit' => 'DiverDiva'],
+    'ai' => ['t' => 'cost', 'unit' => 'DiverDiva'],
+    // ── R3BIRTH ──
+    'shioriko' => ['t' => 'cost', 'unit' => 'R3BIRTH'],
+    'mia' => ['t' => 'blade', 'unit' => 'R3BIRTH'],
+    'lanzhu' => ['t' => 'energy', 'unit' => 'R3BIRTH'],
+    // ── CatChu! ──
+    'kanon' => ['t' => 'blade', 'unit' => 'CatChu!'],
+    'sumire' => ['t' => 'energy', 'unit' => 'CatChu!'],
+    'mei' => ['t' => 'cost', 'unit' => 'CatChu!'],
+    // ── KALEIDOSCORE ──
+    'keke' => ['t' => 'hand', 'unit' => 'KALEIDOSCORE'],
+    'ren' => ['t' => 'energy', 'unit' => 'KALEIDOSCORE'],
+    'margarete' => ['t' => 'blade', 'unit' => 'KALEIDOSCORE'],
+    // ── 5yncri5e! ──
+    'chisato' => ['t' => 'energy', 'unit' => '5yncri5e!'],
+    'kinako' => ['t' => 'blade', 'unit' => '5yncri5e!'],
+    'shiki' => ['t' => 'cost', 'unit' => '5yncri5e!'],
+    'natsumi' => ['t' => 'medals', 'unit' => '5yncri5e!'],
+    'tomari' => ['t' => 'hand', 'unit' => '5yncri5e!'],
+    // ── Cerise Bouquet ──
+    'kaho' => ['t' => 'blade', 'unit' => 'Cerise Bouquet'],
+    'kozue' => ['t' => 'medals', 'unit' => 'Cerise Bouquet'],
+    'ginko' => ['t' => 'energy', 'unit' => 'Cerise Bouquet'],
+    // ── DOLLCHESTRA ──
+    'sayaka' => ['t' => 'cost', 'unit' => 'DOLLCHESTRA'],
+    'tsuzuri' => ['t' => 'blade', 'unit' => 'DOLLCHESTRA'],
+    'kosuzu' => ['t' => 'energy', 'unit' => 'DOLLCHESTRA'],
+    // ── Mira-Cra Park! ──
+    'rurino' => ['t' => 'blade', 'unit' => 'Mira-Cra Park!'],
+    'megumi' => ['t' => 'medals', 'unit' => 'Mira-Cra Park!'],
+    'hime' => ['t' => 'cost', 'unit' => 'Mira-Cra Park!'],
+    // ── Edel Note ──
+    'ceras' => ['t' => 'blade', 'unit' => 'Edel Note'],
+    'izumi' => ['t' => 'energy', 'unit' => 'Edel Note'],
+    // ── Rivals of μ's ──
+    'tsubasa' => ['t' => 'bladeBig', 'group' => "μ's"],
+    'anju' => ['t' => 'costBig', 'group' => "μ's"],
+    'erena' => ['t' => 'handBig', 'group' => "μ's"],
+    // ── Rivals of Sunshine ──
+    'sarah' => ['t' => 'bladeBig', 'group' => "Sunshine"],
+    'leah' => ['t' => 'costBig', 'group' => "Sunshine"],
+    // ── Rivals of Superstar ──
+    'mao' => ['t' => 'bladeBig', 'group' => "Superstar"],
+    'yuna' => ['t' => 'costBig', 'group' => "Superstar"],
+];
+
+/** The second effect of charm $id with its numbers, or null. */
+function tourCharmSubOf(string $id): ?array {
+    $s = TOUR_CHARM_SUB[$id] ?? null;
+    return $s === null ? null : $s + TOUR_CHARM_SUB_P[$s['t']] + ['lv' => TOUR_CHARM_SUB_LV];
+}
+
+/** The second effect the run's charm has now, or null (none carried, or its level is too low). */
+function tourCharmSub(array $run): ?array {
+    $c = tourCharm($run);
+    return ($c !== null && $c['lv'] >= TOUR_CHARM_SUB_LV) ? tourCharmSubOf($c['id']) : null;
+}
+
 /** The level a charm has after $use matches won with it. */
 function tourCharmLevelFor(int $use): int {
     $lv = 1;
@@ -163,6 +280,7 @@ function tourCharmAccountView(array $data): array {
             'next' => ($unlocked && $lv < count(TOUR_CHARM_LV_NEED)) ? TOUR_CHARM_LV_NEED[$lv] : null,
             'active' => (string)($c['active'] ?? ''),
             'p' => $c['p'],
+            'sub' => tourCharmSubOf((string)$id),
         ];
     }
     return $rows;
@@ -391,7 +509,7 @@ function tourCharmRunView(array $run): ?array {
         return null;
     }
     [$max, $left] = tourCharmUses($run);
-    $out = ['id' => $c['id'], 'lv' => $c['lv'], 'active' => (string)(TOUR_CHARMS[$c['id']]['active'] ?? ''), 'p' => TOUR_CHARMS[$c['id']]['p']];
+    $out = ['id' => $c['id'], 'lv' => $c['lv'], 'active' => (string)(TOUR_CHARMS[$c['id']]['active'] ?? ''), 'p' => TOUR_CHARMS[$c['id']]['p'], 'sub' => tourCharmSubOf($c['id'])];
     if ($max > 0) {
         $out['uses'] = ['max' => $max, 'left' => $left];
     }

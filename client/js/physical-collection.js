@@ -17,6 +17,30 @@
   const SAVE_BATCH = 100;
   const SAVE_DELAY_MS = 900;
 
+  /**
+   * Random parallels packed in each real start deck box: 2 per box, drawn from this pool (official product pages;
+   * the pool sizes there are 12 / 9 / 9 / 11 / 8 / 11 / 11). [card number prefix, first number, last number] is a
+   * run of -P cards; anything else is a full card number.
+   */
+  const DECK_RANDOM_PICKS = 2;
+  const DECK_RANDOM_POOLS = {
+    nijigasaki: [['PL!N-sd1-', 29, 40]],
+    muse: [['PL!-sd1-', 23, 31]],
+    sunshine: [['PL!S-sd1-', 23, 31]],
+    liella: [['PL!SP-sd1-', 27, 37]],
+    hasunosora: [['PL!HS-sd1-', 21, 28]],
+    superstar_cheer: [
+      'PL!SP-sd2-000-P', 'PL!SP-sd2-002-P',
+      'PL!SP-sd1-003-P', 'PL!SP-sd1-011-P', 'PL!SP-sd1-019-P', 'PL!SP-sd1-020-P', 'PL!SP-sd1-024-P',
+      'PL!SP-sd2-023-P', 'PL!SP-sd2-024-P', 'PL!SP-sd2-025-P', 'PL!SP-sd2-000-SECS',
+    ],
+    nijigasaki_cheer: [
+      'PL!N-sd2-000-P', 'PL!N-sd2-007-P',
+      'PL!N-sd1-001-P', 'PL!N-sd1-004-P', 'PL!N-sd1-006-P', 'PL!N-sd1-008-P', 'PL!N-sd1-026-P',
+      'PL!N-sd2-025-P', 'PL!N-sd2-026-P', 'PL!N-sd2-027-P', 'PL!N-sd2-000-SECS',
+    ],
+  };
+
   /** View state for the open overlay. */
   let S = null;
   let _busy = false;
@@ -275,6 +299,8 @@
         shown: GRID_PAGE,
         query: '',
         staged: new Map(),
+        deck: '',
+        deckPicks: new Map(),
         notice: '',
         error: '',
       };
@@ -402,8 +428,119 @@
       <button type="button" class="btn-ghost" data-phys-clear ${n > 0 ? '' : 'disabled'}>${esc(tt('physical.clear', 'Clear'))}</button>`;
   }
 
+  /* ── Add a whole starter deck: its fixed cards plus the random parallels from the box ─── */
+
+  function starterDecks() {
+    return (global.G && global.G.starterDecks) || {};
+  }
+  function starterDeckName(id) {
+    const fn = global.LLTCG_I18N && global.LLTCG_I18N.deckLocaleName;
+    const deck = starterDecks()[id];
+    return (typeof fn === 'function' ? fn(deck, id) : '') || (deck && (deck.name_en || deck.name)) || id;
+  }
+  function deckRandomPool(id) {
+    const out = [];
+    (DECK_RANDOM_POOLS[id] || []).forEach((entry) => {
+      if (typeof entry === 'string') { out.push(entry); return; }
+      for (let n = entry[1]; n <= entry[2]; n++) out.push(`${entry[0]}${String(n).padStart(3, '0')}-P`);
+    });
+    const known = new Set((_catalog || []).map((row) => row.no));
+    return out.filter((no) => known.has(no));
+  }
+  function deckPickTotal() {
+    let n = 0;
+    S.deckPicks.forEach((v) => { n += v; });
+    return n;
+  }
+  /** card number -> copies for the chosen deck, with the picked random cards included. */
+  function deckAddItems() {
+    const deck = starterDecks()[S.deck];
+    const want = new Map();
+    if (!deck) return want;
+    (deck.main_deck || []).concat(deck.energy_deck || []).forEach((no) => want.set(no, (want.get(no) || 0) + 1));
+    S.deckPicks.forEach((qty, no) => want.set(no, (want.get(no) || 0) + qty));
+    return want;
+  }
+
+  function deckPickTileHtml(no) {
+    const n = S.deckPicks.get(no) || 0;
+    const name = cardName(no);
+    return `<div class="phys-tile${n > 0 ? ' is-staged' : ''}">
+      <button type="button" class="phys-card${isLive(no) ? ' is-live' : ''}" data-phys-deck-pick="${esc(no)}" aria-pressed="${n > 0 ? 'true' : 'false'}" title="${esc(name)}">${faceHtml(no)}${n > 0 ? `<span class="phys-staged">+${n}</span>` : ''}</button>
+      <div class="phys-cap" title="${esc(name)}"><span class="phys-cap-name">${esc(name)}</span><span class="phys-cap-no">${esc(no)}</span></div>
+      ${n > 0 ? `<div class="phys-step"><button type="button" class="btn-ghost" data-phys-deck-unpick="${esc(no)}" aria-label="${esc(tt('physical.less', 'One fewer') + ' ' + no)}">−</button><span>${n}</span></div>` : ''}
+    </div>`;
+  }
+
+  function deckPanelHtml() {
+    const ids = Object.keys(starterDecks());
+    if (!ids.length) return '';
+    const deck = starterDecks()[S.deck];
+    let detail = '';
+    if (deck) {
+      const pool = deckRandomPool(S.deck);
+      let total = 0;
+      deckAddItems().forEach((v) => { total += v; });
+      detail = `
+        <p class="social-vis-hint">${esc(tt('physical.deckContents', '{main} deck cards and {energy} energy cards', { main: (deck.main_deck || []).length, energy: (deck.energy_deck || []).length }))}</p>
+        ${pool.length ? `<p class="phys-deck-random"><b>${esc(tt('physical.deckRandom', 'Random cards: {n} of {max} picked', { n: deckPickTotal(), max: DECK_RANDOM_PICKS }))}</b><br>
+          ${esc(tt('physical.deckRandomHint', 'Each box also has {max} random cards from this list. Tap the ones you got (tap twice for two of the same), or leave them out and add them later.', { max: DECK_RANDOM_PICKS }))}</p>
+        <div class="phys-grid">${pool.map(deckPickTileHtml).join('')}</div>` : ''}
+        <button type="button" class="btn-grad" data-phys-deck-add ${_busy ? 'disabled' : ''}>${esc(tt('physical.deckAddBtn', 'Add this deck ({n} cards)', { n: total }))}</button>`;
+    }
+    return `<h3>${esc(tt('physical.deckTitle', 'Add a starter deck'))}</h3>
+      <div class="field"><label for="physical-deck">${esc(tt('physical.deckLabel', 'Starter deck you own'))}</label>
+        <span class="llc-select-wrap"><select id="physical-deck">
+          <option value="">${esc(tt('physical.deckChoose', 'Choose a deck'))}</option>
+          ${ids.map((id) => `<option value="${esc(id)}"${id === S.deck ? ' selected' : ''}>${esc(starterDeckName(id))}</option>`).join('')}
+        </select></span></div>
+      ${detail}`;
+  }
+
+  function renderDeckPanel() {
+    const box = document.getElementById('physical-deck-panel');
+    if (box) box.innerHTML = deckPanelHtml();
+  }
+
+  function pickDeckCard(no, step) {
+    const cur = S.deckPicks.get(no) || 0;
+    if (step > 0 && deckPickTotal() >= DECK_RANDOM_PICKS) return;
+    const next = cur + step;
+    if (next > 0) S.deckPicks.set(no, next); else S.deckPicks.delete(no);
+    renderDeckPanel();
+  }
+
+  async function commitDeck() {
+    if (_busy || !S || !S.self || !starterDecks()[S.deck]) return;
+    const st = S;
+    const name = starterDeckName(st.deck);
+    const cards = Array.from(deckAddItems(), ([no, qty]) => ({ card_no: no, qty }));
+    _busy = true;
+    st.error = '';
+    st.notice = '';
+    renderDeckPanel();
+    try {
+      const res = await accountPost('physical_add', { cards });
+      if (S === st) {
+        st.deck = '';
+        st.deckPicks = new Map();
+        applyWrite(res);
+        st.notice = tt('physical.deckAdded', '{name}: added {n} cards.', { name, n: Number(res.added || 0) });
+      }
+    } catch (e) {
+      st.error = (e && e.message) || tt('social.error', 'Something went wrong');
+    }
+    _busy = false;
+    if (S === st) {
+      render();
+      const msg = document.getElementById(st.error ? 'physical-err' : 'physical-notice');
+      if (msg && msg.scrollIntoView) msg.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
   function addTabHtml() {
     return `
+      <section class="phys-deck-panel" id="physical-deck-panel">${deckPanelHtml()}</section>
       <p class="social-vis-hint">${esc(tt('physical.addHint', 'Tap a card once for each copy you own, or type the number, then add them all together.'))}</p>
       <div class="field"><label for="physical-search">${esc(tt('physical.searchCatalog', 'Search all cards by name or card number'))}</label>
         <input id="physical-search" type="search" autocomplete="off" value="${esc(S.query)}"></div>
@@ -905,6 +1042,11 @@
       renderAddParts();
       return;
     }
+    const deckPick = t.closest('[data-phys-deck-pick]');
+    if (deckPick) { pickDeckCard(deckPick.getAttribute('data-phys-deck-pick'), 1); return; }
+    const deckUnpick = t.closest('[data-phys-deck-unpick]');
+    if (deckUnpick) { pickDeckCard(deckUnpick.getAttribute('data-phys-deck-unpick'), -1); return; }
+    if (t.closest('[data-phys-deck-add]')) { commitDeck(); return; }
     if (t.closest('[data-phys-commit]')) { commitStaged(); return; }
     if (t.closest('[data-phys-clear]')) { S.staged = new Map(); renderAddParts(); return; }
     if (t.closest('[data-phys-edit]')) { S.editing = !S.editing; render(); return; }
@@ -960,6 +1102,12 @@
   function onBodyChange(ev) {
     if (!S) return;
     const el = ev.target;
+    if (el.id === 'physical-deck') {
+      S.deck = el.value;
+      S.deckPicks = new Map();
+      renderDeckPanel();
+      return;
+    }
     const no = el.getAttribute && el.getAttribute('data-phys-check');
     if (no) { toggleCheck(no, !!el.checked); return; }
     const sheetNo = el.getAttribute && el.getAttribute('data-phys-sheet-qty');
