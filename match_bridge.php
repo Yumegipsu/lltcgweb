@@ -676,18 +676,29 @@ function tcgFetchOverflowRankedLivePlayerCount(?string $gameMode = null): ?int {
     if (!is_array($decoded) || !isset($decoded['matches']) || !is_array($decoded['matches'])) {
         return null;
     }
+    return tcgRankedLivePlayersFromMatches($decoded['matches'], $gameMode);
+}
+
+/**
+ * Players sitting in live ranked rooms, from a spectate_list `matches` array.
+ * $gameMode null counts every mode.
+ *
+ * Counts seats that are actually polling: a room with one disconnected player must not
+ * report two people in ranked games. Older match hosts do not send live_players — fall back
+ * to the 1v1 assumption.
+ *
+ * @param array<int,mixed> $matches
+ */
+function tcgRankedLivePlayersFromMatches(array $matches, ?string $gameMode): int {
     $inGame = 0;
-    foreach ($decoded['matches'] as $m) {
+    foreach ($matches as $m) {
         if (!is_array($m)) {
             continue;
         }
-        $mMode = tcgNormalizeGameMode($m['game_mode'] ?? TCG_GAME_MODE_STANDARD);
-        if ($mMode !== $gameMode) {
+        if ($gameMode !== null
+            && tcgNormalizeGameMode($m['game_mode'] ?? TCG_GAME_MODE_STANDARD) !== $gameMode) {
             continue;
         }
-        // Count seats that are actually polling; a room with one disconnected
-        // player must not report two people in ranked games. Older match hosts
-        // do not send live_players — fall back to the 1v1 assumption.
         if (array_key_exists('live_players', $m)) {
             $inGame += max(0, min(2, intval($m['live_players'])));
             continue;
@@ -695,6 +706,28 @@ function tcgFetchOverflowRankedLivePlayerCount(?string $gameMode = null): ?int {
         $inGame += 2;
     }
     return $inGame;
+}
+
+/**
+ * Players in live ranked matches across every mode (one VPS call), or null when the match
+ * host cannot be reached. Used by the hub's Ranked badge.
+ */
+function tcgFetchOverflowRankedLivePlayersAllModes(): ?int {
+    require_once __DIR__ . '/game_mode.php';
+    if (tcgOverflowProbeUnavailable()) {
+        return null;
+    }
+    $res = tcgOverflowHttpPostJson(
+        tcgOverflowMatchApiBase() . '/api.php?action=spectate_list',
+        ['category' => 'ranked'],
+        4
+    );
+    if (!is_array($res) || !isset($res['matches']) || !is_array($res['matches'])) {
+        tcgNoteOverflowProbeFailure();
+        return null;
+    }
+    tcgNoteOverflowProbeSuccess();
+    return tcgRankedLivePlayersFromMatches($res['matches'], null);
 }
 
 /**

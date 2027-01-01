@@ -51,6 +51,7 @@ require_once __DIR__ . '/seals.php';
 require_once __DIR__ . '/coins.php';
 require_once __DIR__ . '/events.php';
 require_once __DIR__ . '/season_stats.php';
+require_once __DIR__ . '/hub_stats.php';
 require_once __DIR__ . '/sleeve_shop.php';
 require_once __DIR__ . '/playmat_shop.php';
 require_once __DIR__ . '/stamps.php';
@@ -136,6 +137,7 @@ try {
         case 'events_my_progress':    echo json_encode(tcgApiEventsMyProgress($body)); break;
         case 'rank_stats':         echo json_encode(tcgApiRankStats($body)); break;
         case 'season_stats':       echo json_encode(tcgApiSeasonStats($body)); break;
+        case 'hub_stats':          echo json_encode(tcgApiHubStats($_GET + $body)); break;
         case 'season_feedback_submit': echo json_encode(tcgApiSeasonFeedbackSubmit($body)); break;
         case 'season_feedback_status': echo json_encode(tcgApiSeasonFeedbackStatus($body)); break;
         case 'season_feedback_list':   echo json_encode(tcgApiSeasonFeedbackList($body)); break;

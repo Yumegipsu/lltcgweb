@@ -10141,3 +10141,11 @@ html[lang="zh"] .gacha-banner__premium,html[lang="th"] .gacha-banner__premium{te
   50%{filter:drop-shadow(0 2px 4px rgba(0,0,0,.35)) drop-shadow(0 0 12px rgba(255,107,168,.95))}
 }
 @media (prefers-reduced-motion:reduce){.social-rail-btn.is-gifts.has-new img{animation:none}}
+
+/* Main menu: live "online / playing Ranked" line above the Ranked button. */
+.hub-live-stats{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;margin:2px 0 -2px;font-size:12px;letter-spacing:.03em;color:rgba(255,255,255,.88);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.hub-live-stats[hidden]{display:none}
+.hub-live-stats [hidden]{display:none}
+.hub-live-item{display:inline-flex;align-items:center;gap:6px}
+.hub-live-item::before{content:"";width:8px;height:8px;border-radius:50%;background:#5be38b;box-shadow:0 0 6px rgba(91,227,139,.8)}
+.hub-live-item--ranked::before{background:#ff8fc2;box-shadow:0 0 6px rgba(255,143,194,.8)}

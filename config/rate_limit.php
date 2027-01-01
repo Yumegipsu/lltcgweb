@@ -130,6 +130,10 @@ function tcgRateLimitForAction(string $action, array $body = [], ?string $authTo
         case 'ranked_join':
             tcgRateLimitCheck('ranked_join', tcgRateLimitAuthKey($body, $authToken), 20, TCG_RATE_WINDOW_SEC);
             break;
+        case 'hub_stats':
+            // Heartbeat + read for the hub badges: about 1/min per open client, so this covers ~60 clients behind one address.
+            tcgRateLimitCheck('hub_stats', $ip, 600, TCG_RATE_WINDOW_SEC);
+            break;
         case 'presence_action_mint':
             tcgRateLimitCheck('presence_action_mint', tcgRateLimitAuthKey($body, $authToken), 40, TCG_RATE_WINDOW_SEC);
             break;

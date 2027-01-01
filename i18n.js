@@ -54,6 +54,7 @@
       "howToPlaySub": "Hands-on beginner lesson with Kanon"
     },
     "hub": {
+      "live": { "online": "{n} online", "ranked": "{n} playing Ranked", "searching": "{n} searching" },
       "signedIn": "Signed in",
       "signedInAs": "Signed in as",
       "signedInAsHtml": "Signed in as <b>{name}</b>",
@@ -2627,6 +2628,7 @@
       "officialVideo": "公式8分動画 ↗"
     },
     "hub": {
+      "live": { "online": "{n}人オンライン", "ranked": "ランク戦 {n}人対戦中", "searching": "{n}人マッチング中" },
       "events": { "noneActive": "開催中のイベントなし" },
       "signedIn": "サインイン済み",
       "signedInAs": "サインイン中：",
@@ -4945,6 +4947,7 @@
       "officialVideo": "Vídeo oficial de 8 min ↗"
     },
     "hub": {
+      "live": { "online": "{n} en línea", "ranked": "{n} jugando en Clasificatoria", "searching": "{n} buscando partida" },
       "events": { "noneActive": "Ningún evento activo" },
       "signedIn": "Sesión iniciada",
       "signedInAs": "Sesión iniciada como",
@@ -7238,6 +7241,7 @@
       "officialVideo": "공식 8분 영상 ↗"
     },
     "hub": {
+      "live": { "online": "{n}명 접속 중", "ranked": "랭크전 {n}명 대전 중", "searching": "{n}명 대기 중" },
       "events": { "noneActive": "진행 중인 이벤트 없음" },
       "signedIn": "로그인됨",
       "signedInAs": "로그인 계정",
@@ -9555,6 +9559,7 @@
       "officialVideo": "官方8分钟视频 ↗"
     },
     "hub": {
+      "live": { "online": "{n} 人在线", "ranked": "{n} 人正在排位对战", "searching": "{n} 人正在匹配" },
       "events": { "noneActive": "暂无进行中的活动" },
       "signedIn": "已登录",
       "signedInAs": "已登录",
@@ -11872,6 +11877,7 @@
       "officialVideo": "วิดีโอทางการ 8 นาที ↗"
     },
     "hub": {
+      "live": { "online": "ออนไลน์ {n} คน", "ranked": "กำลังเล่นแรงค์ {n} คน", "searching": "กำลังหาคู่ {n} คน" },
       "events": { "noneActive": "ไม่มีกิจกรรมที่กำลังจัด" },
       "signedIn": "เข้าสู่ระบบแล้ว",
       "signedInAs": "เข้าสู่ระบบเป็น",
@@ -14165,6 +14171,7 @@
       "howToPlaySub": "Tutorial interativo para iniciantes com a Kanon"
     },
     "hub": {
+      "live": { "online": "{n} online", "ranked": "{n} jogando Ranqueada", "searching": "{n} procurando partida" },
       "events": { "noneActive": "Nenhum evento ativo" },
       "signedIn": "Conectado",
       "signedInAs": "Conectado como",
@@ -16529,6 +16536,7 @@
       "howToPlaySub": "Cours pratique pour débutants avec Kanon"
     },
     "hub": {
+      "live": { "online": "{n} en ligne", "ranked": "{n} en partie classée", "searching": "{n} en recherche" },
       "events": { "noneActive": "Aucun événement en cours" },
       "signedIn": "Connecté",
       "signedInAs": "Connecté en tant que",
@@ -21998,7 +22006,7 @@
 
   window.LLTCG_I18N = {
     // The same number as i18n.js?v= in index.html: raise both together (i18n-refresh.js compares them).
-    VERSION: 285,
+    VERSION: 286,
     LLTCG_LOCALE_KEY: LLTCG_LOCALE_KEY,
     LOCALES: LOCALES,
     STRINGS: STRINGS,
