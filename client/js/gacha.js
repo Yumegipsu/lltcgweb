@@ -1202,6 +1202,8 @@
         : (res.banner === 'muse10'
           ? tt('gacha.museTitle', "μ's Premium 10-Pull")
           : tt('gacha.title', 'Gacha')));
+    // A simulation never reaches the collection, so the pull screen must not offer to share it.
+    global.A._packSimulatedCards = simulated ? cards : null;
     // Build results under the overlay, then fly spotlight cards into place.
     global.showPackResults(cards, title, {
       godPack: false,

@@ -53,6 +53,24 @@
       "howToPlay": "How to Play",
       "howToPlaySub": "Hands-on beginner lesson with Kanon"
     },
+    "pullShare": {
+      "button": "Share pull",
+      "title": "Share your pull",
+      "defaultText": "I just got this pull in Loveca Web Sim!\n\nloveliveradio.ca/tcg",
+      "messageLabel": "Message",
+      "hint": "Post windows cannot attach the picture for you. The image is copied when one opens: paste it into your post.",
+      "close": "Close",
+      "native": "Share…",
+      "copyImage": "Copy image",
+      "saveImage": "Save image",
+      "copied": "Image copied",
+      "copiedPaste": "Image copied: paste it into your post",
+      "copyFailed": "Copy is not supported here: use Save image",
+      "saved": "Image saved",
+      "saveAttach": "Save the image, then attach it to your post",
+      "failed": "Could not build the share image",
+      "converted": "Duplicate"
+    },
     "hub": {
       "live": { "online": "{n} online", "ranked": "{n} playing Ranked", "searching": "{n} searching" },
       "signedIn": "Signed in",
@@ -2627,6 +2645,24 @@
       "howToPlaySub": "かのんと一緒に体験する初心者レッスン",
       "officialVideo": "公式8分動画 ↗"
     },
+    "pullShare": {
+      "button": "ガチャ結果をシェア",
+      "title": "結果をシェア",
+      "defaultText": "Loveca Web Simでこのガチャ結果が出ました！\n\nloveliveradio.ca/tcg",
+      "messageLabel": "メッセージ",
+      "hint": "投稿画面に画像を自動で添付することはできません。開くと画像がコピーされるので、投稿に貼り付けてください。",
+      "close": "閉じる",
+      "native": "シェア…",
+      "copyImage": "画像をコピー",
+      "saveImage": "画像を保存",
+      "copied": "画像をコピーしました",
+      "copiedPaste": "画像をコピーしました。投稿に貼り付けてください",
+      "copyFailed": "この環境ではコピーできません。画像を保存してください",
+      "saved": "画像を保存しました",
+      "saveAttach": "画像を保存して、投稿に添付してください",
+      "failed": "シェア画像を作成できませんでした",
+      "converted": "重複"
+    },
     "hub": {
       "live": { "online": "{n}人オンライン", "ranked": "ランク戦 {n}人対戦中", "searching": "{n}人マッチング中" },
       "events": { "noneActive": "開催中のイベントなし" },
@@ -4946,6 +4982,24 @@
       "howToPlaySub": "Lección práctica para principiantes con Kanon",
       "officialVideo": "Vídeo oficial de 8 min ↗"
     },
+    "pullShare": {
+      "button": "Compartir tirada",
+      "title": "Comparte tu tirada",
+      "defaultText": "¡Acabo de conseguir esta tirada en Loveca Web Sim!\n\nloveliveradio.ca/tcg",
+      "messageLabel": "Mensaje",
+      "hint": "Las ventanas de publicación no pueden adjuntar la imagen. Se copia al abrir una: pégala en tu publicación.",
+      "close": "Cerrar",
+      "native": "Compartir…",
+      "copyImage": "Copiar imagen",
+      "saveImage": "Guardar imagen",
+      "copied": "Imagen copiada",
+      "copiedPaste": "Imagen copiada: pégala en tu publicación",
+      "copyFailed": "Aquí no se puede copiar: usa Guardar imagen",
+      "saved": "Imagen guardada",
+      "saveAttach": "Guarda la imagen y adjúntala a tu publicación",
+      "failed": "No se pudo crear la imagen",
+      "converted": "Duplicada"
+    },
     "hub": {
       "live": { "online": "{n} en línea", "ranked": "{n} jugando en Clasificatoria", "searching": "{n} buscando partida" },
       "events": { "noneActive": "Ningún evento activo" },
@@ -7239,6 +7293,24 @@
       "howToPlay": "플레이 방법",
       "howToPlaySub": "카논과 함께하는 초보자 실습 강의",
       "officialVideo": "공식 8분 영상 ↗"
+    },
+    "pullShare": {
+      "button": "뽑기 결과 공유",
+      "title": "뽑기 결과 공유",
+      "defaultText": "Loveca Web Sim에서 이런 결과가 나왔어요!\n\nloveliveradio.ca/tcg",
+      "messageLabel": "메시지",
+      "hint": "게시 창에는 이미지를 자동으로 첨부할 수 없습니다. 창이 열릴 때 이미지가 복사되니 게시물에 붙여넣으세요.",
+      "close": "닫기",
+      "native": "공유…",
+      "copyImage": "이미지 복사",
+      "saveImage": "이미지 저장",
+      "copied": "이미지를 복사했습니다",
+      "copiedPaste": "이미지를 복사했습니다. 게시물에 붙여넣으세요",
+      "copyFailed": "여기서는 복사할 수 없습니다. 이미지를 저장하세요",
+      "saved": "이미지를 저장했습니다",
+      "saveAttach": "이미지를 저장한 뒤 게시물에 첨부하세요",
+      "failed": "공유 이미지를 만들 수 없습니다",
+      "converted": "중복"
     },
     "hub": {
       "live": { "online": "{n}명 접속 중", "ranked": "랭크전 {n}명 대전 중", "searching": "{n}명 대기 중" },
@@ -9558,6 +9630,24 @@
       "howToPlaySub": "与香音一起的新手实战教学",
       "officialVideo": "官方8分钟视频 ↗"
     },
+    "pullShare": {
+      "button": "分享抽卡结果",
+      "title": "分享你的抽卡结果",
+      "defaultText": "我刚在 Loveca Web Sim 抽到了这些卡！\n\nloveliveradio.ca/tcg",
+      "messageLabel": "内容",
+      "hint": "发帖窗口无法自动附上图片。打开时会复制图片，请粘贴到你的帖子里。",
+      "close": "关闭",
+      "native": "分享…",
+      "copyImage": "复制图片",
+      "saveImage": "保存图片",
+      "copied": "图片已复制",
+      "copiedPaste": "图片已复制：请粘贴到你的帖子里",
+      "copyFailed": "此处无法复制：请使用保存图片",
+      "saved": "图片已保存",
+      "saveAttach": "请先保存图片，再附到你的帖子上",
+      "failed": "无法生成分享图片",
+      "converted": "重复"
+    },
     "hub": {
       "live": { "online": "{n} 人在线", "ranked": "{n} 人正在排位对战", "searching": "{n} 人正在匹配" },
       "events": { "noneActive": "暂无进行中的活动" },
@@ -11876,6 +11966,24 @@
       "howToPlaySub": "บทเรียนมือใหม่แบบลงมือทำกับคานง",
       "officialVideo": "วิดีโอทางการ 8 นาที ↗"
     },
+    "pullShare": {
+      "button": "แชร์ผลสุ่ม",
+      "title": "แชร์ผลสุ่มของคุณ",
+      "defaultText": "ฉันเพิ่งได้การ์ดชุดนี้ใน Loveca Web Sim!\n\nloveliveradio.ca/tcg",
+      "messageLabel": "ข้อความ",
+      "hint": "หน้าต่างโพสต์แนบรูปให้อัตโนมัติไม่ได้ เมื่อเปิดหน้าต่างจะคัดลอกรูปไว้ ให้วางลงในโพสต์ของคุณ",
+      "close": "ปิด",
+      "native": "แชร์…",
+      "copyImage": "คัดลอกรูป",
+      "saveImage": "บันทึกรูป",
+      "copied": "คัดลอกรูปแล้ว",
+      "copiedPaste": "คัดลอกรูปแล้ว: วางลงในโพสต์ของคุณ",
+      "copyFailed": "คัดลอกที่นี่ไม่ได้: ใช้บันทึกรูปแทน",
+      "saved": "บันทึกรูปแล้ว",
+      "saveAttach": "บันทึกรูปแล้วแนบกับโพสต์ของคุณ",
+      "failed": "สร้างรูปแชร์ไม่ได้",
+      "converted": "ซ้ำ"
+    },
     "hub": {
       "live": { "online": "ออนไลน์ {n} คน", "ranked": "กำลังเล่นแรงค์ {n} คน", "searching": "กำลังหาคู่ {n} คน" },
       "events": { "noneActive": "ไม่มีกิจกรรมที่กำลังจัด" },
@@ -14169,6 +14277,24 @@
       "deckExperimentSub": "Monte com qualquer carta — apenas visitantes, partidas casuais",
       "howToPlay": "Como Jogar",
       "howToPlaySub": "Tutorial interativo para iniciantes com a Kanon"
+    },
+    "pullShare": {
+      "button": "Compartilhar pull",
+      "title": "Compartilhe seu pull",
+      "defaultText": "Acabei de conseguir este pull no Loveca Web Sim!\n\nloveliveradio.ca/tcg",
+      "messageLabel": "Mensagem",
+      "hint": "As janelas de postagem não conseguem anexar a imagem. Ela é copiada quando uma abre: cole na sua postagem.",
+      "close": "Fechar",
+      "native": "Compartilhar…",
+      "copyImage": "Copiar imagem",
+      "saveImage": "Salvar imagem",
+      "copied": "Imagem copiada",
+      "copiedPaste": "Imagem copiada: cole na sua postagem",
+      "copyFailed": "Copiar não é suportado aqui: use Salvar imagem",
+      "saved": "Imagem salva",
+      "saveAttach": "Salve a imagem e anexe à sua postagem",
+      "failed": "Não foi possível criar a imagem",
+      "converted": "Duplicada"
     },
     "hub": {
       "live": { "online": "{n} online", "ranked": "{n} jogando Ranqueada", "searching": "{n} procurando partida" },
@@ -16534,6 +16660,24 @@
       "deckExperimentSub": "Construisez avec toutes les cartes — visiteurs uniquement, parties libres",
       "howToPlay": "Comment jouer",
       "howToPlaySub": "Cours pratique pour débutants avec Kanon"
+    },
+    "pullShare": {
+      "button": "Partager le tirage",
+      "title": "Partagez votre tirage",
+      "defaultText": "Je viens d'obtenir ce tirage sur Loveca Web Sim !\n\nloveliveradio.ca/tcg",
+      "messageLabel": "Message",
+      "hint": "Les fenêtres de publication ne peuvent pas joindre l'image. Elle est copiée à l'ouverture : collez-la dans votre publication.",
+      "close": "Fermer",
+      "native": "Partager…",
+      "copyImage": "Copier l'image",
+      "saveImage": "Enregistrer l'image",
+      "copied": "Image copiée",
+      "copiedPaste": "Image copiée : collez-la dans votre publication",
+      "copyFailed": "Copie impossible ici : utilisez Enregistrer l'image",
+      "saved": "Image enregistrée",
+      "saveAttach": "Enregistrez l'image puis joignez-la à votre publication",
+      "failed": "Impossible de créer l'image",
+      "converted": "Doublon"
     },
     "hub": {
       "live": { "online": "{n} en ligne", "ranked": "{n} en partie classée", "searching": "{n} en recherche" },
@@ -22006,7 +22150,7 @@
 
   window.LLTCG_I18N = {
     // The same number as i18n.js?v= in index.html: raise both together (i18n-refresh.js compares them).
-    VERSION: 286,
+    VERSION: 287,
     LLTCG_LOCALE_KEY: LLTCG_LOCALE_KEY,
     LOCALES: LOCALES,
     STRINGS: STRINGS,

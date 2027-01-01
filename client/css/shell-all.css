@@ -10151,3 +10151,24 @@ html[lang="zh"] .gacha-banner__premium,html[lang="th"] .gacha-banner__premium{te
 .hub-live-item{display:inline-flex;align-items:center;gap:7px}
 .hub-live-item::before{content:"";width:10px;height:10px;border-radius:50%;background:#5be38b;box-shadow:0 0 7px rgba(91,227,139,.85)}
 .hub-live-item--ranked::before{background:#ff8fc2;box-shadow:0 0 7px rgba(255,143,194,.85)}
+
+/* Share a pull: dialog on the pull results screen, styled like the game's other dialogs (Seal guide). */
+.pull-share-overlay.llc-menu-screen{
+  position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;
+  overflow:auto;padding:clamp(12px,3vw,24px) 16px;
+  background:rgba(4,10,24,.78);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
+}
+.pull-share-overlay .pull-share-shell{
+  max-width:min(560px,94vw);width:100%;margin-block:auto;padding:clamp(16px,2.6vw,24px);
+  border-radius:16px;border:1px solid rgba(255,255,255,.44);
+  background:url("../../bg/ptn.png") top center/200px 200px repeat,rgba(38,132,210,.9);
+  box-shadow:0 18px 52px rgba(0,0,0,.45),0 0 32px rgba(52,163,243,.24),inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.pull-share-overlay .pull-share-panel{width:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.pull-share-overlay .account-screen-head{margin-bottom:10px}
+.pull-share-preview{display:block;width:100%;max-height:34vh;object-fit:contain;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(20,79,132,.45)}
+.pull-share-text{display:block;width:100%;box-sizing:border-box;min-height:64px;resize:vertical;margin:10px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.95);color:#1d3557;font-family:inherit;font-size:14px;line-height:1.4}
+.pull-share-row{display:flex;flex-wrap:wrap;gap:8px}
+.pull-share-row button{flex:1 1 120px;width:auto;min-width:0;margin:0}
+.pull-share-hint{margin:10px 0 0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.86)}
