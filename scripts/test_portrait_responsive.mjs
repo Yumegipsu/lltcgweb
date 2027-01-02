@@ -141,17 +141,19 @@ for (const f of fixtures) {
   else ok(`size ${f.label} → ${got}`);
 }
 
-/** Auto gate: touch + portrait, not forced off. */
-function autoActive({ portrait, touch, forceOn, forceOff }) {
-  if (forceOn) return true;
+/** Auto gate: phones always; other touch devices in portrait, unless forced off. */
+function autoActive({ portrait, touch, phone = false, forceOn, forceOff }) {
+  if (forceOn || phone) return true;
   if (forceOff) return false;
   return !!(touch && portrait);
 }
 
 const gateFixtures = [
   { portrait: true, touch: true, forceOn: false, forceOff: false, expect: true, label: 'iOS Safari portrait' },
-  { portrait: false, touch: true, forceOn: false, forceOff: false, expect: false, label: 'iOS Safari landscape auto-off' },
+  { portrait: false, touch: true, forceOn: false, forceOff: false, expect: false, label: 'tablet landscape auto-off' },
   { portrait: true, touch: false, forceOn: false, forceOff: false, expect: false, label: 'desktop narrow portrait' },
+  { portrait: false, touch: true, phone: true, forceOn: false, forceOff: false, expect: true, label: 'phone held sideways' },
+  { portrait: false, touch: true, phone: true, forceOn: false, forceOff: true, expect: true, label: 'phone ignores opt-out' },
   { portrait: false, touch: true, forceOn: true, forceOff: false, expect: true, label: 'APK force-on landscape' },
   { portrait: true, touch: true, forceOn: false, forceOff: true, expect: false, label: 'opt-out LS=0' },
 ];
