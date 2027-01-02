@@ -121,6 +121,15 @@
       "orientation": "portrait"
     },
     {
+      "id": "bday-dia-2027",
+      "name": "Dia Birthday Visual 2027",
+      "group": "Aqours",
+      "idol": "Dia",
+      "src": "assets/sleeves/bday-dia-2027.webp",
+      "orientation": "portrait",
+      "added_at": "2027-01-01"
+    },
+    {
       "id": "br-br-1115",
       "name": "Vol.1115 ラブライブ！サンシャイン!! 『黒澤 ダイヤ』Part.2",
       "group": "Aqours",
