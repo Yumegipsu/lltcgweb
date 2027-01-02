@@ -663,6 +663,7 @@
     "levelMax": "Niveau maximum",
     "toNext": "Matchs à gagner pour le niveau suivant : {n}",
     "atLevel": "Niveau {n} :",
+    "maxBonus": "Bonus max :",
     "locked": "Verrouillé",
     "bond": "Lien {n}/{need}",
     "count": "Débloqués : {n}/{total}",

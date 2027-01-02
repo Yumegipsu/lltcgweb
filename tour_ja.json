@@ -663,6 +663,7 @@
     "levelMax": "最大レベル",
     "toNext": "次のレベルまでの対戦勝利数：{n}",
     "atLevel": "レベル{n}：",
+    "maxBonus": "最大ボーナス：",
     "locked": "未解放",
     "bond": "絆 {n}/{need}",
     "count": "解放済み：{n}/{total}",

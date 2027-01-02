@@ -663,6 +663,7 @@
     "levelMax": "Nivel máximo",
     "toNext": "Partidas ganadas para el siguiente nivel: {n}",
     "atLevel": "Nivel {n}:",
+    "maxBonus": "Bono máximo:",
     "locked": "Bloqueado",
     "bond": "Vínculo {n}/{need}",
     "count": "Desbloqueados: {n}/{total}",

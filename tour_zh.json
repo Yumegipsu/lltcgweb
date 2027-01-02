@@ -663,6 +663,7 @@
     "levelMax": "已满级",
     "toNext": "升到下一级所需胜场：{n}",
     "atLevel": "等级 {n}：",
+    "maxBonus": "满级加成：",
     "locked": "未解锁",
     "bond": "羁绊 {n}/{need}",
     "count": "已解锁：{n}/{total}",

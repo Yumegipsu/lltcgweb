@@ -663,6 +663,7 @@
     "levelMax": "최고 레벨",
     "toNext": "다음 레벨까지 필요한 대전 승리: {n}",
     "atLevel": "레벨 {n}:",
+    "maxBonus": "최대 보너스:",
     "locked": "잠김",
     "bond": "인연 {n}/{need}",
     "count": "해금: {n}/{total}",

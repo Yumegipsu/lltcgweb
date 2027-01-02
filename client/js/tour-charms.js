@@ -121,11 +121,11 @@
     if (sub && sub.t) {
       const g = { Sunshine: 'aqours', Superstar: 'liella' }[sub.group] || 'muse';
       const unit = sub.unit ? (global.LLTCG_I18N && global.LLTCG_I18N.subunitLocaleName ? global.LLTCG_I18N.subunitLocaleName(sub.unit) : String(sub.unit)) : groupLabel(g);
-      more.push([Number(sub.lv) || 3, tx(['charmSub', String(sub.t)], { unit, min: sub.min, n: sub.n, medals: sub.medals })]);
+      more.push([Number(sub.lv) || 3, tx(['charmSub', String(sub.t)], { unit, min: sub.min, n: sub.n, medals: sub.medals }), tx(['charms', 'maxBonus'])]);
     }
     if (more.length) {
       h += '<ul class="tour-charm-more">' + more.map((m) => '<li class="' + (at >= m[0] ? 'is-on' : 'is-off') + '">'
-        + '<span class="tour-charm-lvtag">' + esc(tx(['charms', 'atLevel'], { n: m[0] })) + '</span> ' + esc(m[1]) + '</li>').join('') + '</ul>';
+        + '<span class="tour-charm-lvtag">' + esc(m[2] || tx(['charms', 'atLevel'], { n: m[0] })) + '</span> ' + esc(m[1]) + '</li>').join('') + '</ul>';
     }
     return h;
   }

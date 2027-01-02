@@ -663,6 +663,7 @@
     "levelMax": "Max level",
     "toNext": "Match wins to the next level: {n}",
     "atLevel": "Level {n}:",
+    "maxBonus": "Max Bonus:",
     "locked": "Locked",
     "bond": "Bond {n}/{need}",
     "count": "Unlocked: {n}/{total}",
