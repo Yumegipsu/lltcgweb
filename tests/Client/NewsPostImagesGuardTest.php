@@ -25,7 +25,7 @@ final class NewsPostImagesGuardTest extends TestCase
     public function testNewestPostsShowTheSamePicturesInEachLanguage(): void
     {
         $posts = $this->posts();
-        foreach (['2027-01-live-tour-update' => 4, '2026-12-live-tour' => 6, '2026-12-physical-collection' => 2, '2026-12-sunshine-duo' => 0] as $id => $count) {
+        foreach (['2027-01-season-1' => 0, '2027-01-live-tour-update' => 4, '2026-12-live-tour' => 6, '2026-12-physical-collection' => 2, '2026-12-sunshine-duo' => 0] as $id => $count) {
             $this->assertArrayHasKey($id, $posts);
             $this->assertFileExists($this->root() . '/' . $posts[$id]['banner']);
             $want = null;

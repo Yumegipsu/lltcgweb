@@ -8,6 +8,7 @@
   const state = {
     payload: null,
     open: false,
+    scheduled: false,
     claiming: false,
     pendingPrReward: null,
   };
@@ -252,6 +253,7 @@
 
   function scheduleHubLoginBonus() {
     if (!isSignedIn()) return;
+    state.scheduled = true;
     const attempt = () => {
       if (!isHubActive()) {
         setTimeout(attempt, 200);
@@ -272,7 +274,7 @@
         setTimeout(attempt, 400);
         return;
       }
-      void openLoginBonus({ auto: true });
+      void openLoginBonus({ auto: true }).finally(() => { state.scheduled = false; });
     };
     setTimeout(attempt, 280);
   }
@@ -292,6 +294,8 @@
   global.TCGLoginBonus = {
     scheduleHubLoginBonus,
     openLoginBonus,
+    /** True from the hub check until the calendar has been shown and closed. */
+    isBusy: () => state.scheduled || state.claiming || state.open,
     closeOverlay,
     syncHubButton,
     bindUi,

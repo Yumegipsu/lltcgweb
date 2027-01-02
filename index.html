@@ -116,6 +116,7 @@ try {
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
 <link rel="stylesheet" href="client/css/playmats.css?v=6">
+<link rel="stylesheet" href="client/css/shop-popup.css?v=1">
 <link rel="stylesheet" href="client/css/tournament.css?v=24">
 <link rel="stylesheet" href="client/css/portrait.css?v=138">
 <link rel="stylesheet" href="client/css/social.css?v=32">
@@ -3443,11 +3444,11 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=288"></script>
+<script src="i18n.js?v=289"></script>
 <script src="client/js/i18n-refresh.js?v=1"></script>
 <script src="log_i18n.js?v=26"></script>
 <script src="sfx.js?v=20"></script>
-<script src="client/js/news.js?v=56"></script>
+<script src="client/js/news.js?v=57"></script>
 <script src="client/js/gifts.js?v=5"></script>
 <script src="client/js/physical-collection.js?v=4"></script>
 <script src="client/js/social.js?v=40"></script>
@@ -3471,13 +3472,14 @@ try {
 <script src="client/js/playmats.js?v=9"></script>
 <script src="client/js/apk-asset-cache.js?v=8"></script>
 <script src="client/js/shop-new.js?v=2"></script>
+<script src="client/js/shop-popup.js?v=1"></script>
 <script src="client/js/gacha-spotlight.js?v=17"></script>
 <script src="client/js/gacha.js?v=29"></script>
 <script src="client/js/ranked-pr-reward.js?v=8"></script>
 <script src="client/js/missions.js?v=18"></script>
 <script src="client/js/event-keys.js?v=4"></script>
 <script src="client/js/admin-events.js?v=8"></script>
-<script src="client/js/login-bonus.js?v=3"></script>
+<script src="client/js/login-bonus.js?v=4"></script>
 <script src="client/js/hub-live.js?v=1"></script>
 <script src="client/js/pull-share.js?v=4"></script>
 <script src="client/js/discord-presence.js?v=12"></script>
@@ -7679,6 +7681,10 @@ function enterHub(me) {
   if (typeof prefetchShopCatalogsForNewBadges === 'function') {
     void prefetchShopCatalogsForNewBadges().then(() => {
       if (typeof refreshShopNewHubBadges === 'function') refreshShopNewHubBadges();
+      window.LLTCG_SHOP_POPUP?.schedule({
+        sleeves: _sleeveShopData?.generations,
+        playmats: _playmatShopData?.generations,
+      });
     });
   }
   if (typeof schedulePendingRankedPrReward === 'function') schedulePendingRankedPrReward();
@@ -8415,6 +8421,29 @@ function refreshShopNewHubBadges() {
     playmats: SN.catalogHasNew('playmats', _playmatShopData?.generations),
     sleeves: SN.catalogHasNew('sleeves', _sleeveShopData?.generations),
   });
+}
+
+/** Open the sleeve or playmat shop on the idol whose grid holds this item. */
+async function openCosmeticInShop(kind, id) {
+  const sleeves = kind === 'sleeves';
+  await (sleeves ? loadSleeveShopScreen() : loadPlaymatShopScreen());
+  const data = sleeves ? _sleeveShopData : _playmatShopData;
+  for (const gen of data?.generations || []) {
+    const character = (gen.characters || []).find((c) => (c[kind] || []).some((it) => it.id === id));
+    if (!character) continue;
+    if (sleeves) {
+      _sleeveShopGenId = gen.id;
+      renderSleeveShopGens(data.generations);
+      renderSleeveShopChars();
+      openSleeveShopCharacter(character);
+    } else {
+      _playmatShopGenId = gen.id;
+      renderPlaymatShopGens();
+      renderPlaymatShopChars();
+      openPlaymatShopCharacter(character);
+    }
+    return;
+  }
 }
 
 async function prefetchShopCatalogsForNewBadges() {

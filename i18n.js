@@ -2504,6 +2504,12 @@
       "title": "Playmats"
     },
     "shop": {
+      "newTitle": "New in the Shop!",
+      "newLead": "Tap one to see it in the shop.",
+      "newMore": "And {count} more in the Shop.",
+      "newOpen": "Open Shop",
+      "newSleeve": "Sleeve",
+      "newPlaymat": "Playmat",
       "backHub": "← Hub",
       "hint": "Spend Coins on sleeves and playmats.",
       "playmatsSub": "Board backgrounds",
@@ -4869,6 +4875,12 @@
       "title": "プレイマット"
     },
     "shop": {
+      "newTitle": "ショップに新商品！",
+      "newLead": "タップするとショップで見られます。",
+      "newMore": "ほかにも{count}点がショップに並んでいます。",
+      "newOpen": "ショップを開く",
+      "newSleeve": "スリーブ",
+      "newPlaymat": "プレイマット",
       "backHub": "← Hub",
       "hint": "コインをスリーブとプレイマットに使いましょう。",
       "playmatsSub": "席に敷くボードアート",
@@ -7153,6 +7165,12 @@
       "title": "Tapetes"
     },
     "shop": {
+      "newTitle": "¡Novedades en la tienda!",
+      "newLead": "Toca uno para verlo en la tienda.",
+      "newMore": "Y {count} más en la tienda.",
+      "newOpen": "Abrir tienda",
+      "newSleeve": "Funda",
+      "newPlaymat": "Tapete",
       "backHub": "← Hub",
       "hint": "Gasta monedas en fundas y tapetes.",
       "playmatsSub": "Arte de tablero para tu lado",
@@ -9491,6 +9509,12 @@
       "title": "플레이매트"
     },
     "shop": {
+      "newTitle": "상점 신상품!",
+      "newLead": "누르면 상점에서 볼 수 있습니다.",
+      "newMore": "상점에 {count}개가 더 있습니다.",
+      "newOpen": "상점 열기",
+      "newSleeve": "슬리브",
+      "newPlaymat": "플레이매트",
       "backHub": "← Hub",
       "hint": "코인으로 슬리브와 플레이매트를 구매하세요.",
       "playmatsSub": "내 자리에 깔리는 보드 아트",
@@ -11829,6 +11853,12 @@
       "title": "游戏垫"
     },
     "shop": {
+      "newTitle": "商店上新！",
+      "newLead": "点击即可在商店中查看。",
+      "newMore": "商店里还有 {count} 款新品。",
+      "newOpen": "打开商店",
+      "newSleeve": "卡套",
+      "newPlaymat": "游戏垫",
       "backHub": "← Hub",
       "hint": "用金币购买卡套和游戏垫。",
       "playmatsSub": "你座位上的牌桌图案",
@@ -14143,6 +14173,12 @@
       "title": "เพลย์แมต"
     },
     "shop": {
+      "newTitle": "สินค้าใหม่ในร้านค้า!",
+      "newLead": "แตะเพื่อดูในร้านค้า",
+      "newMore": "และอีก {count} รายการในร้านค้า",
+      "newOpen": "เปิดร้านค้า",
+      "newSleeve": "สลีฟ",
+      "newPlaymat": "เพลย์แมต",
       "backHub": "← Hub",
       "hint": "ใช้เหรียญซื้อสลีฟและเพลย์แมต",
       "playmatsSub": "ลายกระดานสำหรับฝั่งของคุณ",
@@ -16412,6 +16448,12 @@
       "title": "Playmats"
     },
     "shop": {
+      "newTitle": "Novidades na loja!",
+      "newLead": "Toque em um item para vê-lo na loja.",
+      "newMore": "E mais {count} na loja.",
+      "newOpen": "Abrir loja",
+      "newSleeve": "Sleeve",
+      "newPlaymat": "Playmat",
       "backHub": "← Menu",
       "hint": "Gaste Moedas em sleeves e playmats.",
       "playmatsSub": "Arte de tabuleiro para o seu lado",
@@ -18792,6 +18834,12 @@
       "title": "Tapis de jeu"
     },
     "shop": {
+      "newTitle": "Nouveautés en boutique !",
+      "newLead": "Touchez un article pour le voir en boutique.",
+      "newMore": "Et {count} de plus en boutique.",
+      "newOpen": "Ouvrir la boutique",
+      "newSleeve": "Protège-carte",
+      "newPlaymat": "Tapis de jeu",
       "backHub": "← Hub",
       "hint": "Dépensez vos pièces en protège-cartes et tapis de jeu.",
       "playmatsSub": "Illustration de plateau pour votre côté",
@@ -22230,7 +22278,7 @@
 
   window.LLTCG_I18N = {
     // The same number as i18n.js?v= in index.html: raise both together (i18n-refresh.js compares them).
-    VERSION: 288,
+    VERSION: 289,
     LLTCG_LOCALE_KEY: LLTCG_LOCALE_KEY,
     LOCALES: LOCALES,
     STRINGS: STRINGS,

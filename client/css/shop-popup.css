@@ -1,0 +1,37 @@
+/* "New in the Shop" popup (client/js/shop-popup.js) */
+#overlay-shop-popup{
+  position:fixed;inset:0;z-index:8740;display:flex;align-items:center;justify-content:center;
+  padding:clamp(12px,3vw,24px) 16px;
+  background:rgba(4,10,24,.78);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.shop-popup-shell{
+  box-sizing:border-box;width:100%;max-width:min(520px,94vw);max-height:100%;
+  display:flex;flex-direction:column;gap:10px;color:#fff;text-align:center;
+  padding:clamp(16px,2.6vw,24px) clamp(14px,2.2vw,20px);
+  border-radius:16px;border:1px solid rgba(255,255,255,.44);
+  background:url("../../bg/ptn.png") top center/200px 200px repeat,rgba(38,132,210,.94);
+  box-shadow:0 18px 52px rgba(0,0,0,.45),0 0 32px rgba(52,163,243,.24),inset 0 1px 0 rgba(255,255,255,.16)}
+.shop-popup-shell h2{margin:0;font-family:Kalnia,serif;font-weight:500;font-size:clamp(20px,4vw,26px)}
+.shop-popup-lead{margin:0;font-size:13px;opacity:.9}
+.shop-popup-grid{
+  min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:4px}
+.shop-popup-tile{
+  box-sizing:border-box;width:150px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);cursor:pointer;
+  background:rgba(6,24,52,.45);color:#fff;font:inherit;text-align:center}
+.shop-popup-tile--playmats{width:220px}
+.shop-popup-tile:hover,.shop-popup-tile:focus-visible{border-color:#fff;background:rgba(6,24,52,.65)}
+.shop-popup-tile img{width:100%;height:170px;object-fit:contain;border-radius:6px}
+.shop-popup-tile--playmats img{height:auto;aspect-ratio:1024/563;object-fit:cover}
+.shop-popup-type{
+  padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;
+  background:linear-gradient(135deg,var(--pink),var(--pink-d));border:1px solid rgba(255,255,255,.55)}
+.shop-popup-name{font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.shop-popup-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:4px}
+.shop-popup-actions button{width:auto;min-width:130px;margin:0}
+@media (max-width:480px){
+  .shop-popup-grid{gap:8px}
+  .shop-popup-tile{width:calc(50% - 4px);padding:8px}
+  .shop-popup-tile--playmats{width:100%;max-width:240px}
+  .shop-popup-tile img{height:140px}
+  .shop-popup-tile--playmats img{height:auto}
+}
