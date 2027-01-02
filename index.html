@@ -26,7 +26,8 @@
 /* Portrait play gate — before first paint.
    Force-on: Capacitor / LoveCaAndroid / ?play=portrait / LS=1
    Force-off: ?play=landscape|desktop / ?portrait=0 / LS=0
-   Auto: touch-primary web browsers in portrait (iOS Safari included). */
+   Phones: always on, whichever way the phone is held (sideways shows the turn-your-phone screen).
+   Auto: other touch-primary web browsers in portrait (iPad Safari included). */
 (function () {
   try {
     var root = document.documentElement;
@@ -53,9 +54,17 @@
       try { localStorage.setItem('tcg_portrait_play', '1'); } catch (e) {}
       ls = '1';
     }
-    var forceOn = fromQueryOn || fromUa || fromCap || ls === '1';
+    // Same test as tcgIsPhone(): short side of the screen, so it does not depend on how the phone is held.
+    var phone = false;
+    try {
+      var scr = window.screen || {};
+      phone = (/Android|iPhone|iPod|Mobile/i.test(ua) && !/iPad/i.test(ua)
+        || window.matchMedia('(pointer: coarse) and (hover: none)').matches)
+        && Math.min(scr.width || 9999, scr.height || 9999) <= 520;
+    } catch (e) {}
+    var forceOn = fromQueryOn || fromUa || fromCap || phone || ls === '1';
     if (fromUa || fromCap) root.classList.add('tcg-android-apk');
-    var forceOff = ls === '0' && !fromUa && !fromCap && !fromQueryOn;
+    var forceOff = ls === '0' && !fromUa && !fromCap && !fromQueryOn && !phone;
     var w = window.innerWidth || 0;
     var h = window.innerHeight || 0;
     var portrait = h >= w;
@@ -111,7 +120,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=Kalnia:wght@500&family=Libre+Baskerville:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="client/css/shell-all.css?v=220">
+<link rel="stylesheet" href="client/css/shell-all.css?v=221">
 <link rel="stylesheet" href="client/css/season-rank.css?v=21">
 <link rel="stylesheet" href="client/css/prompts.css?v=4">
 <link rel="stylesheet" href="client/css/sleeves.css?v=26">
@@ -162,7 +171,7 @@ try {
 
 <div id="tcg-mobile-rotate-hint" aria-live="polite" aria-hidden="true" hidden>
   <div class="tcg-landscape-mode-overlay__icon" aria-hidden="true">↻</div>
-  <h2 class="tcg-landscape-mode-overlay__title" data-i18n="mobile.rotateTitle">This game is played in landscape</h2>
+  <h2 class="tcg-landscape-mode-overlay__title" data-i18n="mobile.rotatePortraitTitle">Please hold your phone upright</h2>
   <p class="tcg-landscape-mode-overlay__sub" data-i18n="mobile.rotateSub">Rotate your device to continue.</p>
 </div>
 <button type="button" id="tcg-phone-fs-btn" hidden aria-label="Enter fullscreen" data-i18n="ui.fullscreen">⛶ Full screen</button>
@@ -3444,7 +3453,7 @@ try {
   </div>
 </div>
 
-<script src="i18n.js?v=289"></script>
+<script src="i18n.js?v=290"></script>
 <script src="client/js/i18n-refresh.js?v=1"></script>
 <script src="log_i18n.js?v=26"></script>
 <script src="sfx.js?v=20"></script>
@@ -21227,6 +21236,28 @@ function tcgIsAndroidClient() {
   return /Android/i.test(ua);
 }
 
+/**
+ * A phone, held either way (tablets and desktops are not). Phones only have the portrait layout.
+ * Uses the screen, not the window, so the keyboard or split screen cannot change the answer.
+ */
+function tcgIsPhone() {
+  const ua = String(navigator.userAgent || '');
+  let touchOnly = false;
+  try { touchOnly = window.matchMedia('(pointer: coarse) and (hover: none)').matches; } catch (_) { /* ignore */ }
+  const phoneUa = /Android|iPhone|iPod|Mobile/i.test(ua) && !/iPad/i.test(ua);
+  const scr = window.screen || {};
+  return (phoneUa || touchOnly) && Math.min(scr.width || 9999, scr.height || 9999) <= 520;
+}
+
+/** The phone is being held sideways. An open keyboard or a short split-screen window does not count. */
+function tcgPhoneHeldSideways(w = window.innerWidth, h = window.innerHeight) {
+  if (!tcgIsPhone() || w <= h) return false;
+  const type = window.screen?.orientation?.type;
+  if (type) return type.startsWith('landscape');
+  if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
+  return true;
+}
+
 function tcgPortraitTouchPrimary(w = window.innerWidth, h = window.innerHeight) {
   const ua = String(navigator.userAgent || '');
   let coarse = false;
@@ -21258,7 +21289,7 @@ function tcgResolvePortraitPlayActive(w = window.innerWidth, h = window.innerHei
   const native = tcgPortraitForceNative();
   let ls = null;
   try { ls = localStorage.getItem('tcg_portrait_play'); } catch (_) { /* ignore */ }
-  if (fromQueryOn || native || ls === '1') return { active: true, auto: false, forced: true };
+  if (fromQueryOn || native || tcgIsPhone() || ls === '1') return { active: true, auto: false, forced: true };
   if (ls === '0') return { active: false, auto: false, forced: true };
   let portrait = h >= w;
   try {
@@ -21377,10 +21408,19 @@ function bindMobileViewport() {
     root.classList.toggle('tcg-tablet-landscape', !portraitPlay && tablet && landscape);
     root.classList.toggle('tcg-mobile-portrait', portraitBlock);
     document.body?.classList.toggle('tcg-portrait-blocked', portraitBlock);
+    const phoneSideways = tcgPhoneHeldSideways(w, h);
+    root.classList.toggle('tcg-phone-sideways', phoneSideways);
     if (hint) {
-      hint.classList.toggle('show', portraitBlock);
-      hint.hidden = !portraitBlock;
-      hint.setAttribute('aria-hidden', portraitBlock ? 'false' : 'true');
+      const showHint = portraitBlock || phoneSideways;
+      hint.classList.toggle('show', showHint);
+      hint.hidden = !showHint;
+      hint.setAttribute('aria-hidden', showHint ? 'false' : 'true');
+      if (showHint) {
+        const title = hint.querySelector('.tcg-landscape-mode-overlay__title');
+        const key = phoneSideways ? 'mobile.rotatePortraitTitle' : 'mobile.rotateTitle';
+        title.setAttribute('data-i18n', key);
+        title.textContent = t(key);
+      }
     }
     syncDesktopUniformScale(w, h, useFixedFrame, portraitBlock || portraitPlay, compactDesktop);
     if (portraitBlock) return;
@@ -21454,6 +21494,12 @@ function tcgFullscreenActive() {
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
 }
 
+/** Android browsers keep a full-screen page upright when asked; others ignore or refuse this. */
+function tcgLockPhonePortrait() {
+  if (!tcgIsPhone()) return;
+  try { window.screen?.orientation?.lock?.('portrait')?.catch?.(() => {}); } catch (_) { /* unsupported */ }
+}
+
 async function tcgRequestFullscreen() {
   if (!tcgFullscreenSupported() || tcgFullscreenActive()) {
     return tcgFullscreenActive();
@@ -21465,6 +21511,7 @@ async function tcgRequestFullscreen() {
   try {
     if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
     else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    tcgLockPhonePortrait();
     return tcgFullscreenActive();
   } catch (_) {
     return false;

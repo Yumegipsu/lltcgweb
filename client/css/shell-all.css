@@ -10172,3 +10172,19 @@ html[lang="zh"] .gacha-banner__premium,html[lang="th"] .gacha-banner__premium{te
 .pull-share-row{display:flex;flex-wrap:wrap;gap:8px}
 .pull-share-row button{flex:1 1 120px;width:auto;min-width:0;margin:0}
 .pull-share-hint{margin:10px 0 0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.86)}
+
+/* ── Phones: portrait only ── */
+html.tcg-portrait-play.tcg-phone-sideways #tcg-mobile-rotate-hint.show{
+  display:flex!important;visibility:visible!important;pointer-events:auto!important}
+/* Keep Hand stays in view while the cards scroll on short phones. */
+html.tcg-portrait-play.tcg-phone-device #overlay-mull.open #btn-mull{position:sticky;bottom:0;z-index:2}
+/* Narrow phones: the title icons must not sit on the language picker or under the menu button. */
+@media (max-width:420px){
+  html.tcg-phone-device .logo-foot .locale-wrap label{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  html.tcg-phone-device .logo-row-side--right .news-fab-icon{width:38px;height:38px;font-size:20px}
+  html.tcg-phone-device .logo-row-side--right .news-fab-label{font-size:9px;letter-spacing:.02em}
+  html.tcg-phone-device #screen-hub .logo-row-side--right{padding-top:44px}
+}
+/* The Full screen button must not cover the choices in a dialog. */
+body:has(.overlay.open) #tcg-phone-fs-btn{display:none!important}

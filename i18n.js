@@ -1995,6 +1995,7 @@
       "outro_link": "Full rules: llofficial-cardgame.com/rule/ — good luck!"
     },
     "mobile": {
+      "rotatePortraitTitle": "Please hold your phone upright",
       "rotateTitle": "This game is played in landscape",
       "rotateSub": "Rotate your device to continue.",
       "deckInspectHint": "Tap a card to preview",
@@ -4423,6 +4424,7 @@
       "finish": "完了"
     },
     "mobile": {
+      "rotatePortraitTitle": "スマホを縦向きにしてください",
       "rotateTitle": "このゲームは横向きでプレイします",
       "rotateSub": "デバイスを回転して続行してください。",
       "openLog": "ログ",
@@ -6504,6 +6506,7 @@
       "speaker": "Shibuya Kanon"
     },
     "mobile": {
+      "rotatePortraitTitle": "Pon tu teléfono en vertical",
       "rotateTitle": "Este juego se juega en horizontal",
       "rotateSub": "Gira tu dispositivo para continuar.",
       "deckInspectHint": "Tap a card to preview",
@@ -8848,6 +8851,7 @@
       "success": "성공한 라이브는 **성공** 더미로 가요! **라이브 3회** 성공하면 승리예요. 양쪽 모두 성공하면 **스코어**가 높은 쪽이 그 라운드를 가져가요."
     },
     "mobile": {
+      "rotatePortraitTitle": "휴대폰을 세로로 돌려 주세요",
       "rotateTitle": "이 게임은 가로 화면으로 플레이합니다",
       "rotateSub": "계속하려면 기기를 회전하세요.",
       "deckInspectHint": "Tap a card to preview",
@@ -11192,6 +11196,7 @@
       "success": "成功的人生进入**成功**堆！ **3条命** 如果你成功了，你就赢了。如果双方都成功，则**分数**高的一方获胜。"
     },
     "mobile": {
+      "rotatePortraitTitle": "请将手机竖直握持",
       "rotateTitle": "这个游戏是横屏玩的",
       "rotateSub": "旋转您的设备以继续。",
       "deckInspectHint": "Tap a card to preview",
@@ -13512,6 +13517,7 @@
       "speaker": "ชิบูยะ คานง"
     },
     "mobile": {
+      "rotatePortraitTitle": "กรุณาถือโทรศัพท์ในแนวตั้ง",
       "rotateTitle": "เกมนี้เล่นในแนวนอน",
       "rotateSub": "หมุนอุปกรณ์เพื่อไปต่อ",
       "deckInspectHint": "Tap a card to preview",
@@ -16000,6 +16006,7 @@
       "outro_link": "Regras completas: llofficial-cardgame.com/rule/ — boa sorte!"
     },
     "mobile": {
+      "rotatePortraitTitle": "Segure seu celular na vertical",
       "rotateTitle": "Este jogo é jogado na horizontal",
       "rotateSub": "Gire seu dispositivo para continuar.",
       "deckInspectHint": "Toque na carta para pré-visualizar",
@@ -18317,6 +18324,7 @@
       "t3_judge": "**Juge de Live** — ton score boosté bat celui de μ's ! Encore un **Live réussi** vers les **trois** pour gagner la partie."
     },
     "mobile": {
+      "rotatePortraitTitle": "Tenez votre téléphone à la verticale",
       "rotateTitle": "Ce jeu se joue en paysage",
       "rotateSub": "Faites pivoter votre appareil pour continuer.",
       "deckInspectHint": "Touchez une carte pour prévisualiser",
@@ -22278,7 +22286,7 @@
 
   window.LLTCG_I18N = {
     // The same number as i18n.js?v= in index.html: raise both together (i18n-refresh.js compares them).
-    VERSION: 289,
+    VERSION: 290,
     LLTCG_LOCALE_KEY: LLTCG_LOCALE_KEY,
     LOCALES: LOCALES,
     STRINGS: STRINGS,
