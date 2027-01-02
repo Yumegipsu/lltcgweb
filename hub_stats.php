@@ -2,9 +2,10 @@
 /**
  * Hub live counters: players online and Ranked activity, shown on the main menu.
  *
- * Online: every open, visible client sends an anonymous heartbeat (a random id kept in its browser,
- * never linked to an account) about once a minute. "Online" is the number of distinct ids seen in the
- * last TCG_HUB_ONLINE_WINDOW_SEC seconds. Rows live in their own small SQLite file, not tcg.db, so
+ * Online: every client past the title page, on any screen and in any match, sends an anonymous heartbeat
+ * (a random id kept in its browser, never linked to an account) about once a minute. "Online" is the
+ * number of distinct ids seen in the last TCG_HUB_ONLINE_WINDOW_SEC seconds, and never less than the
+ * number of players in ranked matches. Rows live in their own small SQLite file, not tcg.db, so
  * heartbeat writes can never wait on (or block) ranked, missions or tournament writes.
  *
  * Ranked: `playing` is players in live ranked rooms on the match host (one VPS call for all modes),
@@ -177,8 +178,14 @@ function tcgHubRankedLive(?string $cacheFile = null, ?callable $fetchPlaying = n
     }
 }
 
+/** Everyone in the game includes players in ranked matches, even when a heartbeat of theirs is missing. */
+function tcgHubOnlineTotal(?int $online, ?int $rankedPlaying): ?int {
+    return $online === null ? null : max($online, (int)$rankedPlaying);
+}
+
 /**
  * Public hub counters. Works for guests. When `client_id` is sent it also counts as a heartbeat.
+ * `beat` = heartbeat only (sent from every screen but the main menu): no counters are computed.
  *
  * @param array<string,mixed> $body
  * @return array<string,mixed>
@@ -193,15 +200,21 @@ function tcgApiHubStats(array $body): array {
             $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
             tcgHubPresenceTouch($db, $cid, tcgHubPresenceIpHash(is_string($ip) ? $ip : 'unknown'));
         }
+        if (!empty($body['beat'])) {
+            return ['success' => true];
+        }
         $online = tcgHubPresenceCount($db);
     } catch (Throwable $e) {
         // A broken presence file must never take the hub down; the badge just hides.
         $online = null;
     }
+    if (!empty($body['beat'])) {
+        return ['success' => true];
+    }
     $ranked = tcgHubRankedLive();
     return [
         'success' => true,
-        'online' => $online,
+        'online' => tcgHubOnlineTotal($online, $ranked['playing']),
         'ranked' => $ranked,
         'server_now' => time(),
     ];

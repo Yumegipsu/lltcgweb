@@ -4,8 +4,9 @@
  * While the hub is on screen and the tab is visible this sends one small `hub_stats` request about
  * every minute. The request doubles as an anonymous heartbeat: `client_id` is a random id kept in
  * this browser only (never tied to an account), and the server counts distinct ids seen recently.
- * Nothing is requested while the tab is hidden or another screen is open, and a failed request just
- * hides the line, so the hub never shows a wrong number or an error.
+ * On every other screen past the title page only the heartbeat is sent, so "online" includes players
+ * in matches, decks, shops and so on. A hidden tab counts only while it is in a match. A failed
+ * request just hides the line, so the hub never shows a wrong number or an error.
  */
 (function (global) {
   'use strict';
@@ -104,8 +105,21 @@
       });
   }
 
+  /** In the game on a screen other than the main menu (the title page does not count). */
+  function isPlayingElsewhere() {
+    var screen = global.document.querySelector('.screen.active');
+    if (!screen || screen.id === 'screen-hub' || screen.id === 'screen-auth') return false;
+    return !global.document.hidden || screen.id === 'screen-game';
+  }
+
+  function beat() {
+    if (typeof global.accountGet !== 'function') return Promise.resolve();
+    return global.accountGet('hub_stats', { client_id: clientId(), beat: 1 }).catch(function () { /* next one */ });
+  }
+
   function tick() {
-    if (isHubActive() && !global.document.hidden) refresh(false);
+    if (isHubActive()) refresh(false);
+    else if (isPlayingElsewhere()) beat();
   }
 
   function start() {
@@ -113,18 +127,10 @@
     state.timer = global.setInterval(tick, POLL_MS);
   }
 
-  function stop() {
-    if (state.timer) global.clearInterval(state.timer);
-    state.timer = null;
-  }
-
   function onHubMaybeShown() {
     if (isHubActive()) {
       render();
-      start();
       refresh(false);
-    } else {
-      stop();
     }
   }
 
@@ -138,10 +144,11 @@
     global.document.addEventListener('visibilitychange', function () {
       if (!global.document.hidden) onHubMaybeShown();
     });
+    start();
     onHubMaybeShown();
   }
 
-  global.TCGHubLive = { refresh: refresh, render: render, describe: describe, clientId: clientId };
+  global.TCGHubLive = { refresh: refresh, render: render, tick: tick, describe: describe, clientId: clientId };
 
   if (global.document.readyState === 'loading') {
     global.document.addEventListener('DOMContentLoaded', init);
